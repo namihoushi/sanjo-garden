@@ -1,0 +1,264 @@
+// Observations describe what an actor could see at this slot. An episode is
+// inferred from observations, so finishing it never advances the environment.
+(function (root) {
+  'use strict';
+  const DAY_SLOTS = 96;
+  const places = {veranda:'廊下',study:'书斋',stream:'溪边',pines:'松径',bedroom:'寝所'};
+  const voices = {
+    '尊氏': {bird:'留意飞来飞去的影子',plant:'看新叶在风里动',water:'留意水色与声响',cat:'看猫挑地方'},
+    '直义': {bird:'记下鸟来的时辰',plant:'比较相邻枝条的长势',water:'比较雨后与晴日的水位',cat:'留意它何时搬到阴处'}
+  };
+  const facts = {
+    carrying:'有鸟衔草',returning:'有鸟飞回巢边',empty:'巢空着',quiet:'松枝间一时无动静',
+    shoot:'山茶生了新芽',leaf:'新叶已舒展开',flower:'山茶开着花',fruit:'山茶结了果',
+    high:'水没过岸边低石',low:'低石露出水面',sleep:'猫蜷起来了',stretch:'猫伸了个懒腰',
+    pounce:'猫扑向落叶',watch:'猫伏着看动静',near:'猫挨人坐下',seedling:'根旁的实生苗生了新叶'
+  };
+
+  function prepare(h) {
+    const d = h.depth ||= {};
+    d.notes ||= {};
+    d.items ||= {};
+    d.recalls ||= {};
+    d.heard ||= {};
+    d.years ||= {};
+    d.seeds ||= {};
+    d.catSpots ||= {};
+    return d;
+  }
+
+  function random(h, slot, salt, roll) {
+    return roll(slot, (h.seed || '') + ':' + salt);
+  }
+
+  function daylight(h, g, slot, day, wet, roll, entry) {
+    const d = prepare(h);
+    const r = salt => random(h, slot, salt, roll);
+    if (wet) d.wetDay = day;
+    const cat = h.garden.cat;
+    // The cat ranges around the dwelling. It never appears on a distant trail.
+    if (cat.changed == null || slot - cat.changed >= 2) {
+      const sunlight = g.period === 'morning' && !wet;
+      const choices = wet ? ['study','veranda'] : ['veranda','study'];
+      const score = scene => r('cat-place'+scene) + (sunlight && scene === 'veranda' ? .22 : 0) +
+        Math.min(.3, (d.catSpots[scene] || 0) / 20);
+      const scene = choices.sort((a,b)=>score(b)-score(a))[0];
+      const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
+      const actions = wet ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
+      if (nearby) actions.push('near');
+      const action = actions[Math.floor(r('cat-act')*actions.length)];
+      Object.assign(cat,{scene,action,changed:slot});
+      if (action === 'sleep' && d.catRestDay !== day) {
+        d.catRestDay = day;
+        d.catSpots[scene] = (d.catSpots[scene] || 0)+1;
+        if (d.catSpots[scene]===5) entry(h,g,slot,{id:'cat-home',text:'猫这几日总选'+places[scene]+'睡午觉。'});
+      }
+    }
+  }
+
+  function birdFact(h, g, slot) {
+    const stage = h.garden.bird.stage;
+    if (stage === 'empty') return 'empty';
+    const moving = g.period === 'morning' || (slot % 4 < 2 && g.weather.kind !== 'rain');
+    if (moving && stage === 'building') return 'carrying';
+    if (moving && stage === 'nesting') return 'returning';
+    return 'quiet';
+  }
+
+  function observations(h, actor, g, slot, day) {
+    switch (actor.id) {
+      case 'birds': case 'pine-watch':
+        return ['bird', birdFact(h,g,slot), h.garden.bird.day ?? day];
+      case 'flowers':
+        return ['plant', h.depth.seeds.sprouted && slot % 3===0 ? 'seedling' : h.garden.plant.stage, h.garden.plant.year || g.date.slice(0,4)];
+      case 'stream': case 'stones': case 'listen':
+        return ['water',day - (h.depth.wetDay ?? -Infinity) <= 1?'high':'low', g.date.slice(0,4)];
+      case 'look':
+        if (slot % 3===0) return ['plant',h.garden.plant.stage,h.garden.plant.year || g.date.slice(0,4)];
+        // A quiet verandah can turn into a cat observation instead.
+      case 'rest': case 'reading':
+        if (actor.scene === h.garden.cat.scene) return ['cat',h.garden.cat.action,g.date.slice(0,4)];
+        return null;
+      default: return null;
+    }
+  }
+
+  function note(h, who, seen, actor, g, slot, entry) {
+    if (!seen || !facts[seen[1]]) return;
+    const [entity,fact,episode] = seen;
+    const model = h.depth.notes[who] ||= {};
+    const n = model[entity] ||= {observations:0, previous:[]};
+    const period = g.period;
+    const changed = n.latest?.fact!==fact || n.latest?.episode!==episode;
+    if (n.latest?.date===g.date && (!changed || n.latest.slot > slot-4)) return;
+    const observation = {entity,fact,episode,place:actor.scene,date:g.date,slot,period};
+    if (n.latest && (changed || n.latest.period!==period)) {
+      n.previous.push(n.latest);
+      if (n.previous.length>6) n.previous.shift();
+    }
+    n.latest = observation;
+    n.observations++;
+    if (entity==='water' && (!n.question || n.question.episode!==episode)) {
+      n.question = {episode,claim:'近日的雨可能让溪水上涨',opened:slot,status:'open',samples:{}};
+    }
+    if (entity==='water') {
+      const q = n.question;
+      const sample = q.samples[fact] ||= observation;
+      if (q.samples.high && q.samples.low && sample.slot!==q.opened &&
+          q.samples.high.date!==q.samples.low.date && q.status==='open') {
+        q.status='supported';
+        if (h.depth.notes[who].scroll?.status==='open') {
+          h.depth.notes[who].scroll.status='supported';
+          h.depth.notes[who].scroll.fieldEvidence=slot;
+        }
+        q.closed=slot;
+        entry(h,g,slot,{id:'compare-water',text:who+(h.depth.notes[who].scroll?.fieldEvidence===slot?'读到的疑问暂有了印证。':'比过雨后的高水和晴日露出的低石，暂且保留原来的猜测。'),
+          participants:[who],fact:'water-comparison'});
+      }
+    }
+    if (entity==='bird') {
+      if (fact==='carrying'||fact==='returning') {
+        if (n.question?.episode!==episode) n.question={
+          episode,opened:slot,status:'open',claim:who==='直义'?'这鸟是否多在早晨回来':'飞来的鸟是不是同一只',periods:{}
+        };
+        const q=n.question;
+        const count=q.periods[period] ||= {days:0};
+        if (count.last!==g.date) { count.last=g.date;count.days++; }
+        if (who==='直义' && q.periods.afternoon?.days && q.periods.morning?.days) q.status='revised';
+      }
+      if (fact==='empty' && n.question?.episode===episode) {
+        n.question.status='ended';
+        n.question.closed=slot;
+      }
+    }
+    if (changed && (entity==='bird'||entity==='plant')) entry(h,g,slot,{
+      id:'notice-'+entity,text:who+'在'+places[actor.scene]+'看到'+facts[fact]+'，'+voices[who][entity]+'。',
+      participants:[who],fact,scene:actor.scene
+    });
+  }
+
+  function objects(h, g, slot, entry) {
+    const d = h.depth;
+    const stone = d.items.stone;
+    const reader = h.actors['直义'];
+    if (stone && slot>stone.slot && reader.scene==='study' && ['reading','sutra'].includes(reader.id) && stone.useDate!==g.date) {
+      stone.useDate = g.date;
+      const use=stone.uses['直义'] ||= {count:0,first:g.date};
+      use.count++;use.last=g.date;
+      if (stone.place!=='study') {
+        stone.place='study';
+        stone.firstUse=slot;
+        entry(h,g,slot,{id:'stone-paper',text:'慧源把尊氏从溪边拾回的圆石移到案上，压住了卷角。',
+          participants:['直义'],fact:'paperweight',scene:'study'});
+      }
+    }
+    const painting=d.items.painting;
+    const together=h.actors['尊氏'].scene==='study' && reader.scene==='study';
+    if (painting && together && !painting.shown && slot-painting.slot>=2) {
+      painting.shown=g.date;
+      painting.uses['直义']={count:1,first:g.date,last:g.date};
+      entry(h,g,slot,{id:'show-painting',text:'尊氏给慧源看了收笔的地藏画；慧源把画挪到明处端详。',
+        participants:['尊氏','直义'],fact:'painting-shown',scene:'study'});
+      return;
+    }
+    if (painting?.shown && painting.shown<g.date && together && !painting.placed) {
+      painting.placed=g.date;
+      painting.place='study';
+      entry(h,g,slot,{id:'hang-painting',text:'两人挪了几个位置，把那幅地藏画挂在书斋墙上。',
+        participants:['尊氏','直义'],fact:'painting-placed',scene:'study'});
+    }
+  }
+
+  function made(h, project, g, slot) {
+    const id = {stones:'stone',jizo:'painting',sutra:'sutra'}[project.id];
+    if (!id) return;
+    const items=prepare(h).items;
+    // One object with continuing provenance per kind; other completions keep
+    // their own dated entries in the existing project history.
+    items[id] ||= {id,author:project.who,date:g.date,slot,source:project.scene,
+      place:id==='stone'?'veranda':'study',uses:{}};
+  }
+
+  function grow(h,g,slot,entry) {
+    const seeds=h.depth?.seeds;
+    if (!seeds || seeds.sprouted || g.weather.kind!=='rain') return;
+    const year=Number(g.date.slice(0,4)), month=Number(g.date.slice(5,7));
+    if (seeds.year!==year-1 || month<4 || month>6) return;
+    seeds.sprouted=g.date;
+    entry(h,g,slot,{id:'seedling',text:'去年留在母株旁的山茶籽长出了细芽。',scene:'veranda'});
+  }
+
+  function observe(h, g, slot, day, roll, entry) {
+    const d=h.depth;
+    for (const [who,actor] of Object.entries(h.actors)) {
+      if (actor.status!=='active') continue;
+      if (actor.id==='reading' && slot>=actor.until-1) {
+        const notes=d.notes[who] ||= {};
+        if (!notes.scroll || (notes.scroll.status==='open' && slot-notes.scroll.slot>96*120)) {
+          notes.scroll={status:'open',slot,date:g.date,question:'同一处溪岸，何时看得见低石'};
+          entry(h,g,slot,{id:'reading-question',text:'慧源掩卷，想起溪边那块时现时隐的低石。',participants:[who],scene:'study'});
+        }
+      }
+      note(h,who,observations(h,actor,g,slot,day),actor,g,slot,entry);
+    }
+    if (!Object.values(h.actors).every(a=>a.status==='active')) return;
+    const year=Number(g.date.slice(0,4));
+    const month=Number(g.date.slice(5,7));
+    const seeds=d.seeds;
+    for (const [who,actor] of Object.entries(h.actors)) {
+      if (actor.scene!=='veranda'||!['look','flowers'].includes(actor.id)||h.garden.plant.stage!=='fruit'||month!==9||
+          seeds.year===year||seeds.sprouted) continue;
+      Object.assign(seeds,{year,kept:g.date,author:who});
+      entry(h,g,slot,{id:'save-seed',text:who+'把山茶落下的籽留在母株旁的湿土里。',
+        participants:[who],scene:'veranda'});
+    }
+    objects(h,g,slot,entry);
+    const [first,second]=Object.keys(h.actors);
+    const a=h.actors[first], b=h.actors[second];
+    if (a.scene!==b.scene || d.sharedDay===day) return;
+    const candidates=[first,second].flatMap(who=>{
+      const receiver=who===first?second:first;
+      return Object.values(d.notes[who] || {}).filter(n=>{
+        const o=n.latest;
+        if (!o || slot-o.slot>DAY_SLOTS*12 || o.shared || ['quiet','sleep','watch','stretch'].includes(o.fact)) return false;
+        if (d.notes[receiver]?.[o.entity]?.latest?.fact===o.fact &&
+            d.notes[receiver][o.entity].latest.episode===o.episode) return false;
+        return true;
+      }).map(n=>({who,receiver,o:n.latest}));
+    });
+    if (!candidates.length || random(h,slot,'share-observation',roll)>.12) return;
+    const {who,receiver,o} = candidates[Math.floor(random(h,slot,'which-observation',roll)*candidates.length)];
+    d.sharedDay=day;
+    o.shared=slot;
+    const shared=entry(h,g,slot,{id:'share-'+o.entity,text:who+'提起'+places[o.place]+'所见：'+facts[o.fact]+'。',
+      participants:[who,receiver],fact:o.fact,scene:a.scene});
+    const heard = d.heard[receiver] ||= {};
+    heard[o.entity] = {source:o.slot,from:who,fact:o.fact,episode:o.episode,received:slot};
+    const question = d.notes[receiver]?.[o.entity]?.question;
+    if (o.entity==='bird' && question?.episode===o.episode && question.status==='open' &&
+        o.fact==='returning' && o.period==='afternoon' && question.periods.morning?.days) {
+      question.status='revised';
+      question.revisedBy=o.slot;
+    }
+    if (o.entity==='bird' && ['carrying','returning'].includes(o.fact)) {
+      d.recalls['bird-'+shared.date.slice(0,4)] ||= {slot:shared.slot,date:shared.date,participants:shared.participants,source:o.slot,
+        observer:who,place:a.scene,fact:o.fact,entity:o.entity};
+    }
+  }
+
+  function recall(h, scene, date) {
+    const rows = Object.values(h?.depth?.recalls || {});
+    return rows.find(r=>r.date<date && Number(r.date.slice(0,4))===Number(date.slice(0,4))-1 && scene==='pines') || null;
+  }
+
+  function memorial(h,row) {
+    const notable=['save-seed','seedling','share-bird','stone-paper','show-painting','hang-painting','compare-water','cat-home'];
+    if (!h.depth || !notable.includes(row.id)) return;
+    const year=h.depth.years[row.date.slice(0,4)] ||= {};
+    year[row.id] ||= {date:row.date,text:row.text};
+  }
+
+  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial};
+  if (typeof module!=='undefined' && module.exports) module.exports=api;
+  else root.SanjoDepth=api;
+})(globalThis);

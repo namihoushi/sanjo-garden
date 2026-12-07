@@ -23,7 +23,7 @@
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
   function idle() {
     const b = box();
-    if (Date.now() < manual) return false;
+    if (Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
     if (s.pose === 'sleep' && garden().period === 'night') return false;
@@ -118,11 +118,59 @@
     recall:[['remember',3],['silence',1]]
   };
 
+  function grounded(c,who) {
+    const depth=c.life?.depth;
+    if (!depth) return null;
+    const person=who==='尊氏'?'尊氏':'直义';
+    const opener=who==='尊氏'?'A':'B';
+    const bird=SanjoLife.depth.recall(c.life,c.scene,c.g.date);
+    const stone=depth.items.stone;
+    const water=depth.notes[person]?.water?.question;
+    const annualPlants=depth.years[String(Number(c.g.date.slice(0,4))-1)];
+    const seed=depth.seeds;
+    const beat=(ja,zh,claim,status,evidence)=>({ja,zh,claim,status,evidence});
+    const records=[];
+    if (bird && ['春','夏'].includes(c.g.season?.name)) {
+      const saw=bird.observer===person;
+      records.push({id:'last-year-bird',first: saw?
+        beat(opener==='A'?'去年、松に鳥が来たな。':'去年、松に鳥が来ましたね。','去年松树上来过一只鸟。','bird-visit','witnessed',bird.source):
+        beat(opener==='A'?'去年、松に鳥が来たと聞いたな。':'去年、松に鳥が来たと伺いましたね。','我记得去年听你说过，松树上来过鸟。','bird-visit','reported',bird.slot),
+        second:saw?beat(opener==='B'?'そう聞いた覚えはあるが、時分までは覚えておらぬ。':'ええ。ですが、時分までは覚えておりませぬ。','记得听过这事，什么时辰倒是忘了。','bird-time','unknown',bird.slot):
+        beat(opener==='B'?'うむ。今年もあの鳥かは分からぬな。':'ええ。今年の鳥も同じかは分かりませぬ。','是啊。不过还不知道今年来的是不是同一只。','bird-identity','unknown',bird.source)});
+    }
+    if (c.scene==='study' && stone?.place==='study') {
+      const made=opener==='A';
+      records.push({id:'paperweight',first:made?
+        beat('この石、川から持ってきた石じゃな。','这不是我从溪边捎回来的石头吗？','stone-source','witnessed',stone.slot):
+        beat('この石は卷を押さえるのにちょうどよいのです。','这石头压书卷正合适。','stone-use','witnessed',stone.firstUse),
+        second:made?beat('ええ。卷が巻き戻らなくて重宝します。','是啊。有它压着，卷子不会自己卷回去。','stone-use','witnessed',stone.firstUse):
+        beat('丸いと思って拾ったが、役に立つとはな。','我拾它只因看着圆，竟还派上用场了。','stone-source','witnessed',stone.slot)});
+    }
+    if (c.scene==='stream' && water?.status==='supported') {
+      records.push({id:'water-notes',first:beat(opener==='A'?'雨のあとと晴れた日で、見える石が違ったぞ。':'雨のあとと晴れた日とでは、見える石が違いました。','雨后和晴日，露在水面的石头果然不一样。','water-level','witnessed',water.closed),
+        second:beat(opener==='B'?'明日も見てみるか。石は逃げぬからな。':'また明日、見に参りましょう。','明日再看一眼？石头又不会跑。','water-revisit','proposed',water.closed)});
+    }
+    if (c.scene==='veranda' && seed.sprouted && seed.author===person && annualPlants?.['save-seed']) {
+      records.push({id:'seed-memory',first:beat(opener==='A'?'去年、根元に残した種が芽を出したぞ。':'去年、根元に残した種が芽を出しました。','去年留在根旁的籽发芽了。','seed-origin','witnessed',seed.kept),
+        second:beat(opener==='B'?'では、足もとを見て歩かねばな。':'では、そこは踏まぬようにいたしましょう。','那走路可得留意脚下了。','seed-care','proposed',seed.sprouted)});
+    }
+    return records[0] || null;
+  }
+
   function compose(c,rng=Math.random) {
     const memory = c.life?.milestones?.findLast(e=>e.fact==='cat-leaf' && e.date<c.g.date &&
       ['尊氏','直义'].every(who=>e.participants.includes(who)));
     const options = topics.filter(t=>t.scenes.includes(c.scene) && (!t.when || t.when(c)));
     if (memory && c.scene==='veranda') options.push({id:'cat-memory',issue:'cat-leaf',attention:['look'],memory});
+    if (c.life?.depth) {
+      const who=rng()<.52?'尊氏':'直義';
+      const thread=grounded(c,who);
+      if (thread && (!options.length || rng()<.52)) return {
+        id:'observed-'+thread.id,opener:who,scene:c.scene,cooldownDays:14,
+        beats:[{...thread.first,who:'A',act:'observe',replyTo:null},
+          {...thread.second,who:'B',act:'respond',replyTo:0}]
+      };
+    }
     if (!options.length) return null;
     const opener = rng()<0.5?'尊氏':'直義';
     const other = opener==='尊氏'?'直義':'尊氏';
@@ -226,11 +274,21 @@
     let panel=document.getElementById('livingHistoryPanel');
     if(!panel){panel=document.createElement('details');panel.id='livingHistoryPanel';const summary=document.createElement('summary');summary.textContent='山居杂记 · 自主生活';panel.append(summary,document.createElement('div'));anchor.before(panel);}
     const h=s.livingHistory||{}, lines=[];
-    for(const p of projects){const a=(h.active||{})[p.who];if(a&&a.id===p.id)lines.push(p.who+' · '+p.name+'（'+a.n+'/'+p.steps.length+'）');}
-    for(const p of projects){const n=(h.counts||{})[p.id]||0;if(n>=3)lines.push(p.who+' · '+p.name+'：已进行 '+n+' 次');}
-    for(const e of (h.recent||[]).slice(-12).reverse())lines.push(e.date+' · '+e.text+(e.done?' · 本轮结束':''));
-    for(const [id,n] of Object.entries(h.traces||{})){const p=projects.find(p=>p.id===id);if(p)lines.push('山居痕迹 · '+p.name+' · '+n+' 轮');}
-    for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物','cat-cord':'猫脱绳','cat-recall':'猫的旧事','tea-recall':'学沏茶','bird-nest':'观鸟筑巢'}[id]||id))+' '+n+' 次').join('、'));}
+    const domain=SanjoLife.depth;
+    const objects=h.depth?.items || {};
+    for (const [id,item] of Object.entries(objects)) {
+      const name={stone:'圆石',painting:'地藏画',sutra:'经卷'}[id];
+      const origin=id==='stone'?'拾于':'作于';
+      const use=id==='stone' && item.firstUse?'，后来压在慧源的书卷上':'';
+      const shared=id==='painting' && item.placed?'，后来一道挂到书斋墙上':'';
+      lines.push(name+' · '+item.date+'，'+item.author+origin+domain.places[item.source]+use+shared+'。');
+    }
+    for(const e of (h.recent||[]).slice(-10).reverse()) lines.push(e.date+' · '+e.text);
+    for(const [year,records] of Object.entries(h.depth?.years || {}).reverse()){
+      const dated=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date));
+      lines.push(year+'年山居记');
+      for (const record of dated) lines.push(record.date.slice(5)+' · '+record.text);
+    }
     const recent=(h.recent||[]).slice(-30);
     const simulated = h.recent?.filter(e => e.source === 'simulation' && e.slot > s.offlineLifeSince && e.slot <= s.offlineLifeUntil) || [];
     if (simulated.length) {

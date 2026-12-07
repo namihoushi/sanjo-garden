@@ -86,3 +86,13 @@ body.lang-zh .nar-zh{font-size:14px;color:var(--sub)}
 #toolbar{display:flex;justify-content:center;gap:4px;margin:6px 0 10px}
 #toolbar button{font-size:12px;color:var(--sub);border-color:transparent;background:transparent;padding:4px 10px}
 #toolbar button:hover{border-color:var(--rule)}
+
+#livingViews { display:flex; justify-content:center; gap:.8rem; margin:.25rem 0 .8rem }
+#livingViews[hidden] { display:none }
+#livingViews button { background:none; border:0; padding:.3rem .45rem; color:inherit; font-size:.82rem }
+#livingViews button[aria-pressed="true"] { text-decoration:underline; text-underline-offset:.24rem }
+
+@media (prefers-reduced-motion:no-preference) {
+  main > svg[data-scene] #cat { transition:translate .7s ease, rotate .7s ease }
+}
+#gardenGifts { margin-block:.8rem }

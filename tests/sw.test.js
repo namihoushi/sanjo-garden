@@ -15,14 +15,14 @@ const cacheOf = name => {
       const entries = reqs.map(r => r.url.slice(scope.length));
       if (failInstall) throw Error('missing script');
       for (const entry of entries) {
-        const file = entry || 'index.html';
+        const file = entry.split('?')[0] || 'index.html';
         assert.ok(fs.existsSync(require('node:path').join(__dirname,'..',file)),file);
         cache.set(scope+entry,new Response(file));
       }
     },
     add: async () => {},
     put: async (req,res) => cache.set(key(req),res),
-    match: async req => cache.get(key(req))?.clone()
+    match: async req => (cache.get(key(req)) || [...cache].find(([url])=>url.split('?')[0]===key(req).split('?')[0])?.[1])?.clone()
   };
 };
 vm.runInNewContext(fs.readFileSync(require.resolve('../sw.js'),'utf8'),{
@@ -44,7 +44,7 @@ function event(name,data = {}) {
   assert.ok(skipped);
   await event('activate');
   assert.ok(!stores.has('sanjo-v14-living-history') && stores.has('unrelated'));
-  for (const file of ['life.js','life-scene.js','assets/veranda.svg']) {
+  for (const file of ['life.js','life-depth.js','life-scene.js','meta-engine.js','meta-scene.js','content/meta-events.js','assets/veranda.svg','assets/pines.svg']) {
     assert.equal(await (await event('fetch',{request:new Request(scope+file)})).text(),file);
   }
   assert.equal((await event('fetch',{request:new Request(scope+'missing.js')})).type,'error');

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <pattern id="grain" width="43" height="31" patternUnits="userSpaceOnUse">
+      <path d="M2 4h1m8 17h2m12-8h1m9 13h2" stroke="#665e42" opacity=".2"/>
+    </pattern>
+    <g id="pine">
+      <path d="M0 263Q-21 183 9 137T25 53M2 189q27-37 68-62M7 144q-29-35-69-53m81 8q30-33 59-40"
+        fill="none" stroke="#5c5240" stroke-width="10" stroke-linecap="round"/>
+      <path d="M1 254q-13-62 6-117m-2 37q19-23 42-34" fill="none" stroke="#ab9876" stroke-width="2"/>
+      <g fill="#566e55" stroke="#405e4c" stroke-width="1.4">
+        <path d="M-96 92q17-21 47-18q34-10 60 10q-36 18-107 8Z"/>
+        <path d="M30 133q21-27 54-22q29-2 43 13q-27 16-97 9Z"/>
+        <path d="M40 63q12-22 49-21q26-5 47 9q-18 16-96 12Z"/>
+        <path d="M-28 57q16-23 48-26q30-4 47 13q-29 16-95 13Z"/>
+      </g>
+      <path d="M-75 86q28-13 67-3m63 41q27-13 54-5m-120-69q21-13 59-9m14 15q26-13 51-8"
+        fill="none" stroke="#899573" stroke-width="3"/>
+    </g>
+  </defs>
+  <path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="#a2b2a0"/>
+  <path d="M0 240Q210 134 400 216T800 155V450H0Z" fill="#7f9782"/>
+  <path d="M0 307Q168 215 384 260T800 224V450H0Z" fill="#9aa280"/>
+  <path d="M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z" fill="#cfbd99"/>
+  <path d="M119 444Q243 338 455 324T794 335m-517 97q73-60 165-66" fill="none" stroke="#b59d79" stroke-width="3"/>
+  <g fill="#807c66"><path d="M577 320q21-15 37 0l-4 8h-37Z"/><path d="M100 381q22-18 45-4l-4 8Z"/><path d="M632 426q51-37 100-8l-4 20Z"/></g>
+  <use href="#pine" transform="translate(605 69) scale(.78)"/>
+  <use href="#pine" transform="translate(490 100) scale(.54)"/>
+  <use href="#pine" transform="translate(174 33) scale(1.16)"/>
+  <use href="#pine" transform="translate(746 -8) scale(1.22)"/>
+  <path d="M0 308Q168 217 383 260T800 223V450H0Z" fill="url(#grain)"/>
+</svg>

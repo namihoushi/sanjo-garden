@@ -6,10 +6,29 @@
   group.setAttribute('pointer-events','none');
   if (backdrop) backdrop.after(group);
   let previousKey = '';
+  let view = null;
+  const sceneNames = SanjoLife.depth.places;
+  const viewMenu = document.createElement('nav');
+  viewMenu.id = 'livingViews';
+  viewMenu.setAttribute('aria-label','观察小院');
+  for (const [id, label] of [['auto','随景'],['respect','尊氏'],['monk','慧源']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset.view = id;
+    button.addEventListener('click',()=>{view=id==='auto'?null:id==='respect'?'尊氏':'直义';paint()});
+    viewMenu.append(button);
+  }
+  document.getElementById('lifeStatus').after(viewMenu);
+  const props = document.createElementNS(ns,'g');
+  props.setAttribute('pointer-events','none');
+  svg.insertBefore(props,document.getElementById('bro'));
+  let previousPose = '';
 
   function place() {
     if (!SanjoLife.visible(s) || Date.now() < manual || s.storyCaption ||
         window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.()) return null;
+    if (view && s.livingHistory.actors[view]) return s.livingHistory.actors[view].scene;
     const actors = Object.values(s.livingHistory.actors);
     const [first,second]=actors;
     if (first.since===second.since) return actors[Math.floor(first.since/2)%2].scene;
@@ -19,7 +38,7 @@
   function paintObjects(scene,h) {
     const g = h?.garden;
     const t = h?.traces || {};
-    const key = [scene,g?.plant.stage,g?.bird.stage,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo].join(':');
+    const key = [scene,g?.plant.stage,g?.bird.stage,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo,h?.depth?.items.stone?.place,h?.depth?.items.painting?.placed,h?.depth?.seeds.sprouted].join(':');
     if (key === previousKey) return;
     previousKey = key;
     const drawings = [];
@@ -37,13 +56,16 @@
       }
       if (g?.plant.stage === 'fruit')
         drawings.push('<path d="M733 248l7 11m34 -50l4 9" stroke="#66513f"/><circle cx="740" cy="260" r="5" fill="#877749"/><circle cx="778" cy="220" r="4" fill="#877749"/>');
-      if (t.stones)
+      if (h?.depth?.seeds.sprouted) drawings.push('<path d="M702 334q0-9 3-15m-3 10q-5-7-9-6m10 1q5-7 9-6" fill="none" stroke="#506d50" stroke-width="2"/>');
+      if (t.stones && h?.depth?.items.stone?.place!=='study')
         drawings.push('<path d="M74 347q14 -12 28 3l-2 7H71Z" fill="#928f81" stroke="#615e52"/><path d="M80 348q8 -4 15 0" fill="none" stroke="#b6aa8d"/>');
     }
     if (scene === 'study') {
       if (t.reading || t.sutra || t.stream || t.flowers)
         drawings.push('<path d="M654 111h37v9h-37q-5 -5 0 -9Z" fill="#dfd0ac" stroke="#897052"/><path d="M657 112v7m17 -8v9" stroke="#89634d"/>');
-      if (t.jizo)
+      if (h?.depth?.items.stone?.place==='study')
+        drawings.push('<path d="M320 360q6-10 16-1l-2 5h-16Z" fill="#7c8074" stroke="#5e675d"/>');
+      if (h?.depth?.items.painting ? h.depth.items.painting.placed : t.jizo)
         drawings.push('<g transform="translate(386 67)" stroke="#837056"><path d="M-11 0h98m-98 132h98" stroke="#69523d" stroke-width="3"/><path d="M-8 2h92v128H-8Z" fill="#af9570"/><path d="M2 15h72v101H2Z" fill="#e4d5b2"/><ellipse cx="37" cy="45" rx="16" ry="17" fill="none" stroke="#b49b69"/><path d="M33 52q-7 -4 -5 -11q2 -8 10 -7q10 3 7 12q-1 4 -7 6q12 14 19 36q-20 12 -41 1q6 -21 17 -37Zm-5 20l19 17m-24 -9l16 -17m17 -20v46" fill="none" stroke="#68594d"/><path d="M17 97q20 -7 40 0q-18 10 -40 0Z" fill="#ac9672"/></g>');
     }
     group.innerHTML = drawings.join('');
@@ -56,7 +78,11 @@
     const h = s.livingHistory;
     paintObjects(scene,h);
     const focus = place();
-    if (!focus) return;
+    viewMenu.hidden = !focus;
+    for (const button of viewMenu.children)
+      button.setAttribute('aria-pressed', String(button.dataset.view===(view==='尊氏'?'respect':view==='直义'?'monk':'auto')));
+    document.getElementById('cat').style.pointerEvents='';
+    if (!focus) {props.replaceChildren();previousPose='';document.getElementById('cat').style.rotate='';return;}
     const invitation = h.invitation || h.response;
     if (invitation && simMs()-invitation.slot*SanjoLife.SLOT < 45e3 && s.scene.every(line=>!line)) {
       const {from,accepted,id} = invitation;
@@ -64,6 +90,7 @@
       const invite = {
         tea:brother?['茶を飲まぬか。','喝茶吗？']:['兄上、お茶はいかがですか。','兄长，要喝茶吗？'],
         listen:brother?['水の音を聞きに行かぬか。','要去听水声吗？']:['兄上、川の音を聞きに参りませんか。','兄长，要去听溪声吗？'],
+        'pine-watch':brother?['松の小径を行かぬか。','去松径走走吗？']:['兄上、松の小径を歩きませんか。','兄长，要去松径走走吗？'],
         look:brother?['庭を見ておらぬか。','来看看庭院吗？']:['兄上、庭をご一緒にいかがですか。','兄长，要一起看看庭院吗？']
       };
       const line = accepted===undefined?invite[id]:accepted?
@@ -84,12 +111,29 @@
         el.style.rotate = working ? '3deg' : '0deg';
       }
       const name = SanjoLife.projects.find(p=>p.id===actor.id)?.name || SanjoLife.ordinary[actor.id]?.name;
-      lines.push(who+' · '+name);
+      lines.push((who==='直义'?'慧源':who)+' · '+(here?'':sceneNames[actor.scene]+' / ')+name);
     }
     const cat = h.garden.cat;
     document.getElementById('cat').style.opacity = cat.scene === focus ? 1 : 0;
+    if(cat.scene!==focus)document.getElementById('cat').style.pointerEvents='none';
     document.getElementById('cat').style.translate = cat.action === 'pounce' ? '205px -25px' :
       cat.action === 'watch' ? '135px -12px' : '0 0';
+    const poseKey = [focus,cat.action,...Object.values(h.actors).map(a=>a.scene+a.id)].join(':');
+    if (poseKey!==previousPose) {
+      previousPose=poseKey;
+      const sceneProps=[];
+      for (const [who,x] of [['尊氏',454],['直义',300]]) {
+        const actor=h.actors[who];
+        if (actor.scene!==focus) continue;
+        if (actor.id==='jizo')
+          sceneProps.push('<path d="M'+x+' 363h42l13 17h-54Z" fill="#eee2be" stroke="#9c8662"/><path d="M'+(x+20)+' 371l14-14" stroke="#574835" stroke-width="2"/>');
+        if (['reading','sutra'].includes(actor.id))
+          sceneProps.push('<path d="M'+(x-20)+' 357h43v15h-43q-7-7 0-15Z" fill="#eee2be" stroke="#9c8662"/><path d="M'+(x-12)+' 360h24m-24 4h19" stroke="#9f9379"/>');
+      }
+      props.innerHTML=sceneProps.join('');
+    }
+    document.getElementById('cat').style.rotate = cat.action==='stretch'?'7deg':'0deg';
+    if (cat.action==='near') document.getElementById('cat').style.translate='52px 4px';
     document.getElementById('lifeStatus').textContent = lines.join('　');
   };
   window.SanjoLifeScene = {place};

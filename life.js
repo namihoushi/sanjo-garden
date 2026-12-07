@@ -1,6 +1,7 @@
 // Fixed fifteen-minute JST slots. All progress and its cursor are saved together.
 (function (root) {
   'use strict';
+  const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const SLOT = 900000;
   const DAY = 86400000;
   const JST = 9 * 3600000;
@@ -19,7 +20,8 @@
     rest:{id:'rest',scene:'veranda',name:'在廊下歇息'},
     tea:{id:'tea',scene:'veranda',name:'沏茶'},
     listen:{id:'listen',scene:'stream',name:'听水'},
-    look:{id:'look',scene:'veranda',name:'看庭院'}
+    look:{id:'look',scene:'veranda',name:'看庭院'},
+    'pine-watch':{id:'pine-watch',scene:'pines',name:'沿松径看鸟'}
   };
 
   function random(slot, salt) {
@@ -31,7 +33,7 @@
 
   function history(state, from) {
     const h = state.livingHistory ||= {};
-    for (const field of ['active','paused','counts','completed','years','traces','jokes','habits','actors','objects']) h[field] ||= {};
+    for (const field of ['active','paused','counts','completed','years','traces','jokes','habits','actors','objects','worked']) h[field] ||= {};
     h.recent ||= [];
     h.cursor ??= Math.floor(from / SLOT);
     h.garden ||= { plant:{year:null,stage:'dormant'}, bird:{stage:'away'}, cat:{action:'sleep',scene:'veranda'} };
@@ -40,8 +42,9 @@
 
   function entry(h, g, slot, event) {
     const row = { date:g.date, text:event.text, id:event.id, done:!!event.done, slot, source:'simulation',
-      participants:event.participants || [], fact:event.fact || null };
+      participants:event.participants || [], fact:event.fact || null, ...(event.scene ? {scene:event.scene} : {}) };
     h.recent.push(row);
+    Depth.memorial(h,row);
     if (event.done || row.participants.length === 2) {
       const milestones = h.milestones ||= [];
       milestones.push(row);
@@ -59,12 +62,12 @@
     const month = Number(g.date.slice(5,7));
     if (plant.day === undefined) {
       // The mature shrub is part of the setting. Only subsequent transitions are events.
-      Object.assign(plant,{stage:month>=11||month<=4?'flower':month<=6?'fruit':'leaf',day,
+      Object.assign(plant,{stage:month>=11||month<=4?'flower':month<=9?'fruit':'leaf',day,
         year:month>=7?g.date.slice(0,4):null});
       return;
     }
     const elapsed = day - plant.day;
-    if ((plant.stage === 'dormant' || plant.stage === 'fruit') && month >= 6 && month <= 8 && plant.year !== g.date.slice(0,4)) {
+    if ((plant.stage === 'dormant' || plant.stage === 'fruit') && month === 10 && plant.year !== g.date.slice(0,4)) {
       Object.assign(plant,{year:g.date.slice(0,4),stage:'shoot',day});
       entry(h,g,slot,{id:'shoot',text:'山茶根旁冒出一截新芽。'});
     } else if (plant.stage === 'shoot' && elapsed >= 14) {
@@ -76,7 +79,7 @@
       plant.stage = 'fruit';
       entry(h,g,slot,{id:'fruit',text:'山茶枝上结了果。'});
     }
-    if (bird.stage === 'away' && month >= 4 && month <= 6 && random(day,'nest') < 0.14) {
+    if (bird.stage === 'away' && month >= 4 && month <= 6 && random(day,(h.seed || '')+'nest') < 0.14) {
       Object.assign(bird,{stage:'building',day});
     } else if (bird.stage === 'building' && day - bird.day >= 5) {
       bird.stage = 'nesting';
@@ -90,9 +93,9 @@
   function select(h, who, g, slot) {
     const wet = ['rain','snow'].includes(g.weather.kind);
     const actor = h.actors[who];
-    const options = [...projects.filter(p => p.who === who && h.completed[p.id] !== g.date &&
-      h.active[who]?.date !== g.date && h.paused[p.id]?.date !== g.date), ordinary.rest, ordinary.tea, ordinary.look, ordinary.listen];
-    return options.filter(p => !wet || p.scene !== 'stream').map(p => {
+    const options = [...projects.filter(p => p.who === who && h.worked[who]!==g.date && h.completed[p.id] !== g.date &&
+      h.active[who]?.date !== g.date && h.paused[p.id]?.date !== g.date), ordinary.rest, ordinary.tea, ordinary.look, ordinary.listen, ordinary['pine-watch']];
+    return options.filter(p => !wet || !['stream','pines'].includes(p.scene)).map(p => {
       const habit = Math.min(0.20, (h.counts[p.id] || 0) / 80);
       const previous = h.recent.findLast(e => e.id === p.id && e.participants?.includes(who));
       const context = (p.id === 'birds' && ['building','nesting'].includes(h.garden.bird.stage)) ||
@@ -100,7 +103,13 @@
       const continuity = p.id === h.active[who]?.id ? 0.48 : h.paused[p.id] ? 0.24 : 0;
       const habitShare = p.id === 'tea' ? Math.min(.15,(h.habits['tea-together'] || 0) / 40) : 0;
       const attention = subjects[p.id] && actor?.attention === subjects[p.id] ? .08 : 0;
-      const score = random(slot,who+p.id) + habit + continuity + attention + habitShare +
+      const entity = subjects[p.id] || ({'pine-watch':'bird',listen:'water',look:'plant'}[p.id]);
+      const note = h.depth?.notes?.[who]?.[entity];
+      const curiosity = note?.question?.status==='open' && note.latest?.date!==g.date ? .16 : 0;
+      const preference = Math.min(.14, (note?.observations || 0)/300);
+      const disposition = who==='尊氏' && p.id==='pine-watch' ? .13 : who==='直义' && p.id==='listen' ? .11 : 0;
+      const repetition = actor?.id===p.id ? .16 : 0;
+      const score = random(slot,(h.seed || '')+who+p.id) + curiosity + preference + disposition - repetition + habit + continuity + attention + habitShare +
         (context ? .23 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;
@@ -110,17 +119,19 @@
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
     const current = h.active[who];
-    if (!current || current.id !== project.id || current.date === g.date) return;
+    if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const line = project.steps[current.n];
     if (!line) return;
     current.n++;
     current.date = g.date;
+    h.worked[who]=g.date;
     h.counts[project.id] = (h.counts[project.id] || 0) + 1;
     const done = current.n === project.steps.length;
     const details = {shoot:'新芽',leaf:'新叶',flower:'山茶花开了',fruit:'山茶结了果',building:'松枝间有鸟衔草',nesting:'鸟在巢里',empty:'鸟巢空了'};
     const observation = details[actor.observed];
     const row = entry(h,g,slot,{id:project.id,text:who+' · '+line+(observation?'。'+observation:''),done,participants:[who],fact:actor.observed});
     if (done) {
+      Depth.made(h,project,g,slot);
       delete h.active[who];
       h.completed[project.id] = g.date;
       h.traces[project.id] = (h.traces[project.id] || 0) + 1;
@@ -134,10 +145,11 @@
       ecology(h,g,day,slot);
       h.ecologyDay = day;
     }
+    Depth.grow(h,g,slot,entry);
     const daylight = ['morning','noon','afternoon'].includes(g.period);
     const wet = ['rain','snow'].includes(g.weather.kind);
-    const cat = blocked ? 'sleep' : !daylight || wet ? 'sleep' : slot % 7 < 2 ? 'pounce' : 'watch';
-    h.garden.cat = {action:cat,scene:cat === 'pounce' ? 'veranda' : wet ? 'study' : 'veranda'};
+    if (!daylight) Object.assign(h.garden.cat,{action:'sleep',scene:'veranda'});
+    else if (!blocked) Depth.daylight(h,g,slot,day,wet,random,entry);
     const actors = h.actors;
     if (blocked || !daylight) {
       for (const who of people) if (actors[who]) actors[who].status = 'interrupted';
@@ -147,7 +159,7 @@
     for (const who of people) {
       const actor = actors[who];
       if (!actor || actor.status !== 'active') continue;
-      if (wet && actor.scene === 'stream') actor.status = 'interrupted';
+      if (wet && ['stream','pines'].includes(actor.scene)) actor.status = 'interrupted';
       else if (slot >= actor.until) {
         finish(h,who,actor,g,slot);
         actor.status = 'ended';
@@ -159,16 +171,18 @@
       const recipient = actors[to];
       const sender = actors[from];
       const accepted = sender?.id === id && recipient?.status !== 'active' &&
-        !(wet && scene === 'stream') && random(slot,to+'reply') < 0.72;
+        !(wet && ['stream','pines'].includes(scene)) && random(slot,to+'reply') < 0.72;
       h.invitation = null;
       h.response = {slot,from:to,to:from,accepted};
       if (accepted) {
         actors[from] = {...sender,status:'active',until:slot+1,intent:'share'};
         actors[to] = {...actors[from],intent:'join'};
         const text = id === 'tea' ? from+'沏了一壶茶，两人在廊下各饮一盏。' :
-          id === 'listen' ? '兄弟在溪边一同听了片刻水声。' : '兄弟一同在廊下看了一会儿庭院。';
+          id === 'listen' ? '兄弟在溪边一同听了片刻水声。' :
+          id === 'pine-watch' ? '两人沿松径走了片刻，抬头看树梢。' : '兄弟一同在廊下看了一会儿庭院。';
         h.habits[id+'-together'] = (h.habits[id+'-together'] || 0) + 1;
         entry(h,g,slot,{id:id+'-together',text,participants:[from,to],fact:id});
+        Depth.observe(h,g,slot,day,random,entry);
         return;
       }
       entry(h,g,slot,{id:'decline',text:to+'想先做自己的事，'+from+'便自行去了。',participants:[from,to]});
@@ -176,8 +190,8 @@
     for (const who of people) {
       if (actors[who]?.status === 'active') continue;
       const previous = actors[who];
-      const pausedProject = previous?.status === 'interrupted' && h.active[who]?.id === previous.id &&
-        !(wet && previous.scene === 'stream');
+      const pausedProject = h.worked[who]!==g.date && previous?.status === 'interrupted' && h.active[who]?.id === previous.id &&
+        !(wet && ['stream','pines'].includes(previous.scene));
       const p = pausedProject ? projects.find(p => p.id === previous.id) : select(h,who,g,slot);
       const existing = h.active[who];
       if (existing && existing.id !== p.id) {
@@ -190,7 +204,7 @@
         delete h.paused[p.id];
       }
       const observed = p.id === 'flowers' ? h.garden.plant.stage : p.id === 'birds' ? h.garden.bird.stage : null;
-      actors[who] = {id:p.id,scene:p.scene,attention:subjects[p.id] || p.id,observed,
+      actors[who] = {id:p.id,scene:p.scene,attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
       if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38) {
@@ -198,7 +212,14 @@
         actors[who].intent = 'invite';
       }
     }
-    if (h.garden.cat.action === 'pounce' && people.every(who => actors[who].scene === 'veranda') &&
+    Depth.observe(h,g,slot,day,random,entry);
+    if (h.pathMeeting!==g.date && people.every(who=>actors[who].scene==='pines') &&
+        Math.abs(actors[people[0]].since-actors[people[1]].since)===1) {
+      h.pathMeeting=g.date;
+      entry(h,g,slot,{id:'path-meeting',text:'两人各自上了松径，在拐弯处碰见，便顺道走了一段。',
+        participants:people,fact:'path-encounter',scene:'pines'});
+    }
+    if (h.garden.cat.scene==='veranda' && h.garden.cat.action === 'pounce' && people.every(who => actors[who].scene === 'veranda') &&
         (h.lastCatDay ?? -Infinity) + 3 < day && h.garden.bird.stage !== 'away') {
       h.lastCatDay = day;
       h.habits['cat-watch'] = (h.habits['cat-watch'] || 0) + 1;
@@ -224,7 +245,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,projects,people,ordinary,SLOT};
+  const api = {advance,visible,projects,people,ordinary,SLOT,depth:Depth};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
