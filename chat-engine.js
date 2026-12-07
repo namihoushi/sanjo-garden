@@ -144,7 +144,7 @@
       {id:'bird-nest',scene:'veranda',text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.needs||h.jokes[e.needs])&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
     if(!pool.length)return false;
     const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
     h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
@@ -161,6 +161,8 @@
     for(const e of (h.recent||[]).slice(-12).reverse())lines.push(e.date+' · '+e.text+(e.done?' · 本轮结束':''));
     for(const [id,n] of Object.entries(h.traces||{})){const p=projects.find(p=>p.id===id);if(p)lines.push('山居痕迹 · '+p.name+' · '+n+' 轮');}
     for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物','cat-cord':'猫脱绳','cat-recall':'猫的旧事','tea-recall':'学沏茶','bird-nest':'观鸟筑巢'}[id]||id))+' '+n+' 次').join('、'));}
+    const recent=(h.recent||[]).slice(-30);
+    if(recent.length){const first=recent[0],last=recent[recent.length-1];lines.push('近来 · '+first.date+' — '+last.date);const done=recent.filter(e=>e.done);if(done.length)lines.push('这些日子，'+done.map(e=>projects.find(p=>p.id===e.id)?.name||e.id).join('、')+'告一段落。');const shared=recent.filter(e=>!projects.some(p=>p.id===e.id));if(shared.length)lines.push('还记得：'+shared[shared.length-1].text);}
     const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
   }
   function historyTraces(){
