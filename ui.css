@@ -6,7 +6,7 @@
 }
 html{background:var(--paper)}
 body{background:var(--paper);color:var(--ink);font:16px/1.8 var(--mincho);-webkit-font-smoothing:antialiased;
-  font-feature-settings:"palt";text-rendering:optimizeLegibility}
+  text-rendering:optimizeLegibility}
 main{max-width:760px;padding:28px 20px 48px}
 
 /* header */
@@ -72,6 +72,17 @@ main>details.panel{margin-top:8px}
   .cols,main>details.panel{margin-left:12px;margin-right:12px}
   .sp-ja{font-size:16px}
 }
-@media (prefers-color-scheme:dark){
-  /* keep the paper look even in dark mode: the art is drawn for it */
-}
+
+/* language switch (polish.js) */
+.nar-ja,.nar-zh{display:block}
+.nar-zh{white-space:pre-line;font-size:12.5px;color:var(--faint)}
+body.lang-ja .sp-zh,body.lang-ja .nar-zh{display:none}
+body.lang-zh .sp-ja,body.lang-zh .nar-ja{display:none}
+body.lang-zh .sp-zh{font-size:16px;color:var(--ink)}
+body.lang-zh .nar-zh{font-size:14px;color:var(--sub)}
+/* empty note collapses to a plain card edge */
+#gardenNote:empty{padding:0;min-height:6px!important;border-top:0}
+/* one quiet toolbar */
+#toolbar{display:flex;justify-content:center;gap:4px;margin:6px 0 10px}
+#toolbar button{font-size:12px;color:var(--sub);border-color:transparent;background:transparent;padding:4px 10px}
+#toolbar button:hover{border-color:var(--rule)}
