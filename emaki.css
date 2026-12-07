@@ -1,0 +1,51 @@
+/* 絵巻 + 料紙 (Claude). Loaded after ui.css. */
+:root{
+  --torinoko:#f1ead9;            /* 鳥の子紙 */
+  --kin:#c9a95c;                 /* 金 */
+  --ryoshi-a:#f6f0e1; --ryoshi-b:#eef0ea; --ryoshi-c:#f3ebe4;
+  --asagi:#9fb7b4; --usuai:#7d8fa6; --toki:#e2b7a8; --kihada:#e8d48e;
+}
+/* 鳥の子 paper with fibres */
+html,body{background-color:var(--torinoko);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E")}
+
+/* the picture as a mounted scroll section: thin brocade edges */
+main>svg{border-radius:2px;box-shadow:0 0 0 1px #8a7552,0 0 0 4px #e9dcbc,0 0 0 5px #b89c5e,0 16px 40px -20px #3d383180}
+
+/* 料紙: 雲母摺り patterns (very faint) */
+#dialog,#dialog+div,#gardenNote{background-color:var(--ryoshi-a)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Cg fill='none' stroke='%23d9c9a0' stroke-opacity='.22'%3E%3Cpath d='M0 28a14 14 0 0 1 28 0M28 28a14 14 0 0 1 28 0M14 28a14 14 0 0 1 28 0M-14 28a14 14 0 0 1 28 0M0 14a14 14 0 0 1 28 0M28 14a14 14 0 0 1 28 0'/%3E%3C/g%3E%3C/svg%3E")!important}
+.panel{background-color:var(--ryoshi-b)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cg fill='none' stroke='%23c9cbb8' stroke-opacity='.28'%3E%3Ccircle cx='18' cy='18' r='18'/%3E%3Ccircle cx='0' cy='0' r='18'/%3E%3Ccircle cx='36' cy='0' r='18'/%3E%3Ccircle cx='0' cy='36' r='18'/%3E%3Ccircle cx='36' cy='36' r='18'/%3E%3C/g%3E%3C/svg%3E")!important}
+.cols>.panel:last-child{background-color:var(--ryoshi-c)!important}
+
+/* 継ぎ紙: a joined strip of coloured papers down the left edge of the talk card */
+#dialog,#dialog+div,#gardenNote{position:relative}
+#dialog::before,#dialog+div::before,#gardenNote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;
+  background:linear-gradient(var(--usuai) 0 30%,var(--asagi) 30% 58%,var(--kihada) 58% 74%,var(--toki) 74%)}
+#dialog+div::before{background:linear-gradient(var(--asagi) 0 40%,var(--toki) 40% 62%,var(--usuai) 62%)}
+#gardenNote::before{background:var(--kihada)}
+
+/* 詞書: Japanese speech written vertically, right to left; Chinese stays horizontal beside it */
+body:not(.lang-zh) #dialog+div{min-height:212px}
+body:not(.lang-zh) .sp{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:14px;padding:12px 0 0}
+body:not(.lang-zh) .sp-who{writing-mode:vertical-rl;letter-spacing:.3em;padding:8px 2px 6px;margin:0;line-height:1.4;border-radius:1px}
+body:not(.lang-zh) .sp-ja{writing-mode:vertical-rl;text-orientation:upright;height:10.5em;font-size:18px;line-height:1.9;letter-spacing:.12em;
+  margin:0;flex:0 0 auto;max-width:70%}
+body:not(.lang-zh) .sp-zh{flex:1 1 auto;align-self:flex-end;font-size:13px;line-height:1.7;margin:0;padding-bottom:4px}
+body.lang-ja .sp{justify-content:flex-start}
+/* the choice buttons sit on their own line */
+#dialog+div button{background:var(--ryoshi-a);border-color:var(--kin)}
+
+/* section heads: a small gold 霞 instead of the red bar */
+h3::before{width:18px;height:6px;border-radius:3px;background:var(--kin)}
+
+/* title: a little 落款 seal */
+h1::after{content:"三条";display:inline-block;vertical-align:middle;margin-left:.5em;font-size:10px;letter-spacing:0;line-height:1;
+  color:#fff;background:#a5432c;padding:4px 3px;writing-mode:vertical-rl;border-radius:1px;opacity:.9}
+
+@media (max-width:560px){
+  main>svg{box-shadow:0 1px 0 #b89c5e,0 -1px 0 #b89c5e}
+  body:not(.lang-zh) .sp-ja{font-size:17px;height:10em}
+  body:not(.lang-zh) #dialog+div{min-height:200px}
+}
