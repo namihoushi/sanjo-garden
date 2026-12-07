@@ -3,6 +3,34 @@
 // a graded night instead of a flat sheet, lamp light in the rooms after dark, rain and snow,
 // and slim gold すやり霞 to tie the map to the 絵巻 page. Presentation only; no save writes.
 (() => {
+  // ---- pure parts (tested in tests/map-night.test.js) ----
+  const clamp = v => Math.max(0, Math.min(1, v));
+  // 月明かり: how much the moon lights the land. A full moon high in a clear sky ≈ 1.
+  function moonlight(g) {
+    if (!g || g.moon.alt <= 0 || g.weather.kind === 'rain' || g.weather.kind === 'snow') return 0;
+    const height = clamp(Math.sin(g.moon.alt * Math.PI / 180) / Math.sin(35 * Math.PI / 180));
+    const k = g.moon.illum * g.moon.illum * height; // a half moon gives far less than half the light of a full one
+    return +(k * (g.weather.kind === 'cloudy' ? .35 : 1)).toFixed(3);
+  }
+  // 灯: lamp oil (荏胡麻油) was dear, so a room is lit only while someone is in it and awake.
+  // After they lie down every lamp goes out except the 常灯明 before the buddha in the 小佛堂.
+  const LAMP = { veranda: .85, study: .85, bedroom: .45, shrine: .5 };
+  function lampPlan(dark, cast, sleeping) {
+    const out = { veranda: 0, study: 0, bedroom: 0, shrine: +(dark * LAMP.shrine).toFixed(3) };
+    if (dark <= 0) return out;
+    for (const p of cast || []) {
+      if (p.away || !(p.zone in out) || p.zone === 'shrine') continue;
+      if (sleeping) continue;
+      out[p.zone] = +(dark * LAMP[p.zone]).toFixed(3);
+    }
+    if (!sleeping && out.veranda && !out.study) out.study = +(dark * .2).toFixed(3); // the room behind the open veranda
+    return out;
+  }
+  // stars only in a clear, dark sky, washed out by the moon
+  const starAlpha = (g, dark, ml) => g.weather.kind === 'clear' ? +(clamp(dark) ** 2 * (1 - .85 * ml)).toFixed(3) : 0;
+  const calc = { moonlight, lampPlan, starAlpha };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
+
   const map = document.getElementById('mountainView');
   if (!map || typeof paint !== 'function' || typeof garden !== 'function') return;
   const ns = 'http://www.w3.org/2000/svg';
@@ -14,6 +42,7 @@
   defs.insertAdjacentHTML('beforeend',
     '<linearGradient id="mlSky" x2="0" y2="1"><stop id="mlSkyTop" offset="0" stop-color="#7f9db3" stop-opacity=".55"/><stop id="mlSkyMid" offset=".55" stop-color="#7f9db3" stop-opacity=".12"/><stop offset="1" stop-color="#7f9db3" stop-opacity="0"/></linearGradient>' +
     '<linearGradient id="mlNight" x2="0" y2="1"><stop stop-color="#16203a"/><stop offset=".5" stop-color="#2a3552"/><stop offset="1" stop-color="#46485a"/></linearGradient>' +
+    '<linearGradient id="mlMoonNight" x2="0" y2="1"><stop stop-color="#2b3b5e"/><stop offset=".5" stop-color="#46597a"/><stop offset="1" stop-color="#5f6a80"/></linearGradient>' +
     '<radialGradient id="mlLamp"><stop stop-color="#ffd089" stop-opacity=".85"/><stop offset="1" stop-color="#ffd089" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="mlSunGlow"><stop stop-color="#fff3c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>' +
     '<pattern id="mlRain" width="40" height="60" patternUnits="userSpaceOnUse"><path d="M6 0l-7 22M26 18l-7 22M38 36l-7 22" stroke="#d8e2ea" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></pattern>' +
@@ -40,7 +69,7 @@
   const lampEls = {};
   for (const [id, [x, y, w, d]] of Object.entries(ROOMS)) {
     const e = el('ellipse', { cx: x + w / 2 + d / 2, cy: y - w * .265 + d * .26 - 28, rx: w * .62, ry: w * .36, fill: 'url(#mlLamp)', opacity: 0 });
-    e.style.mixBlendMode = 'screen'; lamps.append(e); lampEls[id] = e;
+    e.style.mixBlendMode = 'screen'; e.classList.add('ml-lamp'); lamps.append(e); lampEls[id] = e;
   }
   const rain = el('rect', { width: 1400, height: 860, fill: 'url(#mlRain)', opacity: 0 });
   const snow = el('rect', { width: 1400, height: 860, fill: 'url(#mlSnow)', opacity: 0 });
@@ -48,7 +77,26 @@
   kasumi.innerHTML =
     '<path d="M-10-10H1410V14Q1404 24 1380 24H1010Q988 24 980 32Q972 40 950 40H560Q536 40 528 30Q520 20 498 20H170Q146 20 138 14Q130 8 110 8H-10Z"/>' +
     '<path d="M-10 870H1410V842Q1404 834 1384 834H1120Q1100 834 1092 826Q1084 818 1062 818H700Q680 818 672 828Q664 838 642 838H240Q220 838 212 846Q204 854 184 854H-10Z"/>';
-  top.append(sunGlow, sun, moon, lamps, rain, snow, kasumi);
+  // a few stars in the strip of sky above the far ridges (fixed, like a print)
+  const stars = el('g', { fill: '#f4efd9', opacity: 0 });
+  stars.innerHTML = [[64,38,1.3],[151,52,1],[233,30,1.5],[318,47,1],[402,26,1.2],[489,55,.9],[571,36,1.4],[655,49,1],[742,28,1.1],
+    [826,44,1.5],[903,58,.9],[988,33,1.2],[1067,50,1],[1150,29,1.4],[1236,46,1],[1318,35,1.2],[1372,56,.9],[455,50,.8],[1110,22,.8]]
+    .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  // 月影: moonlight caught on the stream
+  const STREAM = [[1400, 272], [1280, 345], [1120, 415], [990, 478], [922, 515], [860, 625], [740, 690], [600, 730], [500, 777], [400, 837]];
+  const glints = el('g', { stroke: '#f3f0dc', 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: 0, class: 'ml-glints' });
+  glints.style.mixBlendMode = 'screen';
+  for (let i = 1; i < STREAM.length; i++) {
+    const [ax, ay] = STREAM[i - 1], [bx, by] = STREAM[i], len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+    for (const f of [.25, .55, .8]) {
+      const cx = ax + (bx - ax) * f + (((i * 7 + f * 10) % 5) - 2) * 3, cy = ay + (by - ay) * f + (((i * 3 + f * 20) % 5) - 2) * 3, h = 7 + (i + f * 10) % 6;
+      glints.insertAdjacentHTML('beforeend', `<path d="M${(cx - ux * h).toFixed(1)} ${(cy - uy * h).toFixed(1)}L${(cx + ux * h).toFixed(1)} ${(cy + uy * h).toFixed(1)}" style="animation-delay:${((i * 0.37 + f) % 3).toFixed(2)}s"/>`);
+    }
+  }
+  if (!document.getElementById('mlNightStyle')) document.head.insertAdjacentHTML('beforeend',
+    '<style id="mlNightStyle">.ml-glints path{animation:mlGlint 3.2s ease-in-out infinite}@keyframes mlGlint{0%,100%{opacity:.25}50%{opacity:1}}' +
+    '@media (prefers-reduced-motion:reduce){.ml-glints path{animation:none;opacity:.7}}#mountainView .ml-lamp{transition:opacity 1.6s}</style>');
+  top.append(stars, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
 
   function skyPos(az, alt) {
     return { x: Math.max(70, Math.min(1330, 700 + (az - 180) * 5.2)), y: 96 - Math.min(alt, 40) * 1.55 };
@@ -75,7 +123,14 @@
     map.querySelector('#mlSkyMid').setAttribute('stop-color', c);
     map.querySelector('#mlSkyTop').setAttribute('stop-opacity', (dark > .5 ? .8 : .55).toFixed(2));
     // night: graded instead of flat
-    if (light && dark > 0) light.setAttribute('fill', 'url(#mlNight)');
+    const ml = moonlight(g);
+    if (light && dark > 0) {
+      light.setAttribute('fill', ml > .3 ? 'url(#mlMoonNight)' : 'url(#mlNight)');
+      const base = parseFloat(light.getAttribute('opacity')) || 0; // GPT's darkness by sun height
+      light.setAttribute('opacity', (base * (1 - .35 * ml)).toFixed(3));
+    }
+    stars.setAttribute('opacity', starAlpha(g, dark, ml));
+    glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
     sun.setAttribute('cx', sp.x); sun.setAttribute('cy', sp.y); sunGlow.setAttribute('cx', sp.x); sunGlow.setAttribute('cy', sp.y);
@@ -86,13 +141,14 @@
     moon.querySelector('#mlMoonLit').setAttribute('d', moonPath(g.moon.illum, g.moon.waxing));
     moon.setAttribute('opacity', moonUp ? (dark > .3 ? (cloudy ? .55 : 1) : .45) : 0);
     // lamps: the rooms glow after dark; the bedroom only faintly
-    for (const [id, e] of Object.entries(lampEls)) {
-      const k = id === 'bedroom' ? .25 : id === 'shrine' ? .5 : .85;
-      e.setAttribute('opacity', (dark * k).toFixed(3));
-    }
+    let cast = [];
+    try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}
+    const sleeping = (typeof s !== 'undefined' && s.pose === 'sleep') || (cast.length > 0 && cast.every(p => p.away || p.pose === 'sleep'));
+    const plan = lampPlan(dark, cast, sleeping);
+    for (const [id, e] of Object.entries(lampEls)) e.style.opacity = plan[id];
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
     kasumi.setAttribute('opacity', (1 - dark * .3).toFixed(3));
   };
-  window.SanjoMapLight = { skyPos };
+  window.SanjoMapLight = { skyPos, ...calc };
 })();
