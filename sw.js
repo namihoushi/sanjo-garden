@@ -1,6 +1,6 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v2';
+const CACHE = 'sanjo-v3';
 const CORE = ['./', 'index.html', 'env.js', 'scene-live.js', 'ambient.js', 'archive.js',
   'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'manifest.webmanifest',
   'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/bedroom.svg',
