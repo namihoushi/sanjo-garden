@@ -173,13 +173,14 @@
     const spec=artwork[id]?.[p.pose];
     r.art.replaceChildren();
     r.native.style.display=spec?.body?'none':'';
-    for(const [layer,descriptor] of Object.entries(spec || {})){
+    for(const layer of ['body','expression','sleeve','hands','prop']){
+      const descriptor=spec?.[layer];
       if(!descriptor)continue;
       const uri=descriptor.src;
       const {x,y,width,height}=descriptor;
       r.art.append(make('image',{href:uri,x,y,width,height,'data-asset-layer':layer}));
     }
-    r.added.style.display=spec?.prop?'none':'';
+    r.added.style.display=spec?.prop||spec?.hands?'none':'';
     if(spec?.body)r.hem.replaceChildren();
   }
 
@@ -269,12 +270,12 @@
     before();
     const scene=stage.dataset.scene || 'veranda';
     if(scene!==lastScene){
-      if(lastScene && !reduced.matches)stage.animate([{opacity:.78},{opacity:1}],{duration:310});
+      if(lastScene && !reduced.matches)stage.animate([{opacity:.93},{opacity:1}],{duration:240});
       clearInspection();lastScene=scene;
     }
     const event=s.livingHistory?.recent?.at(-1);
     const cue=event && ['plum-branch','waka-exchange','show-plum'].includes(event.id) &&
-      simMs()-event.slot*SanjoLife.SLOT<24000?'offer':null;
+      simMs()-event.slot*SanjoLife.SLOT<24000?(event.participants?.[0]==='尊氏'?'bro':'tada'):null;
     const cast=M.layout(scene,s,{browse:!!manualScene,speaker:manualScene?null:talker(),cue});
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
@@ -285,8 +286,8 @@
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
     if(scene!==lastFurniture){
       lastFurniture=scene;
-      furniture.innerHTML=scene==='veranda'?'<g transform="translate(323 365)">'+symbols.bowl+'</g>':
-        scene==='study'?'<path d="M211 331h303l-11 13H223Z" fill="#92775a" stroke="#67523c"/><path d="M228 343v20m260-20v20" stroke="#70543d" stroke-width="5"/>':'';
+      furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
+        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
     }
     syncTargets(scene,s,cast);
   };

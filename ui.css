@@ -135,3 +135,10 @@ body.watching-garden .scene-target{visibility:hidden}
   #gardenCollection{margin-inline:12px}
   #gardenCollection .cols{margin-inline:0;gap:8px}
 }
+
+/* Keep the decorative paper compact below the stage. */
+body #dialog+div:not(:empty){display:flex;align-items:flex-start;justify-content:flex-end}
+body #dialog+div .sp{display:flex;flex-wrap:wrap;gap:.1rem .6rem;width:100%;justify-content:flex-end;padding-top:4px}
+body #dialog+div .sp-ja{writing-mode:horizontal-tb;height:auto;max-height:none;min-height:0;letter-spacing:.08em}
+body #dialog+div .sp-zh{width:100%;text-align:right}
+body > main > small:last-of-type:not(#time){display:none}

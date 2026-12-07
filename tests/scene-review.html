@@ -1,13 +1,23 @@
 <!doctype html>
-<meta charset="utf-8">
+<html lang="zh"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sanjo Garden viewport review</title>
 <style>
-  body{margin:12px;background:#ddd4c5;font:15px system-ui}
-  main{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  body{margin:12px;background:#ddd4c5;color:#382f27;font:15px system-ui}
+  header{margin-bottom:14px} main{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
   iframe{display:block;border:1px solid #9d8b72;height:780px;max-width:100%}
 </style>
+<header>
+  <label>测试场景 <select id="scene">
+    <option value="veranda">廊下 · 赏花与饮茶</option>
+    <option value="study">书斋 · 作画与读书</option>
+    <option value="stream">溪边 · 拾石与听水</option>
+    <option value="pines">松径 · 散步与观鸟</option>
+    <option value="bedroom">寝所 · 夜间休息</option>
+  </select></label>
+</header>
 <main>
-  <section><h2>390 px</h2><iframe title="390 px phone" src="../" width="390"></iframe></section>
-  <section><h2>820 px</h2><iframe title="820 px desktop" src="../" width="820"></iframe></section>
+  <section><h2>390 px</h2><iframe sandbox="allow-scripts" title="390 px phone" width="390"></iframe></section>
+  <section><h2>820 px</h2><iframe sandbox="allow-scripts" title="820 px desktop" width="820"></iframe></section>
 </main>
+<script src="scene-review.js"></script>

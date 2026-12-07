@@ -14,7 +14,7 @@
     stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','pine-watch':'walk'
   };
   const objectSites={
-    veranda:{tea:[300,342,76,57],flowers:[586,139,194,186]},
+    veranda:{tea:[323,392,91,35],flowers:[586,139,194,186]},
     study:{scroll:[575,120,112,60],shoji:[51,47,250,212],hanging:[372,63,112,142]},
     bedroom:{shoji:[51,45,217,203],lamp:[637,221,76,108]}
   };
@@ -37,7 +37,7 @@
       let [x,y,scale]=space[id];
       if (!autonomous && scene==='bedroom') pose='recline';
       const free=!autonomous || ['sit','watch','flowers'].includes(pose);
-      if (cue==='offer' && shared && free) pose='offer';
+      if (cue===id && shared && free) pose='offer';
       else if (speaker===id && free && (shared || !autonomous) && pose!=='recline') pose='talk';
       else if (speaker && speaker!==id && free && (shared || !autonomous) && pose!=='recline') pose='turn';
       if (scene==='veranda' && pose==='flowers') x=id==='bro'?532:473;
@@ -48,7 +48,10 @@
       if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
       let toward=id==='bro'?-1:1;
       if (pose==='flowers') toward=1;
-      if (outdoor && pose==='walk') toward=1;
+      if (outdoor && pose==='walk') {
+        toward=1;
+        x+=actor ? (actor.since%3)*15 : 0;
+      }
       return {id,pose,visible,x,y,scale,toward,outdoor,token:actor?.since ?? state.pose};
     });
     const [cx,cy,scale]=space.cat;
