@@ -56,10 +56,28 @@
       insects: night && m >= 8 && m <= 10 && w !== 'rain' ? 0.06 * muffle : 0,
     };
   }
+  // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
+  let rungOn = '';
+  function bell() {
+    const t0 = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 900; out.gain.value = 0.22; out.connect(lp).connect(master);
+    [[1, 1, 16], [1.006, .7, 16], [2.01, .45, 9], [2.76, .3, 6], [3.9, .18, 4], [5.4, .1, 2.5]].forEach(([r, a, d]) => {
+      const o = ctx.createOscillator(), e = ctx.createGain();
+      o.frequency.value = 128 * r; e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(a, t0 + 0.02);
+      e.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(e).connect(out); o.start(t0); o.stop(t0 + d + .1);
+    });
+  }
+  function maybeBell() {
+    let g; try { g = garden(); } catch (e) { return; }
+    if (!g || !g.sun.set || rungOn === g.date) return;
+    const dt = Date.now() - g.sun.set;
+    if (dt >= 0 && dt < 20 * 60e3) { rungOn = g.date; bell(); }
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
+    if (on) maybeBell();
   }
   function start() {
     if (!on) return;
@@ -94,5 +112,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, get on() { return on; } };
+  window.SanjoAmbient = { target, get on() { return on; }, bell: () => ctx && bell() };
 })();
