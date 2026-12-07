@@ -90,9 +90,51 @@
       if (nt) setTimeout(() => { if (!talking && idle()) { const c2 = ctx(); if (fits(nt, c2)) talk(nt, c2, B); } }, 6000);
     }
   }
+
+  // Living history: additive state, advanced only by the writable leader.
+  const projects = [
+    {id:'flowers',who:'直义',name:'观察花期',scene:'veranda',steps:['观察植株与叶片','记录花苞的形状','再次查看花苞','记录本轮观察所得']},
+    {id:'reading',who:'直义',name:'读书',scene:'study',steps:['翻开书卷','读过一段并思索','继续阅读','读完这一卷']},
+    {id:'stream',who:'直义',name:'观察溪流',scene:'stream',steps:['观察岸边水流','比较两处水流','记录观察结果']},
+    {id:'jizo',who:'尊氏',name:'画地藏',scene:'study',steps:['构思地藏的姿态','画出轮廓','添上衣纹','收笔']},
+    {id:'stones',who:'尊氏',name:'寻找圆石',scene:'stream',steps:['沿溪寻找圆石','比较石头的形状','选出一块喜欢的石头']},
+    {id:'birds',who:'尊氏',name:'观察鸟儿',scene:'veranda',steps:['留意鸟鸣','观察飞来的鸟','静静看了一会儿鸟']},
+  ];
+  function writable(){return typeof isLeader!=='undefined' && isLeader && !readOnly && ownLease();}
+  function historyStep(c){
+    if(!writable() || !['morning','noon','afternoon'].includes(c.g.period) || !window.SanjoMemory) return false;
+    const h=s.livingHistory||(s.livingHistory={active:{},counts:{},recent:[],completed:{}});
+    h.active=h.active||{};h.counts=h.counts||{};h.recent=h.recent||[];h.completed=h.completed||{};
+    const candidates=projects.filter(p=>p.scene===c.scene && (!h.active[p.who]||h.active[p.who].id===p.id) && h.completed[p.id]!==c.g.date && (!h.active[p.who]||h.active[p.who].date!==c.g.date));
+    if(!candidates.length)return false;
+    const p=candidates[Math.floor(Math.random()*candidates.length)];
+    const a=h.active[p.who]||{id:p.id,n:0};
+    if(!Number.isInteger(a.n)||a.n<0||a.n>=p.steps.length){delete h.active[p.who];return false;}
+    const line=p.who+' · '+p.steps[a.n];a.n++;a.date=c.g.date;
+    h.counts[p.id]=(h.counts[p.id]||0)+1;
+    const done=a.n===p.steps.length;
+    if(done){delete h.active[p.who];h.completed[p.id]=c.g.date;}else h.active[p.who]=a;
+    h.recent.push({date:c.g.date,text:line,id:p.id,done});h.recent=h.recent.slice(-120);
+    SanjoMemory.record('project',line,{project:p.id,author:p.who,completed:done});
+    const b=box();b.textContent=line;
+    setTimeout(()=>{if(b.textContent===line)b.textContent='';},12000);
+    nextAt=Date.now()+180000;save();return true;
+  }
+  function historyPanel(){
+    const anchor=document.getElementById('diary');if(!anchor)return;
+    let panel=document.getElementById('livingHistoryPanel');
+    if(!panel){panel=document.createElement('details');panel.id='livingHistoryPanel';const summary=document.createElement('summary');summary.textContent='山居杂记 · 自主生活';panel.append(summary,document.createElement('div'));anchor.before(panel);}
+    const h=s.livingHistory||{}, lines=[];
+    for(const p of projects){const a=(h.active||{})[p.who];if(a&&a.id===p.id)lines.push(p.who+' · '+p.name+'（'+a.n+'/'+p.steps.length+'）');}
+    for(const p of projects){const n=(h.counts||{})[p.id]||0;if(n>=3)lines.push(p.who+' · '+p.name+'：已进行 '+n+' 次');}
+    for(const e of (h.recent||[]).slice(-12).reverse())lines.push(e.date+' · '+e.text+(e.done?' · 本轮结束':''));
+    const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
+  }
+  setInterval(historyPanel,5000);
+
   function tick() {
     if (talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
-    const c = ctx(), ok = SanjoChatTopics.filter(t => fits(t, c));
+    const c = ctx(); if(Math.random()<0.35 && historyStep(c)) return; const ok = SanjoChatTopics.filter(t => fits(t, c));
     if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 60e3; return; } // sometimes they just sit
     talk(pick(ok), c);
   }
