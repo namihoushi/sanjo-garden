@@ -291,6 +291,11 @@
     const cue=event && ['plum-branch','waka-exchange','show-plum'].includes(event.id) &&
       simMs()-event.slot*SanjoLife.SLOT<24000?(event.participants?.[0]==='尊氏'?'bro':'tada'):null;
     const cast=M.layout(scene,s,{browse:!!manualScene,speaker:manualScene?null:talker(),cue});
+    if(window.SanjoMountain?.indoor() && !SanjoLife.visible(s)){
+      const occupants=window.SanjoMountainModel.cast(s,garden());
+      for(const person of cast.people)
+        person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
+    }
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
     if(cat.action==='near'){
@@ -310,6 +315,13 @@
     follow,
     browsing:()=>Boolean(manualScene),
     scene:()=>manualScene,
+    openScene(scene){
+      if(scene && !Object.hasOwn(M.spaces,scene))return;
+      manualScene=scene || '';
+      scout.value=manualScene;
+      clearInspection();
+      paint();
+    },
     register(id,poses){
       if(!['bro','tada'].includes(id))return false;
       const safe={revision:(artwork[id]?.revision||0)+1};

@@ -181,3 +181,9 @@ body.map-watch .mountain-zoom button:not(:last-child){display:none}
 @media(prefers-reduced-motion:reduce){.mountain-roof{transition:none}}
 
 .mountain-roof.veranda-eave.has-company:not(.is-open){opacity:.42}
+
+body.mountain-ready.mountain-indoor main{max-width:1000px}
+body.mountain-ready.mountain-indoor main > svg.mountain-legacy{display:block!important}
+body.mountain-indoor .mountain-shell[hidden],.mountain-return[hidden]{display:none!important}
+.mountain-return{display:flex;justify-content:space-between;align-items:center;padding:0 6px 7px;color:#694f38}
+.mountain-return button{min-height:43px}

@@ -83,7 +83,7 @@
   ];
   const gardenLayer=map.querySelector('#mountainGarden'), actors=map.querySelector('#mountainCast');
   const hit=map.querySelector('#mountainTargets');
-  let formed=false,stamp='',selected='',castData={};
+  let formed=false,stamp='',selected='',castData={},indoor='';
   let view=M.camera(0,0,M.W,M.H);
   const status=document.createElement('div');
   status.className='mountain-context';
@@ -99,6 +99,40 @@
     const w=Math.max(326,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
+  const roomsWithCloseups=new Set(['study','bedroom','veranda']);
+  const backBar=document.createElement('div');
+  backBar.className='mountain-return';
+  backBar.hidden=true;
+  const backButton=document.createElement('button');
+  backButton.type='button';
+  backButton.textContent='返回山居全图';
+  const roomLabel=document.createElement('span');
+  backBar.append(backButton,roomLabel);
+  oldStage.before(backBar);
+  let roomEntry=null;
+  function closeRoom(){
+    if(!indoor)return;
+    indoor='';
+    document.body.classList.remove('mountain-indoor');
+    wrap.hidden=false;
+    backBar.hidden=true;
+    oldStage.setAttribute('aria-hidden','true');
+    window.SanjoPresentation.openScene('');
+    roomEntry?.focus();
+  }
+  function openRoom(id,entry){
+    if(!roomsWithCloseups.has(id))return;
+    indoor=id;
+    roomEntry=entry;
+    document.body.classList.add('mountain-indoor');
+    wrap.hidden=true;
+    backBar.hidden=false;
+    oldStage.removeAttribute('aria-hidden');
+    roomLabel.textContent=M.sites[id].label;
+    window.SanjoPresentation.openScene(id);
+    backButton.focus();
+  }
+  backButton.addEventListener('click',closeRoom);
   function describe(id){
     const location=hotspots.find(x=>x[0]===id);
     const actor=castData[id];
@@ -108,6 +142,13 @@
     line.textContent=name+' · '+(actor?actionLine(actor):location[4]);
     status.replaceChildren(line);
     status.hidden=false;
+    if(roomsWithCloseups.has(id)){
+      const b=document.createElement('button');
+      b.type='button';
+      b.textContent=id==='veranda'?'到廊下近看':'进入'+location[1];
+      b.onclick=()=>openRoom(id,b);
+      status.append(b);
+    }
     if(id==='veranda'){
       for(const [kind,label] of [['paper','留纸笺'],['flowers','留花枝']]){
         const gift=document.querySelector('#gardenGifts button[data-kind="'+kind+'"]');
@@ -215,6 +256,7 @@
   },{passive:false});
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
+      if(indoor){closeRoom();return;}
       if(document.body.classList.contains('map-watch'))document.body.classList.remove('map-watch');
       else reset();
     }
@@ -241,8 +283,57 @@
       gather:'<path d="M5-16q4-4 9 0v3H4Z" fill="#879082" stroke="#59634f"/>'
     };
     if(p.pose==='sleep')return '<ellipse cx="1" cy="-10" rx="22" ry="12" fill="'+palette[0]+'" stroke="#6d5848"/><ellipse cx="-17" cy="-16" rx="7" ry="5" fill="#dec39d"/>';
-    const feet=seated?'':'<path d="M-10-8l-4 9l7 2l4-10m9-1l4 10l8-2l-7-9" fill="#e3cfab" stroke="#655641" stroke-width="1.7"/>';
+    const feet=seated?'':'<g fill="#e3cfab" stroke="#655641" stroke-width="1.7">'+
+      '<path data-foot="left" d="M-10-8l-4 9l7 2l4-10Z"/><path data-foot="right" d="M6-8l4 10l8-2l-7-9Z"/></g>';
     return feet+mantle+face+hair+(props[p.pose]||'');
+  }
+  function drawPose(a,p,pose){
+    const key=pose+':'+(variants[p.id]?.version||0);
+    if(a.key===key)return;
+    a.key=key;
+    const set=variants[p.id]?.poses?.[pose];
+    a.art.replaceChildren();
+    if(set)for(const asset of set)
+      a.art.append(svg('image',{href:asset.src,x:asset.x,y:asset.y,width:asset.w,height:asset.h}));
+    else a.art.innerHTML=portrait({...p,pose});
+  }
+  function pointActor(a,point){
+    const [x,y]=point;
+    a.point=point;
+    a.n.setAttribute('transform','translate('+x+' '+y+')');
+    a.tap.setAttribute('cx',x);
+    a.tap.setAttribute('cy',y-24);
+  }
+  function standActor(a,p){
+    a.frame=0;
+    pointActor(a,p.foot);
+    drawPose(a,p,p.pose);
+    a.art.removeAttribute('transform');
+    for(const foot of a.art.querySelectorAll('[data-foot]'))foot.removeAttribute('transform');
+    a.n.dataset.pose=p.pose;
+    a.tap.setAttribute('aria-label',p.who+' · '+p.action);
+  }
+  function walkActor(a,p,segments){
+    const length=segments.at(-1).end;
+    const ms=Math.max(500,Math.min(6200,length*11));
+    let begin;
+    drawPose(a,p,'walk');
+    a.n.dataset.pose='walk';
+    a.tap.setAttribute('aria-label',p.who+' · 正沿路走');
+    function step(now){
+      begin??=now;
+      if(now-begin>=ms || reduce.matches || document.hidden){standActor(a,a.latest);return;}
+      const {point,facing}=M.sample(segments,length*(now-begin)/ms);
+      pointActor(a,point);
+      const stride=Math.sin((now-begin)/72);
+      a.art.setAttribute('transform','translate(0 '+(-Math.abs(stride)*2)+') scale('+facing+' 1)');
+      for(const foot of a.art.querySelectorAll('[data-foot]')){
+        const lead=foot.dataset.foot==='left'?stride:-stride;
+        foot.setAttribute('transform','translate('+(lead*3)+' '+(-Math.max(0,lead)*3)+')');
+      }
+      a.frame=requestAnimationFrame(step);
+    }
+    a.frame=requestAnimationFrame(step);
   }
   function frameActor(p){
     let a=figures[p.id];
@@ -251,30 +342,17 @@
       const art=svg('g');
       n.append(art);actors.append(n);
       const tap=target(hit,p.id,p.who,p.foot[0],p.foot[1]-22,18);
-      a=figures[p.id]={n,art,tap};
+      a=figures[p.id]={n,art,tap,frame:0};
+      standActor(a,p);
     }
-    a.tap.setAttribute('cx',p.foot[0]);a.tap.setAttribute('cy',p.foot[1]-24);
-    a.tap.setAttribute('aria-label',p.who+' · '+p.action);
-    const key=p.pose+':'+(variants[p.id]?.version||0);
-    if(a.key!==key){
-      a.key=key;
-      const set=variants[p.id]?.poses?.[p.pose];
-      a.art.replaceChildren();
-      if(set){for(const asset of set)a.art.append(svg('image',{href:asset.src,x:asset.x,y:asset.y,width:asset.w,height:asset.h}));}
-      else a.art.innerHTML=portrait(p);
-    }
-    const x=p.foot[0],y=p.foot[1];
-    if(a.x!==x||a.y!==y){
-      const steps=M.route(a.zone,p.zone);
-      a.n.setAttribute('transform','translate('+x+' '+y+')');
-      a.motion?.cancel();
-      if(a.zone && steps.length && !reduce.matches){
-        const ps=[[a.x,a.y],...steps.slice(1,-1),[x,y]];
-        const css=ps.map(q=>({transform:'translate('+q[0]+'px,'+q[1]+'px)'}));
-        a.motion=a.n.animate(css,{duration:Math.min(2600,360*ps.length),easing:'linear'});
-      }
-      a.x=x;a.y=y;a.zone=p.zone;
-    }
+    const prev=a.latest;
+    a.latest=p;
+    if(prev && (prev.foot[0]!==p.foot[0]||prev.foot[1]!==p.foot[1])){
+      cancelAnimationFrame(a.frame);
+      const route=M.travel(prev.zone,p.zone,a.point,p.foot);
+      if(route.length && !reduce.matches && !document.hidden)walkActor(a,p,route);
+      else standActor(a,p);
+    }else if(!a.frame)standActor(a,p);
   }
 
   const cat=svg('g',{'aria-hidden':'true'});
@@ -326,7 +404,7 @@
     landscape(s,g);
     const subject=castData[selected];
     if(subject && !status.hidden){
-      const activity=subject.who+' · '+actionLine(subject);
+      const activity=subject.who+' · '+(figures[selected]?.frame?'正沿山路前往'+M.sites[subject.zone].label:actionLine(subject));
       if(activity!==selectedActivity){selectedActivity=activity;status.firstChild.textContent=activity;}
     }
     const outdoor=cast.some(p=>p.zone==='veranda');
@@ -341,6 +419,7 @@
   }
   const previous=paint;
   window.SanjoMountain={
+    indoor:()=>indoor,
     register(id,poses){
       if(!['bro','tada'].includes(id)||!poses||typeof poses!=='object')return false;
       const safe={};

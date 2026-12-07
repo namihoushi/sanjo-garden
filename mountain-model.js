@@ -31,6 +31,24 @@
     while(i+1<Math.min(a.length,b.length)&&a[i+1][0]===b[i+1][0]&&a[i+1][1]===b[i+1][1])i++;
     return [...a.slice(i).reverse(),...b.slice(i+1)];
   }
+  function travel(from,to,start,end) {
+    const nodes=[start,...route(from,to).slice(1,-1),end];
+    let length=0;
+    return nodes.slice(1).flatMap((point,i)=>{
+      const prev=nodes[i], distance=Math.hypot(point[0]-prev[0],point[1]-prev[1]);
+      if(!distance)return [];
+      const segment={from:prev,to:point,start:length,end:length+distance};
+      length+=distance;
+      return [segment];
+    });
+  }
+  function sample(segments,distance) {
+    const segment=segments.find(p=>distance<p.end)||segments.at(-1);
+    if(!segment)return null;
+    const t=Math.max(0,Math.min(1,(distance-segment.start)/(segment.end-segment.start)));
+    const dx=segment.to[0]-segment.from[0],dy=segment.to[1]-segment.from[1];
+    return {point:[segment.from[0]+dx*t,segment.from[1]+dy*t],facing:dx<0?-1:1};
+  }
   function camera(x,y,width,height){
     const w=Math.max(326,Math.min(W,width)),h=Math.max(200,Math.min(H,height));
     return {x:Math.max(0,Math.min(W-w,x)),y:Math.max(0,Math.min(H-h,y)),w,h};
@@ -56,7 +74,7 @@
       return {id,who:i?'慧源':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }
-  const api={W,H,sites,routes,route,camera,cast};
+  const api={W,H,sites,routes,route,travel,sample,camera,cast};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoMountainModel=api;
 })(globalThis);
