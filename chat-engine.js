@@ -138,12 +138,16 @@
       {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
       {id:'learn-brush',scene:'study',text:'尊氏记得直义洗笔的做法，自己照样洗了笔。',habit:'brush-care'},
       {id:'learn-rest',scene:'study',text:'直义写坏一字，看看纸，决定留下这一张。'},
+      {id:'cat-cord',scene:'veranda',text:'猫挣脱红绳，钻到廊下。尊氏蹲下来等它自己出来，直义把绳收好。'},
+      {id:'cat-recall',scene:'veranda',text:'直义见猫又往廊下钻，笑道：「这回倒不必解绳了。」',needs:'cat-cord'},
+      {id:'tea-recall',scene:'veranda',text:'尊氏记得弟弟上回泡的茶，今日也照那个浓淡沏了一壶。',habit:'tea-care'},
+      {id:'bird-nest',scene:'veranda',text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.needs||h.jokes[e.needs])&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(e.id!=='horse-joke'||!h.jokes[e.id]));
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.needs||h.jokes[e.needs])&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
     if(!pool.length)return false;
     const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
-    h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke')h.jokes[e.id]=c.g.date;
+    h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
     rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
     const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+180000;save();return true;
   }
@@ -156,7 +160,7 @@
     for(const p of projects){const n=(h.counts||{})[p.id]||0;if(n>=3)lines.push(p.who+' · '+p.name+'：已进行 '+n+' 次');}
     for(const e of (h.recent||[]).slice(-12).reverse())lines.push(e.date+' · '+e.text+(e.done?' · 本轮结束':''));
     for(const [id,n] of Object.entries(h.traces||{})){const p=projects.find(p=>p.id===id);if(p)lines.push('山居痕迹 · '+p.name+' · '+n+' 轮');}
-    for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物'}[id]||id))+' '+n+' 次').join('、'));}
+    for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物','cat-cord':'猫脱绳','cat-recall':'猫的旧事','tea-recall':'学沏茶','bird-nest':'观鸟筑巢'}[id]||id))+' '+n+' 次').join('、'));}
     const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
   }
   function historyTraces(){
