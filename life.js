@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
+  const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
   const SLOT = 900000;
   const DAY = 86400000;
   const JST = 9 * 3600000;
@@ -109,7 +110,8 @@
       const preference = Math.min(.14, (note?.observations || 0)/300);
       const disposition = who==='尊氏' && p.id==='pine-watch' ? .13 : who==='直义' && p.id==='listen' ? .11 : 0;
       const repetition = actor?.id===p.id ? .16 : 0;
-      const score = random(slot,(h.seed || '')+who+p.id) + curiosity + preference + disposition - repetition + habit + continuity + attention + habitShare +
+      const plum = who==='直义' && h.culture?.plum?.stage==='bloom' && ['reading','sutra','look'].includes(p.id) ? .14 : 0;
+      const score = random(slot,(h.seed || '')+who+p.id) + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
         (context ? .23 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;
@@ -146,6 +148,8 @@
       h.ecologyDay = day;
     }
     Depth.grow(h,g,slot,entry);
+    Culture.bloom(h,g,day,slot,entry);
+    if (!blocked) Culture.twilight(h,g,day,slot,entry,random);
     const daylight = ['morning','noon','afternoon'].includes(g.period);
     const wet = ['rain','snow'].includes(g.weather.kind);
     if (!daylight) Object.assign(h.garden.cat,{action:'sleep',scene:'veranda'});
@@ -183,6 +187,7 @@
         h.habits[id+'-together'] = (h.habits[id+'-together'] || 0) + 1;
         entry(h,g,slot,{id:id+'-together',text,participants:[from,to],fact:id});
         Depth.observe(h,g,slot,day,random,entry);
+        Culture.daylight(h,g,day,slot,entry,random);
         return;
       }
       entry(h,g,slot,{id:'decline',text:to+'想先做自己的事，'+from+'便自行去了。',participants:[from,to]});
@@ -204,7 +209,7 @@
         delete h.paused[p.id];
       }
       const observed = p.id === 'flowers' ? h.garden.plant.stage : p.id === 'birds' ? h.garden.bird.stage : null;
-      actors[who] = {id:p.id,scene:p.scene,attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
+      actors[who] = {id:p.id,scene:Culture.relocate(h,p,who,g),attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
       if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38) {
@@ -213,6 +218,7 @@
       }
     }
     Depth.observe(h,g,slot,day,random,entry);
+    Culture.daylight(h,g,day,slot,entry,random);
     if (h.pathMeeting!==g.date && people.every(who=>actors[who].scene==='pines') &&
         Math.abs(actors[people[0]].since-actors[people[1]].since)===1) {
       h.pathMeeting=g.date;
@@ -245,7 +251,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,projects,people,ordinary,SLOT,depth:Depth};
+  const api = {advance,visible,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);

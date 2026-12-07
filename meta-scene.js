@@ -42,7 +42,7 @@
       leader:true,idle:true,scene,now,date:g.date,weather:g.weather.kind,period:g.period,
       flowering:s.livingHistory?.garden.plant.stage==='flower',
       together:Object.values(s.livingHistory.actors).every(a=>a.scene===scene)});
-    if(event){save();play(event);}
+    if(event){window.SanjoCulture?.guest(s,g,event.row);save();play(event);}
   },12000);
 
   const gifts=document.createElement('details');

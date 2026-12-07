@@ -26,8 +26,14 @@
   let previousPose = '';
 
   function place() {
-    if (!SanjoLife.visible(s) || Date.now() < manual || s.storyCaption ||
+    if (Date.now() < manual || s.story || s.storyCaption || Object.keys(s.away || {}).length ||
         window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.()) return null;
+    if (!SanjoLife.visible(s)) {
+      const row=s.livingHistory?.recent?.at(-1);
+      if (row?.slot===Math.floor(simMs()/SanjoLife.SLOT) && ['odd-moon','check-moon','odd-sutra'].includes(row.id))
+        return row.scene;
+      return null;
+    }
     if (view && s.livingHistory.actors[view]) return s.livingHistory.actors[view].scene;
     const actors = Object.values(s.livingHistory.actors);
     const [first,second]=actors;
@@ -78,11 +84,11 @@
     const h = s.livingHistory;
     paintObjects(scene,h);
     const focus = place();
-    viewMenu.hidden = !focus;
+    viewMenu.hidden = !focus || !SanjoLife.visible(s);
     for (const button of viewMenu.children)
       button.setAttribute('aria-pressed', String(button.dataset.view===(view==='尊氏'?'respect':view==='直义'?'monk':'auto')));
     document.getElementById('cat').style.pointerEvents='';
-    if (!focus) {props.replaceChildren();previousPose='';document.getElementById('cat').style.rotate='';return;}
+    if (!focus || !SanjoLife.visible(s)) {props.replaceChildren();previousPose='';document.getElementById('cat').style.rotate='';return;}
     const invitation = h.invitation || h.response;
     if (invitation && simMs()-invitation.slot*SanjoLife.SLOT < 45e3 && s.scene.every(line=>!line)) {
       const {from,accepted,id} = invitation;
@@ -133,6 +139,8 @@
       props.innerHTML=sceneProps.join('');
     }
     document.getElementById('cat').style.rotate = cat.action==='stretch'?'7deg':'0deg';
+    if (focus==='veranda' && s.livingHistory.culture?.cases.cat?.slot===Math.floor(simMs()/SanjoLife.SLOT))
+      document.getElementById('cat').style.translate='190px -30px';
     if (cat.action==='near') document.getElementById('cat').style.translate='52px 4px';
     document.getElementById('lifeStatus').textContent = lines.join('　');
   };

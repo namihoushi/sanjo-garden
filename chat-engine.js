@@ -157,7 +157,31 @@
     return records[0] || null;
   }
 
+  function culturalTopic(c) {
+    const culture=c.life?.culture;
+    if (!culture) return null;
+    const packet=culture.packet;
+    if (c.scene==='veranda' && packet?.shown && packet.shown<c.g.date && culture.plum?.stage==='fall') return {
+      id:'culture-pressed-plum',opener:'尊氏',scene:c.scene,cooldownDays:30,
+      beats:[
+        {who:'A',ja:'あの梅は、まだ紙の中か。',zh:'那些梅花，还在纸包里吗？',act:'recall',evidence:packet.slot,status:'witnessed'},
+        {who:'B',ja:'ええ。開けるたびに、一つずつ形が違います。',zh:'在。每次打开看，每一朵的形状都不一样。',act:'respond',evidence:packet.slot}
+      ]
+    };
+    const cat=culture.cases.cat;
+    if (c.scene==='veranda' && cat?.notes.length && cat.notes[0].witness.length===2 && cat.notes[0].date<c.g.date) return {
+      id:'culture-cat-case',opener:'直義',scene:c.scene,cooldownDays:45,
+      beats:[
+        {who:'A',ja:'兄上、猫の耳は、あの葉の音を追っておりましたね。',zh:'兄长，那回猫的耳朵是追着枯叶的声音转的。',act:'recall',evidence:cat.notes[0].slot,status:'witnessed'},
+        {who:'B',ja:'わしよりよい耳じゃ。',zh:'耳朵比我灵。',act:'respond',evidence:cat.notes[0].slot}
+      ]
+    };
+    return null;
+  }
+
   function compose(c,rng=Math.random) {
+    const culture=culturalTopic(c);
+    if(culture && rng()<.3) return culture;
     const memory = c.life?.milestones?.findLast(e=>e.fact==='cat-leaf' && e.date<c.g.date &&
       ['尊氏','直义'].every(who=>e.participants.includes(who)));
     const options = topics.filter(t=>t.scenes.includes(c.scene) && (!t.when || t.when(c)));
