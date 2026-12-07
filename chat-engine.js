@@ -9,7 +9,8 @@
 //     beats: [ { who: 'A'|'B', 尊氏?: [ja, zh], 直義?: [ja, zh], ja?, zh?, alt?: [[ja, zh], ...], end?: 0.3 } ] }
 //   Each brother's own voice goes under 尊氏 / 直義; ja/zh is the fallback for lines either could say.
 //   'A' is the opener, 'B' the other brother. A beat with `end` lets the talk stop there with that
-//   probability (natural endings). `alt` gives variants. Placeholders in ja/zh:
+//   probability (natural endings). `next: 'topic-id'` on a topic (or on the beat where it ended)
+//   moves on to that topic after a short pause, if it fits; the brother who answered opens it. `alt` gives variants. Placeholders in ja/zh:
 //   {moon} {sekki} {ko} {weatherJa} {lastYear} {item} {days}
 // Priority: long stories, 年中行事, 尊直史料線 and scene-live's own dialogue all go first;
 // the engine only talks into an empty dialogue box, and pauses 2–6 minutes between talks.
@@ -62,13 +63,13 @@
   }
   function fill(str, c) { return str.replace(/\{(\w+)\}/g, (_, k) => (c[k] ?? '')); }
 
-  function talk(t, c) {
+  function talk(t, c, starter) {
     talking = true; mine = '';
-    let A = t.opener && t.opener !== 'any' ? t.opener : (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
+    let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
     s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date;
     if (window.SanjoMemory) SanjoMemory.record('chat', t.id);
-    let i = 0;
+    let i = 0, endedAt = null;
     (function step() {
       const b = box();
       if (i >= t.beats.length || !b || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
@@ -76,7 +77,7 @@
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
-      if (beat.end && Math.random() < beat.end) i = t.beats.length;
+      if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       timer = setTimeout(step, 4200 + Math.random() * 2800);
     })();
     function finish() {
@@ -84,6 +85,9 @@
       const last = mine; mine = '';
       setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
       nextAt = Date.now() + (120 + Math.random() * 240) * 1000;
+      // 転題: a topic (or a beat that ended it) may name what comes next
+      const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
+      if (nt) setTimeout(() => { if (!talking && idle()) { const c2 = ctx(); if (fits(nt, c2)) talk(nt, c2, B); } }, 6000);
     }
   }
   function tick() {
