@@ -71,7 +71,7 @@
     if (once('give', g)) {
       const seed = (Date.parse(g.date) / 864e5) | 0;
       if (seed % 10 === 3) {
-        const pool = Object.entries(s.items).filter(([k, v]) => v.n >= 2 && k !== '尊氏の地蔵画');
+        const pool = Object.entries(s.items).filter(([k, v]) => v.n >= 2 && !/地蔵画|地藏画/.test(k));
         if (pool.length) {
           const [k] = pool[seed % pool.length];
           s.items[k].n--;
