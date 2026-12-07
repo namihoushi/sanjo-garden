@@ -1,0 +1,62 @@
+(function(root){
+  'use strict';
+  const W=1400,H=860;
+  const sites={
+    veranda:{label:'廊下',at:[574,497],via:[628,527]},
+    study:{label:'书斋',at:[542,422],via:[580,479]},
+    bedroom:{label:'寝所',at:[724,363],via:[687,459]},
+    pines:{label:'松径',at:[902,366],via:[834,436]},
+    stream:{label:'溪边',at:[989,555],via:[1027,591]},
+    shrine:{label:'小佛堂',at:[1049,259],via:[988,309]},
+    road:{label:'山下道',at:[1150,700],via:[1086,635]}
+  };
+  const junction=[710,519], bridge=[922,510], ridge=[793,472];
+  const routes={
+    veranda:[junction,[650,542],sites.veranda.via,sites.veranda.at],
+    study:[junction,[650,542],sites.veranda.via,sites.study.via,sites.study.at],
+    bedroom:[junction,[710,474],sites.bedroom.via,sites.bedroom.at],
+    pines:[junction,ridge,sites.pines.via,sites.pines.at],
+    stream:[junction,[801,555],[862,540],bridge,sites.stream.via,sites.stream.at],
+    shrine:[junction,ridge,sites.pines.via,sites.pines.at,sites.shrine.via,sites.shrine.at],
+    road:[junction,[801,555],[862,540],bridge,[1030,551],sites.road.via,sites.road.at]
+  };
+  const actions={reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
+    flowers:['flowers','看花'],birds:['watch','观鸟'],stones:['gather','拾石'],stream:['watch','察看溪水'],
+    listen:['watch','听水'],look:['flowers','赏庭'],tea:['tea','饮茶'],rest:['sit','闲坐'],
+    'pine-watch':['walk','沿松径行走']};
+  function route(from,to){
+    const a=routes[from],b=routes[to];
+    if(!a||!b||from===to) return [];
+    let i=0;
+    while(i+1<Math.min(a.length,b.length)&&a[i+1][0]===b[i+1][0]&&a[i+1][1]===b[i+1][1])i++;
+    return [...a.slice(i).reverse(),...b.slice(i+1)];
+  }
+  function camera(x,y,width,height){
+    const w=Math.max(320,Math.min(W,width)),h=Math.max(200,Math.min(H,height));
+    return {x:Math.max(0,Math.min(W-w,x)),y:Math.max(0,Math.min(H-h,y)),w,h};
+  }
+  function cast(s,g){
+    const actors=s.livingHistory?.actors;
+    const awake=['morning','noon','afternoon'].includes(g.period);
+    return [['bro','尊氏'],['tada','直义']].map(([id,who],i)=>{
+      const actor=actors?.[who];
+      let zone='veranda',pose='sit',action='在廊下';
+      const away=s.away?.[id];
+      if (away){zone='road';pose='walk';action='出门途中';}
+      else if (s.story){zone='veranda';action='在廊下相伴';}
+      else if (s.pose==='sleep' && g.period==='night'){zone='bedroom';pose='sleep';action='歇息';}
+      else if (awake && actor?.status==='active' && sites[actor.scene]){
+        zone=actor.scene;
+        [pose,action]=actions[actor.id]||['sit','歇息'];
+      }
+      else if(s.pose==='study'){zone='study';[pose,action]=i?['read','读书']:['paint','作画'];}
+      else if(s.pose==='walk'){zone='stream';pose='walk';action='沿溪散步';}
+      const [x,y]=sites[zone].at;
+      const foot=zone==='veranda'&&pose==='flowers'?[652,513]:[x+(i? -19:17),y+(i?14:-7)];
+      return {id,who:i?'慧源':'尊氏',zone,pose,action,foot,away:Boolean(away)};
+    });
+  }
+  const api={W,H,sites,routes,route,camera,cast};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.SanjoMountainModel=api;
+})(globalThis);

@@ -144,3 +144,38 @@ body #dialog+div .sp-zh{width:100%;text-align:right}
 body > main > small:last-of-type:not(#time){display:none}
 
 .lying-figure > :not([data-layer="head"]):not(defs){display:none!important}
+
+/* Mountain print is the live stage; the previous scene renderer still supplies
+   its dialogue and save hooks without drawing a second stage. */
+body.mountain-ready main{max-width:1240px;padding-top:13px}
+body.mountain-ready main > svg.mountain-legacy,
+body.mountain-ready #stageControls,
+body.mountain-ready #livingViews,
+body.mountain-ready #inspectionNote{display:none!important}
+.mountain-shell{margin:0 0 13px;position:relative}
+#mountainView{display:block;width:100%;height:auto;aspect-ratio:1400/860;border:1px solid #8c795c;
+  border-radius:2px;background:#e7d9b8;touch-action:none;overflow:hidden;user-select:none}
+.mountain-target{fill:transparent;cursor:pointer;outline:none}
+.mountain-target:focus-visible{stroke:#f8e9bb;stroke-width:3;vector-effect:non-scaling-stroke}
+@media(hover:hover){.mountain-target:hover{stroke:#efe3b4;stroke-width:2;stroke-opacity:.7;vector-effect:non-scaling-stroke}}
+.mountain-roof{transition:opacity 235ms ease;opacity:1}
+.mountain-roof.is-open{opacity:.08;pointer-events:none}
+.mountain-roof:not(.is-open){cursor:pointer}
+.mountain-zoom{display:flex;justify-content:flex-end;gap:4px;padding-top:5px}
+.mountain-zoom button,.mountain-context button{min-width:37px;min-height:36px;background:transparent;font-size:.8rem}
+.mountain-context{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 12px;
+  color:#625541;background:#e9dfc8;font-size:.85rem;border-bottom:1px solid #bcac89}
+.mountain-context[hidden]{display:none}
+body.map-watch main{display:grid;align-content:center;min-height:100svh;padding:0}
+body.map-watch main > :not(.mountain-shell){display:none!important}
+body.map-watch .mountain-context{display:none}
+body.map-watch .mountain-zoom{position:fixed;bottom:8px;right:10px;background:#efe6d3dc;padding:3px;z-index:2}
+body.map-watch .mountain-zoom button:not(:last-child){display:none}
+@media(max-width:560px){
+  body.mountain-ready main{padding-top:10px}
+  #mountainView{border-inline:0;border-radius:0}
+  .mountain-zoom{margin-inline:9px}
+  .mountain-zoom button,.mountain-context button{min-height:43px;min-width:43px}
+  .mountain-context{padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){.mountain-roof{transition:none}}

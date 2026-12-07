@@ -1,0 +1,340 @@
+(() => {
+  'use strict';
+  const M=window.SanjoMountainModel;
+  const main=document.querySelector('main');
+  const oldStage=main.querySelector(':scope > svg');
+  const ns=oldStage.namespaceURI;
+  const svg=(tag,attrs={})=>{
+    const node=document.createElementNS(ns,tag);
+    for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
+    return node;
+  };
+  const wrap=document.createElement('section');
+  wrap.className='mountain-shell';
+  const map=svg('svg',{id:'mountainView',viewBox:'0 0 1400 860',role:'group','aria-label':'三条小院山居图'});
+  wrap.append(map);
+  oldStage.after(wrap);
+  map.innerHTML=[
+    '<image width="1400" height="860" href="assets/mountain-print.svg" pointer-events="none"/>',
+    '<defs><pattern id="mapMat" width="17" height="9" patternUnits="userSpaceOnUse"><path d="M0 1H17M0 6H17" stroke="#75624c" opacity=".22" stroke-width=".6"/></pattern></defs>',
+    '<path d="M346 500L631 344L807 450L594 584Z" fill="#9a8c65" opacity=".48"/>',
+    '<path d="M375 467L590 337L781 438L566 564Z" fill="#d0ba8d" stroke="#75644e" stroke-width="2"/>',
+    '<path d="M377 466l189 98v15L377 482Zm189 98l214-126v15L566 579Z" fill="#a49165" stroke="#75644e" stroke-width="1.5"/>',
+    '<g id="mountainRooms"></g><g id="mountainGarden"></g><g id="mountainCast"></g><g id="mountainRoofs"></g><g id="mountainTargets"></g>',
+    '<rect id="mountainLight" width="1400" height="860" opacity="0" pointer-events="none"/>'
+  ].join('');
+
+  const rooms=map.querySelector('#mountainRooms'), roofs=map.querySelector('#mountainRoofs');
+  function room(id,x,y,w,d,contents){
+    const floor=x+' '+y;
+    const path='M0 0l'+w+' '+(-w*.53)+'l'+d+' '+(d*.52)+'l'+(-w)+' '+(w*.53)+'Z';
+    const wall='M0 0v-62l'+w+' '+(-w*.53)+'v62l'+(-w)+' '+(w*.53)+'Z';
+    const side='M'+w+' '+(-w*.53)+'v-62l'+d+' '+(d*.52)+'v62Z';
+    const short=Math.round(d*.55);
+    rooms.insertAdjacentHTML('beforeend','<g transform="translate('+floor+')"><path d="'+path+'" fill="#c6ad80" stroke="#544839" stroke-width="2"/>'+
+      '<path d="'+path+'" fill="url(#mapMat)"/><path d="'+wall+'" fill="#eee0b5" stroke="#5d4f3b" stroke-width="2"/>'+
+      '<path d="'+side+'" fill="#c1ab82" stroke="#5d4f3b" stroke-width="2"/>'+
+      '<path d="M0-31l'+w+' '+(-w*.53)+'m0 0l'+d+' '+(d*.52)+'" fill="none" stroke="#a88964" stroke-width="1.8"/>'+
+      Array.from({length:6},(_,i)=>'<path d="M'+w/6*i+' '+(-w/6*i*.53)+'v-62" stroke="#886e50" stroke-width="1.6"/>').join('')+
+      contents+'</g>');
+    const front='M-12 -54Q'+Math.round(w*.37)+' -101 '+(w+1)+' '+(-w*.53-64)+
+      'L'+(w+d+15)+' '+(-w*.53+d*.52-55)+'Q'+Math.round(w*.72+d*.74)+' '+(-w*.30+d*.44-62)+' '+(d+7)+' '+(d*.52-49)+'Z';
+    const ridge='M8 -75L'+(w+20)+' '+(-w*.53-82)+'L'+(w+d+14)+' '+(-w*.53+d*.52-55)+'L'+(w+1)+' '+(-w*.53-64)+'L-12 -54Z';
+    const roof=svg('g',{'data-cover':id,transform:'translate('+floor+')',class:'mountain-roof'});
+    roof.innerHTML='<path d="'+front+'" fill="#585d50" stroke="#4a4d42" stroke-width="3"/>'+
+      '<path d="'+ridge+'" fill="#77796a" stroke="#56594f" stroke-width="2"/>'+
+      Array.from({length:13},(_,i)=>{
+        const t=i/12,a=-8+w*t,b=-56-w*.53*t;
+        return '<path d="M'+a+' '+b+'l'+short+' '+(d*.41)+'" stroke="'+(i%3?'#8e8c76':'#464d44')+'" opacity=".68" fill="none"/>';
+      }).join('');
+    roof.addEventListener('click',()=>{
+      if(moved)return;
+      const point=M.sites[id].at;
+      focus(id,...point);
+    });
+    roofs.append(roof);
+  }
+
+  room('bedroom',662,355,122,76,
+    '<path d="M50 2l51-28l32 16l-50 31Z" fill="#ded0ae" stroke="#897459"/><path d="M70-6l21-10l12 6l-21 10Z" fill="#f0dfb5"/><path d="M119 9v-12m-6 0h10" stroke="#6f5a42"/>');
+  room('study',481,427,128,83,
+    '<path d="M38-15l42-22l27 13l-43 23Z" fill="#886b4c" stroke="#62523e"/><path d="M47-14l27-14l17 8l-27 14Z" fill="#ead9ac"/><path d="M69-21l9-2" stroke="#514436"/>'+
+    '<path d="M21-49l24-12v27l-24 13Z" fill="#e7d6af" stroke="#947653"/><path d="M26-39l13-8v12l-13 7Z" fill="#726653"/>');
+  room('veranda',493,486,141,73,
+    '<path d="M13 1l124-65m-114 72l124-66m-111 72l124-65m-111 71l123-66" stroke="#8c7353" fill="none"/>'+
+    '<path d="M65-9l26-14l27 12l-26 14Z" fill="#947653"/><ellipse cx="85" cy="-8" rx="5" ry="2.5" fill="#e6d3a6"/><ellipse cx="101" cy="-14" rx="5" ry="2.5" fill="#e6d3a6"/>'+
+    '<path d="M54 20l16-8l11 5l-16 9Z" fill="#8e6b55"/>');
+  room('shrine',1008,251,78,61,
+    '<path d="M20-20l23-12v20L20 1Z" fill="#f4e0b4" stroke="#715b44"/><path d="M27-10q4-11 8-6l5 5l-13 7Z" fill="#71624d"/><path d="M43-2l27-15l15 7L57 6Z" fill="#78583d"/>');
+
+  const hotspots=[
+    ['study','书斋',542,407,'卷案、册子与挂轴。'],
+    ['bedroom','寝所',745,331,'席上铺衾，窗格留着天光。'],
+    ['veranda','廊下',558,513,'茶具与赠物留在廊下。'],
+    ['plum','白梅',679,492,'慧源会在花开时把案移近。'],
+    ['pines','松径',906,372,'林梢有鸟声，山路在此转弯。'],
+    ['stream','溪边',997,564,'水声绕过露在岸边的圆石。'],
+    ['shrine','小佛堂',1057,244,'山径尽头的一间小佛堂。'],
+    ['road','山下道',1189,739,'山道向下，离开庭院。']
+  ];
+  const gardenLayer=map.querySelector('#mountainGarden'), actors=map.querySelector('#mountainCast');
+  const hit=map.querySelector('#mountainTargets');
+  let formed=false,stamp='',selected='',castData={};
+  let view=M.camera(0,0,M.W,M.H);
+  const status=document.createElement('div');
+  status.className='mountain-context';
+  status.hidden=true;
+  status.setAttribute('aria-live','polite');
+  wrap.append(status);
+
+  function setView(next){
+    view=M.camera(next.x,next.y,next.w,next.h);
+    map.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));
+  }
+  function zoom(fraction,at=[.5,.5]){
+    const w=Math.max(320,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
+    setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
+  }
+  function describe(id){
+    const location=hotspots.find(x=>x[0]===id);
+    const actor=castData[id];
+    const name=location?.[1]||actor?.who;
+    if(!name)return;
+    const line=document.createElement('span');
+    line.textContent=name+' · '+(actor?actionLine(actor):location[4]);
+    status.replaceChildren(line);
+    status.hidden=false;
+    if(id==='veranda'){
+      for(const [kind,label] of [['paper','留纸笺'],['flowers','留花枝']]){
+        const gift=document.querySelector('#gardenGifts button[data-kind="'+kind+'"]');
+        const b=document.createElement('button');b.type='button';b.textContent=label;
+        b.disabled=!gift||gift.disabled;
+        b.addEventListener('click',()=>{
+          if(!gift || gift.disabled)return;
+          gift.click();
+          const msg=document.querySelector('#gardenGifts p')?.textContent;
+          if(msg)line.textContent=msg;
+        });
+        status.append(b);
+      }
+    }
+    if(id==='study'){
+      const b=document.createElement('button');b.type='button';b.textContent='翻看手记';
+      b.onclick=()=>{
+        const cupboard=document.getElementById('gardenCollection'),journal=document.getElementById('cultureJournal');
+        if(cupboard)cupboard.open=true;
+        if(journal){journal.open=true;journal.scrollIntoView({block:'nearest'});}
+      };
+      status.append(b);
+    }
+  }
+  function actionLine(actor){return (M.sites[actor.zone]?.label||'')+' · '+actor.action;}
+  const center=(x,y,w=620)=>setView({x:x-w/2,y:y-w*M.H/M.W/2,w,h:w*M.H/M.W});
+  function focus(id,x,y){
+    selected=id;
+    center(x,y);
+    for(const el of roofs.children)el.classList.toggle('is-open',el.dataset.cover===id||el.dataset.cover===castData[id]?.zone);
+    describe(id);
+  }
+  function reset(){
+    selected='';
+    setView({x:0,y:0,w:M.W,h:M.H});
+    for(const el of roofs.children)el.classList.remove('is-open');
+    status.hidden=true;
+  }
+
+  const toolbar=document.createElement('nav');
+  toolbar.className='mountain-zoom';
+  const control=(label,content,fn)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=content;b.title=label;
+    b.setAttribute('aria-label',label);b.addEventListener('click',fn);toolbar.append(b);return b;
+  };
+  control('缩小','−',()=>zoom(1.26));control('放大','+',()=>zoom(.8));control('山居全图','全景',reset);
+  control('纯观赏','◫',()=>{document.body.classList.toggle('map-watch');status.hidden=true;});
+  wrap.append(toolbar);
+
+  function target(host,id,label,x,y,r){
+    const c=svg('circle',{cx:x,cy:y,r,role:'button',tabindex:'0','aria-label':label,class:'mountain-target'});
+    c.addEventListener('click',()=>{if(!moved)focus(id,Number(c.getAttribute('cx')),Number(c.getAttribute('cy')));});
+    c.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();focus(id,Number(c.getAttribute('cx')),Number(c.getAttribute('cy')));}
+    });
+    host.append(c);
+    return c;
+  }
+  for(const [id,name,x,y] of hotspots)target(hit,id,name,x,y,id==='plum'?29:36);
+
+  const points=new Map();
+  let moved=false,initial=null;
+  function pointerPoint(e){return {x:e.clientX,y:e.clientY};}
+  map.addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.pointerType==='mouse')return;
+    points.set(e.pointerId,pointerPoint(e));
+    moved=false;
+    initial={...view,points:[...points.values()]};
+  });
+  map.addEventListener('pointermove',e=>{
+    if(!points.has(e.pointerId)||!initial)return;
+    points.set(e.pointerId,pointerPoint(e));
+    const now=[...points.values()], old=initial.points, box=map.getBoundingClientRect();
+    if(!box.width||!box.height)return;
+    if(old.length===2 && now.length===2){
+      const length=(p)=>Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      const w=Math.max(320,Math.min(M.W,initial.w*length(old)/Math.max(1,length(now))));
+      const h=w*M.H/M.W;
+      const cx=(old[0].x+old[1].x)/2,cy=(old[0].y+old[1].y)/2;
+      const fx=(cx-box.left)/box.width,fy=(cy-box.top)/box.height;
+      const dx=(now[0].x+now[1].x)/2-cx,dy=(now[0].y+now[1].y)/2-cy;
+      setView({x:initial.x+(initial.w-w)*fx-dx*w/box.width,y:initial.y+(initial.h-h)*fy-dy*h/box.height,w,h});
+      moved=true;
+    }else if(now.length===1 && old.length===1){
+      const dx=now[0].x-old[0].x,dy=now[0].y-old[0].y;
+      if(Math.hypot(dx,dy)<5&&!moved)return;
+      if(!map.hasPointerCapture(e.pointerId))map.setPointerCapture(e.pointerId);
+      moved=true;
+      setView({x:initial.x-dx*initial.w/box.width,y:initial.y-dy*initial.h/box.height,w:initial.w,h:initial.h});
+    }
+  });
+  function release(e){
+    points.delete(e.pointerId);
+    initial=points.size?{...view,points:[...points.values()]}:null;
+    if(!points.size)setTimeout(()=>{moved=false;},0);
+  }
+  map.addEventListener('pointerup',release);
+  map.addEventListener('pointercancel',release);
+  map.addEventListener('pointerleave',e=>{if(!map.hasPointerCapture(e.pointerId))release(e);});
+  map.addEventListener('wheel',e=>{
+    if(!e.ctrlKey&&!e.metaKey&&view.w===M.W)return;
+    e.preventDefault();
+    const rect=map.getBoundingClientRect();
+    zoom(e.deltaY>0?1.13:.885,[(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height]);
+  },{passive:false});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(document.body.classList.contains('map-watch'))document.body.classList.remove('map-watch');
+      else reset();
+    }
+  });
+
+  const figures={}, variants={}, reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  function portrait(p){
+    const palette=p.id==='bro'?['#935943','#6f4438']:['#554f4a','#867454'];
+    const seated=['sit','read','write','paint','tea','sleep'].includes(p.pose);
+    const head=seated?-45:-57;
+    const hem=seated?13:10;
+    const mantle='<path d="M-10 '+(head+9)+'q11-7 22 2Q19-24 '+hem+' 0q-13 4-28 0q3-22 5-32Z" fill="'+palette[0]+'" stroke="#493e33" stroke-width="1.6"/>'+
+      '<path d="M-8 '+(head+12)+'q11 7 16 28m-21 9q12 2 25 0" fill="none" stroke="'+palette[1]+'" stroke-width="2.2"/>';
+    const face='<path d="M-9 '+(head-9)+'q8-8 17 0l-1 10q-6 7-13 2Z" fill="#e6c49a" stroke="#4d4034" stroke-width="1.4"/>'+
+      '<path d="M-4 '+(head-2)+'h3m4 1h2" stroke="#755847" stroke-width="1.05"/>';
+    const hair=p.id==='bro'?'<path d="M-10 '+(head-6)+'l-1-11l9-7l8 2l4 14l-12-1Z" fill="#383b35" stroke="#33372f" stroke-width="1.2"/>':
+      '<path d="M-9 '+(head-8)+'q6-9 15-3l3 5q-13-3-18 1Z" fill="#b3b09b"/>';
+    const props={
+      read:'<path d="M-13-23q7-3 13 2q6-5 13-1l-2 7q-7-2-11 2q-7-3-11-2Z" fill="#eddeb7" stroke="#76664d"/>',
+      write:'<path d="M-12-14h24l3 8h-26Z" fill="#e7d4a9"/><path d="M2-10l7-14" stroke="#413b2f" stroke-width="2"/>',
+      paint:'<path d="M-14-18h26l4 10h-27Z" fill="#e7d4a9" stroke="#876f54"/><path d="M-2-12l10-15" stroke="#534538" stroke-width="2"/>',
+      tea:'<path d="M0-34h12l-2 7H2Z" fill="#ede1bd" stroke="#8b7455"/>',
+      flowers:'<path d="M0-17q9-6 14-17m-2 2l8-2" fill="none" stroke="#667a55" stroke-width="2"/>',
+      gather:'<path d="M5-16q4-4 9 0v3H4Z" fill="#879082" stroke="#59634f"/>'
+    };
+    if(p.pose==='sleep')return '<ellipse cx="1" cy="-10" rx="22" ry="12" fill="'+palette[0]+'" stroke="#6d5848"/><ellipse cx="-17" cy="-16" rx="7" ry="5" fill="#dec39d"/>';
+    const feet=seated?'':'<path d="M-10-8l-4 9l7 2l4-10m9-1l4 10l8-2l-7-9" fill="#e3cfab" stroke="#655641" stroke-width="1.7"/>';
+    return feet+mantle+face+hair+(props[p.pose]||'');
+  }
+  function frameActor(p){
+    let a=figures[p.id];
+    if(!a){
+      const n=svg('g',{'data-resident':p.id});
+      const art=svg('g');
+      n.append(art);actors.append(n);
+      const tap=target(hit,p.id,p.who,p.foot[0],p.foot[1]-22,18);
+      a=figures[p.id]={n,art,tap};
+    }
+    a.tap.setAttribute('cx',p.foot[0]);a.tap.setAttribute('cy',p.foot[1]-24);
+    a.tap.setAttribute('aria-label',p.who+' · '+p.action);
+    const key=p.pose+':'+(variants[p.id]?.version||0);
+    if(a.key!==key){
+      a.key=key;
+      const set=variants[p.id]?.poses?.[p.pose];
+      a.art.replaceChildren();
+      if(set){for(const asset of set)a.art.append(svg('image',{href:asset.src,x:asset.x,y:asset.y,width:asset.w,height:asset.h}));}
+      else a.art.innerHTML=portrait(p);
+    }
+    const x=p.foot[0],y=p.foot[1];
+    if(a.x!==x||a.y!==y){
+      const steps=M.route(a.zone,p.zone);
+      a.n.setAttribute('transform','translate('+x+' '+y+')');
+      a.motion?.cancel();
+      if(a.zone && steps.length && !reduce.matches){
+        const ps=[[a.x,a.y],...steps.slice(1,-1),[x,y]];
+        const css=ps.map(q=>({transform:'translate('+q[0]+'px,'+q[1]+'px)'}));
+        a.motion=a.n.animate(css,{duration:Math.min(2600,360*ps.length),easing:'linear'});
+      }
+      a.x=x;a.y=y;a.zone=p.zone;
+    }
+  }
+
+  const cat=svg('g',{'aria-hidden':'true'});
+  cat.innerHTML='<path d="M-6 0q-11 5-9-3m6 4q-5-9 1-12l-1-4l4 2l4-3l1 4q11-1 10 9q-4 6-16 4Z" fill="#edddba" stroke="#5e4e3c" stroke-width="1.1"/><path d="M2-8q7-3 9 4l-5 2Z" fill="#674f43"/><path d="M-8-4q4 2 7-1" fill="none" stroke="#a6503a"/>';
+  actors.append(cat);
+  const catHit=target(hit,'cat','猫',614,506,14);
+  function landscape(s,g){
+    const c=s.livingHistory?.culture,m=s.metaLife;
+    const dusk=map.querySelector('#mountainLight');
+    const dark=Math.min(.54,Math.max(0,(-g.sun.alt-1)/22));
+    dusk.setAttribute('opacity',String(dark));
+    dusk.setAttribute('fill',g.period==='night'?'#2b4055':'#a2644c');
+    const key=[c?.plum?.stage,g.weather.kind,m?.gifts?.length,m?.current?.effect,m?.current?.until>Date.now()].join(':');
+    if(key===stamp)return;
+    stamp=key;
+    const flowers=c?.plum?.stage==='bloom' || c?.plum?.stage==='fall';
+    const branch='<path d="M680 503q-5-24 2-49m-1 23-20-18m19 25 19-25m-17 9 14-21m-31 16-12-5" fill="none" stroke="#6a5543" stroke-width="3.5" stroke-linecap="round"/>';
+    const petals=flowers?[[682,453],[659,461],[698,456],[700,443],[672,471],[657,455],[685,467]].map(([x,y])=>
+      '<path d="M'+x+' '+y+'q-8-7-9 0q-5 5 2 6q5 7 8 0q8-1 4-6q-2-5-5 0Z" fill="#f2e5c7" stroke="#ab987b" stroke-width=".75"/>').join(''):
+      '<path d="M648 458q8-7 15 4q-7 2-15-4m39 2q8-9 17-3q-8 9-17 3" fill="#83946b"/>';
+    const gift=m?.gifts?.some(x=>!x.returned);
+    const guest=m?.current?.effect==='third-bowl'&&m.current.until>Date.now();
+    gardenLayer.innerHTML=branch+petals+(gift?'<path d="M586 504l12-6l11 5l-13 8Z" fill="#f1e0b4" stroke="#8b714c"/>':'')+
+      (guest?'<ellipse cx="590" cy="495" rx="6" ry="3" fill="#ded1a6" stroke="#766746"/>':'');
+    if(g.weather.kind==='snow')gardenLayer.insertAdjacentHTML('beforeend',
+      '<path d="M349 552q90 22 180-26l22-10q-83 47-194 41m458 4q38-2 63-18m232 96q16 36 37 49" fill="none" stroke="#eee7d2" stroke-width="6" opacity=".86"/>');
+  }
+  castData.cat={who:'猫',zone:'veranda',action:'歇息'};
+  function render(){
+    const g=garden();
+    const cast=M.cast(s,g);
+    for(const p of cast){castData[p.id]=p;frameActor(p);}
+    const c=s.livingHistory?.garden?.cat;
+    const zone=M.sites[c?.scene] ? c.scene:'veranda';
+    const [x,y]=M.sites[zone].at;
+    const offset=c?.action==='pounce'?30:22;
+    cat.setAttribute('transform','translate('+(x+offset)+' '+(y+23)+')'+(c?.action==='stretch'?' scale(1.18 .9)':''));
+    catHit.setAttribute('cx',x+offset);catHit.setAttribute('cy',y+18);
+    catHit.style.display=s.away?.cat?'none':'';
+    cat.style.display=s.away?.cat?'none':'';
+    castData.cat={who:'猫',zone,action:({watch:'伏着观察',near:'挨人坐下',stretch:'伸懒腰',pounce:'扑向落叶'})[c?.action]||'睡着了'};
+    landscape(s,g);
+    if(!formed){
+      formed=true;
+      document.body.classList.add('mountain-ready');
+      oldStage.classList.add('mountain-legacy');
+      oldStage.setAttribute('aria-hidden','true');
+    }
+  }
+  const previous=paint;
+  window.SanjoMountain={
+    register(id,poses){
+      if(!['bro','tada'].includes(id)||!poses||typeof poses!=='object')return false;
+      const safe={};
+      for(const [pose,items] of Object.entries(poses)){
+        if(!Array.isArray(items))continue;
+        const valid=items.filter(a=>a && typeof a.src==='string' && /^assets\/[\w./-]+\.(png|webp|svg)$/i.test(a.src) &&
+          !a.src.split('/').includes('..') && [a.x,a.y,a.w,a.h].every(Number.isFinite));
+        if(valid.length)safe[pose]=valid;
+      }
+      variants[id]={poses:safe,version:(variants[id]?.version||0)+1};
+      render();return true;
+    }
+  };
+  paint=function(){previous();render();};
+  render();
+})();
