@@ -1,5 +1,6 @@
 // 大和絵 figures (Claude), placeholder until the director draws her own.
 // 直義 has taken the tonsure (慧源): 剃髪, 墨染の衣, 袈裟, 数珠. 尊氏: 折烏帽子, 直垂.
+// The cat is redrawn here too.
 // Keeps the ids other code uses: #tadaFace (hidden), #arm / #hand (shown only when 尊氏 pats his head).
 (() => {
   const tada = document.getElementById('tada'), bro = document.getElementById('bro'), cat = document.getElementById('cat');
@@ -52,7 +53,25 @@ bro: `
   tada.innerHTML = Y.tada + '<path id="tadaFace" d="" style="display:none"/>';
   bro.innerHTML = '<path id="arm" d="M421 315Q395 330 370 335" stroke="#94543f" stroke-width="20" stroke-linecap="round" fill="none" style="display:none"/>' +
     Y.bro + '<circle id="hand" cx="370" cy="335" r="8" fill="#f2eadc" stroke="#26221f" stroke-width="1.2" style="display:none"/>';
-  if (cat) cat.setAttribute('transform', 'translate(-40 16)');
+  // the cat, emaki style: white with dark patches, curled asleep, on a red 首綱 —
+  // cats in Japan were kept on cords until 1602 (as in the 源氏物語 scene of 女三宮's cat)
+  if (cat) {
+    cat.setAttribute('fill', 'none');
+    cat.innerHTML = `<g stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M352 372Q392 380 388 356Q384 342 370 348" fill="none" stroke-width="5" stroke="#2a2622"/>
+ <path d="M352 372Q392 380 388 356Q384 342 370 348" fill="none" stroke-width="3" stroke="#f6f1e6"/>
+ <path d="M296 370Q292 348 318 344Q346 340 360 352Q370 362 360 372Q340 380 312 378Q298 376 296 370Z" fill="#f6f1e6"/>
+ <path d="M318 344Q332 341 344 344Q346 356 334 360Q322 358 318 344Z" fill="#3b302a" stroke="none"/>
+ <path d="M352 366Q360 360 364 366Q362 374 352 374Z" fill="#8a6a4e" stroke="none"/>
+ <path d="M291 360Q286 346 296 340L294 328L304 336Q310 334 316 336L322 326L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z" fill="#f6f1e6"/>
+ <path d="M294 330L304 336Q300 342 296 340Z" fill="#3b302a" stroke="none"/>
+ <path d="M298 352q3 2 6 0M309 352q3 2 6 0" fill="none" stroke-width="1"/>
+ <path d="M306 357l1 1.5" fill="none" stroke-width="1"/>
+</g>
+<path d="M296 362Q308 368 322 360" fill="none" stroke="#b5372c" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M309 366Q306 376 314 382Q322 388 318 396" fill="none" stroke="#b5372c" stroke-width="1.4" stroke-linecap="round"/>`;
+    cat.setAttribute('transform', 'translate(-40 12)');
+  }
   if (typeof paint === 'function') {
     const prev = paint;
     paint = function () {
