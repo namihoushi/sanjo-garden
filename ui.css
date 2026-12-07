@@ -179,3 +179,5 @@ body.map-watch .mountain-zoom button:not(:last-child){display:none}
   .mountain-context{padding-inline:9px}
 }
 @media(prefers-reduced-motion:reduce){.mountain-roof{transition:none}}
+
+.mountain-roof.veranda-eave.has-company:not(.is-open){opacity:.42}

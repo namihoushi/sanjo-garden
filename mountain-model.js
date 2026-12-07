@@ -32,7 +32,7 @@
     return [...a.slice(i).reverse(),...b.slice(i+1)];
   }
   function camera(x,y,width,height){
-    const w=Math.max(320,Math.min(W,width)),h=Math.max(200,Math.min(H,height));
+    const w=Math.max(326,Math.min(W,width)),h=Math.max(200,Math.min(H,height));
     return {x:Math.max(0,Math.min(W-w,x)),y:Math.max(0,Math.min(H-h,y)),w,h};
   }
   function cast(s,g){

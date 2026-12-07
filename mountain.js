@@ -15,11 +15,13 @@
   wrap.append(map);
   oldStage.after(wrap);
   map.innerHTML=[
-    '<image width="1400" height="860" href="assets/mountain-print.svg" pointer-events="none"/>',
+    '<image width="1400" height="860" href="assets/mountain-print.svg?v=25" pointer-events="none"/>',
     '<defs><pattern id="mapMat" width="17" height="9" patternUnits="userSpaceOnUse"><path d="M0 1H17M0 6H17" stroke="#75624c" opacity=".22" stroke-width=".6"/></pattern></defs>',
     '<path d="M346 500L631 344L807 450L594 584Z" fill="#9a8c65" opacity=".48"/>',
     '<path d="M375 467L590 337L781 438L566 564Z" fill="#d0ba8d" stroke="#75644e" stroke-width="2"/>',
     '<path d="M377 466l189 98v15L377 482Zm189 98l214-126v15L566 579Z" fill="#a49165" stroke="#75644e" stroke-width="1.5"/>',
+    '<g stroke="#6d6650" stroke-width="1.6"><path d="M630 370l142-79 105 54-151 90Z" fill="#ad9d77"/><path d="M630 370l96 65v13l-96-66Zm96 65l151-90v14l-151 89Z" fill="#8f8667"/><path d="M726 435l46-26 9 6-45 28Zm10 8l45-28 7 6-45 26Z" fill="#b9a17a"/></g>',
+    '<g stroke="#615a47" stroke-width="1.7"><path d="M983 262l99-59 83 41-100 64Z" fill="#b2a17a"/><path d="M983 262l82 46v11l-82-45Zm82 46l100-64v11l-100 64Z" fill="#91835f"/><path d="M1041 295l30-17 23 13-30 18Zm10 6l30-17 4 6-30 17Z" fill="#b7a17b"/></g>',
     '<g id="mountainRooms"></g><g id="mountainGarden"></g><g id="mountainCast"></g><g id="mountainRoofs"></g><g id="mountainTargets"></g>',
     '<rect id="mountainLight" width="1400" height="860" opacity="0" pointer-events="none"/>'
   ].join('');
@@ -31,6 +33,7 @@
     const wall='M0 0v-62l'+w+' '+(-w*.53)+'v62l'+(-w)+' '+(w*.53)+'Z';
     const side='M'+w+' '+(-w*.53)+'v-62l'+d+' '+(d*.52)+'v62Z';
     const short=Math.round(d*.55);
+    const shrine=id==='shrine';
     rooms.insertAdjacentHTML('beforeend','<g transform="translate('+floor+')"><path d="'+path+'" fill="#c6ad80" stroke="#544839" stroke-width="2"/>'+
       '<path d="'+path+'" fill="url(#mapMat)"/><path d="'+wall+'" fill="#eee0b5" stroke="#5d4f3b" stroke-width="2"/>'+
       '<path d="'+side+'" fill="#c1ab82" stroke="#5d4f3b" stroke-width="2"/>'+
@@ -52,6 +55,7 @@
       const point=M.sites[id].at;
       focus(id,...point);
     });
+    if(id==='veranda')roof.classList.add('veranda-eave');
     roofs.append(roof);
   }
 
@@ -92,7 +96,7 @@
     map.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));
   }
   function zoom(fraction,at=[.5,.5]){
-    const w=Math.max(320,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
+    const w=Math.max(326,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
   function describe(id){
@@ -180,7 +184,7 @@
     if(!box.width||!box.height)return;
     if(old.length===2 && now.length===2){
       const length=(p)=>Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-      const w=Math.max(320,Math.min(M.W,initial.w*length(old)/Math.max(1,length(now))));
+      const w=Math.max(326,Math.min(M.W,initial.w*length(old)/Math.max(1,length(now))));
       const h=w*M.H/M.W;
       const cx=(old[0].x+old[1].x)/2,cy=(old[0].y+old[1].y)/2;
       const fx=(cx-box.left)/box.width,fy=(cy-box.top)/box.height;
@@ -283,7 +287,7 @@
     const dark=Math.min(.54,Math.max(0,(-g.sun.alt-1)/22));
     dusk.setAttribute('opacity',String(dark));
     dusk.setAttribute('fill',g.period==='night'?'#2b4055':'#a2644c');
-    const key=[c?.plum?.stage,g.weather.kind,m?.gifts?.length,m?.current?.effect,m?.current?.until>Date.now()].join(':');
+    const key=[c?.plum?.stage,g.weather.kind,g.season?.name,g.period,m?.gifts?.length,m?.current?.effect,m?.current?.until>Date.now()].join(':');
     if(key===stamp)return;
     stamp=key;
     const flowers=c?.plum?.stage==='bloom' || c?.plum?.stage==='fall';
@@ -292,13 +296,20 @@
       '<path d="M'+x+' '+y+'q-8-7-9 0q-5 5 2 6q5 7 8 0q8-1 4-6q-2-5-5 0Z" fill="#f2e5c7" stroke="#ab987b" stroke-width=".75"/>').join(''):
       '<path d="M648 458q8-7 15 4q-7 2-15-4m39 2q8-9 17-3q-8 9-17 3" fill="#83946b"/>';
     const gift=m?.gifts?.some(x=>!x.returned);
+    const late=g.period==='night';
+    const littleLight=late?'<path d="M601 483l16-9v5l-16 10Zm130-124l12-6v6l-12 7Z" fill="#ecc38a" opacity=".78"/>':'';
+    const autumn=g.season?.name==='秋'?
+      '<path d="M375 512q4-18 17-21q3-15 16-17q14 3 18 15q14 4 18 13q-17 9-31 6q-19 12-38 4m576-215q1-12 14-15q7-13 23-6l10 7q10 2 11 11q-13 11-31 8q-16 6-27-5" fill="#a66b49" stroke="#75543f" stroke-width="1.4"/>':'';
+    const summer=g.season?.name==='夏'?
+      '<path d="M291 599q67 7 124-14m-154 38q57 5 134-20m462-193q24-15 46-38" fill="none" stroke="#688164" stroke-width="4" opacity=".53"/>':'';
     const guest=m?.current?.effect==='third-bowl'&&m.current.until>Date.now();
-    gardenLayer.innerHTML=branch+petals+(gift?'<path d="M586 504l12-6l11 5l-13 8Z" fill="#f1e0b4" stroke="#8b714c"/>':'')+
+    gardenLayer.innerHTML=autumn+summer+branch+petals+littleLight+(gift?'<path d="M586 504l12-6l11 5l-13 8Z" fill="#f1e0b4" stroke="#8b714c"/>':'')+
       (guest?'<ellipse cx="590" cy="495" rx="6" ry="3" fill="#ded1a6" stroke="#766746"/>':'');
     if(g.weather.kind==='snow')gardenLayer.insertAdjacentHTML('beforeend',
       '<path d="M349 552q90 22 180-26l22-10q-83 47-194 41m458 4q38-2 63-18m232 96q16 36 37 49" fill="none" stroke="#eee7d2" stroke-width="6" opacity=".86"/>');
   }
   castData.cat={who:'猫',zone:'veranda',action:'歇息'};
+  let selectedActivity='';
   function render(){
     const g=garden();
     const cast=M.cast(s,g);
@@ -313,6 +324,14 @@
     cat.style.display=s.away?.cat?'none':'';
     castData.cat={who:'猫',zone,action:({watch:'伏着观察',near:'挨人坐下',stretch:'伸懒腰',pounce:'扑向落叶'})[c?.action]||'睡着了'};
     landscape(s,g);
+    const subject=castData[selected];
+    if(subject && !status.hidden){
+      const activity=subject.who+' · '+actionLine(subject);
+      if(activity!==selectedActivity){selectedActivity=activity;status.firstChild.textContent=activity;}
+    }
+    const outdoor=cast.some(p=>p.zone==='veranda');
+    const eave=roofs.querySelector('.veranda-eave');
+    eave?.classList.toggle('has-company',outdoor && selected!=='veranda');
     if(!formed){
       formed=true;
       document.body.classList.add('mountain-ready');
