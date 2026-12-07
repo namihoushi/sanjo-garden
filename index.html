@@ -200,12 +200,8 @@ choose=function(){
  jukuyaChoose();
  if(night!==null&&s.scene[1]===quiet[2][1])s.nightLogged=night;
 };
-function moonHasRisen(){
- if(lunarDay()!==19)return true;
- let h=s.t/DAY*24;
- if(h<12)return true;
- if(s.story&&s.story.title==='十九夜')return false;
- return s.storySeen['十九夜']===s.day;
+function moonHasRisen(){ // A+: the real moon (Env) decides; 十九夜 part 3 already waits for it
+ return garden().moon.alt>0;
 }
 const jukuyaPaint=paint;
 paint=function(){jukuyaPaint();if(!moonHasRisen()){$('moon').setAttribute('opacity',0);$('moon').style.pointerEvents='none'}};
@@ -246,7 +242,8 @@ function kanjiNum(n){return n<=10?KANJI[n]:n<20?'十'+KANJI[n-10]:KANJI[Math.flo
 function kanjiDay(n){return kanjiNum(n)+'日'}
 function kanjiMonth(m){return m===1?'正':kanjiNum(m)}
 function skyPos(az,alt){ // 草庵朝南：东(90°)在左，南(180°)在中，西(270°)在右
- return {x:Math.max(150,Math.min(760,400+(az-180)*2.6)),y:Math.max(40,280-alt*3.6)}}
+ let st=document.querySelector('main > svg'),H={veranda:[110,3,270],stream:[200,3.6,150],study:[255,3.6,90],bedroom:[255,3.6,90]}[st&&st.dataset.scene]||[280,3.6,150]; // horizon y, px per degree, left edge of open sky
+ return {x:Math.max(H[2],Math.min(760,400+(az-180)*2.6)),y:Math.max(-40,H[0]-alt*H[1])}}
 const aPlusPaint=paint;
 paint=function(){
  aPlusPaint();
@@ -275,4 +272,4 @@ const music=document.getElementById('bgm');music.volume=.35;function startMusic(
 
 $('exportSave').onclick=()=>{save();let blob=new Blob([JSON.stringify({format:'sanjo-life-v2',state:s},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='sanjo-save-'+s.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);$('saveStatus').textContent='已请求导出，请保留文件。'};
 $('importSave').onclick=()=>$('saveFile').click();$('saveFile').onchange=async e=>{try{let raw=JSON.parse(await e.target.files[0].text()),v=raw.format==='sanjo-life-v2'?raw.state:raw;if(!v||!Number.isInteger(v.day)||v.day<1||!Number.isFinite(v.t)||v.t<0||v.t>=86400||!v.items||typeof v.items!=='object'||!Array.isArray(v.log)||!v.away||typeof v.away!=='object'||(v.diaries&&!Array.isArray(v.diaries)))throw Error('存档格式不符');if(!confirm('导入将替换当前记录，确定继续？'))return;v.last=Date.now();localStorage.setItem('sanjo-life-v2',JSON.stringify(v));s=v;location.reload()}catch(err){$('saveStatus').textContent='导入失败：'+err.message}finally{e.target.value=''}};
-</script></html>
+</script><script src="content/scene-dialogues.js"></script><script src="scene-live.js"></script></html>

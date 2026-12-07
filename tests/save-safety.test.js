@@ -11,7 +11,7 @@ function boot({ store = {}, failBackup = false } = {}) {
   const attrs = {};
   const el = id => new Proxy({ id, style: {}, classList: { add() {}, remove() {} }, children: [], setAttribute(k, v) { attrs[id + '.' + k] = v }, getAttribute(k) { return attrs[id + '.' + k] ?? '1' }, replaceChildren() {}, append() {}, addEventListener() {}, getBoundingClientRect() { return {} } }, { get: (t, k) => k in t ? t[k] : '', set: (t, k, v) => (t[k] = v, true) });
   const ctx = {
-    document: { getElementById: el, createElement: () => el('x'), addEventListener() {}, querySelectorAll: () => [] },
+    document: { getElementById: el, createElement: () => el('x'), addEventListener() {}, querySelectorAll: () => [], querySelector: () => null },
     window: { addEventListener() {} },
     navigator: {},
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { if (failBackup && k.startsWith('sanjo-life-backup')) throw Error('quota'); store[k] = v }, removeItem: k => { delete store[k] } },

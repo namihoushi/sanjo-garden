@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dce4d9"/><stop offset="1" stop-color="#f5ead3"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#b5bd91"/><stop offset="1" stop-color="#798966"/></linearGradient><pattern id="wood" width="110" height="28" patternUnits="userSpaceOnUse"><rect width="110" height="28" fill="#a78b68"/><path d="M0 27H110 M8 8Q50 2 100 9 M20 17Q60 12 90 18" fill="none" stroke="#735c45" opacity=".35"/></pattern></defs>
-<rect width="800" height="450" fill="url(#sky)"/>
+
 <path d="M0 190Q100 60 200 135T400 110T600 125T800 80V290H0Z" fill="#a5b7aa"/>
 <path d="M0 220Q110 130 220 190T430 155T640 180T800 130V300H0Z" fill="#819b89"/>
 <path d="M0 260Q180 190 390 240T800 210V450H0Z" fill="url(#ground)"/>
