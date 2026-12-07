@@ -7,8 +7,21 @@
   // ---- 2. duplicates from the old drawing ----
   const oldCups = stage.querySelector('g[fill="#71836d"]'); // the scene art has its own tea things
   const flowers = document.getElementById('flowers');          // old dot-flowers: keep tappable, invisible
+  const jizo = document.getElementById('jizo'), bell = document.getElementById('bellShape');
   function tidy() {
-    const art = !!stage.dataset.scene;
+    const art = !!stage.dataset.scene, scene = stage.dataset.scene;
+    // a hanging scroll belongs on a wall, not on a paper shoji: show the 地蔵画 in the study only
+    if (jizo && art) {
+      const study = scene === 'study';
+      jizo.style.display = study ? '' : 'none';
+      jizo.style.visibility = study ? 'visible' : '';
+      jizo.setAttribute('transform', study ? 'translate(400 -40)' : '');
+    }
+    // 風鈴 is a summer thing
+    if (bell && art) {
+      let summer = false; try { summer = garden().season.name === '夏'; } catch (e) {}
+      bell.style.display = scene === 'veranda' && summer ? '' : 'none';
+    }
     if (oldCups) oldCups.style.display = art ? 'none' : '';
     if (flowers) flowers.style.opacity = art ? '0' : '';
   }
