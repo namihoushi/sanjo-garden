@@ -12,7 +12,7 @@
     const art = !!stage.dataset.scene, scene = stage.dataset.scene;
     // a hanging scroll belongs on a wall, not on a paper shoji: show the 地蔵画 in the study only
     if (jizo && art) {
-      const study = scene === 'study';
+      const study = scene === 'study' && !s.livingHistory?.traces?.jizo;
       jizo.style.display = study ? '' : 'none';
       jizo.style.visibility = study ? 'visible' : '';
       jizo.setAttribute('transform', study ? 'translate(400 -40)' : '');

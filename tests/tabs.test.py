@@ -17,7 +17,7 @@ def check(cond, label):
     print(('  ok ' if cond else '  NG ') + label)
 
 async def run(p, engine, nolocks):
-    b = await getattr(p, engine).launch(); ctx = await b.new_context()
+    b = await getattr(p, engine).launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if engine == 'chromium' and 'CHROMIUM_PATH' in os.environ else {})); ctx = await b.new_context()
     if nolocks: await ctx.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined})")
     await ctx.add_init_script(f"if(!sessionStorage.getItem('seeded')&&!localStorage.getItem('seeded')){{localStorage.setItem('sanjo-life-v2',{json.dumps(OLD)});localStorage.setItem('seeded','1')}}")
     errs = []
@@ -32,7 +32,7 @@ async def run(p, engine, nolocks):
     backup = await a.evaluate("localStorage.getItem('sanjo-life-backup-v1')")
     check(backup == OLD, f'{tag} 旧存档被原样备份')
     v = await a.evaluate("JSON.parse(localStorage.getItem('sanjo-life-v2')).version")
-    check(v == 2, f'{tag} 存档版本为 2')
+    check(v == 3, f'{tag} 存档版本为 3')
     # 跟随者改内存也不会写进存档
     await bp.evaluate("s.day=9999;save()")
     await a.wait_for_timeout(300)

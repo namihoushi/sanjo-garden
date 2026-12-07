@@ -1,22 +1,34 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v14-living-history';
-const CORE = ['./', 'index.html', 'env.js', 'scene-live.js', 'ambient.js', 'archive.js',
+const CACHE = 'sanjo-v15-living-simulation';
+const CORE = ['./', 'index.html', 'env.js', 'life.js', 'life-scene.js', 'scene-live.js', 'ambient.js', 'archive.js',
   'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js', 'content/chat-topics-claude.js', 'chat-engine.js', 'ui.css', 'ui.js', 'polish.js', 'figures.js', 'emaki.js', 'emaki.css', 'manifest.webmanifest',
   'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/bedroom.svg',
-  'assets/bgm.mp3', 'assets/icon-192.png', 'assets/apple-touch-icon.png'];
+  'assets/icon-192.png', 'assets/apple-touch-icon.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async cache => {
+    await cache.addAll(CORE.map(url => new Request(new URL(url, self.registration.scope), { cache: 'reload' })));
+    await cache.add(new URL('assets/bgm.mp3', self.registration.scope)).catch(() => {});
+    await self.skipWaiting();
+  }));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sanjo-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.headers.has('range')) return; // audio range requests: let the browser handle them
-  e.respondWith(fetch(req).then(res => {
-    if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(req);
+      if (response.ok && response.status === 200) await cache.put(req, response.clone()).catch(() => {});
+      return response;
+    } catch {
+      return await cache.match(req, { ignoreSearch: true }) ||
+        (req.mode === 'navigate' && await cache.match(new URL('index.html', self.registration.scope))) ||
+        Response.error();
+    }
+  })());
 });

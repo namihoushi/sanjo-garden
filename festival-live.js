@@ -28,7 +28,7 @@
     if (s.festivalsSeen[f.id] === g.date) return;
     if (f.night && !(g.period === 'night' || g.period === 'dusk')) return;
     if (s.story || (s.away && Object.keys(s.away).length)) return; // let longer stories finish first
-    try { if (typeof isLeader !== 'undefined' && (!isLeader || readOnly)) return; } catch (e) { return; }
+    try { if (typeof isLeader !== 'undefined' && (!isLeader || readOnly || !ownLease())) return; } catch (e) { return; }
     s.festivalsSeen[f.id] = g.date;
     s.log.unshift('第' + s.day + '日 · ' + f.name);
     s.log = s.log.slice(0, 60);
@@ -43,5 +43,6 @@
     if (playing && current) document.getElementById('dialog').textContent = current;
     check();
   };
+  window.SanjoFestivalPlaying = () => playing;
   window.SanjoFestivalToday = today;
 })();

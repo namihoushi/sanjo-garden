@@ -7,7 +7,7 @@ const Env = require('../env.js');
 let checks = 0, fails = 0;
 const ok = (cond, label) => { checks++; if (!cond) fails++; console.log((cond ? '  ok ' : '  NG ') + label); };
 
-function boot({ store = {}, failBackup = false } = {}) {
+function boot({ store = {}, failBackup = false, realLife = false } = {}) {
   const attrs = {};
   const el = id => new Proxy({ id, style: {}, classList: { add() {}, remove() {} }, children: [], setAttribute(k, v) { attrs[id + '.' + k] = v }, getAttribute(k) { return attrs[id + '.' + k] ?? '1' }, replaceChildren() {}, append() {}, addEventListener() {}, getBoundingClientRect() { return {} } }, { get: (t, k) => k in t ? t[k] : '', set: (t, k, v) => (t[k] = v, true) });
   const ctx = {
@@ -15,9 +15,9 @@ function boot({ store = {}, failBackup = false } = {}) {
     window: { addEventListener() {} },
     navigator: {},
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { if (failBackup && k.startsWith('sanjo-life-backup')) throw Error('quota'); store[k] = v }, removeItem: k => { delete store[k] } },
-    confirm: () => true, setTimeout, setInterval: () => 0, clearInterval() {}, Env
+    confirm: () => true, setTimeout, setInterval: () => 0, clearInterval() {}, Env, ...(realLife ? {SanjoLife:require('../life.js')} : {})
   };
-  const fn = new Function(...Object.keys(ctx), script + '\n;return {get s(){return s}, advance, lunarDay, garden, simMs, DAY, get isLeader(){return isLeader}, get readOnly(){return readOnly}, save};');
+  const fn = new Function(...Object.keys(ctx), script + '\n;startLeadership();return {get s(){return s}, advance, settleTime, lunarDay, garden, simMs, DAY, get isLeader(){return isLeader}, get readOnly(){return readOnly}, save};');
   const api = fn(...Object.values(ctx));
   api.attrs = attrs; api.store = store;
   return api;
@@ -63,6 +63,33 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const before = g.store['sanjo-life-v2'];
     g.s.day = 999; g.save();
     ok(!g.isLeader && g.store['sanjo-life-v2'] === before, '写入前发现租约不是自己的 → 放弃写入，降级为只读');
+  }
+  console.log('4b. 真实离线写入、恢复与租约交接');
+  {
+    const now = Date.now();
+    const prior = now - 41*86400000;
+    const epoch = Math.floor((prior+9*3600000)/86400000)*86400000-9*3600000;
+    const old = {version:3,day:1,t:Math.floor((prior-epoch)/1000),epoch,last:prior,items:{河石:{icon:'x',n:2}},
+      log:['旧记录'], away:{}, diaries:[{day:1,author:'直义',title:'旧日',body:'旧日记'}],
+      memories:{河石:{first:null}},chronicle:[{text:'旧回忆',kind:'say'}]};
+    const store = {'sanjo-life-v2':JSON.stringify(old),'sanjo-life-backup-v1':'OLDER BACKUP'};
+    const a = boot({store,realLife:true});
+    const b = boot({store,realLife:true});
+    await wait(800);
+    const saved = JSON.parse(store['sanjo-life-v2']);
+    ok(a.isLeader && !b.isLeader,'两个标签页只有已确认租约可补算');
+    ok(Math.abs(a.simMs()-Date.now())<5000 && saved.day===42,'41 天后的返回仍与现实同步');
+    ok(saved.livingHistory.cursor>=Math.floor(now/900000) && saved.livingHistory.milestones.length>0,'存档含实际推进的时段与事件');
+    ok(saved.items.河石.n===2 && saved.chronicle[0].text==='旧回忆' && saved.diaries[0].body==='旧日记' &&
+       saved.memories.河石.first===null && store['sanjo-life-backup-v1']==='OLDER BACKUP','物品、旧回忆、日记与备份保留');
+    const history = JSON.stringify(saved.livingHistory);
+    ok(!a.settleTime(prior) && JSON.stringify(a.s.livingHistory)===history,'系统时间回退不会重复结算');
+    delete store['sanjo-garden-leader'];
+    const c = boot({store,realLife:true});
+    await wait(400);
+    a.s.items.河石.n=1;a.save();
+    ok(c.isLeader && !a.isLeader && JSON.parse(store['sanjo-life-v2']).items.河石.n===2,'leader 交接后旧页无法覆盖存档');
+    ok(JSON.stringify(JSON.parse(store['sanjo-life-v2']).livingHistory)===history,'接手重载没有重复推进');
   }
   console.log('5. 十九夜：每个旧历十九日必定发生；被其他长剧情占住时排在后面；月亮真的升起才说「出ましたよ」');
   {

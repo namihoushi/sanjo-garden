@@ -1,0 +1,223 @@
+// Fixed fifteen-minute JST slots. All progress and its cursor are saved together.
+(function (root) {
+  'use strict';
+  const SLOT = 900000;
+  const DAY = 86400000;
+  const JST = 9 * 3600000;
+  const projects = [
+    {id:'flowers',who:'直义',name:'观察花期',scene:'veranda',steps:['观察植株与叶片','记录花苞的形状','再次查看花苞','记录本轮观察所得']},
+    {id:'reading',who:'直义',name:'读书',scene:'study',steps:['翻开书卷','读过一段并思索','继续阅读','读完这一卷']},
+    {id:'stream',who:'直义',name:'观察溪流',scene:'stream',steps:['观察岸边水流','比较两处水流','记录观察结果']},
+    {id:'jizo',who:'尊氏',name:'画地藏',scene:'study',steps:['构思地藏的姿态','画出轮廓','添上衣纹','收笔']},
+    {id:'stones',who:'尊氏',name:'寻找圆石',scene:'stream',steps:['沿溪寻找圆石','比较石头的形状','选出一块喜欢的石头']},
+    {id:'birds',who:'尊氏',name:'观察鸟儿',scene:'veranda',steps:['留意鸟鸣','观察飞来的鸟','静静看了一会儿鸟']},
+  ];
+  projects.push({id:'sutra',who:'直义',name:'抄经',scene:'study',steps:['展卷研墨','抄写数行','收起这一卷']});
+  const people = ['尊氏', '直义'];
+  const subjects = { flowers:'plant', birds:'bird', reading:'scroll', sutra:'ink', jizo:'ink', stones:'water', stream:'water' };
+  const ordinary = {
+    rest:{id:'rest',scene:'veranda',name:'在廊下歇息'},
+    tea:{id:'tea',scene:'veranda',name:'沏茶'},
+    listen:{id:'listen',scene:'stream',name:'听水'},
+    look:{id:'look',scene:'veranda',name:'看庭院'}
+  };
+
+  function random(slot, salt) {
+    let h = slot ^ 0x811c9dc5;
+    for (const ch of salt) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  }
+
+  function history(state, from) {
+    const h = state.livingHistory ||= {};
+    for (const field of ['active','paused','counts','completed','years','traces','jokes','habits','actors','objects']) h[field] ||= {};
+    h.recent ||= [];
+    h.cursor ??= Math.floor(from / SLOT);
+    h.garden ||= { plant:{year:null,stage:'dormant'}, bird:{stage:'away'}, cat:{action:'sleep',scene:'veranda'} };
+    return h;
+  }
+
+  function entry(h, g, slot, event) {
+    const row = { date:g.date, text:event.text, id:event.id, done:!!event.done, slot, source:'simulation',
+      participants:event.participants || [], fact:event.fact || null };
+    h.recent.push(row);
+    if (event.done || row.participants.length === 2) {
+      const milestones = h.milestones ||= [];
+      milestones.push(row);
+      if (milestones.length > 512) milestones.shift();
+    }
+    if (h.recent.length > 120) h.recent.shift();
+    const year = h.years[g.date.slice(0,4)] ||= {};
+    const season = year[g.season.name] ||= {};
+    season[event.id] = (season[event.id] || 0) + 1;
+    return row;
+  }
+
+  function ecology(h, g, day, slot) {
+    const { plant, bird } = h.garden;
+    const month = Number(g.date.slice(5,7));
+    const elapsed = day - (plant.day ?? day);
+    if ((plant.stage === 'dormant' || plant.stage === 'fruit') && month >= 6 && month <= 8 && plant.year !== g.date.slice(0,4)) {
+      Object.assign(plant,{year:g.date.slice(0,4),stage:'shoot',day});
+      entry(h,g,slot,{id:'shoot',text:'山茶根旁冒出一截新芽。'});
+    } else if (plant.stage === 'shoot' && elapsed >= 14) {
+      plant.stage = 'leaf';
+    } else if (plant.stage === 'leaf' && month >= 11) {
+      plant.stage = 'flower';
+      entry(h,g,slot,{id:'flower',text:'庭里的山茶开了。'});
+    } else if (plant.stage === 'flower' && month >= 5 && month <= 10) {
+      plant.stage = 'fruit';
+      entry(h,g,slot,{id:'fruit',text:'山茶枝上结了果。'});
+    }
+    if (bird.stage === 'away' && month >= 4 && month <= 6 && random(day,'nest') < 0.14) {
+      Object.assign(bird,{stage:'building',day});
+    } else if (bird.stage === 'building' && day - bird.day >= 5) {
+      bird.stage = 'nesting';
+    } else if (bird.stage === 'nesting' && day - bird.day >= 32) {
+      bird.stage = 'empty';
+    } else if (bird.stage === 'empty' && month >= 9) {
+      bird.stage = 'away';
+    }
+  }
+
+  function select(h, who, g, slot) {
+    const wet = ['rain','snow'].includes(g.weather.kind);
+    const actor = h.actors[who];
+    const options = [...projects.filter(p => p.who === who && h.completed[p.id] !== g.date &&
+      h.active[who]?.date !== g.date && h.paused[p.id]?.date !== g.date), ordinary.rest, ordinary.tea, ordinary.look, ordinary.listen];
+    return options.filter(p => !wet || p.scene !== 'stream').map(p => {
+      const habit = Math.min(0.20, (h.counts[p.id] || 0) / 80);
+      const previous = h.recent.findLast(e => e.id === p.id && e.participants?.includes(who));
+      const context = (p.id === 'birds' && ['building','nesting'].includes(h.garden.bird.stage)) ||
+        (p.id === 'flowers' && ['shoot','flower','fruit'].includes(h.garden.plant.stage));
+      const continuity = p.id === h.active[who]?.id ? 0.48 : h.paused[p.id] ? 0.24 : 0;
+      const habitShare = p.id === 'tea' ? Math.min(.15,(h.habits['tea-together'] || 0) / 40) : 0;
+      const attention = subjects[p.id] && actor?.attention === subjects[p.id] ? .08 : 0;
+      const score = random(slot,who+p.id) + habit + continuity + attention + habitShare +
+        (context ? .23 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
+      return {p,score};
+    }).sort((a,b) => b.score - a.score)[0].p;
+  }
+
+  function finish(h, who, actor, g, slot) {
+    const project = projects.find(p => p.id === actor.id);
+    if (!project) return;
+    const current = h.active[who];
+    if (!current || current.id !== project.id || current.date === g.date) return;
+    const line = project.steps[current.n];
+    if (!line) return;
+    current.n++;
+    current.date = g.date;
+    h.counts[project.id] = (h.counts[project.id] || 0) + 1;
+    const done = current.n === project.steps.length;
+    const details = {shoot:'新芽',leaf:'新叶',flower:'山茶花开了',fruit:'山茶结了果',building:'松枝间有鸟衔草',nesting:'鸟在巢里',empty:'鸟巢空了'};
+    const observation = details[actor.observed];
+    const row = entry(h,g,slot,{id:project.id,text:who+' · '+line+(observation?'。'+observation:''),done,participants:[who],fact:actor.observed});
+    if (done) {
+      delete h.active[who];
+      h.completed[project.id] = g.date;
+      h.traces[project.id] = (h.traces[project.id] || 0) + 1;
+      h.objects[project.id] = {slot,date:row.date,author:who,place:project.id === 'stones' ? 'veranda' : 'study',count:h.traces[project.id]};
+    }
+  }
+
+  function tick(h, g, slot, blocked) {
+    const day = Math.floor((slot * SLOT + JST) / DAY);
+    if (h.ecologyDay !== day) {
+      ecology(h,g,day,slot);
+      h.ecologyDay = day;
+    }
+    const daylight = ['morning','noon','afternoon'].includes(g.period);
+    const wet = ['rain','snow'].includes(g.weather.kind);
+    const cat = blocked ? 'sleep' : !daylight || wet ? 'sleep' : slot % 7 < 2 ? 'pounce' : 'watch';
+    h.garden.cat = {action:cat,scene:cat === 'pounce' ? 'veranda' : wet ? 'study' : 'veranda'};
+    const actors = h.actors;
+    if (blocked || !daylight) {
+      for (const who of people) if (actors[who]) actors[who].status = 'interrupted';
+      h.invitation = null;
+      return;
+    }
+    for (const who of people) {
+      const actor = actors[who];
+      if (!actor || actor.status !== 'active') continue;
+      if (wet && actor.scene === 'stream') actor.status = 'interrupted';
+      else if (slot >= actor.until) {
+        finish(h,who,actor,g,slot);
+        actor.status = 'ended';
+        if (actor.intent === 'invite' && h.invitation?.from !== who) actor.intent = 'rest';
+      }
+    }
+    if (h.invitation?.slot < slot) {
+      const {from,to,id,scene} = h.invitation;
+      const recipient = actors[to];
+      const sender = actors[from];
+      const accepted = sender?.id === id && recipient?.status !== 'active' &&
+        !(wet && scene === 'stream') && random(slot,to+'reply') < 0.72;
+      h.invitation = null;
+      if (accepted) {
+        actors[from] = {...sender,status:'active',until:slot+1,intent:'share'};
+        actors[to] = {...actors[from],intent:'join'};
+        const text = id === 'tea' ? from+'沏了一壶茶，两人在廊下各饮一盏。' :
+          id === 'listen' ? '兄弟在溪边一同听了片刻水声。' : '兄弟一同在廊下看了一会儿庭院。';
+        h.habits[id+'-together'] = (h.habits[id+'-together'] || 0) + 1;
+        entry(h,g,slot,{id:id+'-together',text,participants:[from,to],fact:id});
+        return;
+      }
+      entry(h,g,slot,{id:'decline',text:to+'想先做自己的事，'+from+'便自行去了。',participants:[from,to]});
+    }
+    for (const who of people) {
+      if (actors[who]?.status === 'active') continue;
+      const previous = actors[who];
+      const pausedProject = previous?.status === 'interrupted' && h.active[who]?.id === previous.id &&
+        !(wet && previous.scene === 'stream');
+      const p = pausedProject ? projects.find(p => p.id === previous.id) : select(h,who,g,slot);
+      const existing = h.active[who];
+      if (existing && existing.id !== p.id) {
+        h.paused[existing.id] = existing;
+        delete h.active[who];
+      }
+      if (p.who) {
+        const resume = h.active[who] || h.paused[p.id];
+        h.active[who] = resume || {id:p.id,n:0};
+        delete h.paused[p.id];
+      }
+      const observed = p.id === 'flowers' ? h.garden.plant.stage : p.id === 'birds' ? h.garden.bird.stage : null;
+      actors[who] = {id:p.id,scene:p.scene,attention:subjects[p.id] || p.id,observed,
+        intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
+      const to = people.find(person => person !== who);
+      if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38) {
+        h.invitation = {from:who,to,id:p.id,scene:p.scene,slot};
+        actors[who].intent = 'invite';
+      }
+    }
+    if (h.garden.cat.action === 'pounce' && people.every(who => actors[who].scene === 'veranda') &&
+        (h.lastCatDay ?? -Infinity) + 3 < day && h.garden.bird.stage !== 'away') {
+      h.lastCatDay = day;
+      h.habits['cat-watch'] = (h.habits['cat-watch'] || 0) + 1;
+      entry(h,g,slot,{id:'cat-watch',text:'两人看见猫伏在廊边，松枝一动，它却扑向了落叶。',
+        participants:people,fact:'cat-leaf'});
+    }
+  }
+
+  function advance(state, from, to, env, blocked = () => false) {
+    if (to < from) return;
+    const h = history(state,from);
+    const last = Math.floor(to / SLOT);
+    // Limit catch-up work for abandoned saves. The wall clock still advances to today.
+    for (let slot = Math.max(h.cursor+1,last-370*96+1); slot <= last; slot++) {
+      const g = env(slot * SLOT);
+      tick(h,g,slot,blocked(g,slot * SLOT));
+      h.cursor = slot;
+    }
+  }
+
+  function visible(state) {
+    return !state.story && !Object.keys(state.away || {}).length &&
+      people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
+  }
+
+  const api = {advance,visible,projects,people,ordinary,SLOT};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.SanjoLife = api;
+})(globalThis);

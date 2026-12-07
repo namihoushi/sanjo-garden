@@ -31,7 +31,7 @@
   ];
 
   function check() {
-    if (playing || busy() || !leader()) return;
+    if (playing || window.SanjoFestivalPlaying?.() || busy() || !leader() || !ownLease()) return;
     const g = garden(), l = g.lunar; if (!l || l.leap) return;
     const night = g.period === 'night' || g.period === 'dusk';
 
@@ -70,7 +70,7 @@
     // 物惜しみしない兄上: about once every ten days, never the last of a kind, never 地蔵画
     if (once('give', g)) {
       const seed = (Date.parse(g.date) / 864e5) | 0;
-      if (seed % 10 === 3) {
+      if (seed % 10 === 3 && s.offlineReturnDate !== g.date) {
         const pool = Object.entries(s.items).filter(([k, v]) => v.n >= 2 && !/地蔵画|地藏画/.test(k));
         if (pool.length) {
           const [k] = pool[seed % pool.length];
@@ -96,5 +96,6 @@
     if (st && !s.storyCaption && l && l.month === 8 && l.day === 17 && night && s.tdyvSeen && s.tdyvSeen.ganmon === g.date) st.textContent = 'この世は夢のごとくに候';
     check();
   };
+  window.SanjoHistoricalPlaying = () => playing;
   window.SanjoTdyv = { check };
 })();
