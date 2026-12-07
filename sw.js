@@ -1,6 +1,6 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v15-living-simulation';
+const CACHE = 'sanjo-v16-living-simulation';
 const CORE = ['./', 'index.html', 'env.js', 'life.js', 'life-scene.js', 'scene-live.js', 'ambient.js', 'archive.js',
   'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js', 'content/chat-topics-claude.js', 'chat-engine.js', 'ui.css', 'ui.js', 'polish.js', 'figures.js', 'emaki.js', 'emaki.css', 'manifest.webmanifest',
   'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/bedroom.svg',

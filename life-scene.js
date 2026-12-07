@@ -11,7 +11,9 @@
     if (!SanjoLife.visible(s) || Date.now() < manual || s.storyCaption ||
         window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.()) return null;
     const actors = Object.values(s.livingHistory.actors);
-    return actors.reduce((a,b)=>a.since >= b.since ? a : b).scene;
+    const [first,second]=actors;
+    if (first.since===second.since) return actors[Math.floor(first.since/2)%2].scene;
+    return (first.since>second.since?first:second).scene;
   }
 
   function paintObjects(scene,h) {
@@ -55,6 +57,21 @@
     paintObjects(scene,h);
     const focus = place();
     if (!focus) return;
+    const invitation = h.invitation || h.response;
+    if (invitation && simMs()-invitation.slot*SanjoLife.SLOT < 45e3 && s.scene.every(line=>!line)) {
+      const {from,accepted,id} = invitation;
+      const brother = from==='尊氏';
+      const invite = {
+        tea:brother?['茶を飲まぬか。','喝茶吗？']:['兄上、お茶はいかがですか。','兄长，要喝茶吗？'],
+        listen:brother?['水の音を聞きに行かぬか。','要去听水声吗？']:['兄上、川の音を聞きに参りませんか。','兄长，要去听溪声吗？'],
+        look:brother?['庭を見ておらぬか。','来看看庭院吗？']:['兄上、庭をご一緒にいかがですか。','兄长，要一起看看庭院吗？']
+      };
+      const line = accepted===undefined?invite[id]:accepted?
+        brother?['よかろう。','好啊。']:['ええ、兄上。','好，兄长。']:
+        brother?['今は手が離せぬ。また後でな。','我现在腾不出手，晚些吧。']:
+          ['兄上、今は手が離せませぬ。','兄长，我现在腾不出手。'];
+      if (line) document.getElementById('dialog').textContent=(brother?'尊氏':'直義')+' · '+line[0]+' / '+line[1];
+    }
     const lines = [];
     for (const [who,id] of [['尊氏','bro'],['直义','tada']]) {
       const actor = h.actors[who];

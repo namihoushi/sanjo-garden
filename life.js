@@ -57,7 +57,13 @@
   function ecology(h, g, day, slot) {
     const { plant, bird } = h.garden;
     const month = Number(g.date.slice(5,7));
-    const elapsed = day - (plant.day ?? day);
+    if (plant.day === undefined) {
+      // The mature shrub is part of the setting. Only subsequent transitions are events.
+      Object.assign(plant,{stage:month>=11||month<=4?'flower':month<=6?'fruit':'leaf',day,
+        year:month>=7?g.date.slice(0,4):null});
+      return;
+    }
+    const elapsed = day - plant.day;
     if ((plant.stage === 'dormant' || plant.stage === 'fruit') && month >= 6 && month <= 8 && plant.year !== g.date.slice(0,4)) {
       Object.assign(plant,{year:g.date.slice(0,4),stage:'shoot',day});
       entry(h,g,slot,{id:'shoot',text:'山茶根旁冒出一截新芽。'});
@@ -155,6 +161,7 @@
       const accepted = sender?.id === id && recipient?.status !== 'active' &&
         !(wet && scene === 'stream') && random(slot,to+'reply') < 0.72;
       h.invitation = null;
+      h.response = {slot,from:to,to:from,accepted};
       if (accepted) {
         actors[from] = {...sender,status:'active',until:slot+1,intent:'share'};
         actors[to] = {...actors[from],intent:'join'};
