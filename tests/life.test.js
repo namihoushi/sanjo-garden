@@ -45,12 +45,21 @@ assert.ok(stages.has('building') && stages.has('nesting') && stages.has('empty')
 const win = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../chat-engine.js'),'utf8'),
   {window:win,garden(){},SanjoLife:Life,setInterval(){}});
-const ctx={scene:'veranda',g:{date:'2027-06-22'},life:h};
+// Exercise the original milestone callback independently of the newer
+// cultural notebook, which can also offer a witnessed cat conversation.
+const ctx={scene:'veranda',g:{date:'2027-06-22'},life:{...h,culture:undefined}};
 const callback=win.SanjoChat.compose(ctx,()=>0.01);
 assert.equal(callback.beats[0].act,'recall');
 assert.equal(callback.beats[0].status,'witnessed');
 assert.ok(h.milestones.some(e=>e.slot===callback.beats[0].evidence));
 assert.equal(win.SanjoChat.compose({...ctx,life:undefined},()=>0.01),null);
+const cultural=win.SanjoChat.compose({
+  scene:'veranda',g:{date:'2027-02-25'},life:{culture:{
+    plum:{stage:'fall'},packet:{shown:'2027-02-24',slot:101}
+  }}
+},()=>0.01);
+assert.equal(cultural.id,'culture-pressed-plum');
+assert.equal(cultural.beats[0].evidence,101);
 const seen = new Set();
 for(let i=0;i<100;i++){
   let n = Math.imul(i+1,0x9e3779b9);

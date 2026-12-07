@@ -142,3 +142,5 @@ body #dialog+div .sp{display:flex;flex-wrap:wrap;gap:.1rem .6rem;width:100%;just
 body #dialog+div .sp-ja{writing-mode:horizontal-tb;height:auto;max-height:none;min-height:0;letter-spacing:.08em}
 body #dialog+div .sp-zh{width:100%;text-align:right}
 body > main > small:last-of-type:not(#time){display:none}
+
+.lying-figure > :not([data-layer="head"]):not(defs){display:none!important}

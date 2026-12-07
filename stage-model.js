@@ -7,7 +7,7 @@
     study:{name:'书斋',bro:[437,348,.74],tada:[281,353,.77],cat:[530,381,.62]},
     stream:{name:'溪边',bro:[266,369,.64],tada:[147,374,.62],cat:[92,402,.58]},
     pines:{name:'松径',bro:[406,355,.63],tada:[280,377,.70],cat:[493,389,.57]},
-    bedroom:{name:'寝所',bro:[453,390,.76],tada:[303,390,.76],cat:[540,414,.57]}
+    bedroom:{name:'寝所',bro:[482,390,.73],tada:[286,390,.73],cat:[540,414,.57]}
   };
   const activities={
     reading:'read',sutra:'write',jizo:'paint',flowers:'flowers',birds:'watch',stones:'gather',
@@ -43,7 +43,7 @@
       if (scene==='veranda' && pose==='flowers') x=id==='bro'?532:473;
       if (scene==='study' && !autonomous && pose==='read' && i===0) pose='write';
       if (scene==='veranda' && !autonomous && state.pose==='hug') x+=i===0?-19:19;
-      if (scene==='bedroom') y=397+i*3;
+      if (scene==='bedroom') y=373+i*4;
       const outdoor=scene==='pines'||scene==='stream';
       if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
       let toward=id==='bro'?-1:1;
