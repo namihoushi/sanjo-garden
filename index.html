@@ -155,8 +155,15 @@ for(const el of $('items').children){if(el.tagName!=='SPAN')continue;let name=Ob
 const SAVE_VERSION=2;
 if((s.version||1)<SAVE_VERSION){try{let raw=localStorage.getItem('sanjo-life-v2');if(raw)localStorage.setItem('sanjo-life-backup-v'+(s.version||1),raw)}catch(e){}s.version=SAVE_VERSION}
 // b) only one tab advances time and writes the save; other tabs follow via storage events
-let isLeader=!(navigator.locks&&navigator.locks.request);
-if(!isLeader){navigator.locks.request('sanjo-garden-leader',()=>{isLeader=true;try{let raw=localStorage.getItem('sanjo-life-v2');if(raw){Object.assign(s,JSON.parse(raw))}}catch(e){}s.last=s.last||Date.now();return new Promise(()=>{})}).catch(()=>{isLeader=true})}
+let isLeader=false;
+function becomeLeader(){if(isLeader)return;isLeader=true;try{let raw=localStorage.getItem('sanjo-life-v2');if(raw){Object.assign(s,JSON.parse(raw))}}catch(e){}s.last=s.last||Date.now()}
+if(navigator.locks&&navigator.locks.request){navigator.locks.request('sanjo-garden-leader',()=>{becomeLeader();return new Promise(()=>{})}).catch(()=>becomeLeader())}
+else{ // fallback lease: the leader writes a heartbeat every 2 s; others take over after 10 s of silence
+ const tabId=Math.random().toString(36).slice(2);
+ const lease=()=>{try{let l=JSON.parse(localStorage.getItem('sanjo-garden-leader')||'null');let now=Date.now();if(!l||l.id===tabId||now-l.ts>10000){localStorage.setItem('sanjo-garden-leader',JSON.stringify({id:tabId,ts:now}));becomeLeader()}else isLeader=false}catch(e){becomeLeader()}};
+ lease();setInterval(lease,2000);
+ window.addEventListener('pagehide',()=>{try{let l=JSON.parse(localStorage.getItem('sanjo-garden-leader')||'null');if(l&&l.id===tabId)localStorage.removeItem('sanjo-garden-leader')}catch(e){}});
+}
 const leaderSave=save;save=function(){if(isLeader)leaderSave()};
 const leaderTick=tick;tick=function(){if(isLeader){leaderTick();return}paint()};
 window.addEventListener('storage',e=>{if(e.key!=='sanjo-life-v2'||isLeader||!e.newValue)return;try{Object.assign(s,JSON.parse(e.newValue));paint()}catch(err){}});
