@@ -17,7 +17,7 @@ function boot({ store = {}, failBackup = false, realLife = false } = {}) {
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { if (failBackup && k.startsWith('sanjo-life-backup')) throw Error('quota'); store[k] = v }, removeItem: k => { delete store[k] } },
     confirm: () => true, setTimeout, setInterval: () => 0, clearInterval() {}, Env, ...(realLife ? {SanjoLife:require('../life.js')} : {})
   };
-  const fn = new Function(...Object.keys(ctx), script + '\n;startLeadership();return {get s(){return s}, advance, settleTime, lunarDay, garden, simMs, DAY, get isLeader(){return isLeader}, get readOnly(){return readOnly}, save};');
+  const fn = new Function(...Object.keys(ctx), script + '\n;startLeadership();return {get s(){return s}, advance, settleTime, loadSnapshot, lunarDay, garden, simMs, DAY, get isLeader(){return isLeader}, get readOnly(){return readOnly}, save};');
   const api = fn(...Object.values(ctx));
   api.attrs = attrs; api.store = store;
   return api;
@@ -90,6 +90,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     a.s.items.河石.n=1;a.save();
     ok(c.isLeader && !a.isLeader && JSON.parse(store['sanjo-life-v2']).items.河石.n===2,'leader 交接后旧页无法覆盖存档');
     ok(JSON.stringify(JSON.parse(store['sanjo-life-v2']).livingHistory)===history,'接手重载没有重复推进');
+  }
+  console.log('4c. 导入的快照整体替换跟随页内存');
+  {
+    const a = boot();
+    a.s.livingHistory={cursor:1234};
+    a.s.chronicle=[{text:'另一份存档的回忆'}];
+    a.loadSnapshot(JSON.stringify({version:3,day:2,t:0,items:{},away:{},log:['导入存档']}));
+    ok(!a.s.livingHistory && !a.s.chronicle && a.s.log[0]==='导入存档','旧页字段不会混入导入存档');
   }
   console.log('5. 十九夜：每个旧历十九日必定发生；被其他长剧情占住时排在后面；月亮真的升起才说「出ましたよ」');
   {
