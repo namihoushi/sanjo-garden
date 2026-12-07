@@ -74,7 +74,7 @@
     const dark = Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
     const ganmon = l && l.month === 8 && l.day === 17;
     let sh = 0, rm = 0;
-    if (scene === 'veranda') { sh = dark * (ganmon ? .45 : .28); rm = 0; }
+    if (scene === 'veranda') { sh = dark * (ganmon ? .55 : .4); rm = 0; }
     else if (scene === 'study') { rm = dark * (ganmon ? .4 : .28); }
     else if (scene === 'bedroom') { rm = dark * .06; }
     shoji.setAttribute('opacity', sh.toFixed(3));
