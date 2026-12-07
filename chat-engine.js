@@ -16,7 +16,7 @@
 // the engine only talks into an empty dialogue box, and pauses 2–6 minutes between talks.
 (() => {
   if (typeof garden !== 'function') return;
-  const INIT = { '尊氏': 0.55, '直義': 0.45 }; // who tends to start
+  const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
   let talking = false, nextAt = Date.now() + 90e3, timer = 0, mine = '';
 
