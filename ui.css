@@ -96,3 +96,42 @@ body.lang-zh .nar-zh{font-size:14px;color:var(--sub)}
   main > svg[data-scene] #cat { transition:translate .7s ease, rotate .7s ease }
 }
 #gardenGifts { margin-block:.8rem }
+
+/* The picture stays in a stable 16:9 stage, including during detail views. */
+main{max-width:1000px;padding-top:20px}
+main > svg:not([hidden]){display:block;width:100%;height:auto;aspect-ratio:16/9;overflow:hidden;background:#c9c9ac}
+#time{margin-bottom:10px}
+#lifeStatus{display:none}
+#stageControls{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:7px 0 10px}
+#stageControls button,#stageControls select{min-height:40px;color:#685e50;font:inherit;font-size:13px;padding:5px 10px}
+#stageControls select{background:none;border:1px solid var(--rule);border-radius:3px}
+#stageControls [hidden],#inspectionNote[hidden]{display:none!important}
+#pureView{font-size:21px!important;min-width:42px;line-height:1}
+#inspectionNote{padding:4px 12px 8px;margin:0;color:var(--sub);font-size:13px}
+.scene-target{cursor:zoom-in}
+.scene-target:focus-visible{stroke:#eee1ac;stroke-width:3;vector-effect:non-scaling-stroke;outline:none}
+@media (hover:hover){
+  .scene-target:hover{stroke:#fff2c1;stroke-opacity:.58;stroke-width:2;vector-effect:non-scaling-stroke}
+}
+body:not(.lang-zh) #dialog+div{min-height:0!important}
+#dialog+div:empty{display:none}
+body:not(.lang-zh) #dialog+div .sp-ja{max-height:12rem}
+#gardenCollection{margin:18px 0 0;padding:0 0 12px;border-bottom:1px solid var(--rule)}
+#gardenCollection > summary{padding:10px 2px}
+#gardenCollection > .cols{margin-top:8px}
+#gardenCollection > #toolbar{justify-content:flex-start}
+body.watching-garden{margin:0}
+body.watching-garden main{max-width:min(1150px, 100vw);padding:0;min-height:100svh;display:grid;place-content:center;grid-template-columns:minmax(0,1fr)}
+body.watching-garden main > :not(svg):not(#stageControls){display:none!important}
+body.watching-garden #stageControls{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));margin:0;z-index:2}
+body.watching-garden #stageControls > :not(#pureView){display:none!important}
+body.watching-garden #pureView{background:#eee7d9ce;opacity:.72}
+body.watching-garden .scene-target{visibility:hidden}
+@media(max-width:560px){
+  main{padding-top:12px}
+  #time{margin-bottom:8px}
+  #stageControls{margin-inline:12px}
+  #stageControls button,#stageControls select{min-height:44px}
+  #gardenCollection{margin-inline:12px}
+  #gardenCollection .cols{margin-inline:0;gap:8px}
+}

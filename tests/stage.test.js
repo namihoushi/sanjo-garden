@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict');
+const stage=require('../stage-model.js');
+const state={pose:'rest',away:{},livingHistory:{actors:{
+  '尊氏':{id:'jizo',scene:'study',status:'active',since:1},
+  '直义':{id:'reading',scene:'study',status:'active',since:1}},garden:{cat:{scene:'veranda',action:'sleep'}}}};
+const before=JSON.stringify(state);
+const study=stage.layout('study',state);
+assert.deepEqual(study.people.map(p=>p.pose),['paint','read']);
+assert.ok(study.people.every(p=>p.visible));
+assert.ok(!study.cat.visible);
+assert.deepEqual(stage.layout('veranda',state,{browse:true}).people.map(p=>p.visible),[false,false]);
+assert.equal(stage.layout('veranda',state,{browse:true}).cat.visible,true);
+assert.equal(stage.layout('study',state,{speaker:'bro'}).people[0].pose,'paint');
+assert.equal(JSON.stringify(state),before,'camera and gestures do not change life state');
+const rest={pose:'sleep',away:{}};
+assert.ok(stage.layout('bedroom',rest).people.every(p=>p.pose==='recline'));
+assert.ok(stage.layout('bedroom',rest,{browse:true}).people.every(p=>!p.visible));
+for(const sites of Object.values(stage.objectSites)){
+  for(const [name,rect] of Object.entries(sites)){
+    assert.ok(stage.labels[name]);
+    const [x,y,w,h]=stage.crop(rect);
+    assert.ok(x>=0 && y>=0 && x+w<=800 && y+h<=450);
+    assert.ok(Math.abs(w/h-16/9)<.02);
+  }
+}
+assert.equal(Object.keys(stage.spaces).length,5);
+console.log('Five scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');

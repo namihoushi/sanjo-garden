@@ -1,9 +1,9 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v19-garden-culture';
-const CORE = ['./', 'index.html', 'env.js', 'life.js?v=19', 'culture.js?v=19', 'culture-scene.js?v=19', 'life-depth.js?v=18', 'meta-engine.js?v=18', 'meta-scene.js?v=19', 'content/meta-events.js?v=18', 'life-scene.js?v=19', 'scene-live.js', 'ambient.js', 'archive.js',
-  'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js', 'content/chat-topics-claude.js', 'chat-engine.js?v=19', 'ui.css?v=18', 'ui.js', 'polish.js', 'figures.js', 'emaki.js', 'emaki.css', 'manifest.webmanifest',
-  'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg',
+const CACHE = 'sanjo-v20-presentation';
+const CORE = ['./', 'stage-model.js?v=20', 'presentation.js?v=20', 'index.html', 'env.js', 'life.js?v=19', 'culture.js?v=19', 'culture-scene.js?v=19', 'life-depth.js?v=18', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=20', 'ambient.js', 'archive.js',
+  'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js', 'content/chat-topics-claude.js', 'chat-engine.js?v=20', 'ui.css?v=20', 'ui.js', 'polish.js', 'figures.js?v=20', 'emaki.js?v=20', 'emaki.css', 'manifest.webmanifest',
+  'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg?stage=20',
   'assets/icon-192.png', 'assets/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async cache => {

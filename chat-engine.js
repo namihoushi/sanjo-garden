@@ -23,7 +23,7 @@
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
   function idle() {
     const b = box();
-    if (Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
+    if (window.SanjoPresentation?.browsing() || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
     if (s.pose === 'sleep' && garden().period === 'night') return false;

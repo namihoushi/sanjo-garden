@@ -1,0 +1,315 @@
+(() => {
+  'use strict';
+  const stage=document.querySelector('main > svg'), M=window.SanjoStageModel;
+  const ns=stage.namespaceURI, main=stage.parentElement;
+  const make=(tag,attrs={})=>{
+    const node=document.createElementNS(ns,tag);
+    for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
+    return node;
+  };
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const artwork={};
+  const rigs={};
+  const origin={bro:[466,384],tada:[330,382],cat:[327,379]};
+  for (const [id,[x,y]] of Object.entries(origin)) {
+    const actor=document.getElementById(id);
+    const ground=make('g',{class:'figure-ground'});
+    const body=make('g');
+    const costume=make('g',{transform:'translate('+(-x)+' '+(-y)+')'});
+    const added=make('g',{'pointer-events':'none'});
+    const art=make('g',{'pointer-events':'none'});
+    const shadow=make('ellipse',{cx:0,cy:0,rx:id==='cat'?34:61,ry:id==='cat'?6:8,fill:'#443d31',opacity:'.23'});
+    const hem=make('g',{'pointer-events':'none'});
+    const native=make('g');
+    native.append(...actor.childNodes);
+    costume.append(native);
+    body.append(hem,costume,added,art);
+    ground.append(shadow,body);
+    actor.append(ground);
+    rigs[id]={actor,ground,body,native,added,art,hem,shadow,x,y,last:null,animation:null};
+  }
+
+  const symbols={
+    book:'<path d="M-27 -8q13-5 27-1q14-4 27 1l-2 13q-12-4-25 0q-13-4-25 0Z" fill="#eadbb5" stroke="#71624b" stroke-width="1.2"/><path d="M0-9v14m-20-9 13-1m10 1 15 1" stroke="#847356" fill="none"/>',
+    paper:'<path d="M-28 -7l49-3 8 16-49 4Z" fill="#ecdfb9" stroke="#8a775a"/><path d="M-15-2l25-2m-22 6 18-1" stroke="#9a8769"/>',
+    brush:'<path d="M-1 11L11-19" stroke="#624e3a" stroke-width="2.5"/><path d="M-2 10l-3 7 5-3Z" fill="#312c22"/>',
+    bowl:'<path d="M-13 0h26l-4 10h-18Z" fill="#9a8263" stroke="#655542"/><ellipse rx="13" ry="3.8" fill="#e0d2aa" stroke="#655542"/><path d="M-9 1q9 3 18 0" fill="none" stroke="#777450"/>',
+    bloom:'<path d="M-11 12L8-13m-7 12 13-4" stroke="#5d7558" stroke-width="2"/><path d="M8-13l-4-4 2-4 5 1 4-3 4 3-1 5-5 3Z" fill="#f1e7d2" stroke="#a99575"/>',
+    stone:'<path d="M-13 4q7-16 23-7l3 8H-11Z" fill="#7e887d" stroke="#535f56"/>'
+  };
+  const sceneMap={
+    scroll:'卷纸铺在案上，书斋里还留着他们翻过的几卷。',
+    tea:'茶具搁在廊下。杯沿上的釉比杯身浅些。',
+    flowers:'山茶与白梅各有花期。近看还能辨出庭前的新叶。',
+    shoji:'明障子的细格把窗外的光分成一片一片。',
+    lamp:'灯影落在席边。',
+    hanging:'地藏画挂在墙上。挪个角度，脸上的阴影便不同了。',
+    gift:'廊下留着来客的东西或两人备下的回礼。'
+  };
+  const controls=document.createElement('nav');
+  controls.id='stageControls';
+  controls.setAttribute('aria-label','画面');
+  const scout=document.createElement('select');
+  scout.setAttribute('aria-label','观看场所');
+  for(const [key,name] of [['','随景'],...Object.entries(M.spaces).map(([k,v])=>[k,v.name])]){
+    const option=document.createElement('option');option.value=key;option.textContent=name;scout.append(option);
+  }
+  function button(id,label,icon){
+    const b=document.createElement('button');
+    b.type='button';b.id=id;b.textContent=icon||label;b.setAttribute('aria-label',label);b.title=label;return b;
+  }
+  const full=button('fullView','恢复全景');
+  const pure=button('pureView','进入纯观赏','◫');
+  controls.append(scout,full,pure);
+  stage.after(controls);
+  const label=document.createElement('p');
+  label.id='inspectionNote';label.setAttribute('role','status');label.hidden=true;
+  controls.after(label);
+
+  const collection=document.createElement('details');
+  collection.id='gardenCollection';
+  const title=document.createElement('summary');title.textContent='书匣';
+  collection.append(title);main.append(collection);
+  function gatherPanels(){
+    for(const node of [...main.querySelectorAll(':scope > .cols, :scope > details.panel, :scope > #toolbar')])
+      collection.append(node);
+  }
+  // The audio/language toolbar is assembled by the existing interface first.
+  window.addEventListener('load',gatherPanels,{once:true});
+  gatherPanels();
+
+  const hit=make('g',{id:'objectTargets'});
+  stage.append(hit);
+  const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
+  stage.insertBefore(furniture,rigs.tada.actor);
+  let inspected=null, manualScene='', watching=false;
+  let followScene='', candidate='', candidateAt=0;
+  let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
+  let frame='0 0 800 450';
+  const time=()=>performance.now();
+  function follow(actors){
+    const people=Object.values(actors);
+    if (people.length!==2) return 'veranda';
+    const proposed=people[0].scene===people[1].scene?people[0].scene:
+      (people[0].since>=people[1].since?people[0].scene:people[1].scene);
+    if (!followScene || !people.some(a=>a.scene===followScene)) {
+      followScene=proposed;candidate='';return followScene;
+    }
+    if (proposed===followScene) {candidate='';return followScene;}
+    if (candidate!==proposed) {candidate=proposed;candidateAt=time();}
+    if (time()-candidateAt>24000) {followScene=proposed;candidate='';}
+    return followScene;
+  }
+  function camera(rect){
+    const next=rect?M.crop(rect).join(' '):'0 0 800 450';
+    if(frame!==next){
+      stage.setAttribute('viewBox',next);frame=next;
+    }
+    full.hidden=!rect;
+  }
+  function clearInspection(){
+    inspected=null;label.hidden=true;camera(null);
+  }
+  function setWatching(on){
+    watching=on;
+    document.body.classList.toggle('watching-garden',on);
+    pure.setAttribute('aria-label',on?'退出纯观赏':'进入纯观赏');
+    pure.title=pure.getAttribute('aria-label');
+    pure.setAttribute('aria-pressed',String(on));
+    clearInspection();
+    if(on)window.scrollTo({top:0,behavior:'instant'});
+  }
+  scout.addEventListener('change',()=>{
+    manualScene=scout.value;clearInspection();paint();
+  });
+  full.addEventListener('click',clearInspection);
+  pure.addEventListener('click',()=>setWatching(!watching));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      if(inspected)clearInspection();
+      else if(watching)setWatching(false);
+      else if(manualScene){manualScene='';scout.value='';paint();}
+    }
+  });
+  document.getElementById('livingViews')?.addEventListener('click',event=>{
+    if(!event.target.closest('button'))return;
+    manualScene='';scout.value='';clearInspection();paint();
+  });
+
+  function poseArt(r,p,id) {
+    const facing=id==='bro'?-1:1;
+    const near=id==='bro'?-26:23;
+    const standing=['stand','walk','gather'].includes(p.pose) || p.outdoor && p.pose!=='recline';
+    const bottom=standing?42:0;
+    const flip=p.toward===facing?1:-1;
+    const angle=p.pose==='recline'?(id==='bro'?-70:69):p.pose==='gather'?15:0;
+    r.body.setAttribute('transform','scale('+flip+' 1) rotate('+angle+') translate(0 '+(-bottom)+')');
+    r.hem.innerHTML=standing?
+      '<path d="M-55-33Q0-47 53-33L46 33q-24 7-45-1q-24 8-49-1Z" fill="'+(id==='bro'?'#754939':'#383530')+'" stroke="#372d27" stroke-width="1.5"/><path d="M-47 30l-9 6q2 7 29 3m35-8q13 11 33 6" fill="#ede2cf" stroke="#4d4132"/><path d="M-14-12l-7 38m43-40l7 41" fill="none" stroke="#382e28" opacity=".55"/>':'';
+    r.shadow.setAttribute('rx',p.pose==='recline'?76:standing?44:62);
+    const head=r.native.querySelector('[data-layer="head"]');
+    const eyes=r.native.querySelector('[data-layer="eyes"]');
+    if(head){
+      const tilt=['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
+        ['talk','turn'].includes(p.pose)?(facing*6):0;
+      head.setAttribute('transform','rotate('+tilt+' '+r.x+' 274)');
+    }
+    if(eyes)eyes.setAttribute('opacity',p.pose==='recline'?'.6':'1');
+    const sleeve=r.native.querySelector('[data-layer="sleeve"]');
+    if(sleeve)sleeve.setAttribute('opacity',['read','tea','offer','write','paint','pet'].includes(p.pose)?'.32':'1');
+    const skin='#eee3d1',cloth=id==='bro'?'#985a43':'#3e3935';
+    const hand=(x,y)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="8" ry="5" fill="'+skin+'" stroke="#625245" stroke-width=".8"/>';
+    const arm=(x,y)=>'<path d="M'+(-near*.75)+' -63Q'+near*.3+' -33 '+x+' '+y+'" fill="none" stroke="'+cloth+'" stroke-width="17" stroke-linecap="round"/>'+hand(x,y);
+    const prop=(name,x,y)=>'<g transform="translate('+x+' '+y+')">'+symbols[name]+'</g>';
+    if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
+    else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=arm(near,-23)+prop('paper',near,-10)+prop('brush',near+3,-25);
+    else if(p.pose==='tea')r.added.innerHTML=arm(near,-96)+prop('bowl',near,-103);
+    else if(p.pose==='offer')r.added.innerHTML=arm(near*1.8,-49)+prop('bloom',near*1.8,-58);
+    else if(p.pose==='pet')r.added.innerHTML=arm(near*1.85,-11);
+    else if(p.pose==='gather')r.added.innerHTML=arm(near,-20)+prop('stone',near,-20);
+    else r.added.replaceChildren();
+    for(const node of r.native.querySelectorAll('#arm,#hand'))node.style.display='none';
+    // Director-supplied layers use the same foot anchor. Missing slots fall back to the vector rig.
+    const spec=artwork[id]?.[p.pose];
+    r.art.replaceChildren();
+    r.native.style.display=spec?.body?'none':'';
+    for(const [layer,descriptor] of Object.entries(spec || {})){
+      if(!descriptor)continue;
+      const uri=descriptor.src;
+      const {x,y,width,height}=descriptor;
+      r.art.append(make('image',{href:uri,x,y,width,height,'data-asset-layer':layer}));
+    }
+    r.added.style.display=spec?.prop?'none':'';
+    if(spec?.body)r.hem.replaceChildren();
+  }
+
+  function move(r,p,scene){
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,artwork[r.actor.id]?.revision].join(':');
+    const id=r.actor.id;
+    r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
+    r.actor.style.pointerEvents=p.visible&&id==='cat'?'auto':'none';
+    r.actor.removeAttribute('transform');
+    if(key===r.last?.key)return;
+    r.animation?.cancel();
+    const ground='translate('+p.x+' '+p.y+') scale('+p.scale+')';
+    r.ground.setAttribute('transform',ground);
+    r.actor.dataset.action=p.pose;
+    if(id==='cat'){
+      r.body.setAttribute('transform',p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':'');
+    }else poseArt(r,p,id);
+    if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
+        (r.last.x!==p.x || r.last.y!==p.y)){
+      const old=r.last;
+      const css=(x,y,s)=>'translate('+x+'px,'+y+'px) scale('+s+')';
+      r.animation=r.ground.animate([{transform:css(old.x,old.y,old.scale)},{transform:css(p.x,p.y-3,p.scale),offset:.65},
+        {transform:css(p.x,p.y,p.scale)}],{duration:740,easing:'ease-in-out'});
+    }
+    r.last={...p,key,scene};
+  }
+
+  function talker(){
+    const d=document.getElementById('dialog');
+    const text=(d.nextElementSibling.textContent || d.textContent).trim();
+    const detected=/^(尊氏|直義|直义)\s*·/.exec(text);
+    if(text!==talkText) {
+      talkText=text;
+      if(detected){speaking=detected[1]==='尊氏'?'bro':'tada';spokenAt=time();}
+    }
+    return time()-spokenAt<6500?speaking:null;
+  }
+
+  function target(name,rect){
+    const [x,y,width,height]=rect;
+    const button=make('rect',{x,y,width,height,rx:7,role:'button',tabindex:0,
+      'aria-label':'近看'+M.labels[name],class:'scene-target',fill:'transparent'});
+    const open=()=>{
+      if(watching)return;
+      if(inspected===name){clearInspection();return;}
+      inspected=name;camera(rect);
+      label.textContent=sceneMap[name] || catNote();
+      label.hidden=false;
+    };
+    button.addEventListener('click',open);
+    button.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}
+    });
+    hit.append(button);
+  }
+  function catNote(){
+    const action=rigs.cat.last?.pose;
+    return ({sleep:'猫把尾巴拢在身旁，正睡得安稳。',watch:'猫伏着，听廊外的动静。',stretch:'猫把前爪往前伸了伸。',pounce:'猫正留意脚边的落叶。',near:'猫挨着人坐了一会儿。'})[action] || '白底黑褐斑的猫系着红首綱。';
+  }
+
+  function syncTargets(scene,state,cast){
+    const sites={...(M.objectSites[scene]||{})};
+    const h=state.livingHistory;
+    if(!h?.depth?.items.painting?.placed && !state.items?.['地藏画'] && !h?.traces?.jizo)delete sites.hanging;
+    const meta=state.metaLife;
+    if(scene==='veranda' && (meta?.gifts?.some(g=>!g.returned) ||
+        meta?.current?.returned && meta.current.until>Date.now())) sites.gift=[172,344,70,49];
+    if(cast.cat.visible)sites.cat=[cast.cat.x-37,cast.cat.y-34,74,51];
+    const key=JSON.stringify(sites);
+    if(key!==lastHit){
+      lastHit=key;
+      if(inspected&&!sites[inspected])clearInspection();
+      // Preserve keyboard focus across geometry updates of other objects.
+      const existing=new Map([...hit.children].map(n=>[n.getAttribute('aria-label'),n]));
+      for(const [name,rect] of Object.entries(sites)){
+        const old=existing.get('近看'+M.labels[name]);
+        const same=old && ['x','y','width','height'].every((k,i)=>Number(old.getAttribute(k))===rect[i]);
+        if(same)existing.delete(old.getAttribute('aria-label'));
+        else target(name,rect);
+      }
+      for(const old of existing.values())old.remove();
+    }
+  }
+
+  const before=paint;
+  paint=function(){
+    before();
+    const scene=stage.dataset.scene || 'veranda';
+    if(scene!==lastScene){
+      if(lastScene && !reduced.matches)stage.animate([{opacity:.78},{opacity:1}],{duration:310});
+      clearInspection();lastScene=scene;
+    }
+    const event=s.livingHistory?.recent?.at(-1);
+    const cue=event && ['plum-branch','waka-exchange','show-plum'].includes(event.id) &&
+      simMs()-event.slot*SanjoLife.SLOT<24000?'offer':null;
+    const cast=M.layout(scene,s,{browse:!!manualScene,speaker:manualScene?null:talker(),cue});
+    for(const p of cast.people)move(rigs[p.id],p,scene);
+    const {cat}=cast;
+    if(cat.action==='near'){
+      const person=cast.people.find(p=>p.visible);
+      if(person){cat.x=person.x+56;cat.y=person.y+14;}
+    }
+    move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
+    if(scene!==lastFurniture){
+      lastFurniture=scene;
+      furniture.innerHTML=scene==='veranda'?'<g transform="translate(323 365)">'+symbols.bowl+'</g>':
+        scene==='study'?'<path d="M211 331h303l-11 13H223Z" fill="#92775a" stroke="#67523c"/><path d="M228 343v20m260-20v20" stroke="#70543d" stroke-width="5"/>':'';
+    }
+    syncTargets(scene,s,cast);
+  };
+
+  window.SanjoPresentation={
+    follow,
+    browsing:()=>Boolean(manualScene),
+    scene:()=>manualScene,
+    register(id,poses){
+      if(!['bro','tada'].includes(id))return false;
+      const safe={revision:(artwork[id]?.revision||0)+1};
+      for(const [pose,layers] of Object.entries(poses)){
+        if(!M.poses.includes(pose))continue;
+        safe[pose]={};
+        for(const [name,asset] of Object.entries(layers)){
+          if(!['body','expression','hands','sleeve','prop'].includes(name)||
+             typeof asset?.src!=='string'||!/^assets\/[\w./-]+\.(png|webp|svg)$/i.test(asset.src)||asset.src.split('/').includes('..')||
+             ![asset.x,asset.y,asset.width,asset.height].every(Number.isFinite))continue;
+          safe[pose][name]=asset;
+        }
+      }
+      artwork[id]=safe;paint();return true;
+    }
+  };
+  paint();
+})();

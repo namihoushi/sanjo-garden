@@ -1,0 +1,70 @@
+// Coordinates are in the 800 × 450 stage. Anchors mark contact with the floor,
+// not the top of a sprite. The camera never changes a simulation location.
+(function(root){
+  'use strict';
+  const spaces={
+    veranda:{name:'廊下',bro:[461,376,.79],tada:[291,375,.79],cat:[366,393,.64]},
+    study:{name:'书斋',bro:[437,348,.74],tada:[281,353,.77],cat:[530,381,.62]},
+    stream:{name:'溪边',bro:[266,369,.64],tada:[147,374,.62],cat:[92,402,.58]},
+    pines:{name:'松径',bro:[406,355,.63],tada:[280,377,.70],cat:[493,389,.57]},
+    bedroom:{name:'寝所',bro:[453,390,.76],tada:[303,390,.76],cat:[540,414,.57]}
+  };
+  const activities={
+    reading:'read',sutra:'write',jizo:'paint',flowers:'flowers',birds:'watch',stones:'gather',
+    stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','pine-watch':'walk'
+  };
+  const objectSites={
+    veranda:{tea:[300,342,76,57],flowers:[586,139,194,186]},
+    study:{scroll:[575,120,112,60],shoji:[51,47,250,212],hanging:[372,63,112,142]},
+    bedroom:{shoji:[51,45,217,203],lamp:[637,221,76,108]}
+  };
+  const labels={cat:'猫',tea:'茶具',scroll:'书卷',flowers:'庭前花木',shoji:'明障子',lamp:'灯火',hanging:'地藏挂轴',gift:'廊下的赠物'};
+  const poses=['stand','walk','sit','recline','read','write','paint','tea','flowers','watch','gather','turn','talk','offer','pet'];
+
+  function layout(scene,state,{browse=false,speaker=null,cue=null}={}){
+    const space=spaces[scene] || spaces.veranda;
+    const h=state.livingHistory;
+    const actors=h?.actors;
+    const cast=[['尊氏','bro'],['直义','tada']];
+    const autonomous=!state.story&&!(state.storyCaption)&&!Object.keys(state.away || {}).length &&
+      cast.every(([who])=>actors?.[who]?.status==='active');
+    const shared=autonomous&&cast.every(([who])=>actors[who].scene===scene);
+    const poseMap={sleep:'recline',walk:'walk',study:'read',pat:'pet',tea:'tea',hug:'sit'};
+    const people=cast.map(([who,id],i)=>{
+      const actor=actors?.[who];
+      const visible=autonomous?actor.scene===scene:!browse&&!state.away?.[id];
+      let pose=autonomous?(activities[actor.id]||'sit'):(poseMap[state.pose]||'sit');
+      let [x,y,scale]=space[id];
+      if (!autonomous && scene==='bedroom') pose='recline';
+      const free=!autonomous || ['sit','watch','flowers'].includes(pose);
+      if (cue==='offer' && shared && free) pose='offer';
+      else if (speaker===id && free && (shared || !autonomous) && pose!=='recline') pose='talk';
+      else if (speaker && speaker!==id && free && (shared || !autonomous) && pose!=='recline') pose='turn';
+      if (scene==='veranda' && pose==='flowers') x=id==='bro'?532:473;
+      if (scene==='study' && !autonomous && pose==='read' && i===0) pose='write';
+      if (scene==='veranda' && !autonomous && state.pose==='hug') x+=i===0?-19:19;
+      if (scene==='bedroom') y=397+i*3;
+      const outdoor=scene==='pines'||scene==='stream';
+      if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
+      let toward=id==='bro'?-1:1;
+      if (pose==='flowers') toward=1;
+      if (outdoor && pose==='walk') toward=1;
+      return {id,pose,visible,x,y,scale,toward,outdoor,token:actor?.since ?? state.pose};
+    });
+    const [cx,cy,scale]=space.cat;
+    const cat=h?.garden?.cat;
+    return {people,cat:{visible:autonomous?cat?.scene===scene:!browse&&!state.away?.cat,
+      action:autonomous?cat?.action:'sleep',x:cx,y:cy,scale},shared};
+  }
+
+  function crop(rect){
+    const [x,y,w,h]=rect;
+    const width=Math.min(800,Math.max(230,w*1.75,h*1.75*16/9));
+    const height=width*9/16;
+    const clamp=(value,max)=>Math.max(0,Math.min(max,value));
+    return [clamp(x+w/2-width/2,800-width),clamp(y+h/2-height/2,450-height),width,height].map(Math.round);
+  }
+  const api={spaces,objectSites,labels,poses,layout,crop};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.SanjoStageModel=api;
+})(globalThis);

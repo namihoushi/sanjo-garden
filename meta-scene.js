@@ -11,7 +11,7 @@
     if (playing) clear(playing);
   });
   const writer=()=>isLeader&&!readOnly&&ownLease();
-  const idle=()=>!document.hidden && !s.story && !s.storyCaption && Date.now()>=manual &&
+  const idle=()=>!window.SanjoPresentation?.browsing() && !document.hidden && !s.story && !s.storyCaption && Date.now()>=manual &&
     !window.SanjoFestivalPlaying?.() && !window.SanjoHistoricalPlaying?.();
   const currentScene=()=>svg.dataset.scene;
   const box=()=>document.getElementById('dialog').nextElementSibling;

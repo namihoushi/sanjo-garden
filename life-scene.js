@@ -20,11 +20,6 @@
     viewMenu.append(button);
   }
   document.getElementById('lifeStatus').after(viewMenu);
-  const props = document.createElementNS(ns,'g');
-  props.setAttribute('pointer-events','none');
-  svg.insertBefore(props,document.getElementById('bro'));
-  let previousPose = '';
-
   function place() {
     if (Date.now() < manual || s.story || s.storyCaption || Object.keys(s.away || {}).length ||
         window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.()) return null;
@@ -35,10 +30,7 @@
       return null;
     }
     if (view && s.livingHistory.actors[view]) return s.livingHistory.actors[view].scene;
-    const actors = Object.values(s.livingHistory.actors);
-    const [first,second]=actors;
-    if (first.since===second.since) return actors[Math.floor(first.since/2)%2].scene;
-    return (first.since>second.since?first:second).scene;
+    return window.SanjoPresentation?.follow(s.livingHistory.actors) || 'veranda';
   }
 
   function paintObjects(scene,h) {
@@ -87,8 +79,7 @@
     viewMenu.hidden = !focus || !SanjoLife.visible(s);
     for (const button of viewMenu.children)
       button.setAttribute('aria-pressed', String(button.dataset.view===(view==='尊氏'?'respect':view==='直义'?'monk':'auto')));
-    document.getElementById('cat').style.pointerEvents='';
-    if (!focus || !SanjoLife.visible(s)) {props.replaceChildren();previousPose='';document.getElementById('cat').style.rotate='';return;}
+    if (!focus || !SanjoLife.visible(s) || window.SanjoPresentation?.browsing()) return;
     const invitation = h.invitation || h.response;
     if (invitation && simMs()-invitation.slot*SanjoLife.SLOT < 45e3 && s.scene.every(line=>!line)) {
       const {from,accepted,id} = invitation;
@@ -105,44 +96,11 @@
           ['兄上、今は手が離せませぬ。','兄长，我现在腾不出手。'];
       if (line) document.getElementById('dialog').textContent=(brother?'尊氏':'直義')+' · '+line[0]+' / '+line[1];
     }
-    const lines = [];
-    for (const [who,id] of [['尊氏','bro'],['直义','tada']]) {
-      const actor = h.actors[who];
-      const here = actor.scene === focus;
-      const el = document.getElementById(id);
-      el.style.opacity = here ? 1 : 0;
-      if (here) {
-        const working = actor.intent === 'project';
-        el.style.translate = working ? (focus === 'study' ? (id==='bro'?'32px 10px':'-25px 10px') : '-25px -12px') : '0 0';
-        el.style.rotate = working ? '3deg' : '0deg';
-      }
-      const name = SanjoLife.projects.find(p=>p.id===actor.id)?.name || SanjoLife.ordinary[actor.id]?.name;
-      lines.push((who==='直义'?'慧源':who)+' · '+(here?'':sceneNames[actor.scene]+' / ')+name);
-    }
-    const cat = h.garden.cat;
-    document.getElementById('cat').style.opacity = cat.scene === focus ? 1 : 0;
-    if(cat.scene!==focus)document.getElementById('cat').style.pointerEvents='none';
-    document.getElementById('cat').style.translate = cat.action === 'pounce' ? '205px -25px' :
-      cat.action === 'watch' ? '135px -12px' : '0 0';
-    const poseKey = [focus,cat.action,...Object.values(h.actors).map(a=>a.scene+a.id)].join(':');
-    if (poseKey!==previousPose) {
-      previousPose=poseKey;
-      const sceneProps=[];
-      for (const [who,x] of [['尊氏',454],['直义',300]]) {
-        const actor=h.actors[who];
-        if (actor.scene!==focus) continue;
-        if (actor.id==='jizo')
-          sceneProps.push('<path d="M'+x+' 363h42l13 17h-54Z" fill="#eee2be" stroke="#9c8662"/><path d="M'+(x+20)+' 371l14-14" stroke="#574835" stroke-width="2"/>');
-        if (['reading','sutra'].includes(actor.id))
-          sceneProps.push('<path d="M'+(x-20)+' 357h43v15h-43q-7-7 0-15Z" fill="#eee2be" stroke="#9c8662"/><path d="M'+(x-12)+' 360h24m-24 4h19" stroke="#9f9379"/>');
-      }
-      props.innerHTML=sceneProps.join('');
-    }
-    document.getElementById('cat').style.rotate = cat.action==='stretch'?'7deg':'0deg';
-    if (focus==='veranda' && s.livingHistory.culture?.cases.cat?.slot===Math.floor(simMs()/SanjoLife.SLOT))
-      document.getElementById('cat').style.translate='190px -30px';
-    if (cat.action==='near') document.getElementById('cat').style.translate='52px 4px';
-    document.getElementById('lifeStatus').textContent = lines.join('　');
+    const lines = Object.entries(h.actors).map(([who,actor])=>{
+      const name=SanjoLife.projects.find(p=>p.id===actor.id)?.name || SanjoLife.ordinary[actor.id]?.name;
+      return (who==='直义'?'慧源':who)+' · '+(actor.scene===scene?'':sceneNames[actor.scene]+' / ')+name;
+    });
+    document.getElementById('lifeStatus').textContent=lines.join('　');
   };
-  window.SanjoLifeScene = {place};
+  window.SanjoLifeScene = {place,reset:()=>{view=null;}};
 })();
