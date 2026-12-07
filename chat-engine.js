@@ -63,6 +63,41 @@
   }
   function fill(str, c) { return str.replace(/\{(\w+)\}/g, (_, k) => (c[k] ?? '')); }
 
+  // Compositional dialogue: propositions and speech acts, not prewritten conversations.
+  const subjects=[
+    {id:'water',scenes:['stream'],sense:['水の音が違うな。','水声不一样了。'],question:['流れが変わったのでしょうか。','是水流变了吗？'],hyp:['石の向きによるのかもしれませぬ。','或许与石头的朝向有关。'],test:['あちらの石のそばでも聞いてみましょう。','去那边石头旁也听听吧。'],counter:['風のせいかもしれぬぞ。','也可能是风吧。'],share:['ここで少し聞いておらぬか。','在这里听一会儿吧。']},
+    {id:'bird',scenes:['veranda','stream'],sense:['鳥が鳴いておる。','有鸟在叫。'],question:['先ほどの鳥と同じでしょうか。','和刚才的是同一只吗？'],hyp:['声だけでは分かりませぬ。','只凭声音还不能判断。'],test:['もう一度鳴くのを待ちましょう。','等它再叫一次吧。'],counter:['別の鳥が返事をしたのかもな。','也许是另一只鸟在回应。'],share:['しばらく聞いておろう。','再听一会儿吧。']},
+    {id:'ink',scenes:['study'],sense:['墨の色が面白いな。','这墨色真有意思。'],question:['水の量を変えましたか。','兄长改变了水量吗？'],hyp:['水の量でも色は変わります。','水量也会影响墨色。'],test:['別の紙にも試してみましょう。','换张纸也试试看吧。'],counter:['紙のせいかもしれぬ。','也许是纸的缘故。'],share:['この色で描いてみよう。','就用这个颜色画画看。']}
+  ];
+  const voices={
+    '尊氏':{ack:['そうか。','这样啊。'],unknown:['さあ、分からぬな。','唔，不知道呢。'],accept:['うむ、そうしよう。','嗯，就这样吧。'],decline:['今はここにおるよ。','我现在想待在这里。'],revise:['なるほど、それもあるな。','原来如此，也有可能。']},
+    '直義':{ack:['なるほど。','原来如此。'],unknown:['まだ分かりませぬ。','尚不能确定。'],accept:['はい、兄上。','好，兄长。'],decline:['今は少し、ここにおります。','我现在想在这里再待一会儿。'],revise:['その可能性もありますね。','也有这种可能。']}
+  };
+  const transitions={
+    sense:{'尊氏':[['share',2],['question',1]],'直義':[['question',3],['hyp',2],['ack',1]]},
+    question:{'尊氏':[['counter',2],['unknown',2],['ack',1]],'直義':[['hyp',3],['unknown',1]]},
+    hyp:{'尊氏':[['counter',3],['ack',1],['share',1]],'直義':[['test',3],['revise',1]]},
+    counter:{'尊氏':[['revise',2],['share',1]],'直義':[['revise',2],['test',3],['unknown',1]]},
+    revise:{'尊氏':[['share',2],['ack',1]],'直義':[['test',2],['ack',1]]},
+    test:{'尊氏':[['accept',3],['decline',1]],'直義':[['accept',3],['decline',1]]},
+    share:{'尊氏':[['accept',2],['decline',1]],'直義':[['accept',2],['decline',1]]}
+  };
+  function compose(c,rng=Math.random){
+    const options=subjects.filter(x=>x.scenes.includes(c.scene));if(!options.length)return null;
+    const topic=options[Math.floor(rng()*options.length)];
+    const A=rng()<0.5?'尊氏':'直義',B=A==='尊氏'?'直義':'尊氏';
+    let who=A,act=A==='尊氏'?'sense':'question',beats=[],used=new Set();
+    for(let i=0;i<6;i++){
+      const line=topic[act]||voices[who][act];if(!line)break;
+      beats.push({who:who===A?'A':'B',ja:line[0],zh:line[1],act});used.add(act);
+      who=who===A?B:A;
+      const opts=((transitions[act]||{})[who]||[]).filter(([a])=>!used.has(a));
+      if(!opts.length)break;
+      let n=rng()*opts.reduce((sum,x)=>sum+x[1],0);act=opts[opts.length-1][0];for(const [a,w] of opts){n-=w;if(n<0){act=a;break;}}
+    }
+    return {id:'semantic-'+topic.id,opener:A,beats,cooldownDays:1};
+  }
+
   function talk(t, c, starter) {
     talking = true; mine = '';
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
@@ -72,7 +107,7 @@
     let i = 0, endedAt = null;
     (function step() {
       const b = box();
-      if (i >= t.beats.length || !b || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (!writable() || i >= t.beats.length || !b || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
@@ -184,9 +219,10 @@
   function tick() {
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if(Math.random()<0.35 && historyStep(c)) return; const ok = SanjoChatTopics.filter(t => fits(t, c));
+    if(Math.random()<0.35){const generated=compose(c);if(generated&&fits(generated,c)){talk(generated,c);return;}}
     if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 60e3; return; } // sometimes they just sit
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
-  window.SanjoChat = { tick, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
+  window.SanjoChat = { compose, tick, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
 })();
