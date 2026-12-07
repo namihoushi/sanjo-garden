@@ -36,11 +36,16 @@
       let pose=autonomous?(activities[actor.id]||'sit'):(poseMap[state.pose]||'sit');
       let [x,y,scale]=space[id];
       if (!autonomous && scene==='bedroom') pose='recline';
-      const free=!autonomous || ['sit','watch','flowers'].includes(pose);
+      const free=!autonomous || ['sit','watch'].includes(pose);
       if (cue===id && shared && free) pose='offer';
       else if (speaker===id && free && (shared || !autonomous) && pose!=='recline') pose='talk';
       else if (speaker && speaker!==id && free && (shared || !autonomous) && pose!=='recline') pose='turn';
-      if (scene==='veranda' && pose==='flowers') x=id==='bro'?532:473;
+      if (scene==='veranda' && pose==='flowers') {
+        const peer=actors?.[cast[1-i][0]];
+        const keepsCompany=shared && activities[peer?.id]==='flowers';
+        x=keepsCompany?(id==='bro'?615:492):(id==='bro'?524:596);
+        y=id==='bro'?373:392;
+      }
       if (scene==='study' && !autonomous && pose==='read' && i===0) pose='write';
       if (scene==='veranda' && !autonomous && state.pose==='hug') x+=i===0?-19:19;
       if (scene==='bedroom') y=373+i*4;

@@ -23,5 +23,14 @@ for(const sites of Object.values(stage.objectSites)){
     assert.ok(Math.abs(w/h-16/9)<.02);
   }
 }
+const teaAndFlowers={livingHistory:{actors:{
+  '尊氏':{id:'tea',scene:'veranda',status:'active'},
+  '直义':{id:'flowers',scene:'veranda',status:'active'}},garden:{}}};
+const view=stage.layout('veranda',teaAndFlowers,{speaker:'tada'});
+assert.deepEqual(view.people.map(p=>p.pose),['tea','flowers']);
+assert.ok(Math.abs(view.people[0].x-view.people[1].x)>=120);
+teaAndFlowers.livingHistory.actors['尊氏'].id='look';
+const pair=stage.layout('veranda',teaAndFlowers);
+assert.ok(Math.abs(pair.people[0].x-pair.people[1].x)>=120);
 assert.equal(Object.keys(stage.spaces).length,5);
 console.log('Five scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');
