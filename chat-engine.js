@@ -87,7 +87,7 @@
       nextAt = Date.now() + (120 + Math.random() * 240) * 1000;
       // 転題: a topic (or a beat that ended it) may name what comes next
       const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
-      if (nt) setTimeout(() => { if (!talking && idle()) { const c2 = ctx(); if (fits(nt, c2)) talk(nt, c2, B); } }, 6000);
+      if (nt) setTimeout(() => { if (writable() && !talking && idle()) { const c2 = ctx(); if (fits(nt, c2)) talk(nt, c2, B); } }, 6000);
     }
   }
 
@@ -104,21 +104,48 @@
   function historyStep(c){
     if(!writable() || !['morning','noon','afternoon'].includes(c.g.period) || !window.SanjoMemory) return false;
     const h=s.livingHistory||(s.livingHistory={active:{},counts:{},recent:[],completed:{}});
-    h.active=h.active||{};h.counts=h.counts||{};h.recent=h.recent||[];h.completed=h.completed||{};
+    h.active=h.active||{};h.counts=h.counts||{};h.recent=h.recent||[];h.completed=h.completed||{};h.years=h.years||{};h.traces=h.traces||{};h.jokes=h.jokes||{};h.habits=h.habits||{};h.paused=h.paused||{};
+    for(const [who,a] of Object.entries(h.active)){if(Date.parse(c.g.date)-Date.parse(a.date)>=7*864e5 && Math.random()<0.25){h.paused[a.id]=a;delete h.active[who];}}
+    if(Math.random()<0.18 && sharedMoment(c,h))return true;
     const candidates=projects.filter(p=>p.scene===c.scene && (!h.active[p.who]||h.active[p.who].id===p.id) && h.completed[p.id]!==c.g.date && (!h.active[p.who]||h.active[p.who].date!==c.g.date));
     if(!candidates.length)return false;
-    const p=candidates[Math.floor(Math.random()*candidates.length)];
-    const a=h.active[p.who]||{id:p.id,n:0};
+    const p=pick(candidates.map(p=>({...p,weight:1+Math.min(2,(h.counts[p.id]||0)/5)})));
+    const a=h.active[p.who]||h.paused[p.id]||{id:p.id,n:0};delete h.paused[p.id];
     if(!Number.isInteger(a.n)||a.n<0||a.n>=p.steps.length){delete h.active[p.who];return false;}
     const line=p.who+' · '+p.steps[a.n];a.n++;a.date=c.g.date;
     h.counts[p.id]=(h.counts[p.id]||0)+1;
     const done=a.n===p.steps.length;
-    if(done){delete h.active[p.who];h.completed[p.id]=c.g.date;}else h.active[p.who]=a;
-    h.recent.push({date:c.g.date,text:line,id:p.id,done});h.recent=h.recent.slice(-120);
+    if(done){delete h.active[p.who];h.completed[p.id]=c.g.date;h.traces[p.id]=(h.traces[p.id]||0)+1;}else h.active[p.who]=a;
+    rememberLife(h,c,line,p.id,done);
     SanjoMemory.record('project',line,{project:p.id,author:p.who,completed:done});
     const b=box();b.textContent=line;
     setTimeout(()=>{if(b.textContent===line)b.textContent='';},12000);
     nextAt=Date.now()+180000;save();return true;
+  }
+  function rememberLife(h,c,line,id,done){
+    h.recent.push({date:c.g.date,text:line,id,done});h.recent=h.recent.slice(-120);
+    const y=c.g.date.slice(0,4),season=c.g.season.name;
+    const yr=h.years[y]||(h.years[y]={});const bucket=yr[season]||(yr[season]={});
+    bucket[id]=(bucket[id]||0)+1;
+  }
+  function sharedMoment(c,h){
+    if(h.sharedDate===c.g.date)return false;
+    const events=[
+      {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
+      {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
+      {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
+      {id:'horse-joke',scene:'study',text:'尊氏画了一匹马。直义端详片刻，说更像驴。尊氏笑了。'},
+      {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
+      {id:'learn-brush',scene:'study',text:'尊氏记得直义洗笔的做法，自己照样洗了笔。',habit:'brush-care'},
+      {id:'learn-rest',scene:'study',text:'直义写坏一字，看看纸，决定留下这一张。'},
+      {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
+    ];
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.needs||h.jokes[e.needs])&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(e.id!=='horse-joke'||!h.jokes[e.id]));
+    if(!pool.length)return false;
+    const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
+    h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke')h.jokes[e.id]=c.g.date;
+    rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
+    const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+180000;save();return true;
   }
   function historyPanel(){
     const anchor=document.getElementById('diary');if(!anchor)return;
@@ -128,12 +155,14 @@
     for(const p of projects){const a=(h.active||{})[p.who];if(a&&a.id===p.id)lines.push(p.who+' · '+p.name+'（'+a.n+'/'+p.steps.length+'）');}
     for(const p of projects){const n=(h.counts||{})[p.id]||0;if(n>=3)lines.push(p.who+' · '+p.name+'：已进行 '+n+' 次');}
     for(const e of (h.recent||[]).slice(-12).reverse())lines.push(e.date+' · '+e.text+(e.done?' · 本轮结束':''));
+    for(const [id,n] of Object.entries(h.traces||{})){const p=projects.find(p=>p.id===id);if(p)lines.push('山居痕迹 · '+p.name+' · '+n+' 轮');}
+    for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物'}[id]||id))+' '+n+' 次').join('、'));}
     const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
   }
   setInterval(historyPanel,5000);
 
   function tick() {
-    if (talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
+    if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if(Math.random()<0.35 && historyStep(c)) return; const ok = SanjoChatTopics.filter(t => fits(t, c));
     if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 60e3; return; } // sometimes they just sit
     talk(pick(ok), c);
