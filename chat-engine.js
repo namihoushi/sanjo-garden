@@ -159,7 +159,21 @@
     for(const [y,seasons] of Object.entries(h.years||{}).reverse()){lines.push(y+' 年 · 山居回顾');for(const [season,counts] of Object.entries(seasons))lines.push(season+' · '+Object.entries(counts).map(([id,n])=>(projects.find(p=>p.id===id)?.name||({'tea-care':'沏茶','brush-care':'磨墨洗笔','quiet-water':'听水','horse-joke':'画马趣事','horse-recall':'旧笑话','learn-brush':'洗笔','learn-rest':'留下字纸','flower-share':'同看植物'}[id]||id))+' '+n+' 次').join('、'));}
     const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
   }
-  setInterval(historyPanel,5000);
+  function historyTraces(){
+    const svg=document.querySelector('main > svg');if(!svg)return;
+    const scene=svg.dataset.scene||'veranda',h=s.livingHistory||{},t=h.traces||{};
+    const key=scene+':'+JSON.stringify(t);
+    let group=svg.querySelector('#livingTraces');if(group&&group.getAttribute('data-key')===key)return;
+    if(group)group.remove();
+    const ns='http://www.w3.org/2000/svg';group=document.createElementNS(ns,'g');group.id='livingTraces';group.setAttribute('data-key',key);group.setAttribute('pointer-events','none');
+    function shape(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);group.append(el);}
+    // Keep visual traces in a small separate illustrated marginal vignette, away from characters.
+    if(scene==='veranda'&&t.stones){for(let i=0;i<Math.min(6,t.stones);i++)shape('ellipse',{cx:28+i*12,cy:32-(i%2)*4,rx:7,ry:4,fill:'#9b9785',stroke:'#625e52','stroke-width':0.7});}
+    if(scene==='study'&&t.reading){for(let i=0;i<Math.min(5,t.reading);i++)shape('rect',{x:22+i*3,y:22+i*5,width:29,height:4,rx:1,fill:'#d9c7a1',stroke:'#82745e','stroke-width':0.6});}
+    if(scene==='study'&&t.jizo){shape('rect',{x:65,y:16,width:18,height:30,fill:'#e8dcc1',stroke:'#8d795c'});shape('circle',{cx:74,cy:24,r:3,fill:'none',stroke:'#716554'});shape('path',{d:'M74 27 Q66 36 69 40 L79 40 Q82 36 74 27',fill:'none',stroke:'#716554'});}
+    svg.append(group);
+  }
+  setInterval(()=>{historyPanel();historyTraces();},5000);
 
   function tick() {
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
