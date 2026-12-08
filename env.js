@@ -268,11 +268,19 @@
   //            1    2    3    4    5    6    7    8    9   10   11   12 月
   const RAIN = [.12, .15, .25, .28, .28, .50, .35, .25, .38, .30, .22, .12];
   const CLOUD = [.20, .22, .28, .28, .28, .25, .25, .22, .25, .25, .22, .20];
+  // 降水日里雪的比例（镰仓一带）：12 月少，1、2 月多，3 月上旬还有なごり雪
+  function snowShare(m, d) {
+    if (m === 12) return .15;
+    if (m === 1) return .40;
+    if (m === 2) return .50;
+    if (m === 3 && d <= 10) return .20;
+    return 0;
+  }
   function weather(ms) {
     const key = dateKey(ms), p = localParts(ms), r = rng(hash('sanjo-weather:' + key));
     const a = r(), b = r();
     let kind = 'clear';
-    if (a < RAIN[p.m - 1]) kind = (p.m === 12 || p.m <= 2) && b < .45 ? 'snow' : 'rain';
+    if (a < RAIN[p.m - 1]) kind = b < snowShare(p.m, p.d) ? 'snow' : 'rain';
     else if (a < RAIN[p.m - 1] + CLOUD[p.m - 1]) kind = 'cloudy';
     return { kind, seed: hash(key) };
   }
