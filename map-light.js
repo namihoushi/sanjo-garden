@@ -99,7 +99,7 @@
   top.append(stars, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
 
   function skyPos(az, alt) {
-    return { x: Math.max(70, Math.min(1330, 700 + (az - 180) * 5.2)), y: 96 - Math.min(alt, 40) * 1.55 };
+    return { x: Math.max(70, Math.min(1330, 700 + (az - 180) * 5.2)), y: 110 - Math.min(alt, 40) * 1.1 }; // high sun and moon stay below the gold 霞 (bottom edge ≈ y40)
   }
   function moonPath(illum, waxing) {
     const k = Math.max(0, Math.min(1, illum)), r = 21, rx = Math.max(.01, r * Math.abs(1 - 2 * k));
