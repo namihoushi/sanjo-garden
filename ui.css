@@ -187,3 +187,8 @@ body.mountain-ready.mountain-indoor main > svg.mountain-legacy{display:block!imp
 body.mountain-indoor .mountain-shell[hidden],.mountain-return[hidden]{display:none!important}
 .mountain-return{display:flex;justify-content:space-between;align-items:center;padding:0 6px 7px;color:#694f38}
 .mountain-return button{min-height:43px}
+
+@media(prefers-reduced-motion:no-preference){
+  #companionshipLayer[data-moment="play"] .sleeve-motion{animation:sanjo-play .48s ease-in-out 3 alternate}
+}
+@keyframes sanjo-play{from{translate:0 0}to{translate:5px -4px}}
