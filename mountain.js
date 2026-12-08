@@ -130,7 +130,7 @@
     oldStage.removeAttribute('aria-hidden');
     roomLabel.textContent=M.sites[id].label;
     window.SanjoPresentation.openScene(id);
-    backButton.focus();
+    if(entry)backButton.focus();
   }
   backButton.addEventListener('click',closeRoom);
   function describe(id){
@@ -392,12 +392,14 @@
     const g=garden();
     const cast=M.cast(s,g);
     for(const p of cast){castData[p.id]=p;frameActor(p);}
+    const company=window.SanjoCompanionship.current(s,g);
     const c=s.livingHistory?.garden?.cat;
-    const zone=M.sites[c?.scene] ? c.scene:'veranda';
+    const zone=company?.sleep?.cat?'bedroom':M.sites[c?.scene] ? c.scene:'veranda';
     const [x,y]=M.sites[zone].at;
-    const offset=c?.action==='pounce'?30:22;
-    cat.setAttribute('transform','translate('+(x+offset)+' '+(y+23)+')'+(c?.action==='stretch'?' scale(1.18 .9)':''));
-    catHit.setAttribute('cx',x+offset);catHit.setAttribute('cy',y+18);
+    const offset=company?.sleep?.near&&company.sleep.cat?2:c?.action==='pounce'?30:22;
+    const catY=y+(company?.sleep?.near&&company.sleep.cat?14:23);
+    cat.setAttribute('transform','translate('+(x+offset)+' '+catY+')'+(c?.action==='stretch'?' scale(1.18 .9)':''));
+    catHit.setAttribute('cx',x+offset);catHit.setAttribute('cy',catY-5);
     catHit.style.display=s.away?.cat?'none':'';
     cat.style.display=s.away?.cat?'none':'';
     castData.cat={who:'猫',zone,action:({watch:'伏着观察',near:'挨人坐下',stretch:'伸懒腰',pounce:'扑向落叶'})[c?.action]||'睡着了'};
@@ -434,5 +436,13 @@
     }
   };
   paint=function(){previous();render();};
+  window.addEventListener('load',()=>setTimeout(()=>{
+    const g=garden(),rest=window.SanjoCompanionship.current(s,g)?.sleep;
+    if(g.period==='dawn' && rest?.near && rest.cat && !selected && !indoor &&
+        !document.body.classList.contains('map-watch')){
+      focus('bedroom',...M.sites.bedroom.at);
+      openRoom('bedroom',null);
+    }
+  },700),{once:true});
   render();
 })();

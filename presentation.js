@@ -162,7 +162,7 @@
     const head=r.native.querySelector('[data-layer="head"]');
     const eyes=r.native.querySelector('[data-layer="eyes"]');
     if(head){
-      const tilt=['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
+      const tilt=p.company==='lean'?facing*15:['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       head.setAttribute('transform',lying?
         'translate(0 91) rotate('+(facing*-18)+' '+r.x+' 265)':
@@ -199,7 +199,7 @@
   }
 
   function move(r,p,scene){
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,artwork[r.actor.id]?.revision].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,artwork[r.actor.id]?.revision].join(':');
     const id=r.actor.id;
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible&&id==='cat'?'auto':'none';
@@ -279,6 +279,54 @@
     }
   }
 
+  const companyLayer=make('g',{'pointer-events':'none',id:'companionshipLayer'});
+  rigs.cat.actor.after(companyLayer);
+  let companionKey='';
+  function bedding(id,x,y,tilt,near){
+    const bro=id==='bro';
+    const cloth=bro?'#9c6d58':'#777b6e';
+    const cap=bro?'<path d="M-15 -11l-4 -15q8-9 19-1l7 14Z" fill="#413b32" stroke="#3b342b"/>':
+      '<path d="M-13 -13q5-13 17-8l5 6q-13-1-22 2Z" fill="#ada996"/>';
+    const fold=near?(bro?38:-38):0;
+    return '<g transform="translate('+x+' '+y+')">'+
+      '<path d="M-44 5q42-6 86 0l11 56h-106Z" fill="#bda98e" stroke="#796853"/>'+
+      '<path d="M-31-18q27-10 61-1l5 19q-33 8-68 0Z" fill="#e4d3ae" stroke="#9c886b"/>'+
+      '<path d="M'+(-39+fold*.20)+' 16q41-10 '+(76-fold*.25)+' -2l'+(8-fold*.35)+' 48h-96Z" fill="'+cloth+'" stroke="#635749" stroke-width="1.3"/>'+
+      '<path d="M-36 27q36-8 73-5m-67 18q32-4 59-2" fill="none" stroke="#e1cba2" opacity=".42"/>'+
+      '<g transform="rotate('+tilt+')"><ellipse cx="0" cy="-6" rx="15" ry="17" fill="#e3c6a0" stroke="#74604a"/>'+
+      cap+'<path d="M-8 -6q3 3 6 1m4 0q3 2 6-1" fill="none" stroke="#6d5241" stroke-width="1.3"/>'+
+      '<path d="M0-4l2 5-3 1m-2 4h4" fill="none" stroke="#a18169"/></g></g>';
+  }
+  function curledCat(x,y){
+    return '<g transform="translate('+x+' '+y+')"><path d="M-19 0q-6-9 5-15q21-9 34 4q7 12-7 17q-20 8-32-6Z" fill="#eee0c3" stroke="#655242" stroke-width="1.6"/>'+
+      '<path d="M-11-16q10-5 18 0q4 13-8 14q-11-4-10-14Z" fill="#534944"/><path d="M7-16q14 2 16 11q-7 5-14-2Z" fill="#ad764e"/>'+
+      '<path d="M-16 1l-2-8l6 3l4-5l3 7q1 7-7 7Z" fill="#e9d8b7" stroke="#655242"/><path d="M-13 0l3 1m0 4q4 3 8 1" fill="none" stroke="#a24f3d"/>'+
+      '<path d="M21 1q-2 13-18 8q-5-2 0-5" fill="none" stroke="#827054" stroke-width="3" stroke-linecap="round"/></g>';
+  }
+  function companyArt(c,scene){
+    const key=JSON.stringify([scene,c]);
+    if(key===companionKey)return;
+    companionKey=key;
+    companyLayer.replaceChildren();
+    if(!c||c.room!==scene){delete companyLayer.dataset.moment;return;}
+    companyLayer.dataset.moment=c.sleep?.near&&c.sleep.cat?'three-cats':c.sleep?'sleep':c.kind;
+    if(c.sleep){
+      const {near,bro,tada,cat}=c.sleep;
+      let drawing='';
+      if(bro)drawing+=bedding('bro',near?430:489,near?347:343,near?-19:-8,near);
+      if(tada)drawing+=bedding('tada',near?392:304,near?340:350,near?19:6,near);
+      if(cat)drawing+=curledCat(near?412:367,near?366:392);
+      companyLayer.innerHTML=drawing;
+      return;
+    }
+    if(c.kind==='sleeve'||c.kind==='play'){
+      const x=c.by==='bro'?425:362, end=c.by==='bro'?380:411;
+      const tone=c.by==='bro'?'#895b46':'#56594e';
+      companyLayer.innerHTML='<path class="sleeve-motion" d="M'+x+' 337q'+((end-x)*.7)+' 15 '+(end-x)+' 6" fill="none" stroke="'+tone+'" stroke-width="14" stroke-linecap="round"/>'+
+        '<ellipse class="sleeve-motion" cx="'+end+'" cy="343" rx="6" ry="4" fill="#dfbf99" stroke="#80684e"/>';
+    }
+  }
+
   const before=paint;
   paint=function(){
     before();
@@ -296,11 +344,29 @@
       for(const person of cast.people)
         person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
     }
+    const company=window.SanjoCompanionship.current(s,garden());
+    if(company?.room===scene){
+      if(company.sleep){
+        for(const p of cast.people)if(company.sleep[p.id])p.visible=false;
+        cast.cat.visible=false;
+      }else if(['lean','sleeve','play'].includes(company.kind)){
+        for(const p of cast.people){
+          if(!p.visible)continue;
+          p.x=p.id==='bro'?438:353;
+          p.company=company.kind;
+          p.pose=company.kind==='lean'?'sit':'turn';
+        }
+      }
+    }
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
     if(cat.action==='near'){
       const person=cast.people.find(p=>p.visible);
       if(person){cat.x=person.x+56;cat.y=person.y+14;}
+      if(company?.kind==='page' && company.room===scene){
+        const reader=cast.people.find(p=>p.visible&&p.pose==='read');
+        if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
+      }
     }
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
     if(scene!==lastFurniture){
@@ -308,6 +374,7 @@
       furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
         '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
     }
+    companyArt(company,scene);
     syncTargets(scene,s,cast);
   };
 
