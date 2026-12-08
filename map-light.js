@@ -20,7 +20,7 @@
     if (dark <= 0) return out;
     for (const p of cast || []) {
       if (p.away || !(p.zone in out) || p.zone === 'shrine') continue;
-      if (sleeping) continue;
+      if (sleeping || p.pose === 'sleep') continue; // one may still sit up after the other has lain down
       out[p.zone] = +(dark * LAMP[p.zone]).toFixed(3);
     }
     if (!sleeping && out.veranda && !out.study) out.study = +(dark * .2).toFixed(3); // the room behind the open veranda
@@ -143,7 +143,8 @@
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}
-    const sleeping = (typeof s !== 'undefined' && s.pose === 'sleep') || (cast.length > 0 && cast.every(p => p.away || p.pose === 'sleep'));
+    // follow the cast (who is actually lying down) when it is available; the old global pose only as a fallback
+    const sleeping = cast.length > 0 ? cast.every(p => p.away || p.pose === 'sleep') : (typeof s !== 'undefined' && s.pose === 'sleep');
     const plan = lampPlan(dark, cast, sleeping);
     for (const [id, e] of Object.entries(lampEls)) e.style.opacity = plan[id];
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);

@@ -29,6 +29,27 @@ ok(p.veranda > .8 && p.study > 0 && p.study < .3, '在廊下：廊下亮，身�
 p = lampPlan(1, [at('bedroom', { pose: 'sleep' }), at('bedroom', { pose: 'sleep' })], true);
 ok(p.veranda === 0 && p.study === 0 && p.bedroom === 0, '睡下后屋里的灯全灭');
 ok(p.shrine > .4, '小佛堂的常灯明整夜不灭');
+p = lampPlan(1, [at('bedroom', { pose: 'sleep' }), at('veranda')], false);
+ok(p.veranda > .8 && p.bedroom === 0, '一人先睡下、一人还在廊下：廊下点灯，寝所不点');
+{
+  // 与正式的作息（companionship.js 随机就寝时刻）一起：找一个「一人已睡、一人未睡」的夜
+  const M = require('../mountain-model.js');
+  let found = 0;
+  for (let i = 0; i < 120 && !found; i++) {
+    const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10);
+    for (const minutes of [1300, 1310, 1320, 1330]) {
+      const s = { pose: 'sleep', away: {}, livingHistory: { seed: 'winter' } };
+      const cast = M.cast(s, { date, period: 'night', minutes });
+      const up = cast.filter(c => c.pose !== 'sleep');
+      if (up.length !== 1) continue;
+      const sleeping = cast.every(c => c.away || c.pose === 'sleep');
+      const plan = lampPlan(1, cast, sleeping);
+      ok(plan[up[0].zone] > 0 && plan.bedroom === 0, '正式作息：还醒着的人所在（' + up[0].zone + '）有灯，寝所无灯');
+      found = 1; break;
+    }
+  }
+  ok(found, '120 夜里能找到一人先睡的情形');
+}
 p = lampPlan(1, [at('road', { away: true }), at('study')], false);
 ok(p.study > .8 && p.veranda === 0, '出门的人不点灯，留家的人照常');
 p = lampPlan(0, [at('study')], false);
