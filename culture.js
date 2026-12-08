@@ -1,6 +1,7 @@
 // Dated cultural acts and observations, settled on the existing life clock.
 (function (root) {
   'use strict';
+  const Company=typeof module!=='undefined'&&module.exports?require('./companionship.js'):root.SanjoCompanionship;
   const SLOT = 900000;
   const definitions = {
     tea:{title:'无人之茶',kind:'界畔',opening:'廊下摆出了第三只茶碗。',trial:'慧源问起第三只碗。尊氏记得是自己添上的，想的是那位也许会来的客人。'},
@@ -206,6 +207,9 @@
     const slot=Math.floor(ms/SLOT);
     const day=Math.floor((ms+9*3600000)/86400000);
     const h=state.livingHistory, c=book(h);
+    if (!h.recent.some(e=>e.id==='town-two-cats') && Company.townNews(h.seed,g.date))
+      append(h,g,slot,{id:'town-two-cats',scene:'veranda',participants:['尊氏'],
+        text:'山下有人原想领养一只幼猫。两只猫挨在一起，最后便被一同领走了。'});
     if (c.cases.woman || (day+(h.seed?.length||0))%11!==0) return;
     open(h,g,slot,append,'woman','pines',['尊氏'],{kind:'hearsay',returnSlot:slot});
   }

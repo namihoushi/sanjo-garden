@@ -1,5 +1,6 @@
 (function(root){
   'use strict';
+  const Company=typeof module!=='undefined'&&module.exports?require('./companionship.js'):root.SanjoCompanionship;
   const W=1400,H=860;
   const sites={
     veranda:{label:'廊下',at:[574,497],via:[628,527]},
@@ -55,6 +56,7 @@
   }
   function cast(s,g){
     const actors=s.livingHistory?.actors;
+    const company=Company.current(s,g);
     const awake=['morning','noon','afternoon'].includes(g.period);
     return [['bro','尊氏'],['tada','直义']].map(([id,who],i)=>{
       const actor=actors?.[who];
@@ -62,7 +64,8 @@
       const away=s.away?.[id];
       if (away){zone='road';pose='walk';action='出门途中';}
       else if (s.story){zone='veranda';action='在廊下相伴';}
-      else if (s.pose==='sleep' && g.period==='night'){zone='bedroom';pose='sleep';action='歇息';}
+      else if(company?.sleep?.[id]){zone='bedroom';pose='sleep';action='歇息';}
+      else if (s.pose==='sleep' && !company?.sleep && g.period==='night'){zone='bedroom';pose='sleep';action='歇息';}
       else if (awake && actor?.status==='active' && sites[actor.scene]){
         zone=actor.scene;
         [pose,action]=actions[actor.id]||['sit','歇息'];
@@ -70,7 +73,10 @@
       else if(s.pose==='study'){zone='study';[pose,action]=i?['read','读书']:['paint','作画'];}
       else if(s.pose==='walk'){zone='stream';pose='walk';action='沿溪散步';}
       const [x,y]=sites[zone].at;
-      const foot=zone==='veranda'&&pose==='flowers'?[652,513]:[x+(i? -19:17),y+(i?14:-7)];
+      let foot=zone==='veranda'&&pose==='flowers'?[652,513]:[x+(i? -19:17),y+(i?14:-7)];
+      if(company?.sleep?.near && pose==='sleep')foot=[x+(i?-8:12),y+(i?11:2)];
+      if(['lean','sleeve','play'].includes(company?.kind) && zone===company.room)
+        foot=[x+(i?-12:12),y+(i?13:-3)];
       return {id,who:i?'慧源':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }

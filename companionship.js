@@ -1,0 +1,44 @@
+// Presentation of voluntary company, derived from the existing world clock.
+(function(root){
+  'use strict';
+  const leisure = new Set(['rest','tea','look']);
+  function roll(seed){
+    let n=2166136261;
+    for(const c of seed)n=Math.imul(n^c.charCodeAt(0),16777619);
+    n=Math.imul(n^(n>>>16),0x7feb352d);
+    n=Math.imul(n^(n>>>15),0x846ca68b);
+    return ((n^(n>>>16))>>>0)/4294967296;
+  }
+  function current(s,g){
+    const minutes=g.minutes;
+    if(s.story || s.storyCaption || s.away?.bro || s.away?.tada || !Number.isFinite(minutes))return null;
+    const seed=s.livingHistory?.seed || '';
+    if((g.period==='night'||g.period==='dawn') && (minutes>=21*60||minutes<450)){
+      const day=Math.floor(Date.parse(g.date)/864e5)-(minutes<720?1:0);
+      const n=key=>roll(seed+day+':'+key);
+      const asleep=(id)=>minutes>=21*60?minutes>=1290+45*n('bed-'+id):minutes<425+30*n('wake-'+id);
+      const bro=asleep('bro'),tada=asleep('tada');
+      const cat=!s.away?.cat && n('cat-room')<.64 && (minutes>=1340||minutes<430);
+      const near=bro&&tada&&minutes<430&&minutes>=155 && n('bro-shift')<.38 && n('tada-shift')<.58;
+      if(bro||tada||cat)return {room:'bedroom',sleep:{bro,tada,cat,near}};
+    }
+    const a=s.livingHistory?.actors;
+    const bro=a?.['尊氏'],tada=a?.['直义'];
+    if(!bro||!tada||bro.status!=='active'||tada.status!=='active'||bro.scene!==tada.scene)return null;
+    const room=bro.scene, bucket=Math.floor(minutes/15);
+    const cat=s.livingHistory?.garden?.cat;
+    const joins=cat?.scene===room && cat.action==='near' && !s.away?.cat;
+    if(!['study','veranda'].includes(room))return null;
+    if(joins && [bro.id,tada.id].includes('reading'))return {room,kind:'page',cat:true};
+    if(room!=='veranda'||!leisure.has(bro.id)||!leisure.has(tada.id)||minutes%15>=6)
+      return joins?{room,kind:'nearby',cat:true}:null;
+    const key=seed+g.date+':'+bucket;
+    if(roll(key+'bro')>.24 || roll(key+'tada')>.34)return joins?{room,kind:'nearby',cat:true}:null;
+    const kind=['lean','sleeve','play'][Math.floor(roll(key+'kind')*3)];
+    return {room,kind,by:roll(key+'who')<.5?'bro':'tada',cat:joins};
+  }
+  function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
+  const api={current,townNews};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.SanjoCompanionship=api;
+})(globalThis);
