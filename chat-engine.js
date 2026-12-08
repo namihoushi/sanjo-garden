@@ -13,17 +13,19 @@
 //   moves on to that topic after a short pause, if it fits; the brother who answered opens it. `alt` gives variants. Placeholders in ja/zh:
 //   {moon} {sekki} {ko} {weatherJa} {lastYear} {item} {days}
 // Priority: long stories, 年中行事, 尊直史料線 and scene-live's own dialogue all go first;
-// the engine only talks into an empty dialogue box, and pauses 2–6 minutes between talks.
+// the engine only talks into an empty dialogue box; first talk ~30 s after opening, then 2–6 minutes apart.
 (() => {
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
-  let talking = false, nextAt = Date.now() + 90e3, timer = 0, mine = '';
+  let talking = false, nextAt = Date.now() + 30e3, timer = 0, mine = '';
 
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
   function idle() {
     const b = box();
-    if (window.SanjoPresentation?.browsing() || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
+    // Looking into a room no longer silences them: together(scene) already requires both brothers to
+    // really be in the room being viewed. Only a room view with no living-history positions stays quiet.
+    if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s)) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
     if (s.pose === 'sleep' && garden().period === 'night') return false;
