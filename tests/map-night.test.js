@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
+const { tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -98,6 +98,33 @@ console.log('5. 障子上的日光（深檐：冬天照进屋里深处，夏天�
     assert.ok(r.near <= r.far && r.far <= SHOJI.depth && r.k >= 0 && r.k <= 1);
   }
   ok(winter > 5 * summer, '全年正午：11–1 月的光斑深度合计是 5–7 月的 5 倍以上（' + winter.toFixed(0) + ' / ' + summer.toFixed(0) + '）');
+}
+
+console.log('6. 月白（つきしろ）：十九夜，月出之前东边的天先亮起来');
+{
+  const darkOf = g => Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
+  const ts = g => tsukishiro(g, darkOf(g));
+  const evs = Env.fixedEvents(JST(2026, 1, 1), JST(2027, 12, 31)).filter(e => e.moonrise);
+  ok(evs.length >= 20, '两年里有 ' + evs.length + ' 个有月出时刻的十九夜');
+  let before = 0, peak = 0, after = 0, early = 0;
+  for (const e of evs) {
+    const at = m => clear(e.moonrise + m * 60e3);
+    const b = at(-25), r = at(0), h = at(-120), a = at(90);
+    if (ts(b) > .2) before++;            // 月出前 25 分钟已经泛白
+    if (ts(r) >= ts(b)) peak++;           // 越接近月出越亮
+    if (ts(a) === 0) after++;             // 月亮升高以后交给月亮本身
+    if (ts(h) === 0) early++;             // 两小时前还什么都没有
+    assert.ok(r.moon.alt < 1.5, '月出时刻月高接近 0：' + r.moon.alt);
+  }
+  ok(before === evs.length, '每个十九夜：月出前 25 分钟东边已经泛白（' + before + '/' + evs.length + '）');
+  ok(peak === evs.length, '越接近月出越亮');
+  ok(after === evs.length && early === evs.length, '月出前两小时、月出后一个半小时都没有');
+  const e = evs[0], r = clear(e.moonrise - 10 * 60e3);
+  ok(r.moon.az > 45 && r.moon.az < 135, '泛白的位置在东边（方位 ' + r.moon.az + '°）');
+  ok(tsukishiro({ ...r, weather: { kind: 'rain' } }, 1) === 0 && tsukishiro({ ...r, weather: { kind: 'snow' } }, 1) === 0, '雨雪夜没有');
+  ok(tsukishiro({ ...r, weather: { kind: 'cloudy' } }, 1) < tsukishiro(r, 1) * .4, '阴天只有一点点');
+  ok(tsukishiro(r, 0) === 0, '白天（太阳没落下）没有');
+  ok(tsukishiro({ ...r, moon: { ...r.moon, illum: .3 } }, 1) === 0, '细月不会让天泛白');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
