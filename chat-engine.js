@@ -74,11 +74,12 @@
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
     // Match the close-up renderer, including interrupted activities and manual room browsing.
-    if (w.needs === 'cat-here') {
+    if (w.needs === 'cat-here' || w.needs === 'cat-asleep') {
       const model = window.SanjoStageModel;
-      const present = model ? model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat.visible
-        : c.life?.garden?.cat?.scene === c.scene;
-      if (!present) return false;
+      const cat = model ? model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat
+        : c.life?.garden?.cat;
+      const present = model ? cat?.visible : cat?.scene === c.scene;
+      if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
     const seen = (s.chatSeen || {})[t.id];
