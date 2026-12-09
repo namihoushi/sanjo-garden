@@ -342,6 +342,9 @@
       const art=svg('g');
       n.append(art);actors.append(n);
       const tap=target(hit,p.id,p.who,p.foot[0],p.foot[1]-22,18);
+      const poke=()=>{if(!moved)window.SanjoChat?.poke(p.who==='尊氏'?'尊氏':'直義');};
+      tap.addEventListener('click',poke);
+      tap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')poke();});
       a=figures[p.id]={n,art,tap,frame:0};
       standActor(a,p);
     }
