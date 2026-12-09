@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
   <defs>
-    <radialGradient id="warm"><stop stop-color="#e8c588" stop-opacity=".48"/><stop offset="1" stop-color="#e8c588" stop-opacity="0"/></radialGradient>
     <pattern id="rush" width="9" height="5" patternUnits="userSpaceOnUse"><path d="M0 3H9" stroke="#746952" opacity=".16"/></pattern>
   </defs>
   <path fill-rule="evenodd" d="M0 0H800V450H0ZM55 43V253H276V43Z" fill="#a89a83"/>
@@ -13,7 +12,7 @@
   <path d="M205 341h371l32 74H174Z" fill="#cfbea9" stroke="#8c7862" stroke-width="2"/>
   <path d="M194 375q89-8 190 0q94-7 210 0l12 36H180Z" fill="#ac9683" opacity=".56"/>
   <path d="M235 348h61q9 4 4 14h-70q-3-9 5-14m249 0h62q8 4 5 14h-73q-2-9 6-14" fill="#e8dbc2" stroke="#a79980"/>
-  <ellipse cx="669" cy="283" rx="107" ry="86" fill="url(#warm)"/>
   <path d="M641 324h64M672 321v-45m-13 0h25l-5 10h-15Z" fill="#a08768" stroke="#594b3b" stroke-width="2"/>
-  <path d="M672 276q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/>
+  <!-- 灯心 (Claude): the flame and its warm glow are drawn live by map-light.js, only while the lamp is lit -->
+  <path d="M670 276q2-4 4-5" fill="none" stroke="#3d3328" stroke-width="1.6" stroke-linecap="round"/>
 </svg>

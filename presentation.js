@@ -11,7 +11,7 @@
   const artwork={};
   for (const name of Object.keys(M.spaces)) {
     const preload=new Image();
-    preload.src='assets/'+name+'.svg'+(name==='bedroom'?'?stage=20':'');
+    preload.src='assets/'+name+'.svg'+(name==='bedroom'?'?stage=21':'');
   }
   const rigs={};
   const origin={bro:[466,384],tada:[330,382],cat:[327,379]};
