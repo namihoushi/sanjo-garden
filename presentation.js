@@ -211,7 +211,7 @@
     const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,artwork[r.actor.id]?.revision].join(':');
     const id=r.actor.id;
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
-    r.actor.style.pointerEvents=p.visible&&id==='cat'?'auto':'none';
+    r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
     if(key===r.last?.key)return;
     r.animation?.cancel();
