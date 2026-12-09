@@ -63,7 +63,23 @@ window.SanjoFestivals = [
     ['尊氏', '芋は、あとで二人で食べよう。', '芋头等会儿我们两个吃。'],
     ["直義","大きい方は兄上に。","大的那个给兄长。"],
     ["尊氏","半分にすればよい。","分成两半就好。"],
-  ] },
+  ], unseen: {
+    // The words are 徒然草 137段 「雨にむかひて月を恋ひ…なほあはれに情ふかし」. The book itself was little read before
+    // 正徹's copy (1431), so 直義 heard it from 兼好 in person (兼好 wrote for 直義's 高野山金剛三昧院奉納和歌, 1344).
+    rain: [
+      ['尊氏', '雨か。名月は見えぬな。', '下雨了啊。名月看不到了。'],
+      ['直義', '「雨にむかひて月を恋ひ」……と、兼好が申しておりました。', '「对雨而恋月」……兼好这样说过。'],
+      ['尊氏', 'あやつの言いそうなことじゃ。', '像是那家伙会说的话。'],
+      ['直義', '芋は、雨でも煮えております。', '芋头下雨也照样煮好了。'],
+      ['尊氏', 'では、二人で食べよう。', '那我们两个吃吧。'],
+    ],
+    cloudy: [
+      ['尊氏', '雲が厚いな。', '云好厚啊。'],
+      ['直義', '雲の上では、照っておりましょう。', '云的上面，月亮应该照着吧。'],
+      ['尊氏', '見えずとも、今宵が十五夜には変わりない。', '看不见，今晚也还是十五夜。'],
+      ['直義', 'はい。芋は、見えておりますし。', '嗯。芋头倒是看得见。'],
+    ],
+  } },
   { id: 'choyo', name: '重陽', when: { lunar: [9, 9] }, lines: [
     ['直義', '菊の酒です。長寿を願う日ですので。', '是菊花酒。今天是祈求长寿的日子。'],
     ['尊氏', 'お前も飲め。', '你也喝。'],
@@ -76,7 +92,14 @@ window.SanjoFestivals = [
     ['直義', '今宵も、しばらくご一緒に。', '今晚也一起坐一会儿吧。'],
     ["尊氏","眠ければ眠ってよいぞ。","困了就睡吧。"],
     ["直義","では、兄上のおそばで。","那么，就在兄长身边。"],
-  ] },
+  ], unseen: {
+    any: [
+      ['尊氏', '後の月も、雲の向こうか。', '后月也在云的那边啊。'],
+      ['直義', '来年も、ございます。', '明年也还有。'],
+      ['尊氏', 'うむ。今宵は話でもしよう。眠ければ眠ってよいぞ。', '嗯。今晚就聊聊天吧。困了就睡。'],
+      ['直義', '……では、少しだけ。', '……那就，聊一会儿。'],
+    ],
+  } },
   { id: 'toji', name: '冬至', when: { sekki: '冬至' }, lines: [
     ['尊氏', '今日がいちばん日が短いそうじゃ。', '听说今天是白天最短的一天。'],
     ['直義', '明日からは、少しずつ長くなります。', '从明天起，会一点点变长。'],
@@ -92,6 +115,14 @@ window.SanjoFestivals = [
     ["直義","……それは兄上のお役目にいたしましょう。","……那就交给兄长负责吧。"],
   ] },
 ];
+
+// Lines for a festival under the day's weather. Moon-viewing nights that are rained or clouded out
+// get their own quieter lines instead of praising a moon nobody can see.
+window.SanjoFestivalLines = function (f, weatherKind) {
+  const u = f.unseen;
+  if (!u || !weatherKind || weatherKind === 'clear') return f.lines;
+  return u[weatherKind] || u.any || (weatherKind === 'snow' && u.rain) || u.cloudy || f.lines;
+};
 
 // Which festival (if any) falls on the JST day containing ms. Uses Env only.
 window.SanjoFestivalOn = function (ms) {
