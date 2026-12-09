@@ -1,6 +1,7 @@
 # 运行：python3 tests/chat-subtitle.py   （需要 playwright 和 chromium）
 # 字幕可见性（Claude）：模拟 iPhone（390px 宽）在「纯观赏」下自然等待，不调用 SanjoChat.force / poke。
-# 记录玩家「实际看得到」的兄弟字幕：#sanjoLiveSubtitle 显示、在视口内、没有被更高层的固定元素挡住。
+# 记录玩家「实际看得到」的兄弟台词：#sanjoLiveSubtitle 显示、在视口内、没有被更高层的固定元素挡住；
+# 或者字幕按设计隐藏时，原来的对话框完整在视口里（ui.js：原对话框看得见时不重复显示字幕）。
 #   1. 山居图 + 纯观赏（map-watch）：30 分钟内应有字幕，首条在 60 秒内。
 #   2. 走进兄弟所在的房间（近景；山居图版本的近景没有纯观赏按钮）：同上。
 #   3. 第二个标签页（只读的跟随页）：记录是否看得到字幕（只报告，不判失败）。
@@ -25,7 +26,11 @@ def check(cond, label):
 
 # 在页面里每次字幕变化时，检查它是否真的看得见
 WATCH = '''() => { window.__seen = []; const t0 = performance.now();
-  const vis = () => { const el = document.getElementById('sanjoLiveSubtitle'); if (!el || el.hidden || !el.textContent.trim()) return null;
+  // 原来的对话框完整在视口里时，ui.js 会把字幕藏起来（避免同一句显示两遍），这时看原来的对话框
+  const boxOk = () => { const b = document.getElementById('dialog')?.nextElementSibling; if (!b || !b.textContent.trim() || b.querySelector('button')) return false;
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    return r.width > 10 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity >= .5; };
+  const vis = () => { const el = document.getElementById('sanjoLiveSubtitle'); if (!el || el.hidden || !el.textContent.trim()) return boxOk() ? 'ok' : !src()?.textContent.trim() ? null : /^(尊氏|直義|直义) · /.test(src().textContent) ? 'hidden' : 'narration';
     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
     if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .5) return 'style';
     if (r.width < 10 || r.top < 0 || r.bottom > innerHeight || r.left < -1 || r.right > innerWidth + 1) return 'offscreen';
@@ -36,17 +41,19 @@ WATCH = '''() => { window.__seen = []; const t0 = performance.now();
       const q = o.getBoundingClientRect(); const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
       if (q.left < cx && cx < q.right && q.top < cy && cy < q.bottom) return 'covered:' + (o.id || o.className); }
     return 'ok'; };
-  const tick = () => { const el = document.getElementById('sanjoLiveSubtitle'); const t = el && el.textContent;
+  const src = () => document.getElementById('dialog')?.nextElementSibling;
+  const tick = () => { const b = src(); const t = b && !b.querySelector('button') && b.textContent.trim();
     if (t && __seen.at(-1)?.text !== t) { const v = vis(); if (v) __seen.push({ text: t, sec: Math.round(performance.now() - t0) / 1000, v, drawn: !document.body.classList.contains('mountain-indoor') || ['bro','tada'].every(id => document.getElementById(id)?.style.opacity === '1') }); } };
   const hook = () => { const el = document.getElementById('sanjoLiveSubtitle'); if (!el) return setTimeout(hook, 200);
-    new MutationObserver(tick).observe(el, { childList: true, subtree: true, characterData: true, attributes: true }); tick(); };
+    new MutationObserver(tick).observe(el, { childList: true, subtree: true, characterData: true, attributes: true });
+    new MutationObserver(tick).observe(src(), { childList: true, subtree: true, characterData: true }); tick(); };
   hook();
   window.__why = {};
   setInterval(() => { const r = [];
     try { const b = document.getElementById('dialog').nextElementSibling;
       if (!(isLeader && !readOnly)) r.push('not-leader'); if (pageInactive) r.push('page-inactive');
       if (b.textContent.trim()) r.push('box-busy'); if (b.querySelector('button')) r.push('box-button');
-      if (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s)) r.push('browse-no-life');
+      if (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s)) r.push('browse-no-life');  // 夜间近景由 drawnHere() 放行，仅作参考
       if (window.SanjoFestivalPlaying?.()) r.push('festival'); if (window.SanjoHistoricalPlaying?.()) r.push('historical');
       if (window.SanjoMetaPlaying?.()) r.push('meta'); if (s.story) r.push('story');
       if (s.away && Object.keys(s.away).length) r.push('away');
@@ -127,12 +134,19 @@ async def main():
                     stray = [x for x in seen if x['sec'] > 12 and not x['drawn']]
                     print(f'{start[11:16]} {mode:8s} {note}: 字幕 {len([x for x in seen if x["sec"] > 12])} 条，其中两人不在画面里时 {len(stray)} 条')
                     check(not stray, '  两人不在画面里时，这个房间没有兄弟字幕'); check(not errs, f'  无页面报错 {errs[:2]}'); continue
-                ok = [x for x in seen if x['v'] == 'ok']; bad = collections.Counter(x['v'] for x in seen if x['v'] != 'ok')
+                narr = [x for x in seen if x['v'] == 'narration']   # 没有说话人的旁白行，字幕不镜像（只报告）
+                ok = [x for x in seen if x['v'] == 'ok']; bad = collections.Counter(x['v'] for x in seen if x['v'] not in ('ok', 'narration'))
+                story = sum(v for k, v in why.items() if 'story' in k.split('+')); total = sum(why.values()) or 1
                 first = ok[0]['sec'] if ok else None
                 top = sorted(why.items(), key=lambda kv: -kv[1])[:4]
-                print(f'{start[11:16]} {mode:8s} {note}: 看得到的字幕 {len(ok)} 条，首条 {first} 秒（从开始观看算），看不到 {dict(bad)}；阻塞取样 {top}')
-                check(len(ok) >= 5, f'  {MINUTES} 分钟内至少 5 条看得到的字幕')
-                check(first is not None and first <= 60, '  首条字幕在开始观看后 60 秒内')
+                [print('    看不到：', x['v'], repr(x['text'][:80])) for x in seen if x['v'] not in ('ok', 'narration')];print(f'{start[11:16]} {mode:8s} {note}: 看得到的字幕 {len(ok)} 条，首条 {first} 秒（从开始观看算），看不到 {dict(bad)}；阻塞取样 {top}')
+                if narr: print(f'    旁白行（不镜像，只报告）{len(narr)} 条：{narr[0]["text"][:30]!r}')
+                if story / total > .5:
+                    # 旧的长篇故事（index.html 的 longStories）随机开始，期间兄弟不闲聊；这不是字幕的问题，只报告
+                    print(f'    长篇故事占用了 {story}/{total} 次取样，本场景不判字幕条数和首条等待')
+                else:
+                    check(len(ok) >= 5, f'  {MINUTES} 分钟内至少 5 条看得到的字幕')
+                    check(first is not None and first <= 60, '  首条字幕在开始观看后 60 秒内')
                 check(not bad, '  没有显示了却看不到（出屏/被挡）的字幕')
                 check(all(x.get('drawn', True) for x in ok), '  近景里的每条字幕出现时，两人都画在这个房间里')
                 check(not errs, f'  无页面报错 {errs[:2]}')
