@@ -1,0 +1,113 @@
+# 运行：python3 tests/light-review.py   （需要 playwright 和 chromium）
+# 山居图光影回归（Claude）：把 garden() 固定到一组时刻，截下 #mountainView，合成一张对照表
+#   tests/light-review/sheet.jpg（单张在 tests/light-review/*.png，不入库）
+# 同时检查光影层没有被地图改动盖掉：天空条、#mountainLight、日月、灯、雨雪仍在且随时间变化。
+# 只读：不写存档（每次都是全新的浏览器上下文，结束即丢弃）。
+import asyncio, base64, functools, http.server, os, sys, threading
+from playwright.async_api import async_playwright
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT = os.path.join(ROOT, 'tests', 'light-review')
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+fails = 0
+def check(cond, label):
+    global fails
+    if not cond: fails += 1
+    print(('  ok ' if cond else '  NG ') + label)
+
+# 在页面里按条件找日期，天气或历法算法改了也不会贴错标签
+FIND = '''([from, kind, hour]) => {
+  const J = (k, h) => Date.parse(k + 'T00:00:00+09:00') + h * 3600e3;
+  let t = Date.parse(from + 'T12:00:00+09:00');
+  for (let i = 0; i < 800; i++, t += 864e5) {
+    const g = Env.at(t), k = g.date, w = g.weather.kind;
+    const ok = kind === 'clear' ? w === 'clear'
+      : kind === 'rain' || kind === 'snow' ? w === kind
+      : kind === 'jukuya' ? w === 'clear' && g.lunar.day === 19
+      : kind === 'full' ? w === 'clear' && g.lunar.day === 15
+      : kind === 'new' ? w === 'clear' && Env.at(J(k, hour)).moon.illum < .04 : false;
+    if (ok) return J(k, hour);
+  }
+  return null;
+}'''
+SET = '''(ms) => {
+  garden = () => Env.at(ms);
+  paint();
+  const m = document.getElementById('mountainView'), q = s => m.querySelector(s), op = n => n ? +(n.getAttribute('opacity') ?? 1) : -1;
+  const g = garden(), lampOps = [...m.querySelectorAll('ellipse[fill="url(#mlLamp)"]')].map(op);
+  return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'),
+    period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
+    hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
+    sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
+    rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')) };
+}'''
+LUMA = '''async (src) => { const i = new Image(); i.src = src; await i.decode();
+  const c = document.createElement('canvas'); c.width = 140; c.height = 86; const x = c.getContext('2d');
+  x.drawImage(i, 0, 0, 140, 86); const d = x.getImageData(0, 0, 140, 86).data; let s = 0;
+  for (let k = 0; k < d.length; k += 4) s += .299 * d[k] + .587 * d[k + 1] + .114 * d[k + 2];
+  return s / (d.length / 4) / 255; }'''
+
+async def main():
+    os.makedirs(OUT, exist_ok=True)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if 'CHROMIUM_PATH' in os.environ else {}))
+        ctx = await b.new_context(viewport={'width': 820, 'height': 1000}, service_workers='block')
+        await ctx.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined})")
+        pg = await ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(URL); await pg.wait_for_timeout(1500)
+        await pg.add_style_tag(content='*{transition:none!important;animation:none!important}')
+        day = await pg.evaluate(FIND, ['2026-10-20', 'clear', 0])
+        frames = [(f'晴 {h:02d}时', day + h * 3600e3) for h in range(0, 24, 2)]
+        for label, kind, start, hour in [('十九夜 22时', 'jukuya', '2026-09-01', 22), ('十五夜 22时', 'full', '2026-09-01', 22),
+                                         ('朔前后 22时', 'new', '2026-10-01', 22), ('雨 14时', 'rain', '2026-06-01', 14),
+                                         ('雪 14时', 'snow', '2026-01-01', 14)]:
+            t = await pg.evaluate(FIND, [start, kind, hour])
+            check(t is not None, f'找到{label}的日期');
+            if t is not None: frames.append((label, t))
+        shots, info = [], {}
+        for i, (label, ms) in enumerate(frames):
+            r = await pg.evaluate(SET, ms)
+            path = os.path.join(OUT, f'{i:02d}.png')
+            await pg.locator('#mountainView').screenshot(path=path)
+            src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+            r['luma'] = await pg.evaluate(LUMA, src)
+            info[label] = r; shots.append((label, r, src))
+            print(f'  {label}: {r["date"]} {r["hm"]} {r["period"]} {r["weather"]} 日{r["sunAlt"]:.0f}° 月{r["moonAlt"]:.0f}°/{r["illum"]:.2f} 亮度{r["luma"]:.3f}')
+
+        print('检查')
+        noon, mid = info['晴 12时'], info['晴 00时']
+        check(all(r['hasSky'] for r in info.values()), '每帧都有顶部天空条（mlSky）')
+        check(all(r['night'] >= 0 for r in info.values()), '每帧都有 #mountainLight')
+        check(noon['sun'] > .5 and noon['night'] < .05, f'晴天正午：太阳可见、没有夜色（sun {noon["sun"]}, night {noon["night"]}）')
+        check(mid['sun'] == 0 and mid['night'] > .3, f'晴夜零时：无太阳、有夜色（night {mid["night"]}）')
+        check(noon['luma'] > mid['luma'] + .1, f'正午画面比零时明显亮（{noon["luma"]:.3f} vs {mid["luma"]:.3f}）')
+        check(noon['lamp'] < .01, f'正午不点灯（{noon["lamp"]}）')
+        j = info.get('十九夜 22时')
+        check(j and j['moonAlt'] > 3 and j['moon'] > .5, f'十九夜 22 时月亮在山上可见（{j and j["moon"]}）')
+        n = info.get('朔前后 22时')
+        check(n and n['moon'] == 0, f'朔前后的夜里看不到月亮（{n and n["moon"]}）')
+        check(info.get('雨 14时', {}).get('rain', 0) > .3 and info.get('雨 14时', {}).get('sun', 1) == 0, '雨天：有雨、无太阳')
+        check(info.get('雪 14时', {}).get('snow', 0) > .3, '雪天：有雪')
+        check(not errs, f'页面无报错 {errs[:3]}')
+
+        # 对照表：4 列，每格标注时刻、天气、日月高度
+        cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} {r["hm"]} · {r["period"]} · {r["weather"]}'
+                        f' · 日 {r["sunAlt"]:.0f}° · 月 {r["moonAlt"]:.0f}° {r["illum"]*100:.0f}%</figcaption></figure>' for lab, r, src in shots)
+        sheet = await ctx.new_page()
+        await sheet.set_viewport_size({'width': 1640, 'height': 800})
+        await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
+                                'grid-template-columns:repeat(4,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
+                                'figcaption{padding:3px 2px}</style>' + cells)
+        await sheet.wait_for_timeout(300)
+        await sheet.screenshot(path=os.path.join(OUT, 'sheet.jpg'), full_page=True, type='jpeg', quality=72)
+        print('对照表：tests/light-review/sheet.jpg')
+        await b.close()
+
+asyncio.run(main())
+srv.shutdown()
+print('全部通过' if not fails else f'{fails} 项未通过'); sys.exit(1 if fails else 0)
