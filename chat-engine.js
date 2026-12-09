@@ -18,6 +18,7 @@
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
+  let advance = null;
   let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
@@ -266,7 +267,7 @@
     s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
     if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
     let i = 0, endedAt = null;
-    (function step() {
+    function step() {
       const b = box();
       if (!writable() || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
@@ -275,9 +276,11 @@
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       timer = setTimeout(step, 4200 + Math.random() * 2800);
-    })();
+    }
+    advance = () => { clearTimeout(timer); step(); };
+    step();
     function finish() {
-      talking = false; clearTimeout(timer);
+      talking = false; advance = null; clearTimeout(timer);
       const last = mine; mine = '';
       setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
       nextAt = Date.now() + gap();
@@ -359,5 +362,17 @@
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
-  window.SanjoChat = { compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
+  function poke(who) {
+    if (!writable() || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return false;
+    if (talking && advance) { advance(); return true; }
+    const c = ctx(), b = box();
+    if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return false;
+    const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
+    if (!pool.length) return false;
+    const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
+    const choices = fresh.length ? fresh : pool.slice().sort((a,b)=>(saidAt[a.id]||0)-(saidAt[b.id]||0)).slice(0,5);
+    manual = 0;
+    talk(pick(choices),c,who); return true;
+  }
+  window.SanjoChat = { poke, compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
 })();
