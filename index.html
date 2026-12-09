@@ -121,6 +121,11 @@ function settleTime(now){
      s.offlineReturnDate=garden().date;
      if(!s.story&&!Object.keys(s.away).length){s.scene=['',''];s.pose=garden().period==='night'?'sleep':'rest';s.storyCaption=''}
    }
+   // 补算期间，进行中的长剧情和外出也要往下走（Claude）：原来只有页面在前台跨过整 15 分钟时才推进，
+   // iPhone 上每次只看几分钟、切出去再回来，剧情就永远停在同一段，连带闲聊和日常也一直被挡住。
+   // （放在离线摘要清空画面之后，这样回来的人看得到剧情的结尾。）每跨过一个 15 分钟推进一步，最多走完为止；十九夜第三段照旧等月亮。
+   const steps=Math.floor(to/(STEP*1000))-Math.floor(from/(STEP*1000));
+   for(let k=0;k<Math.min(steps,8)&&(s.story||Object.keys(s.away).length);k++){const before=JSON.stringify([s.story,s.away]);choose();if(JSON.stringify([s.story,s.away])===before)break}
  }else{
    if(typeof SanjoLife!=='undefined')SanjoLife.advance(s,from,from+elapsed*1000,Env.at,g=>lifeBlocked(g));
    advance(elapsed);
@@ -306,6 +311,12 @@ storyStep=function(){
  }
  aPlusStoryStep();
 };
+// 轻触兄弟可以让进行中的剧情翻到下一段（Claude，GPT 请求）：只在主标签页，两次之间至少 3 秒。
+let storyTapAt=0;
+window.SanjoStoryAdvance=function(){
+ if(!s.story||!isLeader||readOnly||pageInactive||Date.now()-storyTapAt<3000)return false;
+ storyTapAt=Date.now();storyStep();paint();save();return true;
+};
 const KANJI=['〇','一','二','三','四','五','六','七','八','九','十'];
 function kanjiNum(n){return n<=10?KANJI[n]:n<20?'十'+KANJI[n-10]:KANJI[Math.floor(n/10)]+'十'+(n%10?KANJI[n%10]:'')}
 function kanjiDay(n){return kanjiNum(n)+'日'}
@@ -393,4 +404,4 @@ if(previous)localStorage.setItem('sanjo-life-backup-before-import',previous);
 localStorage.setItem(SAVE_KEY,JSON.stringify(v));
 isLeader=false;
 location.reload()}catch(err){$('saveStatus').textContent='导入失败：'+err.message}finally{e.target.value=''}};
-</script><script src="content/scene-dialogues.js"></script><script src="scene-live.js?v=20"></script><script src="memory.js"></script><script src="content/festivals.js"></script><script src="festival-live.js"></script><script src="tdyv.js"></script><script src="almanac.js"></script><script src="content/chat-topics.js"></script><script src="content/chat-topics-claude.js"></script><script src="chat-engine.js?v=24"></script><script src="ui.js?v=2"></script><script src="polish.js"></script><script src="figures.js?v=20"></script><script src="life-scene.js?v=20"></script><script src="meta-scene.js?v=20"></script><script src="culture-scene.js?v=19"></script><script src="stage-model.js?v=23"></script><script src="presentation.js?v=30"></script><script src="mountain-model.js?v=28"></script><script src="mountain.js?v=29"></script><script src="map-light.js?v=2"></script><script src="emaki.js?v=20"></script><script src="ambient.js?v=2"></script><script src="archive.js"></script><script>if(document.visibilityState==='hidden')pageInactive=true;else startLeadership();if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=28').catch(()=>{}))</script></html>
+</script><script src="content/scene-dialogues.js"></script><script src="scene-live.js?v=20"></script><script src="memory.js"></script><script src="content/festivals.js"></script><script src="festival-live.js"></script><script src="tdyv.js"></script><script src="almanac.js"></script><script src="content/chat-topics.js"></script><script src="content/chat-topics-claude.js"></script><script src="chat-engine.js?v=25"></script><script src="ui.js?v=3"></script><script src="polish.js"></script><script src="figures.js?v=20"></script><script src="life-scene.js?v=20"></script><script src="meta-scene.js?v=20"></script><script src="culture-scene.js?v=19"></script><script src="stage-model.js?v=23"></script><script src="presentation.js?v=30"></script><script src="mountain-model.js?v=28"></script><script src="mountain.js?v=29"></script><script src="map-light.js?v=2"></script><script src="emaki.js?v=20"></script><script src="ambient.js?v=2"></script><script src="archive.js"></script><script>if(document.visibilityState==='hidden')pageInactive=true;else startLeadership();if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=28').catch(()=>{}))</script></html>
