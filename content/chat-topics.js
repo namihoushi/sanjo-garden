@@ -108,4 +108,5 @@ window.SanjoChatTopics = [
   {"id":"gpt-cat-quiet","opener":"直義","when":{"scenes":["veranda","study"],"needs":"cat-here"},"cooldownDays":1,"beats":[{"who":"A","ja":"猫はよいですね。","zh":"猫真好啊。"},{"who":"B","ja":"何がじゃ。","zh":"哪里好？"},{"who":"A","ja":"何も申し上げずとも、ここにおれます。","zh":"什么也不用说，就能待在这里。"},{"who":"B","ja":"お前もそうしておればよい。","zh":"你也这样待着就是。"}]},
   {"id":"gpt-cat-ear","opener":"直義","when":{"scenes":["veranda","study"],"needs":"cat-here"},"cooldownDays":1,"beats":[{"who":"A","ja":"猫の耳は面白いものですね。","zh":"猫的耳朵真有意思呢。"},{"who":"B","ja":"わしの耳も動けばよいのにな。","zh":"我的耳朵要是也能动就好了。"},{"who":"A","ja":"……兄上はそのままで結構です。","zh":"……兄长这样就很好了。"}]},
   {"id":"gpt-book-choice","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":1,"beats":[{"who":"A","ja":"直義なら、どちらを読む。","zh":"直义的话，会读哪一本？"},{"who":"B","ja":"今日は薄い方を。","zh":"今天读薄的那本。"},{"who":"A","ja":"おお、わしもそう思うた。","zh":"哦，我也是这么想的。"}]},
+  {"id":"gpt-cat-sleep-quiet","opener":"尊氏","when":{"scenes":["veranda","study"],"needs":"cat-asleep"},"cooldownDays":1,"beats":[{"who":"A","ja":"よう寝ておるな。","zh":"睡得真香啊。"},{"who":"B","ja":"兄上もお休みになりますか。","zh":"兄长也要歇一会儿吗？"},{"who":"A","ja":"いや、もう少し見ておろう。","zh":"不，再看一会儿吧。"}]},
 ];
