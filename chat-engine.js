@@ -18,7 +18,7 @@
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
-  let talking = false, nextAt = Date.now() + 30e3, timer = 0, mine = '';
+  let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
 
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
   function idle() {
@@ -256,7 +256,7 @@
       talking = false; clearTimeout(timer);
       const last = mine; mine = '';
       setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
-      nextAt = Date.now() + (120 + Math.random() * 240) * 1000;
+      nextAt = Date.now() + (20 + Math.random() * 40) * 1000;
       // 転題: a topic (or a beat that ended it) may name what comes next
       const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
       if (nt) setTimeout(() => { if (writable() && !talking && idle()) { const c2 = ctx(); if (together(c2.scene) && fits(nt, c2)) talk(nt, c2, B); } }, 6000);
@@ -293,7 +293,7 @@
     const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
     h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
     rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
-    const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+180000;save();return true;
+    const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+30000;save();return true;
   }
   function historyPanel(){
     const anchor=document.getElementById('diary');if(!anchor)return;
@@ -330,7 +330,7 @@
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; const ok = SanjoChatTopics.filter(t => fits(t, c));
     if(Math.random()<0.35){const generated=compose(c);if(generated&&fits(generated,c)){talk(generated,c);return;}}
-    if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 60e3; return; } // sometimes they just sit
+    if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 15e3; return; } // sometimes they just sit
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
