@@ -385,6 +385,8 @@
   }
   function poke(who) {
     if (!writable()) return pokeFeedback('此页暂时只读，另一页可能正在照看小院。');
+    // 长剧情进行中：轻触翻到下一段（Claude）；节日、历史、meta 事件仍然只提示
+    if (s.story && !window.SanjoFestivalPlaying?.() && !window.SanjoHistoricalPlaying?.() && !window.SanjoMetaPlaying?.()) return window.SanjoStoryAdvance?.() ? true : pokeFeedback('故事正在进行，稍候会接着说下去。');
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return pokeFeedback('正在发生别的故事，稍候再来。');
     if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
