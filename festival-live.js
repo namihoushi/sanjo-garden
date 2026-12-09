@@ -9,13 +9,14 @@
     if (g.date !== cacheDate) { cacheDate = g.date; cacheFest = SanjoFestivalOn(Date.parse(g.date + 'T12:00:00+09:00')); }
     return cacheFest;
   }
-  function play(f) {
+  function play(f, kind) {
+    const lines = window.SanjoFestivalLines ? SanjoFestivalLines(f, kind) : f.lines;
     playing = true;
     const box = document.getElementById('dialog');
     let i = 0;
     (function step() {
-      if (i >= f.lines.length) { playing = false; current = ''; return; }
-      const l = f.lines[i++];
+      if (i >= lines.length) { playing = false; current = ''; return; }
+      const l = lines[i++];
       current = l[0] + ' · ' + l[1] + '\n' + l[2]; box.textContent = current;
       setTimeout(step, 5000);
     })();
@@ -33,7 +34,7 @@
     s.log.unshift('第' + s.day + '日 · ' + f.name);
     s.log = s.log.slice(0, 60);
     save();
-    play(f);
+    play(f, g.weather && g.weather.kind);
   }
   const prev = paint;
   paint = function () {
