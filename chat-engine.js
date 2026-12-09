@@ -18,7 +18,7 @@
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
-  let advance = null;
+  let advance = null, chatGeneration = 0;
   let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
@@ -261,6 +261,7 @@
   }
 
   function talk(t, c, starter) {
+    const generation = ++chatGeneration;
     talking = true; mine = '';
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
@@ -277,12 +278,12 @@
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       timer = setTimeout(step, 4200 + Math.random() * 2800);
     }
-    advance = () => { clearTimeout(timer); step(); };
+    advance = () => { clearTimeout(timer); step(); return talking; };
     step();
     function finish() {
       talking = false; advance = null; clearTimeout(timer);
       const last = mine; mine = '';
-      setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
+      setTimeout(() => { const b = box(); if (generation === chatGeneration && !talking && last && b && b.textContent === last) b.textContent = ''; }, 5000);
       nextAt = Date.now() + gap();
       // 転題: a topic (or a beat that ended it) may name what comes next
       const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
@@ -364,7 +365,7 @@
   setInterval(tick, 5000);
   function poke(who) {
     if (!writable() || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return false;
-    if (talking && advance) { advance(); return true; }
+    if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
     if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return false;
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
