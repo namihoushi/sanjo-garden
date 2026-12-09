@@ -42,11 +42,22 @@
     const b = box();
     // Looking into a room no longer silences them: together(scene) already requires both brothers to
     // really be in the room being viewed. Only a room view with no living-history positions stays quiet.
-    if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s)) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
+    if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
     if (s.pose === 'sleep' && garden().period === 'night') return false;
     return true;
+  }
+  // Evenings and nights (Claude): living history pauses outside daylight, but the mountain close-up
+  // still draws both brothers from SanjoMountainModel (presentation.js, same rule). If both are drawn
+  // in the room being viewed and neither is asleep there, they may talk; otherwise the room stays quiet.
+  function drawnHere() {
+    const MM = window.SanjoMountainModel, scene = ctx().scene;
+    if (!MM || !window.SanjoMountain?.indoor()) return false;
+    const g = garden(), here = MM.cast(s, g);
+    if (!['bro', 'tada'].every(id => here.some(p => p.id === id && p.zone === scene && !p.away))) return false;
+    const company = window.SanjoCompanionship?.current(s, g);
+    return !(company?.room === scene && company.sleep && (company.sleep.bro || company.sleep.tada));
   }
   function together(scene) {
     const actors = s.livingHistory?.actors;

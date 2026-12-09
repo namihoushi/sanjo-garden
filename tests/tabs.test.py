@@ -38,8 +38,19 @@ async def run(p, engine, nolocks):
     await a.wait_for_timeout(300)
     d = await a.evaluate("JSON.parse(localStorage.getItem('sanjo-life-v2')).day")
     check(d != 9999, f'{tag} 跟随者调用 save() 不会写入（存档 day={d}）')
+    # 主标签页被切到后台（iPhone 上留在后台的旧标签页）：交出主标签页，眼前这页接手；切回来不抢回
+    HIDE = "v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});Object.defineProperty(document,'hidden',{value:v==='hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
+    day0 = await a.evaluate('s.day')
+    await a.evaluate(f"({HIDE})('hidden')"); await bp.wait_for_timeout(12500 if nolocks else 1500)
+    check([await a.evaluate('isLeader'), await bp.evaluate('isLeader')] == [False, True], f'{tag} 主标签页切到后台后，眼前的标签页接手')
+    check(await bp.evaluate('s.day') == day0, f'{tag} 接手时读到的是同一份存档（day={day0}）')
+    await a.evaluate(f"({HIDE})('visible')"); await a.wait_for_timeout(2500)
+    check([await a.evaluate('isLeader'), await bp.evaluate('isLeader')] == [False, True], f'{tag} 旧标签页回到前台不抢回主标签页')
+    await a.evaluate(f"({HIDE})('hidden')"); await a.evaluate(f"({HIDE})('visible')")
     await a.close(); await bp.wait_for_timeout(12500 if nolocks else 1500)
-    check(await bp.evaluate('isLeader'), f'{tag} 关闭主标签页后，另一个接手')
+    check(await bp.evaluate('isLeader'), f'{tag} 关闭另一个标签页后，仍是唯一的主标签页')
+    await bp.evaluate(f"({HIDE})('hidden')"); await bp.evaluate(f"({HIDE})('visible')"); await bp.wait_for_timeout(12500 if nolocks else 1500)
+    check(await bp.evaluate('isLeader'), f'{tag} 只有一个标签页时，切到后台再回来仍是主标签页')
     check(not errs, f'{tag} 没有页面报错 {errs[:2]}')
     await b.close()
 
