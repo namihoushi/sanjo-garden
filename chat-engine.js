@@ -19,6 +19,22 @@
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
   let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
+  // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
+  // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
+  // a gentler gap after each talk, longer still when only a few fresh topics are left; once every
+  // fresh topic is used, the longest-unsaid old topic may come back after REPRISE (people do talk
+  // about the same things twice in a day). saidAt lives in memory only, never in the save.
+  const GAP = [45, 150], SPARSE_GAP = [150, 330], FEW = 8, REPRISE = 90 * 60e3, saidAt = {};
+  function gap() {
+    const c = ctx(), fresh = window.SanjoChatTopics ? SanjoChatTopics.filter(t => fits(t, c)).length : 0;
+    const [a, b] = fresh < FEW ? SPARSE_GAP : GAP;
+    return (a + Math.random() * (b - a)) * 1000;
+  }
+  function reprise(c) {
+    const old = SanjoChatTopics.filter(t => fits(t, c, true) && Date.now() - (saidAt[t.id] || 0) > REPRISE)
+      .sort((x, y) => (saidAt[x.id] || 0) - (saidAt[y.id] || 0));
+    return old.slice(0, 5);
+  }
 
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
   function idle() {
@@ -49,7 +65,7 @@
       moonUp: g.moon.alt > 5 && g.weather.kind === 'clear' && (g.period === 'night' || g.period === 'dusk'),
     };
   }
-  function fits(t, c) {
+  function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
     if (w.periods && !w.periods.includes(c.g.period)) return false;
@@ -59,7 +75,7 @@
     if (w.needs === 'moonUp' && !c.moonUp) return false;
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
     const seen = (s.chatSeen || {})[t.id];
-    if (seen && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
+    if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
     return true;
   }
   function pick(list) {
@@ -239,7 +255,7 @@
     talking = true; mine = '';
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
-    s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date;
+    s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
     if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
     let i = 0, endedAt = null;
     (function step() {
@@ -256,7 +272,7 @@
       talking = false; clearTimeout(timer);
       const last = mine; mine = '';
       setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
-      nextAt = Date.now() + (20 + Math.random() * 40) * 1000;
+      nextAt = Date.now() + gap();
       // 転題: a topic (or a beat that ended it) may name what comes next
       const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
       if (nt) setTimeout(() => { if (writable() && !talking && idle()) { const c2 = ctx(); if (together(c2.scene) && fits(nt, c2)) talk(nt, c2, B); } }, 6000);
@@ -328,11 +344,12 @@
 
   function tick() {
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
-    const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; const ok = SanjoChatTopics.filter(t => fits(t, c));
+    const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
+    if (!ok.length) ok = reprise(c);
     if(Math.random()<0.35){const generated=compose(c);if(generated&&fits(generated,c)){talk(generated,c);return;}}
     if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 15e3; return; } // sometimes they just sit
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
-  window.SanjoChat = { compose, tick, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
+  window.SanjoChat = { compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
 })();
