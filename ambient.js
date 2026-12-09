@@ -4,6 +4,54 @@
 // (browser autoplay rules). The on/off choice lives in its own localStorage key,
 // never in the save.
 (() => {
+  // ---- what you hear depends on where YOU are looking, not where the brothers are ----
+  // On the mountain print (#mountainView) the listener is the camera: the stream is always
+  // faintly there and grows as you zoom toward it; 松風 thickens near the pine path.
+  // Inside a close-up room the listener is in that room. Without the map, fall back to the
+  // old single-scene stage.
+  const W = 1400, H = 860, MIN_W = 326;
+  // the stream as drawn on assets/mountain-print.svg (map units), top-right to bottom-left
+  const STREAM = [[1400, 272], [1280, 345], [1120, 415], [990, 478], [922, 515], [860, 625], [740, 690], [600, 730], [500, 777], [400, 837], [370, 860]];
+  const PINES = [902, 366];
+  const clamp = v => Math.max(0, Math.min(1, v));
+  function segDist(p, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy));
+    return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy);
+  }
+  function streamDist(p) { let d = Infinity; for (let i = 1; i < STREAM.length; i++) d = Math.min(d, segDist(p, STREAM[i - 1], STREAM[i])); return d; }
+  function mix(o) {
+    const { period, month: m, weather: w } = o;
+    const night = period === 'night' || period === 'dusk';
+    let indoor, water, pine = 0;
+    if (o.room) {                       // a close-up room is open
+      indoor = o.room !== 'veranda';
+      water = 0.03;                     // the stream is just below the house
+    } else if (o.view) {                // the mountain print, listener = camera centre
+      const [x, y, vw, vh] = o.view, c = [x + vw / 2, y + vh / 2];
+      const zoomIn = clamp((W - vw) / (W - MIN_W)), reach = vw * 0.45;
+      indoor = false;
+      water = 0.035 + 0.085 * zoomIn * clamp(1 - streamDist(c) / reach);
+      pine = zoomIn * clamp(1 - Math.hypot(c[0] - PINES[0], c[1] - PINES[1]) / reach);
+    } else {                            // legacy single-scene stage
+      const s = o.legacyScene || 'veranda';
+      indoor = s === 'study' || s === 'bedroom';
+      water = s === 'stream' ? 0.12 : 0;
+      pine = s === 'pines' ? 0.6 : 0;
+    }
+    const muffle = indoor ? 0.4 : 1;
+    if (indoor) water *= 0.5;
+    return {
+      rain: w === 'rain' ? 0.18 * muffle : 0,
+      wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle * (1 + 0.8 * pine),
+      water,
+      insects: night && m >= 8 && m <= 10 && w !== 'rain' ? 0.06 * muffle : 0,
+      // 河鹿: the stream frog of 万葉 poems, calling from the rocks in early summer
+      kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, water * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
+    };
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist }; return; }
+  if (typeof document === 'undefined') return;
+
   const KEY = 'sanjo-ambient';
   let on = true;
   try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
@@ -40,21 +88,36 @@
     chirp();
     return { gain: g };
   }
+  // 河鹿の声: a clear rising trill (フィフィフィ…), a few pulses, from the stream
+  function kajikaLayer() {
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    function call() {
+      if (!ctx || g.gain.value < 0.001) { setTimeout(call, 2500); return; }
+      const t = ctx.currentTime, n = 4 + Math.floor(Math.random() * 5), base = 2300 + Math.random() * 300;
+      for (let k = 0; k < n; k++) {
+        const o = ctx.createOscillator(), e = ctx.createGain(), s = t + k * 0.13 * (1 - k * 0.04);
+        o.frequency.setValueAtTime(base, s); o.frequency.linearRampToValueAtTime(base * 1.22, s + 0.08);
+        e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(0.3, s + 0.015); e.gain.exponentialRampToValueAtTime(0.001, s + 0.1);
+        o.connect(e).connect(g); o.start(s); o.stop(s + 0.12);
+      }
+      setTimeout(call, 3000 + Math.random() * 6000);
+    }
+    call();
+    return { gain: g };
+  }
   function setLevel(layer, v) { layer.gain.gain.setTargetAtTime(v, ctx.currentTime, 2); }
 
   function target() {
     const g = typeof garden === 'function' ? garden() : null;
     if (!g) return {};
-    const st = document.querySelector('main > svg'), scene = (st && st.dataset.scene) || 'veranda';
-    const indoor = scene === 'study' || scene === 'bedroom', night = g.period === 'night' || g.period === 'dusk';
-    const m = +g.date.slice(5, 7), w = g.weather.kind;
-    const muffle = indoor ? 0.4 : 1;
-    return {
-      rain: w === 'rain' ? 0.18 * muffle : 0,
-      wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle,
-      water: scene === 'stream' ? 0.12 : 0,
-      insects: night && m >= 8 && m <= 10 && w !== 'rain' ? 0.06 * muffle : 0,
-    };
+    const st = document.querySelector('main > svg'), mv = document.getElementById('mountainView');
+    const vb = mv && !mv.closest('[hidden]') && (mv.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    return mix({
+      period: g.period, month: +g.date.slice(5, 7), weather: g.weather.kind,
+      room: window.SanjoMountain ? window.SanjoMountain.indoor() : null,
+      view: vb && vb.length === 4 && vb.every(Number.isFinite) ? vb : null,
+      legacyScene: (st && st.dataset.scene) || 'veranda',
+    });
   }
   // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
   let rungOn = '';
@@ -89,8 +152,17 @@
         wind: noiseLayer('lowpass', 350, 0.7),
         water: noiseLayer('bandpass', 900, 1.2),
         insects: insectLayer(),
+        kajika: kajikaLayer(),
       };
       timer = setInterval(update, 5000);
+      // follow zoom, pan and room changes without waiting for the 5 s tick
+      let pend = 0; const soon = () => { if (!pend) pend = setTimeout(() => { pend = 0; update(); }, 250); };
+      const mv = document.getElementById('mountainView');
+      if (window.MutationObserver) {
+        const mo = new MutationObserver(soon);
+        if (mv) mo.observe(mv, { attributes: true, attributeFilter: ['viewBox'] });
+        mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      }
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     update();
@@ -112,5 +184,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, get on() { return on; }, bell: () => ctx && bell() };
+  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell() };
 })();
