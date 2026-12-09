@@ -42,9 +42,16 @@
       const m = source.textContent.match(RE);
       const value = m && !source.querySelector('button') ? m[1] + ' · ' + m[2] + '\n' + m[4] : '';
       if (subtitle.textContent !== value) subtitle.textContent = value;
-      subtitle.hidden = !value;
+      const rect = source.getBoundingClientRect();
+      const watching = document.body.classList.contains('map-watch') || document.body.classList.contains('watching-garden');
+      const visible = rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight && getComputedStyle(source).visibility !== 'hidden';
+      subtitle.hidden = !value || (!watching && visible);
     }
     new MutationObserver(mirror).observe(source,{childList:true,characterData:true,subtree:true});
+    new MutationObserver(mirror).observe(document.body,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('scroll',mirror,{passive:true});
+    window.addEventListener('resize',mirror);
+    if (window.IntersectionObserver) new IntersectionObserver(mirror,{threshold:[0,1]}).observe(source);
     mirror();
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : setTimeout(init, 0);
