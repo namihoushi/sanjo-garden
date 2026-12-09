@@ -363,13 +363,23 @@
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
+  function pokeFeedback(message) {
+    const el = document.createElement('div');
+    el.setAttribute('role','status');
+    el.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);max-width:85vw;padding:8px 14px;background:#30291ee8;color:#fff8e8;border-radius:6px;z-index:1001;pointer-events:none;text-align:center';
+    document.getElementById('sanjoPokeFeedback')?.remove();
+    el.id='sanjoPokeFeedback'; el.textContent=message; document.body.append(el);
+    setTimeout(()=>el.remove(),2400);
+    return false;
+  }
   function poke(who) {
-    if (!writable() || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return false;
+    if (!writable()) return pokeFeedback('此页暂时只读，另一页可能正在照看小院。');
+    if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return pokeFeedback('正在发生别的故事，稍候再来。');
     if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
-    if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return false;
+    if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return pokeFeedback('两人此刻不便交谈。');
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
-    if (!pool.length) return false;
+    if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
     const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
     const choices = fresh.length ? fresh : pool.slice().sort((a,b)=>(saidAt[a.id]||0)-(saidAt[b.id]||0)).slice(0,5);
     manual = 0;
