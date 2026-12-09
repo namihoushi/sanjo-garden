@@ -1,7 +1,7 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v31-ambient';
-const CORE = ['./', 'companionship.js?v=28', 'mountain-model.js?v=28', 'mountain.js?v=28', 'map-light.js?v=1', 'assets/mountain-print.svg?v=25', 'stage-model.js?v=23', 'presentation.js?v=28', 'index.html', 'env.js', 'life.js?v=19', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=18', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=20', 'ambient.js?v=2', 'archive.js',
+const CACHE = 'sanjo-v32-mapnight';
+const CORE = ['./', 'companionship.js?v=28', 'mountain-model.js?v=28', 'mountain.js?v=28', 'map-light.js?v=2', 'assets/mountain-print.svg?v=25', 'stage-model.js?v=23', 'presentation.js?v=28', 'index.html', 'env.js', 'life.js?v=19', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=18', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=20', 'ambient.js?v=2', 'archive.js',
   'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js', 'content/chat-topics-claude.js', 'chat-engine.js?v=22', 'ui.css?v=28', 'ui.js', 'polish.js', 'figures.js?v=20', 'emaki.js?v=20', 'emaki.css', 'manifest.webmanifest',
   'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg?stage=20',
   'assets/icon-192.png', 'assets/apple-touch-icon.png'];
