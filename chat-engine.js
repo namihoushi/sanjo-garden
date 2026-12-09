@@ -73,6 +73,7 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    if (w.needs === 'cat-here' && c.life?.garden?.cat?.scene !== c.scene) return false;
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
     const seen = (s.chatSeen || {})[t.id];
     if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
