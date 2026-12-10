@@ -237,6 +237,7 @@
   function advance(state, from, to, env, blocked = () => false) {
     if (to < from) return;
     const h = history(state,from);
+    if (state.diaries?.some(d=>d.title==='茶碗的回礼')) h.teaStoryCompleted = true;
     const last = Math.floor(to / SLOT);
     // Limit catch-up work for abandoned saves. The wall clock still advances to today.
     for (let slot = Math.max(h.cursor+1,last-370*96+1); slot <= last; slot++) {
