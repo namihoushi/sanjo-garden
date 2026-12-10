@@ -130,10 +130,10 @@
     }
     waka(h,g,day,slot,record,roll,a,b);
     // Fictional recollections of repaired interaction bugs; no story lock or new save schema.
-    if (same && veranda && h.garden.cat.scene==='veranda' && rare(h,day,'bug-cat',roll,.025))
-      open(h,g,slot,record,'bug-cat','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection'});
-    if (same && veranda && a.id==='tea' && b.id==='tea' && rare(h,day,'bug-tea',roll,.035))
-      open(h,g,slot,record,'bug-tea','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection'});
+    if (same && veranda && h.garden.cat.scene==='veranda' && rare(h,day,'bug-cat',roll,.012))
+      open(h,g,slot,record,'bug-cat','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 f5f2a7c'});
+    if (same && veranda && a.id==='tea' && b.id==='tea' && h.teaStoryCompleted && rare(h,day,'bug-tea',roll,.012))
+      open(h,g,slot,record,'bug-tea','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#42 #43'});
 
     if (veranda && h.garden.cat.action==='watch' && h.garden.cat.scene==='veranda' && rare(h,day,'cat',roll,.075))
       open(h,g,slot,record,'cat','veranda',['直义'],{action:'watch',slot});
