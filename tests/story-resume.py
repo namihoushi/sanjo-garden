@@ -6,6 +6,8 @@
 #   2. 只看几分钟就切到后台（5 分钟前台 / 10 分钟后台，反复）：剧情也会走完。
 #   3. 重开 1 分钟内（还没跨过 15 分钟）在纯观赏里轻触兄弟：立刻翻到第 3 段，字幕里看得到；3 秒内连点只翻一段。
 #   4. 只读的跟随页轻触不会推进剧情。
+#   5. 剧情已经结束、只剩「· 3 / 3」挂着的存档（总监 14:48 截图）：重开后 2 分钟内收尾，自主日常恢复；
+#      轻触兄弟立刻收尾并开口。
 # 不清空存档：每次都在同一个浏览器上下文里沿用存档。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -115,6 +117,39 @@ async def main():
         check(await pg.evaluate('s.story&&s.story.index') == 2, '3. 3 秒内连点两下，只翻一段')
         check(not errs, f'3. 无页面报错 {errs[:2]}')
         await b.close()
+
+        await ended(p)
+
+async def ended(p):
+    ENDED = ("s.story=null;s.storyCaption='茶碗的回礼 · 3 / 3';"
+             "s.scene=['「これでお揃いです」','两人用各自的怪茶碗喝茶。直义终于笑出了声。'];paint();save()")
+    # 5a. 等它自己收尾
+    b, ctx, errs = await stuck_save(p, '2026-12-10T07:48:00+09:00')
+    pg = await open_page(ctx, errs, 'ended')
+    await pg.evaluate(ENDED); await pg.close()
+    await ctx.clock.run_for(60 * 1000)
+    pg = await open_page(ctx, errs, 'ended2')
+    check(await pg.evaluate('s.storyCaption') == '茶碗的回礼 · 3 / 3', '5. 重开时结尾还在（先让人看到）')
+    await pg.clock.run_for(60 * 1000)
+    check(bool(await pg.evaluate('s.storyCaption')), '5. 1 分钟时结尾还在')
+    await pg.clock.run_for(75 * 1000)
+    st = await pg.evaluate("({cap:s.storyCaption, title:document.getElementById('storyTitle').textContent, auto:!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length})")
+    check(st['cap'] == '' and st['title'] == '' and st['auto'], f'5. 2 分钟后收尾：标题清掉，自主日常恢复 {st}')
+    check(not errs, f'5. 无页面报错 {errs[:2]}')
+    await b.close()
+    # 5b. 轻触立刻收尾并开口
+    b, ctx, errs = await stuck_save(p, '2026-12-10T10:01:00+09:00')
+    pg = await open_page(ctx, errs, 'ended-tap')
+    await pg.evaluate(ENDED)
+    await pg.clock.run_for(1000)
+    before = await pg.evaluate("document.getElementById('dialog').nextElementSibling.textContent")
+    await pg.locator(BRO).first.tap(force=True)
+    await pg.clock.run_for(500)
+    st = await pg.evaluate("({cap:s.storyCaption, box:document.getElementById('dialog').nextElementSibling.textContent, fb:document.getElementById('sanjoPokeFeedback')?.textContent||''})")
+    check(st['cap'] == '', '5. 轻触兄弟：结尾立刻收掉')
+    check(st['box'] != before and st['box'].startswith(('尊氏', '直義', '直义')), f"5. 轻触兄弟：接着开口 {st['box'][:20]!r} {st['fb']}")
+    check(not errs, f'5. 无页面报错 {errs[:2]}')
+    await b.close()
 
 asyncio.run(main())
 srv.shutdown()
