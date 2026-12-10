@@ -281,7 +281,10 @@
     let i = 0, endedAt = null;
     function step() {
       const b = box();
-      if (!writable() || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      // Night close-ups (Claude): together() passes whenever living history is paused, so also stop as soon as
+      // the brothers are no longer drawn in the room being viewed (they went to bed / another room mid-talk).
+      const gone = window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere();
+      if (!writable() || Date.now() < manual || i >= t.beats.length || !b || gone || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
