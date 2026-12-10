@@ -103,8 +103,9 @@ assert.equal(Object.keys(h.culture.cases).length,8);
   const t0=Date.parse('2026-12-07T00:00:00+09:00');
   for(let i=0;i<3*365;i++) Life.advance(s3,t0+i*DAY,t0+(i+1)*DAY,Env.at); // one call settles at most 370 days
   const cs=s3.livingHistory.culture.cases;
-  // With the default empty seed, 夜の沈黙 first opens 2027-09-10; もう一つの庵 (rarer: fine evenings only) not until 2030.
+  // With the default empty seed, 夜の沈黙 first opens 2027-09-10; もう一つの庵 (fine evenings only, .03 since 5f9d01b) 2027-09-28.
   assert.ok(cs['bug-echo'],'the night gate is reachable through Life.advance');
+  assert.ok(cs['bug-lantern'],'もう一つの庵 also opens within three years');
   assert.ok(!cs['bug-tea'],'茶碗の怪 stays closed until the original story has finished');
 }
 const start=Date.parse('2026-12-07T00:00:00+09:00');
