@@ -192,9 +192,9 @@
     const c=book(h);
     const a=h.actors['直义'], b=h.actors['尊氏'];
     if (!a || !b) return;
-    if (g.period==='night' && a.status==='active' && b.status==='active' && a.scene==='veranda' && b.scene==='veranda') {
+    if (g.period==='night' && g.minutes>=17*60 && a.scene==='veranda' && b.scene==='veranda') {
       if (rare(h,day,'bug-echo',roll,.012)) open(h,g,slot,record,'bug-echo','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
-      if (!['rain','snow'].includes(g.weather.kind) && rare(h,day,'bug-lantern',roll,.012)) open(h,g,slot,record,'bug-lantern','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
+      if (!['rain','snow'].includes(g.weather.kind) && rare(h,day,'bug-lantern',roll,.03)) open(h,g,slot,record,'bug-lantern','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
     }
     const fine=!['rain','snow'].includes(g.weather.kind);
     if (g.period==='dusk' && fine && g.moon.alt>7 && g.moon.illum>.65 &&
