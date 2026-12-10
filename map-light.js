@@ -31,7 +31,24 @@
   // 寝所の灯台 in the close-up follows the same plan as the map: lit (0..1) only while the bedroom lamp is lit there.
   // By day, at dawn, and after everyone has lain down the wick is dark.
   const roomLamp = (plan, room) => +clamp((plan?.[room] || 0) / LAMP[room]).toFixed(3);
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp };
+  // 障子の日差し: the shoji in the study and bedroom close-ups face south (the same way the map looks, the sun crossing
+  // its top). Deep 草庵 eaves keep the high summer sun off the paper; the low winter sun lights the whole shoji and its
+  // warmth reaches far onto the tatami. Heights in metres: sill, window top, eave edge, eave overhang beyond the wall.
+  const SHOJI = { sill: .32, top: 2.4, eave: 2.9, over: 1.2, depth: 3 };
+  function shojiSun(g) {
+    const none = { k: 0, lit: 0, line: SHOJI.top, near: 0, far: 0, slant: 0 };
+    if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return none;
+    const off = (g.sun.az - 180) * Math.PI / 180, cosd = Math.cos(off);
+    if (cosd < .2) return none; // the sun is round the side of the house
+    const tanP = Math.tan(g.sun.alt * Math.PI / 180) / cosd; // profile angle in the plane across the wall
+    const line = Math.min(SHOJI.top, SHOJI.eave - SHOJI.over * tanP); // where the eave's shadow falls on the shoji
+    const lit = clamp((line - SHOJI.sill) / (SHOJI.top - SHOJI.sill));
+    if (lit <= 0) return none;
+    const k = +(clamp((g.sun.alt - 2) / 8) * clamp((cosd - .2) / .4) * Math.cos(g.sun.alt * Math.PI / 180) ** .5).toFixed(3);
+    return { k, lit: +lit.toFixed(3), line: +line.toFixed(3), near: +Math.min(SHOJI.depth, SHOJI.sill / tanP).toFixed(3),
+      far: +Math.min(SHOJI.depth, line / tanP).toFixed(3), slant: +Math.tan(off).toFixed(3) };
+  }
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -113,9 +130,42 @@
     document.head.insertAdjacentHTML('beforeend', '<style>#closeLamp{transition:opacity 1.2s}#closeLamp .cl-flame{transform-box:fill-box;transform-origin:50% 100%;animation:clFlicker 2.7s ease-in-out infinite}' +
       '@keyframes clFlicker{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.06)}70%{transform:scale(1.03,.95)}}@media (prefers-reduced-motion:reduce){#closeLamp .cl-flame{animation:none}}</style>');
   }
+  // 障子の日差し in the close-ups (study, bedroom): sunlit paper below the eave's shadow line, and a soft warm patch on the
+  // tatami that reaches deeper as the sun gets lower. Window rects are the scene art's, in stage coordinates (art at y -10).
+  const WIN = { study: { x0: 50, x1: 310, top: 25, bottom: 255, floor: 290 }, bedroom: { x0: 55, x1: 276, top: 33, bottom: 243, floor: 280 } };
+  const closeSun = stage && el('g', { 'pointer-events': 'none', opacity: 0, id: 'closeSun' });
+  if (closeSun) {
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<filter id="csSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>' +
+      '<filter id="csEdge" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="0 4"/></filter>');
+    closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
+      '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>';
+    closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-floor').style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
+  }
+  function drawCloseSun(room, g) {
+    const w = WIN[room], sh = w && shojiSun(g);
+    if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
+    const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
+    const yLine = Math.max(w.top, w.floor - sh.line * px), fy = 55; // floor depth: px per metre toward the viewer
+    const shade = closeSun.querySelector('.cs-shade'), paper = closeSun.querySelector('.cs-paper');
+    for (const [n, y0, y1, a] of [[shade, w.top, yLine, .22], [paper, yLine, w.bottom, .38]]) {
+      n.setAttribute('x', w.x0); n.setAttribute('width', w.x1 - w.x0);
+      n.setAttribute('y', y0); n.setAttribute('height', Math.max(0, y1 - y0)); n.setAttribute('opacity', y1 > y0 ? a : 0);
+    }
+    // light travels away from the sun: an afternoon (western) sun throws the patch to the left
+    const at = d => [w.floor + d * fy, -d * sh.slant * px];
+    const [yn, sn] = at(sh.near), [yf, sf] = at(sh.far);
+    closeSun.querySelector('.cs-floor').setAttribute('d', `M${(w.x0 + sn).toFixed(1)} ${yn.toFixed(1)}H${(w.x1 + sn).toFixed(1)}` +
+      `L${(w.x1 + sf).toFixed(1)} ${yf.toFixed(1)}H${(w.x0 + sf).toFixed(1)}Z`);
+    closeSun.querySelector('.cs-floor').setAttribute('opacity', (.55 * sh.lit).toFixed(3));
+    closeSun.setAttribute('opacity', sh.k);
+  }
   function placeCloseLamp() { // right above the scene art, under the people
     const art = [...stage.querySelectorAll(':scope > image')].find(i => (i.getAttribute('href') || '').startsWith('assets/'));
-    if (art && art.nextSibling !== closeLamp) art.after(closeLamp);
+    if (art && art.nextSibling !== closeSun) art.after(closeSun);
+    if (art && closeSun.nextSibling !== closeLamp) closeSun.after(closeLamp);
     return art;
   }
   function skyPos(az, alt) {
@@ -170,6 +220,7 @@
     if (closeLamp) {
       const art = placeCloseLamp();
       closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
+      drawCloseSun(art ? stage.dataset.scene : '', g);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
