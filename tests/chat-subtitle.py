@@ -7,6 +7,8 @@
 #   3. 第二个标签页（只读的跟随页）：记录是否看得到字幕（只报告，不判失败）。
 # 每 5 秒记录一次「为什么现在不说话」，最后汇总，方便找出其他阻塞。
 # 只读：每次全新的浏览器上下文，阻止 Service Worker，不保留存档。
+# 随机数固定：每个场景用固定种子替换 Math.random（只在测试页里，不改游戏），这样结果可重复，
+# 失败就代表真的有问题，而不是第一句闲聊碰巧等得久。SEED=random 恢复真随机，SEED=<整数> 换一组种子。
 import asyncio, functools, http.server, os, sys, threading, collections
 from playwright.async_api import async_playwright
 
@@ -19,6 +21,12 @@ URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
 STARTS = ['2026-12-10T10:00:00+09:00', '2026-12-10T19:30:00+09:00']   # 两人在一起的时段（分开时不说话是作息，不算字幕问题）
 MINUTES = int(os.environ.get('SUBTITLE_MINUTES', '30'))
 fails = 0
+SEED = os.environ.get('SEED', '20261210')
+SEEDED = '''(seed => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a;
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })'''
+def seed_for(start, mode):
+    if SEED == 'random': return None
+    return (int(SEED) * 31 + sum(map(ord, start + mode))) % 4294967296
 def check(cond, label):
     global fails
     if not cond: fails += 1
@@ -70,6 +78,8 @@ async def page(ctx, start):
 async def run(p, start, mode):
     b = await p.chromium.launch()
     ctx = await b.new_context(**p.devices['iPhone 12'], service_workers='block')
+    sd = seed_for(start, mode)
+    if sd is not None: await ctx.add_init_script(f'{SEEDED}({sd})')
     pg, errs = await page(ctx, start)
     await pg.clock.install(time=start)
     await pg.goto(URL)
@@ -124,6 +134,7 @@ async def run(p, start, mode):
     return note, seen, why, errs
 
 async def main():
+    print('Math.random 种子：' + ('不固定（SEED=random）' if SEED == 'random' else SEED))
     async with async_playwright() as p:
         for start in STARTS:
             for mode in ['map', 'room', 'empty', 'follower']:

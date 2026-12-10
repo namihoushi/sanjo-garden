@@ -55,7 +55,7 @@
     { who: 'B', ja: '……よう見ておるな。', zh: '……你观察得真仔细。' },
   ] },
   // 直義 arranges the day; 尊氏 gets a task he finds suspicious
-  { id: 'c-airing-books', weight: 0.8, cooldownDays: 20, when: { seasons: ['夏', '秋'], weather: ['clear'] }, opener: '直義', beats: [
+  { id: 'c-airing-books', weight: 0.8, cooldownDays: 20, when: { seasons: ['夏', '秋'], weather: ['clear'], periods: ['morning', 'noon', 'afternoon'] }, opener: '直義', beats: [
     { who: 'A', ja: '今日は書物を干します。兄上もお手伝いください。', zh: '今天要晒书。兄长也来帮忙。' },
     { who: 'B', ja: 'わしは何をすればよい。', zh: '我该做什么？' },
     { who: 'A', ja: '運んで、開かずに並べてください。', zh: '搬过去，不要打开，摆好就行。' },
