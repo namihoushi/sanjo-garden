@@ -367,12 +367,18 @@
 
   // A real room transition can shorten an existing wait, at most once per minute.
   let lastViewedScene = null, lastArrivalBoost = -Infinity;
+  let pendingArrival = null;
   function tick() {
     if (writable()) {
       const scene = ctx().scene, now = Date.now();
-      if (lastViewedScene !== null && scene !== lastViewedScene && !talking && now - lastArrivalBoost >= 60000 && idle() && together(scene)) {
-        nextAt = Math.min(nextAt, now + 5000);
-        lastArrivalBoost = now;
+      if (lastViewedScene !== null && scene !== lastViewedScene) pendingArrival = scene;
+      if (pendingArrival !== null && pendingArrival !== scene) pendingArrival = null;
+      if (pendingArrival === scene && !talking && idle() && together(scene)) {
+        if (now - lastArrivalBoost >= 60000) {
+          nextAt = Math.min(nextAt, now + 5000);
+          lastArrivalBoost = now;
+        }
+        pendingArrival = null;
       }
       lastViewedScene = scene;
     }
