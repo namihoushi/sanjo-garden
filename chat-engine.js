@@ -18,6 +18,7 @@
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
+  let advance = null, chatGeneration = 0;
   let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
@@ -41,11 +42,22 @@
     const b = box();
     // Looking into a room no longer silences them: together(scene) already requires both brothers to
     // really be in the room being viewed. Only a room view with no living-history positions stays quiet.
-    if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s)) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
+    if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
     if (s.pose === 'sleep' && garden().period === 'night') return false;
     return true;
+  }
+  // Evenings and nights (Claude): living history pauses outside daylight, but the mountain close-up
+  // still draws both brothers from SanjoMountainModel (presentation.js, same rule). If both are drawn
+  // in the room being viewed and neither is asleep there, they may talk; otherwise the room stays quiet.
+  function drawnHere() {
+    const MM = window.SanjoMountainModel, scene = ctx().scene;
+    if (!MM || !window.SanjoMountain?.indoor()) return false;
+    const g = garden(), here = MM.cast(s, g);
+    if (!['bro', 'tada'].every(id => here.some(p => p.id === id && p.zone === scene && !p.away))) return false;
+    const company = window.SanjoCompanionship?.current(s, g);
+    return !(company?.room === scene && company.sleep && (company.sleep.bro || company.sleep.tada));
   }
   function together(scene) {
     const actors = s.livingHistory?.actors;
@@ -73,6 +85,14 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    // Match the close-up renderer, including interrupted activities and manual room browsing.
+    if (w.needs === 'cat-here' || w.needs === 'cat-asleep') {
+      const model = window.SanjoStageModel;
+      const cat = model ? model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat
+        : c.life?.garden?.cat;
+      const present = model ? cat?.visible : cat?.scene === c.scene;
+      if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
+    }
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
     const seen = (s.chatSeen || {})[t.id];
     if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
@@ -252,13 +272,14 @@
   }
 
   function talk(t, c, starter) {
+    const generation = ++chatGeneration;
     talking = true; mine = '';
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
     s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
     if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
     let i = 0, endedAt = null;
-    (function step() {
+    function step() {
       const b = box();
       if (!writable() || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
@@ -267,11 +288,13 @@
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       timer = setTimeout(step, 4200 + Math.random() * 2800);
-    })();
+    }
+    advance = () => { clearTimeout(timer); step(); return talking; };
+    step();
     function finish() {
-      talking = false; clearTimeout(timer);
+      talking = false; advance = null; clearTimeout(timer);
       const last = mine; mine = '';
-      setTimeout(() => { const b = box(); if (b && b.textContent === last) b.textContent = ''; }, 5000);
+      setTimeout(() => { const b = box(); if (generation === chatGeneration && !talking && last && b && b.textContent === last) b.textContent = ''; }, 5000);
       nextAt = Date.now() + gap();
       // 転題: a topic (or a beat that ended it) may name what comes next
       const nx = (endedAt && endedAt.next) || t.next, nt = nx && SanjoChatTopics.find(x => x.id === nx);
@@ -351,5 +374,31 @@
     talk(pick(ok), c);
   }
   setInterval(tick, 5000);
-  window.SanjoChat = { compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
+  function pokeFeedback(message) {
+    const el = document.createElement('div');
+    el.setAttribute('role','status');
+    el.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);max-width:85vw;padding:8px 14px;background:#30291ee8;color:#fff8e8;border-radius:6px;z-index:1001;pointer-events:none;text-align:center';
+    document.getElementById('sanjoPokeFeedback')?.remove();
+    el.id='sanjoPokeFeedback'; el.textContent=message; document.body.append(el);
+    setTimeout(()=>el.remove(),2400);
+    return false;
+  }
+  function poke(who) {
+    if (!writable()) return pokeFeedback('此页暂时只读，另一页可能正在照看小院。');
+    // 剧情已经结束、只剩结尾还挂着：轻触先收尾，再照常开口（Claude）
+    if (!s.story && s.storyCaption && window.SanjoStoryFinish && !window.SanjoStoryFinish()) return true; // 刚翻到结尾，先让人看一眼
+    // 长剧情进行中：轻触翻到下一段（Claude）；节日、历史、meta 事件仍然只提示
+    if (s.story && !window.SanjoFestivalPlaying?.() && !window.SanjoHistoricalPlaying?.() && !window.SanjoMetaPlaying?.()) return window.SanjoStoryAdvance?.() ? true : pokeFeedback('故事正在进行，稍候会接着说下去。');
+    if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return pokeFeedback('正在发生别的故事，稍候再来。');
+    if (talking && advance && advance()) return true;
+    const c = ctx(), b = box();
+    if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return pokeFeedback('两人此刻不便交谈。');
+    const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
+    if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
+    const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
+    const choices = fresh.length ? fresh : pool.slice().sort((a,b)=>(saidAt[a.id]||0)-(saidAt[b.id]||0)).slice(0,5);
+    manual = 0;
+    talk(pick(choices),c,who); return true;
+  }
+  window.SanjoChat = { poke, compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
 })();
