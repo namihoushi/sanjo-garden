@@ -13,6 +13,9 @@ const clear=(date,period='afternoon')=>({date,period,weather:{kind:'clear'},seas
 Culture.daylight(h,clear('2026-12-07'),day,10,row,roll);
 assert.equal(h.culture.plum.planted,'2026-12-07');
 assert.ok(h.culture.cases.cat);
+// 143b4f4: the repaired-bug recollections open only under their own conditions, never as a story lock.
+assert.equal(h.culture.cases['bug-cat']?.source?.kind,'fictional-bug-recollection');
+assert.ok(!h.culture.cases['bug-tea']);
 Culture.bloom(h,clear('2027-02-01'),day+55,20,row);
 assert.equal(h.culture.plum.stage,'bloom');
 assert.equal(Culture.relocate(h,{id:'reading',scene:'study'},'直义',clear('2027-02-01')),'veranda');
@@ -56,11 +59,26 @@ state.townOuting=townEnv.date;
 Culture.returnFromTown(state,townEnv,town);
 assert.ok(h.culture.cases.woman);
 assert.deepEqual(state.items,{河石:{n:2}});
-assert.equal(Object.keys(h.culture.cases).length,7);
+assert.equal(Object.keys(h.culture.cases).length,8);
+{
+  const t={recent:[],actors:{'直义':{status:'active',id:'tea',scene:'veranda'},'尊氏':{status:'active',id:'rest',scene:'veranda'}},garden:{cat:{action:'sleep',scene:'study'}}};
+  Culture.daylight(t,clear('2026-12-08'),day+1,40,row,roll);
+  assert.ok(!t.culture.cases['bug-tea'],'one brother alone with tea does not open 茶碗の怪');
+  assert.ok(!t.culture.cases['bug-cat'],'猫のみぞ知る needs the cat on the veranda');
+  t.actors['尊氏'].id='tea';
+  Culture.daylight(t,clear('2026-12-08'),day+1,41,row,roll);
+  assert.ok(t.culture.cases['bug-tea']);
+  const before=t.recent.length;
+  Culture.daylight(t,clear('2026-12-08'),day+1,42,row,roll);
+  assert.ok(!t.recent.slice(before).some(e=>e.id==='odd-bug-tea'),'茶碗の怪 opens only once');
+  Culture.daylight(t,clear('2026-12-09'),day+2,43,row,roll);
+  assert.ok(t.culture.cases['bug-tea'].notes.length,'the second half is told on a later day with both present');
+  assert.deepEqual(t.culture.cases['bug-tea'].notes[0].witness,['直义','尊氏']);
+}
 const start=Date.parse('2026-12-07T00:00:00+09:00');
 const sim={items:{},livingHistory:{seed:'plum'}};
 for(let i=0;i<730;i++) Life.advance(sim,start+i*DAY,start+(i+1)*DAY,Env.at);
 assert.ok(sim.livingHistory.culture.plum.planted);
 assert.ok(sim.livingHistory.culture.packet);
 assert.ok(Object.values(sim.livingHistory.culture.works).some(w=>w.status==='shared'));
-console.log('Seven gated folktales, seasonal plum, observation links, original waka and two years of normal settlement passed.');
+console.log('Eight gated folktales (incl. two repaired-bug recollections), seasonal plum, observation links, original waka and two years of normal settlement passed.');
