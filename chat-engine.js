@@ -365,7 +365,17 @@
   }
   setInterval(historyPanel,5000);
 
+  // A real room transition can shorten an existing wait, at most once per minute.
+  let lastViewedScene = null, lastArrivalBoost = -Infinity;
   function tick() {
+    if (writable()) {
+      const scene = ctx().scene, now = Date.now();
+      if (lastViewedScene !== null && scene !== lastViewedScene && !talking && now - lastArrivalBoost >= 60000 && idle() && together(scene)) {
+        nextAt = Math.min(nextAt, now + 5000);
+        lastArrivalBoost = now;
+      }
+      lastViewedScene = scene;
+    }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
     if (!ok.length) ok = reprise(c);
