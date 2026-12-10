@@ -43,7 +43,7 @@ SET = '''(ms) => {
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
     sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
-    rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')) };
+    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')) };
 }'''
 LUMA = '''async (src) => { const i = new Image(); i.src = src; await i.decode();
   const c = document.createElement('canvas'); c.width = 140; c.height = 86; const x = c.getContext('2d');
@@ -69,6 +69,11 @@ async def main():
             t = await pg.evaluate(FIND, [start, kind, hour])
             check(t is not None, f'找到{label}的日期');
             if t is not None: frames.append((label, t))
+        # 十九夜・月出前 15 分（月白）：晴れた十九夜を Env.fixedEvents で探す
+        rise = await pg.evaluate('''() => { const t0 = Date.parse('2026-09-01T00:00:00+09:00');
+          const e = Env.fixedEvents(t0, t0 + 800 * 864e5).find(e => e.visible && e.moonrise); return e ? e.moonrise - 15 * 60e3 : null; }''')
+        check(rise is not None, '找到晴天十九夜的月出时刻')
+        if rise is not None: frames.insert(len(frames) - 4, ('十九夜 月出前', rise))
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -89,8 +94,11 @@ async def main():
         check(noon['lamp'] < .01, f'正午不点灯（{noon["lamp"]}）')
         j = info.get('十九夜 22时')
         check(j and j['moonAlt'] > 3 and j['moon'] > .5, f'十九夜 22 时月亮在山上可见（{j and j["moon"]}）')
+        w = info.get('十九夜 月出前')
+        check(w and w['tsuki'] > .3 and w['moon'] == 0, f'十九夜月出前：东边天空泛白（月白 {w and w["tsuki"]}），月亮还看不见')
+        check(noon['tsuki'] == 0 and mid['tsuki'] == 0, '平常的正午、零时没有月白')
         n = info.get('朔前后 22时')
-        check(n and n['moon'] == 0, f'朔前后的夜里看不到月亮（{n and n["moon"]}）')
+        check(n and n['moon'] == 0 and n['tsuki'] == 0, f'朔前后的夜里看不到月亮、也没有月白（{n and n["moon"]}）')
         check(info.get('雨 14时', {}).get('rain', 0) > .3 and info.get('雨 14时', {}).get('sun', 1) == 0, '雨天：有雨、无太阳')
         check(info.get('雪 14时', {}).get('snow', 0) > .3, '雪天：有雪')
         check(not errs, f'页面无报错 {errs[:3]}')

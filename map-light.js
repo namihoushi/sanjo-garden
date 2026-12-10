@@ -48,7 +48,16 @@
     return { k, lit: +lit.toFixed(3), line: +line.toFixed(3), near: +Math.min(SHOJI.depth, SHOJI.sill / tanP).toFixed(3),
       far: +Math.min(SHOJI.depth, line / tanP).toFixed(3), slant: +Math.tan(off).toFixed(3) };
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI };
+  // 月白（つきしろ）: before a bright moon rises the sky low in the east pales, the first sign while one lies on the
+  // veranda waiting (十九夜の寝待月). Grows from about 8° below the horizon, peaks as the moon reaches it, and gives way
+  // to the moon itself a few degrees up. Clear skies only; through thin cloud just a little; never by day or in rain.
+  function tsukishiro(g, dark) {
+    if (!g || g.weather.kind === 'rain' || g.weather.kind === 'snow' || g.moon.illum < .5) return 0;
+    const a = g.moon.alt, rise = a < -8 || a > 8 ? 0 : a < -1 ? (a + 8) / 7 : a <= 2 ? 1 : (8 - a) / 6;
+    const k = rise * clamp((g.moon.illum - .5) / .4) * clamp(dark) * (g.weather.kind === 'cloudy' ? .3 : 1);
+    return +k.toFixed(3);
+  }
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, tsukishiro };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -64,6 +73,7 @@
     '<linearGradient id="mlNight" x2="0" y2="1"><stop stop-color="#16203a"/><stop offset=".5" stop-color="#2a3552"/><stop offset="1" stop-color="#46485a"/></linearGradient>' +
     '<linearGradient id="mlMoonNight" x2="0" y2="1"><stop stop-color="#2b3b5e"/><stop offset=".5" stop-color="#46597a"/><stop offset="1" stop-color="#5f6a80"/></linearGradient>' +
     '<radialGradient id="mlLamp"><stop stop-color="#ffd089" stop-opacity=".85"/><stop offset="1" stop-color="#ffd089" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="mlTsuki"><stop stop-color="#e4e3d2" stop-opacity=".75"/><stop offset=".55" stop-color="#c9cdc4" stop-opacity=".3"/><stop offset="1" stop-color="#c9cdc4" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="mlSunGlow"><stop stop-color="#fff3c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>' +
     '<pattern id="mlRain" width="40" height="60" patternUnits="userSpaceOnUse"><path d="M6 0l-7 22M26 18l-7 22M38 36l-7 22" stroke="#d8e2ea" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></pattern>' +
     '<pattern id="mlSnow" width="70" height="70" patternUnits="userSpaceOnUse"><g fill="#fbfbf6"><circle cx="9" cy="12" r="2.2"/><circle cx="44" cy="6" r="1.6"/><circle cx="31" cy="38" r="2.4"/><circle cx="61" cy="47" r="1.8"/><circle cx="16" cy="58" r="1.5"/></g></pattern>' +
@@ -82,6 +92,8 @@
   map.append(top);
   const sunGlow = el('circle', { r: 70, fill: 'url(#mlSunGlow)', opacity: 0 });
   const sun = el('circle', { r: 24, fill: '#fff1c0', opacity: 0 });
+  const moonWhite = el('ellipse', { rx: 230, ry: 95, fill: 'url(#mlTsuki)', opacity: 0, class: 'ml-tsuki' });
+  moonWhite.style.mixBlendMode = 'screen';
   const moon = el('g', { opacity: 0 });
   moon.innerHTML = '<circle r="21" fill="#59647a" opacity=".55"/><path id="mlMoonLit" fill="#f7ecc6"/>';
   const lamps = el('g', {});
@@ -116,7 +128,7 @@
   if (!document.getElementById('mlNightStyle')) document.head.insertAdjacentHTML('beforeend',
     '<style id="mlNightStyle">.ml-glints path{animation:mlGlint 3.2s ease-in-out infinite}@keyframes mlGlint{0%,100%{opacity:.25}50%{opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){.ml-glints path{animation:none;opacity:.7}}#mountainView .ml-lamp{transition:opacity 1.6s}</style>');
-  top.append(stars, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
+  top.append(stars, moonWhite, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
 
   // 寝所の近景: GPT's lamp stand stays in assets/bedroom.svg; the flame and its glow are drawn here, over the scene art
   // (scene-live.js shows that art as an <image> at y = -10, so its insides cannot be switched directly).
@@ -143,6 +155,19 @@
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-floor').style.mixBlendMode = 'screen';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
+  }
+  // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
+  // (its own gradient: the map's defs are inside an SVG that is display:none while a close-up is open)
+  if (stage) (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+    '<radialGradient id="clTsuki"><stop stop-color="#e4e3d2" stop-opacity=".8"/><stop offset=".55" stop-color="#c9cdc4" stop-opacity=".32"/><stop offset="1" stop-color="#c9cdc4" stop-opacity="0"/></radialGradient>');
+  const closeWhite = stage && el('ellipse', { rx: 150, ry: 70, fill: 'url(#clTsuki)', opacity: 0, id: 'closeTsuki', 'pointer-events': 'none' });
+  const stageMoon = stage && stage.querySelector('#moon');
+  if (closeWhite && stageMoon) stageMoon.before(closeWhite);
+  function drawCloseWhite(g, k) {
+    if (!closeWhite || !closeWhite.isConnected || typeof window.skyPos !== 'function') return;
+    const p = window.skyPos(g.moon.az, 0);
+    closeWhite.setAttribute('cx', p.x.toFixed(1)); closeWhite.setAttribute('cy', (p.y - 12).toFixed(1));
+    closeWhite.setAttribute('opacity', k);
   }
   function drawCloseSun(room, g) {
     const w = WIN[room], sh = w && shojiSun(g);
@@ -210,6 +235,11 @@
     moon.setAttribute('transform', `translate(${mp.x.toFixed(1)} ${mp.y.toFixed(1)})`);
     moon.querySelector('#mlMoonLit').setAttribute('d', moonPath(g.moon.illum, g.moon.waxing));
     moon.setAttribute('opacity', moonUp ? (dark > .3 ? (cloudy ? .55 : 1) : .45) : 0);
+    // 月白 low in the east before the moon rises
+    const ts = tsukishiro(g, dark), wp = skyPos(g.moon.az, 0);
+    moonWhite.setAttribute('cx', wp.x.toFixed(1)); moonWhite.setAttribute('cy', (wp.y - 10).toFixed(1));
+    moonWhite.setAttribute('opacity', ts);
+    drawCloseWhite(g, ts);
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}
