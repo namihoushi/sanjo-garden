@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { moonlight, lampPlan, starAlpha, roomLamp } = require('../map-light.js');
+const { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -74,6 +74,30 @@ ok(roomLamp(lampPlan(.5, [at('bedroom')], false), 'bedroom') === .5, '薄暮：�
   const cast = M.cast({ pose: 'sleep', away: {}, livingHistory: { seed: 'winter' } }, { date: '2026-12-10', period: g.period, minutes: 390 });
   const darkness = Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
   ok(roomLamp(lampPlan(darkness, cast, cast.every(c => c.away || c.pose === 'sleep')), 'bedroom') === 0, '12-10 拂晓 6:30（太阳高度 ' + g.sun.alt + '°）灯台不亮');
+}
+
+console.log('5. 障子上的日光（深檐：冬天照进屋里深处，夏天照不进来）');
+{
+  const w = shojiSun(clear(JST(2026, 12, 21, 12))), e = shojiSun(clear(JST(2026, 3, 21, 12))), su = shojiSun(clear(JST(2026, 6, 21, 12)));
+  ok(w.k > .5 && w.lit > .8, '冬至正午：障子几乎整面受光（lit ' + w.lit + '）');
+  ok(w.far >= 2.5, '冬至正午：榻榻米上的光照到 ' + w.far + ' m 深');
+  ok(e.lit > .2 && e.lit < .7 && e.line < SHOJI.top, '春分正午：上部是檐影，只有下半部受光（影线 ' + e.line + ' m）');
+  ok(e.far < w.far, '春分的光比冬至浅');
+  ok(su.k === 0 && su.lit === 0, '夏至正午：被屋檐挡住，障子上没有直射光');
+  const am = shojiSun(clear(JST(2026, 12, 21, 10))), pm = shojiSun(clear(JST(2026, 12, 21, 14, 30)));
+  ok(am.slant < 0 && pm.slant > 0, '上午光斑偏右，下午偏左（slant ' + am.slant + ' / ' + pm.slant + '）');
+  ok(shojiSun({ ...clear(JST(2026, 12, 21, 12)), weather: { kind: 'cloudy' } }).k === 0, '阴天没有直射光');
+  ok(shojiSun(clear(JST(2026, 12, 21, 22))).k === 0, '夜里没有');
+  ok(shojiSun(clear(JST(2026, 6, 21, 6))).k === 0, '夏天的朝阳从房子侧面来：照不到朝南的障子');
+  // 全年：照进屋里的日光集中在冬半年
+  let winter = 0, summer = 0;
+  for (let d = 0; d < 365; d++) {
+    const t = JST(2026, 1, 1, 12) + d * 864e5, m = new Date(t + 9 * 3600e3).getUTCMonth() + 1;
+    const r = shojiSun(clear(t));
+    if ([11, 12, 1].includes(m)) winter += r.far; if ([5, 6, 7].includes(m)) summer += r.far;
+    assert.ok(r.near <= r.far && r.far <= SHOJI.depth && r.k >= 0 && r.k <= 1);
+  }
+  ok(winter > 5 * summer, '全年正午：11–1 月的光斑深度合计是 5–7 月的 5 倍以上（' + winter.toFixed(0) + ' / ' + summer.toFixed(0) + '）');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
