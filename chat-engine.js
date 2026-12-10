@@ -13,19 +13,19 @@
 //   moves on to that topic after a short pause, if it fits; the brother who answered opens it. `alt` gives variants. Placeholders in ja/zh:
 //   {moon} {sekki} {ko} {weatherJa} {lastYear} {item} {days}
 // Priority: long stories, 年中行事, 尊直史料線 and scene-live's own dialogue all go first;
-// the engine only talks into an empty dialogue box; first talk ~30 s after opening, then 2–6 minutes apart.
+// the engine only talks into an empty dialogue box; first attempt after 5 s, then adaptive gaps.
 (() => {
   if (typeof garden !== 'function') return;
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
   let advance = null, chatGeneration = 0;
-  let talking = false, nextAt = Date.now() + 10e3, timer = 0, mine = '';
+  let talking = false, nextAt = Date.now() + 5e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
   // a gentler gap after each talk, longer still when only a few fresh topics are left; once every
   // fresh topic is used, the longest-unsaid old topic may come back after REPRISE (people do talk
   // about the same things twice in a day). saidAt lives in memory only, never in the save.
-  const GAP = [45, 150], SPARSE_GAP = [150, 330], FEW = 8, REPRISE = 90 * 60e3, saidAt = {};
+  const GAP = [25, 80], SPARSE_GAP = [90, 180], FEW = 8, REPRISE = 90 * 60e3, saidAt = {};
   function gap() {
     const c = ctx(), fresh = window.SanjoChatTopics ? SanjoChatTopics.filter(t => fits(t, c)).length : 0;
     const [a, b] = fresh < FEW ? SPARSE_GAP : GAP;
