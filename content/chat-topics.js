@@ -36,9 +36,8 @@ window.SanjoChatTopics = [
     { who: 'A', 尊氏: ['そうであった。', '是啊。'], 直義: ['……はい。', '……嗯。'] },
   ] },
   { id: 'item', weight: 0.8, cooldownDays: 4, when: { scenes: ['veranda', 'study'] }, beats: [
-    { who: 'A', 尊氏: ['この{item}は、いつからここにあったかの。', '这个{item}，是什么时候放在这里的？'], 直義: ['兄上、この{item}はいつからここに。', '兄长，这个{item}是什么时候放在这里的？'] },
-    { who: 'B', 尊氏: ['さて、いつであったか。', '这个嘛，是什么时候来着。'], 直義: ['ずいぶん前からでございます。', '很早以前就在了。'], end: 0.4 },
-    { who: 'A', 尊氏: ['では、ずっとここに置いておこう。', '那就一直放在这里吧。'], 直義: ['では、このまま置いておきましょう。', '那就这样放着吧。'] },
+    { who: 'A', 尊氏: ['ここもすっかり馴染んだな。', '这里也住得很习惯了啊。'], 直義: ['兄上、ここもすっかり馴染みましたね。', '兄长，这里也住得很习惯了呢。'] },
+    { who: 'B', 尊氏: ['うむ、そうじゃな。', '嗯，是啊。'], 直義: ['はい。', '是啊。'] },
   ] },
   { id: 'night-quiet', when: { periods: ['night'], scenes: ['veranda', 'study'] }, beats: [
     { who: 'A', 尊氏: ['そろそろ休むか。', '差不多该休息了吧。'], 直義: ['兄上、そろそろお休みになりますか。', '兄长，差不多该休息了吧？'] },
@@ -55,7 +54,7 @@ window.SanjoChatTopics = [
   {"id":"rain-eaves","opener":"直義","when":{"weather":["rain"],"scenes":["veranda"]},"cooldownDays":3,"beats":[{"who":"A","ja":"あの軒から落ちる水、少し流れを変えたいのです。","zh":"我想稍微改一下那边屋檐的流水。"},{"who":"B","ja":"昔は雨の中でも馬を走らせたものじゃ。","zh":"以前下雨也照样骑马呢。"},{"who":"A","ja":"今は屋根がございますから。","zh":"现在有屋顶了。"},{"who":"B","ja":"では、晴れてから見てみよう。","zh":"那等天晴了去看看。"}]},
   {"id":"stone-weight","opener":"尊氏","when":{"scenes":["stream"]},"cooldownDays":3,"beats":[{"who":"A","ja":"この石はどうじゃ。","zh":"这块石头如何？"},{"who":"B","ja":"少し重すぎます。","zh":"有点太重了。"},{"who":"A","ja":"何に使うのじゃ。","zh":"你要拿来做什么？"},{"who":"B","ja":"まだ決めておりませぬ。","zh":"还没决定。"},{"who":"A","ja":"では、軽いのも探そう。","zh":"那再找块轻的吧。"}]},
   {"id":"book-dispute","opener":"直義","when":{"scenes":["study"]},"cooldownDays":3,"beats":[{"who":"A","ja":"この箇所は、先ほどの説と合いませぬ。","zh":"这里和前面的说法不一致。"},{"who":"B","ja":"どちらもよいのではないか。","zh":"两个都好，不行吗？"},{"who":"A","ja":"それでは話が済みませぬ。","zh":"那样问题可没解决。"},{"who":"B","ja":"では、続きを読もう。","zh":"那继续读吧。"}]},
-  {"id":"flower-choice","opener":"尊氏","when":{"scenes":["veranda"]},"cooldownDays":3,"beats":[{"who":"A","ja":"あの花をこちらに植えてはどうじゃ。","zh":"把那株花种到这边如何？"},{"who":"B","ja":"そこは日が強すぎます。","zh":"那里日照太强。"},{"who":"A","ja":"そうか。では、鉢を置くだけにしよう。","zh":"这样啊。那只摆个花盆吧。"},{"who":"B","ja":"それならよろしゅうございます。","zh":"那倒可以。"}]},
+  {"id":"flower-choice","opener":"尊氏","when":{"scenes":["veranda"],"periods":["morning","noon","afternoon"]},"cooldownDays":3,"beats":[{"who":"A","ja":"あの花をこちらに植えてはどうじゃ。","zh":"把那株花种到这边如何？"},{"who":"B","ja":"そこは日が強すぎます。","zh":"那里日照太强。"},{"who":"A","ja":"そうか。では、鉢を置くだけにしよう。","zh":"这样啊。那只摆个花盆吧。"},{"who":"B","ja":"それならよろしゅうございます。","zh":"那倒可以。"}]},
   {"id":"ordinary-grass-cat","opener":"直義","when":{"scenes":["veranda"]},"cooldownDays":5,"beats":[{"who":"A","ja":"あの草だけ、いつも倒れております。","zh":"只有那株草总是倒着。"},{"who":"B","ja":"猫がそこを通るぞ。","zh":"猫从那里走啊。"},{"who":"A","ja":"……なるほど。","zh":"……原来如此。"}]},
   {"id":"ordinary-cloud-discovery","opener":"尊氏","when":{"scenes":["veranda"]},"cooldownDays":5,"beats":[{"who":"A","ja":"直義、あの雲を見よ。","zh":"直义，看看那朵云。"},{"who":"B","ja":"この一行を読み終えてから。","zh":"等我读完这一行。"},{"who":"A","ja":"うむ。","zh":"嗯。"}]},
   {"id":"ordinary-ink-writing","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":5,"beats":[{"who":"A","ja":"昔より字がうまくなったと思わぬか。","zh":"不觉得我的字比小时候好了吗？"},{"who":"B","ja":"まことのことを申し上げても？","zh":"可以说实话吗？"},{"who":"A","ja":"いや、よい。","zh":"不，算了。"}]},
@@ -81,7 +80,7 @@ window.SanjoChatTopics = [
   {"id":"ordinary2-brush-wash","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":5,"beats":[{"who":"A","ja":"筆を洗うのを忘れておった。","zh":"忘了洗笔。"},{"who":"B","ja":"まだ間に合いましょう。","zh":"现在还来得及。"},{"who":"A","ja":"では洗ってくる。","zh":"那我去洗。"}]},
   {"id":"ordinary2-stream-cold","opener":"尊氏","when":{"scenes":["stream"]},"cooldownDays":5,"beats":[{"who":"A","ja":"冷たいぞ、直義。","zh":"好凉啊，直义。"},{"who":"B","ja":"どれほどですか。","zh":"有多凉？"},{"who":"A","ja":"触れてみよ。","zh":"你摸摸。"},{"who":"B","ja":"……これは冷たい。","zh":"……确实凉。"}]},
   {"id":"ordinary2-book-ending","opener":"直義","when":{"scenes":["study"]},"cooldownDays":5,"beats":[{"who":"A","ja":"読み終えてしまいました。","zh":"读完了。"},{"who":"B","ja":"面白かったか。","zh":"有趣吗？"},{"who":"A","ja":"はい。もう一度読みたいほど。","zh":"嗯。有趣得想再读一遍。"},{"who":"B","ja":"では、もう一度読めばよい。","zh":"那就再读一遍嘛。"}]},
-  {"id":"ordinary2-sun-seat","opener":"直義","when":{"scenes":["veranda"]},"cooldownDays":5,"beats":[{"who":"A","ja":"少し場所を移します。","zh":"我稍微挪个地方。"},{"who":"B","ja":"寒いのか。","zh":"冷吗？"},{"who":"A","ja":"いえ、日が眩しいので。","zh":"不，太阳有点晃眼。"},{"who":"B","ja":"そうか。","zh":"这样啊。"}]},
+  {"id":"ordinary2-sun-seat","opener":"直義","when":{"scenes":["veranda"],"periods":["morning","noon","afternoon"]},"cooldownDays":5,"beats":[{"who":"A","ja":"少し場所を移します。","zh":"我稍微挪个地方。"},{"who":"B","ja":"寒いのか。","zh":"冷吗？"},{"who":"A","ja":"いえ、日が眩しいので。","zh":"不，太阳有点晃眼。"},{"who":"B","ja":"そうか。","zh":"这样啊。"}]},
   {"id":"ordinary2-picture-question","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":5,"beats":[{"who":"A","ja":"この顔は笑っておるように見えるか。","zh":"这张脸看着像在笑吗？"},{"who":"B","ja":"少し困っているようにも見えます。","zh":"也有点像在为难。"},{"who":"A","ja":"では、このままでよいな。","zh":"那就这样吧。"}]},
   {"id":"ordinary2-wind-listen","opener":"尊氏","when":{"scenes":["veranda"]},"cooldownDays":5,"beats":[{"who":"A","ja":"風の音が変わったな。","zh":"风声变了啊。"},{"who":"B","ja":"木の葉が揺れておりますね。","zh":"树叶在摇呢。"},{"who":"A","ja":"しばらく聞いておろう。","zh":"听一会儿吧。"}]},
   {"id":"ordinary2-small-pride","opener":"直義","when":{"scenes":["study"]},"cooldownDays":5,"beats":[{"who":"A","ja":"今日はよい字が書けました。","zh":"今天写得一手好字。"},{"who":"B","ja":"見せてくれ。","zh":"给我看看。"},{"who":"A","ja":"こちらです。","zh":"就是这张。"},{"who":"B","ja":"おお、見事じゃ。","zh":"哦，真漂亮。"}]},
@@ -112,4 +111,5 @@ window.SanjoChatTopics = [
   {"id":"gpt-seat-cat-occupied","opener":"尊氏","when":{"scenes":["veranda","study"],"needs":"cat-here"},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、わしの座はどこじゃ。","zh":"直义，我的座位在哪儿？"},{"who":"B","ja":"猫に取られてしまいました。","zh":"被猫占去了。"},{"who":"A","ja":"では、お前の隣でよい。","zh":"那就在你旁边吧。"},{"who":"B","ja":"もう一枚、円座を持って参ります。","zh":"我再拿一个坐垫来。"}]},
   {"id":"gpt-winter-sleeve","opener":"直義","when":{"scenes":["veranda"],"weather":["snow"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、袖に雪が。","zh":"兄长，袖子上有雪。"},{"who":"B","ja":"お前の袖にもあるぞ。","zh":"你的袖子上也有啊。"},{"who":"A","ja":"では、中へ入りましょうか。","zh":"那我们进去吧？"},{"who":"B","ja":"うむ。あと一片だけ見てからな。","zh":"嗯，再看一片雪花就进去。"}]},
   {"id":"gpt-ink-nose","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、鼻の先に墨がついておるぞ。","zh":"直义，你鼻尖沾墨了。"},{"who":"B","ja":"……どちらの手でお触りになりましたか。","zh":"……兄长方才用哪只手碰的我？"},{"who":"A","ja":"さて、どちらであったか。","zh":"哎呀，是哪只来着。"},{"who":"B","ja":"兄上も手をお洗いください。","zh":"兄长也请去洗手。"}]},
+  {"id":"gpt-winter-hands","opener":"直義","when":{"scenes":["veranda"],"seasons":["冬"]},"cooldownDays":1,"beats":[{"who":"A","ja":"兄上、御手が冷えております。","zh":"兄长，您的手好凉。"},{"who":"B","ja":"お前の手は温いな。","zh":"你的手倒是暖的。"},{"who":"A","ja":"では、しばらくこのままで。","zh":"那么，就这样待一会儿吧。"}]},
 ];
