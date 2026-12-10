@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -125,6 +125,29 @@ console.log('6. 月白（つきしろ）：十九夜，月出之前东边的天�
   ok(tsukishiro({ ...r, weather: { kind: 'cloudy' } }, 1) < tsukishiro(r, 1) * .4, '阴天只有一点点');
   ok(tsukishiro(r, 0) === 0, '白天（太阳没落下）没有');
   ok(tsukishiro({ ...r, moon: { ...r.moon, illum: .3 } }, 1) === 0, '细月不会让天泛白');
+}
+
+console.log('霜の朝');
+{
+  const w = Env._internal.weather;
+  const morning = (y, m, d, h, mi = 0) => clear(JST(y, m, d, h, mi));
+  ok(frostSeason('2026-11-10') === 0 && frostSeason('2026-04-05') === 0 && frostSeason('2027-07-01') === 0, '十一月上旬以前、四月以后没有霜');
+  ok(frostSeason('2026-12-25') === 1 && frostSeason('2027-01-20') === 1 && frostSeason('2027-02-15') === 1, '十二月下旬到二月中旬最重');
+  ok(frostSeason('2026-11-30') > 0 && frostSeason('2026-11-30') < 1 && frostSeason('2027-03-10') > 0 && frostSeason('2027-03-10') < 1, '初霜、晚霜前后渐变');
+  const dawn = morning(2027, 1, 15, 6, 30), nine = morning(2027, 1, 15, 9, 30), noon = morning(2027, 1, 15, 12), eve = morning(2027, 1, 15, 22);
+  ok(frost(dawn, 'clear') === 1, '一月晴朗的拂晓满地霜（日高 ' + dawn.sun.alt + '°）');
+  ok(frost(nine, 'clear') === 0, '太阳升到 20° 以上就化了（9:30 日高 ' + nine.sun.alt + '°）');
+  ok(frost(noon, 'clear') === 0 && frost(eve, 'clear') === 0, '正午、夜里十点没有');
+  const eight = morning(2027, 1, 15, 8, 15);
+  ok(frost(eight, 'clear') > 0 && frost(eight, 'clear') < 1, '日出后渐渐化开（8:15 ' + frost(eight, 'clear') + '）');
+  ok(frost({ ...dawn, weather: { kind: 'cloudy' } }, 'clear') === 0, '当天阴天没有');
+  ok(frost(dawn, 'rain') === 0 && frost(dawn, 'snow') === 0, '前一天下雨、下雪没有');
+  ok(frost(dawn, 'cloudy') === .5, '前一天阴，夜里半遮：减半');
+  ok(frost(morning(2027, 6, 15, 4, 30), 'clear') === 0, '夏天的清晨没有');
+  // 一个冬天（2026-12 ～ 2027-02）按真实天气：07:00 有霜的早晨
+  let n = 0, total = 0;
+  for (let t = JST(2026, 12, 1, 7); t < JST(2027, 3, 1, 7); t += 864e5) { total++; if (frost(Env.at(t), w(t - 864e5).kind) > .5) n++; }
+  ok(n >= 25 && n <= 60, '一个冬天大约每两三天一次霜（' + n + '/' + total + ' 个早晨）');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
