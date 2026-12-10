@@ -21,7 +21,6 @@ const GENERAL = {
 };
 // 已知待修（GPT 负责的文件，提案后由 GPT 改；改好后从这里删掉）
 const PENDING = {
-  'gpt-stream-return': '「日が暮れる前には戻りましょう」没有限定时段，夜里在溪边也会说',
 };
 
 const text = t => JSON.stringify(t.beats);

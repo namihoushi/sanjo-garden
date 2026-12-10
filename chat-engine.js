@@ -281,10 +281,7 @@
     let i = 0, endedAt = null;
     function step() {
       const b = box();
-      // Night close-ups (Claude): together() passes whenever living history is paused, so also stop as soon as
-      // the brothers are no longer drawn in the room being viewed (they went to bed / another room mid-talk).
-      const gone = window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere();
-      if (!writable() || Date.now() < manual || i >= t.beats.length || !b || gone || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (!writable() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
@@ -405,7 +402,7 @@
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return pokeFeedback('正在发生别的故事，稍候再来。');
     if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
-    if (!b || b.querySelector('button') || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return pokeFeedback('两人此刻不便交谈。');
+    if (!b || b.querySelector('button') || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return pokeFeedback('两人此刻不便交谈。');
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
     if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
     const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
