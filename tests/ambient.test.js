@@ -1,7 +1,8 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue } = require('../ambient.js');
+const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
 const zoomAt = (x, y, w = 326) => [x - w / 2, y - w * 860 / 1400 / 2, w, w * 860 / 1400];
@@ -41,5 +42,26 @@ ok(mix({ ...base, month: 9, period: 'night', room: 'bedroom' }).insects === 0.06
 console.log('5. 没有山居图时退回旧舞台');
 ok(mix({ ...base, legacyScene: 'stream' }).water === 0.12, '旧「溪边」场景 0.12');
 ok(mix({ ...base, legacyScene: 'veranda' }).water === 0, '旧「廊下」场景无溪声');
+
+console.log('6. 明け六つの鐘');
+{
+  // 一年里每天：从 0 点起每 5 分钟取一次 Env.at，模拟 update()，看钟响几次、在什么高度
+  const start = Date.UTC(2026, 11, 9, -9), DAY = 864e5; let days = 0, once = 0, before = 0, inWindow = 0;
+  for (let d = 0; d < 365; d += 7) {
+    let rung = '', count = 0, firstAlt = null, rise = null;
+    for (let t = start + d * DAY; t < start + (d + 1) * DAY; t += 5 * 60e3) {
+      const g = Env.at(t);
+      if (dawnBellDue(g, rung)) { rung = g.date; count++; firstAlt = g.sun.alt; rise = g.sun.rise; if (t < rise) before++; }
+    }
+    days++; if (count === 1) once++;
+    if (firstAlt !== null && firstAlt >= -7.4 && firstAlt < -3) inWindow++;
+  }
+  ok(once === days, `每个早晨只响一次（${once}/${days} 天）`);
+  ok(before === days, '总在日出之前');
+  ok(inWindow === days, '响的时候太阳高度在 −7.4° 到 −3° 之间');
+  const g = Env.at(Date.UTC(2026, 11, 9, -9) + 5 * 3600e3);
+  ok(!dawnBellDue({ ...g, minutes: 17 * 60, sun: { ...g.sun, alt: -5 } }, ''), '黄昏同样的太阳高度不响（那是入相の鐘的事）');
+  ok(!dawnBellDue({ ...g, sun: { ...g.sun, alt: -5 } }, g.date), '同一天响过就不再响');
+}
 
 console.log(`ambient: ${checks} 项全部通过`);

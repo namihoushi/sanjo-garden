@@ -49,7 +49,14 @@
       kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, water * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
     };
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist }; return; }
+  // 明け六つの鐘: the dawn bell, once a morning, when the rising sun passes about -7°
+  // (明け六つ: light enough to see the lines of your palm). Half the 入相の鐘's volume.
+  const DAWN_ALT = -7.4, DAWN_END = -3;
+  function dawnBellDue(g, rungDate) {
+    if (!g || !g.sun || g.date === rungDate || g.minutes >= 720) return false;
+    return g.sun.alt >= DAWN_ALT && g.sun.alt < DAWN_END;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -120,10 +127,10 @@
     });
   }
   // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
-  let rungOn = '';
-  function bell() {
+  let rungOn = '', rungDawn = '';
+  function bell(vol = 0.22) {
     const t0 = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 900; out.gain.value = 0.22; out.connect(lp).connect(master);
+    lp.type = 'lowpass'; lp.frequency.value = 900; out.gain.value = vol; out.connect(lp).connect(master);
     [[1, 1, 16], [1.006, .7, 16], [2.01, .45, 9], [2.76, .3, 6], [3.9, .18, 4], [5.4, .1, 2.5]].forEach(([r, a, d]) => {
       const o = ctx.createOscillator(), e = ctx.createGain();
       o.frequency.value = 128 * r; e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(a, t0 + 0.02);
@@ -132,7 +139,9 @@
   }
   function maybeBell() {
     let g; try { g = garden(); } catch (e) { return; }
-    if (!g || !g.sun.set || rungOn === g.date) return;
+    if (!g) return;
+    if (dawnBellDue(g, rungDawn)) { rungDawn = g.date; bell(0.11); return; }
+    if (!g.sun.set || rungOn === g.date) return;
     const dt = Date.now() - g.sun.set;
     if (dt >= 0 && dt < 20 * 60e3) { rungOn = g.date; bell(); }
   }
@@ -184,5 +193,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell() };
+  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11) };
 })();
