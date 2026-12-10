@@ -29,6 +29,7 @@ FIND = '''([from, kind, hour]) => {
       : kind === 'rain' || kind === 'snow' ? w === kind
       : kind === 'jukuya' ? w === 'clear' && g.lunar.day === 19
       : kind === 'full' ? w === 'clear' && g.lunar.day === 15
+      : kind === 'frost' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'clear'
       : kind === 'new' ? w === 'clear' && Env.at(J(k, hour)).moon.illum < .04 : false;
     if (ok) return J(k, hour);
   }
@@ -43,7 +44,7 @@ SET = '''(ms) => {
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
     sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
-    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')) };
+    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')) };
 }'''
 LUMA = '''async (src) => { const i = new Image(); i.src = src; await i.decode();
   const c = document.createElement('canvas'); c.width = 140; c.height = 86; const x = c.getContext('2d');
@@ -74,6 +75,10 @@ async def main():
           const e = Env.fixedEvents(t0, t0 + 800 * 864e5).find(e => e.visible && e.moonrise); return e ? e.moonrise - 15 * 60e3 : null; }''')
         check(rise is not None, '找到晴天十九夜的月出时刻')
         if rise is not None: frames.insert(len(frames) - 4, ('十九夜 月出前', rise))
+        # 霜の朝：前一天、当天都晴的一月早晨，07 时有霜，同一天 10 时已化
+        fr = await pg.evaluate(FIND, ['2027-01-05', 'frost', 7])
+        check(fr is not None, '找到一月里前一天也晴的早晨')
+        if fr is not None: frames += [('霜の朝 07时', fr), ('霜の朝 10时', fr + 3 * 3600e3)]
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -101,6 +106,10 @@ async def main():
         check(n and n['moon'] == 0 and n['tsuki'] == 0, f'朔前后的夜里看不到月亮、也没有月白（{n and n["moon"]}）')
         check(info.get('雨 14时', {}).get('rain', 0) > .3 and info.get('雨 14时', {}).get('sun', 1) == 0, '雨天：有雨、无太阳')
         check(info.get('雪 14时', {}).get('snow', 0) > .3, '雪天：有雪')
+        f7, f10 = info.get('霜の朝 07时'), info.get('霜の朝 10时')
+        check(f7 and f7['frost'] > .5, f'冬天晴朗的早晨地上有霜（{f7 and f7["frost"]}）')
+        check(f10 and f10['frost'] == 0, f'太阳升高后霜化了（10 时 {f10 and f10["frost"]}）')
+        check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith('霜')), '十月、雨雪天、夜里的各帧都没有霜')
         check(not errs, f'页面无报错 {errs[:3]}')
 
         # 对照表：4 列，每格标注时刻、天气、日月高度

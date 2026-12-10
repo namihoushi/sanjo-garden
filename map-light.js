@@ -57,7 +57,23 @@
     const k = rise * clamp((g.moon.illum - .5) / .4) * clamp(dark) * (g.weather.kind === 'cloudy' ? .3 : 1);
     return +k.toFixed(3);
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, tsukishiro };
+  // 霜の朝: on a clear winter morning the ground of the mountain is white with frost until the sun is up and warms it.
+  // Season (this hillside above Kamakura): first frost about late November, hardest from mid-December to mid-February,
+  // last frost about the 春分. Needs a clear sky now; after a cloudy day the night was half blanketed, after rain or
+  // snow the ground is wet or already white, so none. Forms in the small hours, gone once the sun is about 20° up.
+  function frostSeason(date) {
+    const [, m, d] = date.split('-').map(Number), x = m >= 11 ? (m - 11) * 30 + d : (m + 1) * 30 + d; // Nov 1 = 1
+    if (x < 50) return clamp((x - 20) / 30);             // Nov 20 → Dec 20
+    if (x <= 110) return 1;                             // to about Feb 20
+    return clamp((140 - x) / 30);                       // gone by about Mar 20
+  }
+  function frost(g, prev) {
+    if (!g || g.weather.kind !== 'clear' || prev === 'rain' || prev === 'snow') return 0;
+    if (g.minutes < 120 || g.minutes >= 720) return 0;  // from the small hours, mornings only
+    const t = g.sun.alt <= 4 ? 1 : clamp((20 - g.sun.alt) / 16);
+    return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
+  }
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, tsukishiro, frost, frostSeason };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -77,12 +93,22 @@
     '<radialGradient id="mlSunGlow"><stop stop-color="#fff3c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>' +
     '<pattern id="mlRain" width="40" height="60" patternUnits="userSpaceOnUse"><path d="M6 0l-7 22M26 18l-7 22M38 36l-7 22" stroke="#d8e2ea" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></pattern>' +
     '<pattern id="mlSnow" width="70" height="70" patternUnits="userSpaceOnUse"><g fill="#fbfbf6"><circle cx="9" cy="12" r="2.2"/><circle cx="44" cy="6" r="1.6"/><circle cx="31" cy="38" r="2.4"/><circle cx="61" cy="47" r="1.8"/><circle cx="16" cy="58" r="1.5"/></g></pattern>' +
+    '<linearGradient id="mlFrostFade" x2="0" y2="1"><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/></linearGradient>' +
+    '<mask id="mlFrostMask" maskContentUnits="userSpaceOnUse"><rect width="1400" height="860" fill="url(#mlFrostFade)"/>' +
+    // running water does not frost: keep the stream (same line as the 月影 glints below) clear
+    '<path d="M1420 260L1280 345L1120 415L990 478L922 515L860 625L740 690L600 730L500 777L400 837L330 900" fill="none" stroke="#000" stroke-width="95" stroke-linejoin="round" stroke-linecap="round"/></mask>' +
+    '<pattern id="mlFrostDots" width="23" height="17" patternUnits="userSpaceOnUse"><g fill="#fdfdf8"><circle cx="3" cy="4" r=".9"/><circle cx="14" cy="2" r=".7"/><circle cx="9" cy="11" r="1"/><circle cx="20" cy="13" r=".8"/></g></pattern>' +
     '<linearGradient id="mlKin" x2="0" y2="1"><stop stop-color="#e6cf8e"/><stop offset="1" stop-color="#c7a659"/></linearGradient>');
 
   // sky tint sits right on the print, under the houses and people
   const sky = el('rect', { width: 1400, height: 300, fill: 'url(#mlSky)', 'pointer-events': 'none' });
   sky.style.mixBlendMode = 'multiply';
   print.after(sky);
+  // 霜: a pale bloom and fine crystals on the land (not the sky strip), under the houses and people
+  const frostLayer = el('g', { mask: 'url(#mlFrostMask)', opacity: 0, class: 'ml-frost', 'pointer-events': 'none' });
+  frostLayer.innerHTML = '<rect width="1400" height="860" fill="#dfe7ec" style="mix-blend-mode:screen" opacity=".3"/>' +
+    '<rect width="1400" height="860" fill="url(#mlFrostDots)" opacity=".7"/>';
+  sky.after(frostLayer);
 
   // the real night: graded and multiplied (GPT's #mountainLight keeps its opacity logic)
   if (light) light.style.mixBlendMode = 'multiply';
@@ -225,6 +251,9 @@
       light.setAttribute('opacity', (base * (1 - .35 * ml)).toFixed(3));
     }
     stars.setAttribute('opacity', starAlpha(g, dark, ml));
+    let prevKind = null;
+    try { prevKind = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
+    frostLayer.setAttribute('opacity', frost(g, prevKind));
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
