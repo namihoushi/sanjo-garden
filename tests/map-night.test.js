@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { moonlight, lampPlan, starAlpha } = require('../map-light.js');
+const { moonlight, lampPlan, starAlpha, roomLamp } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -60,5 +60,20 @@ ok(starAlpha(dark, 1, moonlight(dark)) > .9, '无月晴夜满天星');
 ok(starAlpha(full, 1, moonlight(full)) < .25, '满月夜星被月光冲淡');
 ok(starAlpha({ ...dark, weather: { kind: 'cloudy' } }, 1, 0) === 0, '阴天没有星');
 ok(starAlpha(dark, 0, 0) === 0, '白天没有星');
+
+console.log('4. 寝所近景的灯台（与山居图同一份灯的作息）');
+ok(roomLamp(lampPlan(0, [at('bedroom')], false), 'bedroom') === 0, '白天灯台不点');
+ok(roomLamp(lampPlan(1, [at('bedroom', { pose: 'sleep' }), at('bedroom', { pose: 'sleep' })], true), 'bedroom') === 0, '两人睡下后灯台熄灭');
+ok(roomLamp(lampPlan(1, [at('bedroom', { pose: 'sleep' }), at('veranda')], false), 'bedroom') === 0, '一人睡下、一人在廊下：寝所灯台不点');
+ok(roomLamp(lampPlan(1, [at('bedroom'), at('study')], false), 'bedroom') === 1, '有人醒着待在寝所：灯台全亮');
+ok(roomLamp(lampPlan(.5, [at('bedroom')], false), 'bedroom') === .5, '薄暮：灯随天色渐亮');
+{
+  // 拂晓 6:30（12 月，日出前）：按正式作息，灯台不该亮
+  const g = clear(JST(2026, 12, 10, 6, 30));
+  const M = require('../mountain-model.js');
+  const cast = M.cast({ pose: 'sleep', away: {}, livingHistory: { seed: 'winter' } }, { date: '2026-12-10', period: g.period, minutes: 390 });
+  const darkness = Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
+  ok(roomLamp(lampPlan(darkness, cast, cast.every(c => c.away || c.pose === 'sleep')), 'bedroom') === 0, '12-10 拂晓 6:30（太阳高度 ' + g.sun.alt + '°）灯台不亮');
+}
 
 console.log(`map-night: ${checks} 项全部通过`);

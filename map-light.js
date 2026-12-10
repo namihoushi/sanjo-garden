@@ -28,7 +28,10 @@
   }
   // stars only in a clear, dark sky, washed out by the moon
   const starAlpha = (g, dark, ml) => g.weather.kind === 'clear' ? +(clamp(dark) ** 2 * (1 - .85 * ml)).toFixed(3) : 0;
-  const calc = { moonlight, lampPlan, starAlpha };
+  // 寝所の灯台 in the close-up follows the same plan as the map: lit (0..1) only while the bedroom lamp is lit there.
+  // By day, at dawn, and after everyone has lain down the wick is dark.
+  const roomLamp = (plan, room) => +clamp((plan?.[room] || 0) / LAMP[room]).toFixed(3);
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -98,6 +101,23 @@
     '@media (prefers-reduced-motion:reduce){.ml-glints path{animation:none;opacity:.7}}#mountainView .ml-lamp{transition:opacity 1.6s}</style>');
   top.append(stars, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
 
+  // 寝所の近景: GPT's lamp stand stays in assets/bedroom.svg; the flame and its glow are drawn here, over the scene art
+  // (scene-live.js shows that art as an <image> at y = -10, so its insides cannot be switched directly).
+  const stage = document.querySelector('main > svg');
+  const closeLamp = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeLamp' });
+  if (closeLamp) {
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<radialGradient id="clWarm"><stop stop-color="#e8c588" stop-opacity=".48"/><stop offset="1" stop-color="#e8c588" stop-opacity="0"/></radialGradient>');
+    closeLamp.innerHTML = '<ellipse cx="669" cy="283" rx="107" ry="86" fill="url(#clWarm)"/>' +
+      '<path class="cl-flame" d="M672 276q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/>';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeLamp{transition:opacity 1.2s}#closeLamp .cl-flame{transform-box:fill-box;transform-origin:50% 100%;animation:clFlicker 2.7s ease-in-out infinite}' +
+      '@keyframes clFlicker{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.06)}70%{transform:scale(1.03,.95)}}@media (prefers-reduced-motion:reduce){#closeLamp .cl-flame{animation:none}}</style>');
+  }
+  function placeCloseLamp() { // right above the scene art, under the people
+    const art = [...stage.querySelectorAll(':scope > image')].find(i => (i.getAttribute('href') || '').startsWith('assets/'));
+    if (art && art.nextSibling !== closeLamp) art.after(closeLamp);
+    return art;
+  }
   function skyPos(az, alt) {
     return { x: Math.max(70, Math.min(1330, 700 + (az - 180) * 5.2)), y: 110 - Math.min(alt, 40) * 1.1 }; // high sun and moon stay below the gold 霞 (bottom edge ≈ y40)
   }
@@ -147,6 +167,10 @@
     const sleeping = cast.length > 0 ? cast.every(p => p.away || p.pose === 'sleep') : (typeof s !== 'undefined' && s.pose === 'sleep');
     const plan = lampPlan(dark, cast, sleeping);
     for (const [id, e] of Object.entries(lampEls)) e.style.opacity = plan[id];
+    if (closeLamp) {
+      const art = placeCloseLamp();
+      closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
+    }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
     kasumi.setAttribute('opacity', (1 - dark * .3).toFixed(3));
