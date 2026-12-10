@@ -6,6 +6,8 @@
   const definitions = {
     'bug-cat':{title:'猫のみぞ知る',kind:'界畔',opening:'尊氏说，昨日山外似有人来，无论兄弟如何招呼，唯独猫有所感应。',trial:'尊氏：「……この庵の主は、あれであったか。」（原来这座庵的主人，是它啊。）慧源低头看猫，没有反驳。猫打了个哈欠。'},
     'bug-tea':{title:'茶碗の怪',kind:'界畔',opening:'慧源问兄长为何端详茶碗许久。尊氏说，仿佛已经过了三日。慧源也觉得自己忍笑忍了三日。',trial:'两人相顾无言。猫嗅了嗅茶碗便走了。尊氏说：「あれだけは、いつも通りだな。」（唯独那家伙倒是一如往常。）此后兄弟不再同时端详一只茶碗超过半刻钟。'},
+    'bug-echo':{title:'夜の沈黙',kind:'界畔',opening:'夜里，兄弟并坐廊下。慧源问兄长方才是否说了什么。尊氏伸出三根手指，说已经说了三遍。',trial:'慧源说自己一句也未听见。尊氏笑道：「わしもじゃ。」猫在两人之间伸了个懒腰。慧源索性把茶递到兄长手中，这一回谁也不必开口。'},
+    'bug-lantern':{title:'もう一つの庵',kind:'界畔',opening:'慧源指着对面山脊，说那里似乎也亮着一盏与自家相同的灯。尊氏说，莫非那边也住着我们。',trial:'再望时灯已熄灭。尊氏说：「では、こちらへ戻ったのだな。」慧源把自家的灯芯拨亮了一点。此后山脊上再未见灯。'},
     tea:{title:'无人之茶',kind:'界畔',opening:'廊下摆出了第三只茶碗。',trial:'慧源问起第三只碗。尊氏记得是自己添上的，想的是那位也许会来的客人。'},
     cat:{title:'猫所见之物',kind:'自然',opening:'猫伏在松影边，盯着空地看了许久。',trial:'慧源在同一处停了一会儿。猫的耳尖随枯叶擦地而动，空地上并无足迹。'},
     moon:{title:'溪中之月',kind:'自然',opening:'天上月轮犹圆，溪中的亮痕却断作两截。',trial:'待波纹稍息，溪中亮痕便接在一处。慧源把「月有异」改记为「水纹有异」。'},
@@ -190,6 +192,10 @@
     const c=book(h);
     const a=h.actors['直义'], b=h.actors['尊氏'];
     if (!a || !b) return;
+    if (g.period==='night' && a.status==='active' && b.status==='active' && a.scene==='veranda' && b.scene==='veranda') {
+      if (rare(h,day,'bug-echo',roll,.012)) open(h,g,slot,record,'bug-echo','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
+      if (!['rain','snow'].includes(g.weather.kind) && rare(h,day,'bug-lantern',roll,.012)) open(h,g,slot,record,'bug-lantern','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
+    }
     const fine=!['rain','snow'].includes(g.weather.kind);
     if (g.period==='dusk' && fine && g.moon.alt>7 && g.moon.illum>.65 &&
         ['stream','veranda'].includes(a.scene) && rare(h,day,'moon',roll,.27)) {
