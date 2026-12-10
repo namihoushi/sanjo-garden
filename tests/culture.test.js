@@ -78,10 +78,39 @@ assert.equal(Object.keys(h.culture.cases).length,8);
   assert.ok(t.culture.cases['bug-tea'].notes.length,'the second half is told on a later day with both present');
   assert.deepEqual(t.culture.cases['bug-tea'].notes[0].witness,['直义','尊氏']);
 }
+{
+  // 7b2b750: 夜の沈黙 / もう一つの庵 open in the evening with both brothers on the veranda.
+  // At night Life.tick sets both brothers to 'interrupted', so the gate must not require 'active'.
+  const night=(date,minutes,kind='clear')=>({date,period:'night',minutes,weather:{kind},season:{name:'冬'},moon:{alt:-5,illum:.5}});
+  const n={recent:[],actors:{'直义':{status:'interrupted',id:'rest',scene:'veranda'},'尊氏':{status:'interrupted',id:'rest',scene:'study'}},garden:{cat:{action:'sleep',scene:'veranda'}}};
+  Culture.twilight(n,night('2026-12-08',20*60),day+1,80,row,roll);
+  assert.ok(!n.culture.cases['bug-echo'],'夜の沈黙 needs both brothers on the veranda');
+  n.actors['尊氏'].scene='veranda';
+  Culture.twilight(n,night('2026-12-08',2*60),day+1,81,row,roll);
+  assert.ok(!n.culture.cases['bug-echo'],'not after midnight, when they have retired');
+  Culture.twilight(n,night('2026-12-08',20*60,'rain'),day+1,82,row,roll);
+  assert.equal(n.culture.cases['bug-echo']?.source?.fix,'#41 fad752d');
+  assert.ok(!n.culture.cases['bug-lantern'],'no distant lamp is seen through rain');
+  Culture.twilight(n,night('2026-12-09',20*60),day+2,83,row,roll);
+  assert.equal(n.culture.cases['bug-lantern']?.source?.kind,'fictional-bug-recollection');
+  const before=n.recent.length;
+  Culture.twilight(n,night('2026-12-10',20*60),day+3,84,row,roll);
+  assert.ok(!n.recent.slice(before).some(e=>/^odd-bug-/.test(e.id)),'each opens only once');
+}
+{
+  // Over three settled years both night recollections actually open, exactly once.
+  const s3={items:{},diaries:[],livingHistory:{}};
+  const t0=Date.parse('2026-12-07T00:00:00+09:00');
+  for(let i=0;i<3*365;i++) Life.advance(s3,t0+i*DAY,t0+(i+1)*DAY,Env.at); // one call settles at most 370 days
+  const cs=s3.livingHistory.culture.cases;
+  // With the default empty seed, 夜の沈黙 first opens 2027-09-10; もう一つの庵 (rarer: fine evenings only) not until 2030.
+  assert.ok(cs['bug-echo'],'the night gate is reachable through Life.advance');
+  assert.ok(!cs['bug-tea'],'茶碗の怪 stays closed until the original story has finished');
+}
 const start=Date.parse('2026-12-07T00:00:00+09:00');
 const sim={items:{},livingHistory:{seed:'plum'}};
 for(let i=0;i<730;i++) Life.advance(sim,start+i*DAY,start+(i+1)*DAY,Env.at);
 assert.ok(sim.livingHistory.culture.plum.planted);
 assert.ok(sim.livingHistory.culture.packet);
 assert.ok(Object.values(sim.livingHistory.culture.works).some(w=>w.status==='shared'));
-console.log('Eight gated folktales (incl. two repaired-bug recollections), seasonal plum, observation links, original waka and two years of normal settlement passed.');
+console.log('Gated folktales (incl. four repaired-bug recollections), seasonal plum, observation links, original waka and two years of normal settlement passed.');

@@ -192,7 +192,9 @@
     const c=book(h);
     const a=h.actors['直义'], b=h.actors['尊氏'];
     if (!a || !b) return;
-    if (g.period==='night' && a.status==='active' && b.status==='active' && a.scene==='veranda' && b.scene==='veranda') {
+    // Life.tick marks both brothers 'interrupted' outside daylight, so a status check would never pass at night.
+    // Presence is already guaranteed by !blocked; keep to the evening before they retire (not after midnight).
+    if (g.period==='night' && g.minutes>=17*60 && a.scene==='veranda' && b.scene==='veranda') {
       if (rare(h,day,'bug-echo',roll,.012)) open(h,g,slot,record,'bug-echo','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
       if (!['rain','snow'].includes(g.weather.kind) && rare(h,day,'bug-lantern',roll,.012)) open(h,g,slot,record,'bug-lantern','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 fad752d'});
     }
