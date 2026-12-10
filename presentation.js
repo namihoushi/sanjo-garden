@@ -31,6 +31,15 @@
     ground.append(shadow,body);
     actor.append(ground);
     rigs[id]={actor,ground,body,native,added,art,hem,shadow,x,y,last:null,animation:null};
+    if(id!=='cat'){
+      actor.style.cursor='pointer';
+      actor.setAttribute('role','button');
+      actor.setAttribute('tabindex','0');
+      actor.setAttribute('aria-label',id==='bro'?'与尊氏搭话':'与直义搭话');
+      const poke=event=>{event.stopPropagation();window.SanjoChat?.poke(id==='bro'?'尊氏':'直義');};
+      actor.addEventListener('click',poke);
+      actor.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();poke(event);}});
+    }
   }
 
   const symbols={
@@ -202,7 +211,7 @@
     const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,artwork[r.actor.id]?.revision].join(':');
     const id=r.actor.id;
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
-    r.actor.style.pointerEvents=p.visible&&id==='cat'?'auto':'none';
+    r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
     if(key===r.last?.key)return;
     r.animation?.cancel();

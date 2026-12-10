@@ -121,6 +121,11 @@ function settleTime(now){
      s.offlineReturnDate=garden().date;
      if(!s.story&&!Object.keys(s.away).length){s.scene=['',''];s.pose=garden().period==='night'?'sleep':'rest';s.storyCaption=''}
    }
+   // 补算期间，进行中的长剧情和外出也要往下走（Claude）：原来只有页面在前台跨过整 15 分钟时才推进，
+   // iPhone 上每次只看几分钟、切出去再回来，剧情就永远停在同一段，连带闲聊和日常也一直被挡住。
+   // （放在离线摘要清空画面之后，这样回来的人看得到剧情的结尾。）每跨过一个 15 分钟推进一步，最多走完为止；十九夜第三段照旧等月亮。
+   const steps=Math.floor(to/(STEP*1000))-Math.floor(from/(STEP*1000));
+   for(let k=0;k<Math.min(steps,8)&&(s.story||Object.keys(s.away).length);k++){const before=JSON.stringify([s.story,s.away]);choose();if(JSON.stringify([s.story,s.away])===before)break}
  }else{
    if(typeof SanjoLife!=='undefined')SanjoLife.advance(s,from,from+elapsed*1000,Env.at,g=>lifeBlocked(g));
    advance(elapsed);
@@ -306,6 +311,26 @@ storyStep=function(){
  }
  aPlusStoryStep();
 };
+// 轻触兄弟可以让进行中的剧情翻到下一段（Claude，GPT 请求）：只在主标签页，两次之间至少 3 秒。
+let storyTapAt=0;
+window.SanjoStoryAdvance=function(){
+ if(!s.story||!isLeader||readOnly||pageInactive||Date.now()-storyTapAt<3000)return false;
+ storyTapAt=Date.now();storyStep();paint();save();return true;
+};
+// 剧情结束后的收尾（Claude）：最后一段和「· 3 / 3」原来要等下一次整 15 分钟的 choose() 才清掉。
+// 这段时间里 storyCaption 还挂着，陪伴、日常画面、meta 事件和自主走位都把它当作「剧情还在」，看起来像卡住。
+// 现在：结尾在画面上停 2 分钟（页面在前台算），然后清掉；轻触兄弟会立刻收尾。存档格式不变。
+let storyEndSeen=0;
+window.SanjoStoryFinish=function(){
+ if(s.story||!s.storyCaption||!isLeader||readOnly||pageInactive||Date.now()-storyTapAt<3000)return false; // 刚翻到结尾的那一下连点不算
+ s.storyCaption='';s.scene=['',''];s.pose=garden().period==='night'?'sleep':'rest';storyEndSeen=0;paint();save();return true;
+};
+setInterval(()=>{
+ if(s.story||!s.storyCaption){storyEndSeen=0;return}
+ if(!isLeader||readOnly||pageInactive||document.hidden)return;
+ if(!storyEndSeen)storyEndSeen=Date.now();
+ else if(Date.now()-storyEndSeen>=120000)window.SanjoStoryFinish();
+},5000);
 const KANJI=['〇','一','二','三','四','五','六','七','八','九','十'];
 function kanjiNum(n){return n<=10?KANJI[n]:n<20?'十'+KANJI[n-10]:KANJI[Math.floor(n/10)]+'十'+(n%10?KANJI[n%10]:'')}
 function kanjiDay(n){return kanjiNum(n)+'日'}
@@ -354,7 +379,10 @@ function startLeadership(){
    if(error.name!=='AbortError'){lockMode=false;startLease()}
  });
 }
-window.addEventListener('pagehide',()=>{
+// 看不见的标签页也交出主标签页（Claude）：否则 iPhone 上留在后台的旧标签页一直占着，
+// 眼前这一页只能只读，兄弟永远不说话。存档照旧在交出前写好，回到前台时重新排队。
+function sleepTab(){
+ if(pageInactive)return;
  save();
  pageInactive=true;
  isLeader=false;
@@ -362,13 +390,16 @@ window.addEventListener('pagehide',()=>{
  if(releaseLock){releaseLock();releaseLock=null}
  const lease=readLease();
  if(lease?.id===tabId)try{localStorage.removeItem('sanjo-garden-leader')}catch(e){}
-});
-window.addEventListener('pageshow',()=>{
+}
+function wakeTab(){
  if(!pageInactive)return;
  pageInactive=false;
  if(!leaseTimer)startLeadership();
  else if(!readLease()) { clearInterval(leaseTimer); startLease(); }
-});
+}
+window.addEventListener('pagehide',sleepTab);
+window.addEventListener('pageshow',wakeTab);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sleepTab();else wakeTab()});
 
 // ---- end A+ ----
 
@@ -387,4 +418,4 @@ if(previous)localStorage.setItem('sanjo-life-backup-before-import',previous);
 localStorage.setItem(SAVE_KEY,JSON.stringify(v));
 isLeader=false;
 location.reload()}catch(err){$('saveStatus').textContent='导入失败：'+err.message}finally{e.target.value=''}};
-</script><script src="content/scene-dialogues.js"></script><script src="scene-live.js?v=21"></script><script src="memory.js"></script><script src="content/festivals.js"></script><script src="festival-live.js"></script><script src="tdyv.js"></script><script src="almanac.js"></script><script src="content/chat-topics.js"></script><script src="content/chat-topics-claude.js"></script><script src="chat-engine.js?v=22"></script><script src="ui.js"></script><script src="polish.js"></script><script src="figures.js?v=20"></script><script src="life-scene.js?v=20"></script><script src="meta-scene.js?v=20"></script><script src="culture-scene.js?v=19"></script><script src="stage-model.js?v=23"></script><script src="presentation.js?v=29"></script><script src="mountain-model.js?v=28"></script><script src="mountain.js?v=28"></script><script src="map-light.js?v=5"></script><script src="emaki.js?v=20"></script><script src="ambient.js?v=2"></script><script src="archive.js"></script><script>startLeadership();if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=28').catch(()=>{}))</script></html>
+</script><script src="content/scene-dialogues.js"></script><script src="scene-live.js?v=21"></script><script src="memory.js"></script><script src="content/festivals.js"></script><script src="festival-live.js"></script><script src="tdyv.js"></script><script src="almanac.js"></script><script src="content/chat-topics.js"></script><script src="content/chat-topics-claude.js"></script><script src="chat-engine.js?v=26"></script><script src="ui.js?v=3"></script><script src="polish.js"></script><script src="figures.js?v=20"></script><script src="life-scene.js?v=20"></script><script src="meta-scene.js?v=20"></script><script src="culture-scene.js?v=19"></script><script src="stage-model.js?v=23"></script><script src="presentation.js?v=31"></script><script src="mountain-model.js?v=28"></script><script src="mountain.js?v=29"></script><script src="map-light.js?v=5"></script><script src="emaki.js?v=20"></script><script src="ambient.js?v=2"></script><script src="archive.js"></script><script>if(document.visibilityState==='hidden')pageInactive=true;else startLeadership();if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=28').catch(()=>{}))</script></html>

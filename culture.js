@@ -4,6 +4,8 @@
   const Company=typeof module!=='undefined'&&module.exports?require('./companionship.js'):root.SanjoCompanionship;
   const SLOT = 900000;
   const definitions = {
+    'bug-cat':{title:'猫のみぞ知る',kind:'界畔',opening:'尊氏说，昨日山外似有人来，无论兄弟如何招呼，唯独猫有所感应。',trial:'尊氏：「……この庵の主は、あれであったか。」（原来这座庵的主人，是它啊。）慧源低头看猫，没有反驳。猫打了个哈欠。'},
+    'bug-tea':{title:'茶碗の怪',kind:'界畔',opening:'慧源问兄长为何端详茶碗许久。尊氏说，仿佛已经过了三日。慧源也觉得自己忍笑忍了三日。',trial:'两人相顾无言。猫嗅了嗅茶碗便走了。尊氏说：「あれだけは、いつも通りだな。」（唯独那家伙倒是一如往常。）此后兄弟不再同时端详一只茶碗超过半刻钟。'},
     tea:{title:'无人之茶',kind:'界畔',opening:'廊下摆出了第三只茶碗。',trial:'慧源问起第三只碗。尊氏记得是自己添上的，想的是那位也许会来的客人。'},
     cat:{title:'猫所见之物',kind:'自然',opening:'猫伏在松影边，盯着空地看了许久。',trial:'慧源在同一处停了一会儿。猫的耳尖随枯叶擦地而动，空地上并无足迹。'},
     moon:{title:'溪中之月',kind:'自然',opening:'天上月轮犹圆，溪中的亮痕却断作两截。',trial:'待波纹稍息，溪中亮痕便接在一处。慧源把「月有异」改记为「水纹有异」。'},
@@ -125,6 +127,12 @@
       log(h,g,slot,record,'discuss-scroll','慧源谈到卷中一处前后相应的笔法。尊氏听罢，在画纸边上试了一笔。',['直义','尊氏'],a.scene);
     }
     waka(h,g,day,slot,record,roll,a,b);
+    // Fictional recollections of repaired interaction bugs; no story lock or new save schema.
+    if (same && veranda && h.garden.cat.scene==='veranda' && rare(h,day,'bug-cat',roll,.025))
+      open(h,g,slot,record,'bug-cat','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection'});
+    if (same && veranda && a.id==='tea' && b.id==='tea' && rare(h,day,'bug-tea',roll,.035))
+      open(h,g,slot,record,'bug-tea','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection'});
+
     if (veranda && h.garden.cat.action==='watch' && h.garden.cat.scene==='veranda' && rare(h,day,'cat',roll,.075))
       open(h,g,slot,record,'cat','veranda',['直义'],{action:'watch',slot});
     if (a.scene==='study' && h.depth?.items.painting?.placed && g.period==='afternoon' && rare(h,day,'jizo',roll,.08))
@@ -145,7 +153,7 @@
       }
       if (k.notes.length || k.day>=g.date || a.scene!==k.scene ||
           !rare(h,day,'check-'+id,roll,.42)) continue;
-      if ((id==='tea'||id==='woman'||id==='jizo'||id==='sutra')&&!same) continue;
+      if ((id==='tea'||id==='woman'||id==='jizo'||id==='sutra'||id.startsWith('bug-'))&&!same) continue;
       if (id==='moon') continue; // Only inspect a reflection with the moon actually up.
       if (id==='cat' && h.garden.cat.scene!=='veranda') continue;
       addNote(h,g,slot,record,id,k,same?['直义','尊氏']:['直义']);
