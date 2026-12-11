@@ -359,7 +359,8 @@
       !!s.livingHistory?.recent?.some(e=>e.id==='winter-sun' &&
         e.date===garden().date && e.text===liveCaption);
     const company=window.SanjoCompanionship.current(s,garden());
-    if(winterReading && !company && cast.people.length===2 && cast.people.every(p=>p.visible)){
+    const calm=!company||company.kind==='nearby';
+    if(winterReading && calm && cast.people.length===2 && cast.people.every(p=>p.visible)){
       for(const p of cast.people){
         p.pose='read';
         p.x=p.id==='bro'?438:353;
@@ -383,7 +384,7 @@
     if(cat.action==='near'){
       const person=cast.people.find(p=>p.visible);
       if(person){cat.x=person.x+56;cat.y=person.y+14;}
-      if((company?.kind==='page' && company.room===scene) || (winterReading && !company && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
+      if((company?.kind==='page' && company.room===scene) || (winterReading && calm && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
         const reader=cast.people.find(p=>p.visible&&p.pose==='read');
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
       }
