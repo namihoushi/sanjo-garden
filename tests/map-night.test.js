@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -232,6 +232,24 @@ console.log('雪明かり（雪天和雪后：院子积雪、白天反光到廊�
     assert.ok(r.lying >= 0 && r.lying <= 1 && r.garden >= 0 && r.garden <= r.lying && r.boards >= 0 && r.boards <= r.lying);
   }
   ok(true, '冬天 × 一天七个时刻 × 天气 × 前一天：取值都在范围内，亮度不超过积雪');
+}
+
+console.log('雪の屋根（屋顶的雪：比地面先白，晴天先化，阴天和地面一起留着）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const D = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  ok(['clear', 'cloudy', 'rain'].every(k => yane(w(D(12), k), 'clear') === 0) && yane(w(D(9), 'rain'), 'snow') === 0, '没有积雪就没有屋顶的雪；雪后下雨冲掉');
+  const s1 = yane(w(D(1), 'snow'), 'clear');
+  ok(s1 > yuki(w(D(1), 'snow'), 'clear').lying && yane(w(D(12), 'snow'), 'clear') === 1, '下雪当天：屋顶比地面先白，正午全白（' + s1 + '）');
+  const a9 = yane(w(D(9), 'clear'), 'snow'), a16 = yane(w(D(16), 'clear'), 'snow'), a23 = yane(w(D(23), 'clear'), 'snow');
+  ok(a9 === 1 && a16 > 0 && a16 < yuki(w(D(16), 'clear'), 'snow').lying && a23 === 0, '雪后放晴：上午全白，午后比地面化得快，夜里没了（' + a9 + ' / ' + a16 + '）');
+  const c23 = yane(w(D(23), 'cloudy'), 'snow');
+  ok(c23 > 0 && c23 >= yuki(w(D(23), 'cloudy'), 'snow').lying, '雪后阴天：屋顶的雪和地面一起留到夜里');
+  for (let d = 0; d < 120; d += 2) for (const h of [0, 6, 9, 12, 15, 18, 21]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) for (const pv of ['clear', 'snow', null]) {
+    const g = w(JST(2026, 12, 1, h) + d * 864e5, k), r = yane(g, pv);
+    assert.ok(r >= 0 && r <= 1 && (yuki(g, pv).lying > 0 || r === 0));
+  }
+  ok(true, '冬天 × 七个时刻 × 四种天气 × 前一天：取值在 0–1，没有积雪时一定是 0');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);

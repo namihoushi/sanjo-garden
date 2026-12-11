@@ -132,7 +132,15 @@
     const garden = Math.max(lying * day * (kind === 'clear' ? 1 : .7), lying * dark * night);
     return { lying: +lying.toFixed(3), garden: +garden.toFixed(3), boards: +(lying * day * (kind === 'clear' ? 1 : .6)).toFixed(3) };
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki };
+  // 雪の屋根: how white the roofs are. Snow settles on a cold roof a little before the ground whitens and, in sun, slides
+  // and melts off the dark boards a little sooner; under cloud it lingers with the ground. Nothing without lying snow.
+  function yane(g, prev) {
+    const y = yuki(g, prev);
+    if (!y.lying) return 0;
+    const sunny = g.weather.kind === 'clear' && g.sun.alt > 2;
+    return +clamp(sunny ? y.lying * 1.15 - .15 : Math.min(1, y.lying * 1.1)).toFixed(3);
+  }
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -168,6 +176,29 @@
   frostLayer.innerHTML = '<rect width="1400" height="860" fill="#dfe7ec" style="mix-blend-mode:screen" opacity=".3"/>' +
     '<rect width="1400" height="860" fill="url(#mlFrostDots)" opacity=".7"/>';
   sky.after(frostLayer);
+
+  // 雪の屋根: warm grey-white copies of each roof's two faces — the long eave slope and the ridge strip (GPT's paths, read
+  // from mountain.js, never changed). Each copy sits right on top of the face it copies, inside that roof's own <g>, so it
+  // keeps the roof's transform, its open/fade state and its clicks (pointer-events:none); the rafter lines stay above and
+  // read as rows of tiles through the snow. Copies keep the original dark stroke, so every roof keeps its outline.
+  // Re-added if mountain.js ever redraws a roof.
+  const ROOF_FACES = [['#585d50', '#e3ded3'], ['#77796a', '#f0ece3']]; // [GPT's fill, snow on it]: the slope a touch greyer
+  function roofSnow(k) {
+    for (const roof of map.querySelectorAll('.mountain-roof')) {
+      for (const [base, white] of ROOF_FACES) {
+        const face = roof.querySelector('path[fill="' + base + '"]');
+        if (!face) continue;
+        let cap = face.nextElementSibling;
+        if (!cap || !cap.classList.contains('ml-yane')) {
+          cap = el('path', { d: face.getAttribute('d'), fill: white, stroke: face.getAttribute('stroke') || 'none',
+            'stroke-width': face.getAttribute('stroke-width') || 0, class: 'ml-yane', 'pointer-events': 'none' });
+          face.after(cap);
+        }
+        cap.setAttribute('fill-opacity', (.9 * k).toFixed(3));
+        cap.style.display = k > 0 ? '' : 'none';
+      }
+    }
+  }
 
   // the real night: graded and multiplied (GPT's #mountainLight keeps its opacity logic)
   if (light) light.style.mixBlendMode = 'multiply';
@@ -364,6 +395,7 @@
     try { prevKind = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
     // the same white bloom carries lying snow (雪明かり) on the land: frost and snow never come together
     frostLayer.setAttribute('opacity', Math.max(frost(g, prevKind), yuki(g, prevKind).lying).toFixed(3));
+    roofSnow(yane(g, prevKind));
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
