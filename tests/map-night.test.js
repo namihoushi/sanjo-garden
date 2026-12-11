@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -148,6 +148,29 @@ console.log('霜の朝');
   let n = 0, total = 0;
   for (let t = JST(2026, 12, 1, 7); t < JST(2027, 3, 1, 7); t += 864e5) { total++; if (frost(Env.at(t), w(t - 864e5).kind) > .5) n++; }
   ok(n >= 25 && n <= 60, '一个冬天大约每两三天一次霜（' + n + '/' + total + ' 个早晨）');
+}
+
+console.log('縁側の日だまり（廊下近景：冬天整条晒到，夏天在檐影里）');
+{
+  const at = (m, d, h, mi = 0) => engawaSun(clear(JST(2026, m, d, h, mi)));
+  const ws = at(12, 21, 12), eq = at(3, 21, 12), may = at(5, 10, 12), su = at(6, 21, 12);
+  ok(ws.k > .5 && ws.lit === 1 && ws.edge > 3, '冬至正午：整条廊下都晒到，光一直照进屋里（檐影在 ' + ws.edge + ' m）');
+  ok(eq.lit === 1 && eq.edge > ENGAWA.depth && eq.edge < 1.5, '春分正午：刚好晒满（檐影在 ' + eq.edge + ' m）');
+  ok(may.lit > 0 && may.lit < .4, '五月正午：只有外侧一小条（' + may.lit + '）');
+  ok(su.k === 0 && su.lit === 0, '夏至正午：整条在檐影里');
+  ok([9, 12, 15].every(h => at(6, 21, h).k === 0) && [9, 12, 15].every(h => at(12, 21, h).lit === 1), '夏至全天阴凉，冬至 9/12/15 时都晒满');
+  const am = at(12, 21, 10), pm = at(12, 21, 14, 30);
+  ok(am.slant < 0 && pm.slant > 0, '上午柱影偏右，下午偏左（slant ' + am.slant + ' / ' + pm.slant + '）');
+  ok(engawaSun({ ...clear(JST(2026, 12, 21, 12)), weather: { kind: 'cloudy' } }).k === 0 && at(12, 21, 22).k === 0, '阴天、夜里没有');
+  // 全年正午：晒到的天数集中在秋分到春分
+  let winterDays = 0, summerDays = 0;
+  for (let d = 0; d < 365; d++) {
+    const t = JST(2026, 1, 1, 12) + d * 864e5, m = new Date(t + 9 * 3600e3).getUTCMonth() + 1, r = engawaSun(clear(t));
+    assert.ok(r.lit >= 0 && r.lit <= 1 && r.k >= 0 && r.k <= 1);
+    if ([11, 12, 1].includes(m) && r.lit === 1) winterDays++;
+    if (m === 6 && r.lit > 0) summerDays++;
+  }
+  ok(winterDays >= 90 && summerDays === 0, '11–1 月正午每天都晒满（' + winterDays + ' 天），六月正午一天也晒不到');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
