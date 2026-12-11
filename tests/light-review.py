@@ -30,6 +30,7 @@ FIND = '''([from, kind, hour]) => {
       : kind === 'jukuya' ? w === 'clear' && g.lunar.day === 19
       : kind === 'full' ? w === 'clear' && g.lunar.day === 15
       : kind === 'frost' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'clear'
+      : kind === 'yukiake' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'snow'
       : kind === 'new' ? w === 'clear' && Env.at(J(k, hour)).moon.illum < .04 : false;
     if (ok) return J(k, hour);
   }
@@ -79,6 +80,10 @@ async def main():
         fr = await pg.evaluate(FIND, ['2027-01-05', 'frost', 7])
         check(fr is not None, '找到一月里前一天也晴的早晨')
         if fr is not None: frames += [('霜の朝 07时', fr), ('霜の朝 10时', fr + 3 * 3600e3)]
+        # 雪明かり：雪后放晴的早晨，地上还是白的（和霜共用一层）
+        yk = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 9])
+        check(yk is not None, '找到雪后放晴的日子')
+        if yk is not None: frames.append(('雪の翌朝 09时', yk))
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -109,7 +114,9 @@ async def main():
         f7, f10 = info.get('霜の朝 07时'), info.get('霜の朝 10时')
         check(f7 and f7['frost'] > .5, f'冬天晴朗的早晨地上有霜（{f7 and f7["frost"]}）')
         check(f10 and f10['frost'] == 0, f'太阳升高后霜化了（10 时 {f10 and f10["frost"]}）')
-        check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith('霜')), '十月、雨雪天、夜里的各帧都没有霜')
+        check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith('霜') and not k.startswith('雪')), '十月、雨天、夜里的各帧都没有霜')
+        s14, ya = info.get('雪 14时'), info.get('雪の翌朝 09时')
+        check(s14 and s14['frost'] > .5 and ya and ya['frost'] > .9, f'雪天、雪后的早晨地上积雪（{s14 and s14["frost"]} / {ya and ya["frost"]}）')
         check(not errs, f'页面无报错 {errs[:3]}')
 
         # 对照表：4 列，每格标注时刻、天气、日月高度
@@ -140,6 +147,8 @@ async def main():
             cool: cs ? +cs.querySelector('.cs-cool').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             dull: cs ? +cs.querySelector('.cs-dull').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             wet: cs ? +cs.querySelector('.cs-wet').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            yuki: cs ? +cs.querySelector('.cs-yuki').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            ref: cs ? +cs.querySelector('.cs-yukiref').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
@@ -163,6 +172,7 @@ async def main():
             check(einfo['夏至 12时']['cool'] > .15 and einfo['冬至 12时']['cool'] == 0, '夏至正午廊下有檐下阴凉，冬至正午没有')
             check(all(r['bandBox'] is None or r['bandBox'][0] >= 290 for r in einfo.values()), '亮带只在廊下地板上（不上墙、不上天）')
             check(all(r['dull'] == 0 and r['wet'] == 0 for r in einfo.values()), '晴天没有灰幕、廊下不湿')
+            check(all(r['yuki'] == 0 and r['ref'] == 0 for r in einfo.values()), '没下过雪的晴天没有积雪层')
         # 曇り・雨の廊下：夏至前后的阴天、雨天正午，同一张对照表的第四行
         for kind, lab in [('cloudy', '阴天'), ('rain', '雨天')]:
             d0 = await pg.evaluate(FIND, ['2027-06-18', kind, 0])
@@ -178,10 +188,27 @@ async def main():
             c, rn = einfo['夏・阴天 12时'], einfo['夏・雨天 12时']
             check(0 < c['dull'] < rn['dull'] and c['wet'] == 0 < rn['wet'], '阴天院子灰一些、雨天更灰且廊下外缘湿')
             check(c['k'] == rn['k'] == 0 and c['teri'] == rn['teri'] == 0, '阴天、雨天没有日だまり和照り返し')
+        # 雪明かり：雪天正午、雪后放晴的早晨、雪夜，第五行
+        sd = await pg.evaluate(FIND, ['2027-01-01', 'snow', 0])
+        yd = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 0])
+        check(sd is not None and yd is not None, '找到雪天和雪后放晴的日子')
+        if sd is not None and yd is not None:
+            for lab, ms in [('雪 12时', sd + 12 * 3600e3), ('雪の翌朝 09时', yd + 9 * 3600e3), ('雪夜 22时', sd + 22 * 3600e3)]:
+                r = await pg.evaluate(CLOSE, ms)
+                path = os.path.join(OUT, f'engawa-yuki-{len(eshots)}.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                einfo[lab] = r; eshots.append((lab, r, src))
+                print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}° 积雪 {r["yuki"]:.3f} 雪的反光 {r["ref"]:.3f} 灰幕 {r["dull"]:.3f} 日だまり {r["k"]}')
+            sn, ya, yn = einfo['雪 12时'], einfo['雪の翌朝 09时'], einfo['雪夜 22时']
+            check(ya['yuki'] > sn['yuki'] > yn['yuki'] > 0, '院子积雪：雪后晴朝最白 > 雪天正午 > 雪夜（雪明かり）')
+            check(ya['ref'] > sn['ref'] > 0 and yn['ref'] == 0, '白天雪把光反到廊下，夜里没有')
+            check(sn['dull'] == 0 and ya['dull'] == 0, '积雪的院子不压灰幕')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
-                            + (f' · 灰幕 {r["dull"]:.2f} · 湿 {r["wet"]:.2f}' if r['dull'] or r['wet'] else '') + '</figcaption></figure>' for lab, r, src in eshots)
+                            + (f' · 灰幕 {r["dull"]:.2f} · 湿 {r["wet"]:.2f}' if r['dull'] or r['wet'] else '')
+                            + (f' · 积雪 {r["yuki"]:.2f} · 雪光 {r["ref"]:.2f}' if r['yuki'] or r['ref'] else '') + '</figcaption></figure>' for lab, r, src in eshots)
             await sheet.set_viewport_size({'width': 1500, 'height': 800})
             await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
                                     'grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'

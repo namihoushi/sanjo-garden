@@ -113,7 +113,26 @@
     const t = g.sun.alt <= 4 ? 1 : clamp((20 - g.sun.alt) / 16);
     return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason };
+  // 雪明かり: snow lying in the south garden. On the day it snows the ground whitens through the morning; the day after
+  // (clear or cloudy) it lies white until mid-morning, then melts away by night in the sun (by midnight under cloud) —
+  // the low hills by Kamakura rarely keep snow a second day. Rain washes it off. By day the white garden throws light
+  // back up under the eave onto the boards; at night the snow itself glows (雪明かり), faintly even with no moon, more
+  // under a bright one. lying: how white the ground is; garden: the white of the garden as seen now; boards: light the
+  // snow throws onto the veranda. A grey veil must never sit over it (see kumori); frost needs a bare ground, so none.
+  function yuki(g, prev) {
+    const none = { lying: 0, garden: 0, boards: 0 }, kind = g && g.weather.kind;
+    if (!g || kind === 'rain') return none;
+    const h = g.minutes / 60;
+    let lying = 0;
+    if (kind === 'snow') lying = prev === 'snow' ? 1 : .4 + .6 * clamp(h / 8);
+    else if (prev === 'snow') lying = kind === 'clear' ? (h < 10 ? 1 : clamp(1 - (h - 10) / 12)) : (h < 12 ? 1 : clamp(1 - (h - 12) / 12));
+    if (!lying) return none;
+    const day = clamp((g.sun.alt + 2) / 12), dark = clamp((-g.sun.alt - 2) / 8);
+    const night = kind === 'clear' ? .35 + .65 * moonlight(g) : .35;
+    const garden = Math.max(lying * day * (kind === 'clear' ? 1 : .7), lying * dark * night);
+    return { lying: +lying.toFixed(3), garden: +garden.toFixed(3), boards: +(lying * day * (kind === 'clear' ? 1 : .6)).toFixed(3) };
+  }
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -221,13 +240,18 @@
       '<clipPath id="csBoards"><path d="M0 310H470L540 440H0Z"/></clipPath>' +
       // the open garden of veranda.svg: its ground, less the boards, the shoji (x 0–190) and the open-side post (x 440)
       '<mask id="csGarden" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="M0 250Q180 180 390 230T800 200V440H0Z"/>' +
-      '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/></mask>');
+      '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/></mask>' +
+      // 雪明かり: the snow-covered garden, a touch whiter near the house, and its light thrown back onto the outer boards
+      '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
+      '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
       '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>' +
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
-      '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/></g>' +
+      '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
+      '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)"/></g>' +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
+      '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
       '<path class="cs-band" fill="#ffe3a3" filter="url(#csBand)"/>' +
       '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
@@ -237,6 +261,7 @@
     closeSun.querySelector('.cs-teri').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-cool').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-yukiref').style.mixBlendMode = 'screen';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -254,10 +279,12 @@
   }
   // the boards run 130 px from the outer edge (y 310) to the bottom of the frame for the 0.9 m; the open side slants out
   const BOARDS = { y0: 310, y1: 440, x0: 470, x1: 540, post: 440, postW: 16, pxH: 200 };
-  function drawEngawa(g) {
-    const sh = engawaSun(g), tk = teriKaeshi(g), km = kumori(g);
+  function drawEngawa(g, prev) {
+    const sh = engawaSun(g), tk = teriKaeshi(g), km = kumori(g), yk = yuki(g, prev);
     closeSun.querySelector('.cs-teri').setAttribute('opacity', (.3 * tk.glare).toFixed(3));
-    closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull).toFixed(3));
+    closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull * (1 - yk.lying)).toFixed(3)); // never grey the snow
+    closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.garden).toFixed(3));
+    closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
     closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
     const B = BOARDS, y = B.y0 + sh.lit * (B.y1 - B.y0), xr = B.x0 + (B.x1 - B.x0) * sh.lit + 12;
     // the cool shade only on the boards beyond the band's edge (all of them when the eave shades the whole veranda)
@@ -265,7 +292,7 @@
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
     // the open-side post at x 440 throws a stripe across the lit boards, away from the sun
@@ -275,10 +302,10 @@
     closeSun.querySelector('.cs-band').setAttribute('opacity', (.5 * sh.k).toFixed(3));
     closeSun.querySelector('.cs-post').setAttribute('opacity', (.28 * sh.k).toFixed(3));
   }
-  function drawCloseSun(room, g) {
+  function drawCloseSun(room, g, prev) {
     const w = WIN[room], sh = w && shojiSun(g);
     for (const c of closeSun.children) c.style.display = c.classList.contains('cs-engawa') === (room === 'veranda') ? '' : 'none';
-    if (room === 'veranda') { drawEngawa(g); return; }
+    if (room === 'veranda') { drawEngawa(g, prev); return; }
     if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
     const yLine = Math.max(w.top, w.floor - sh.line * px), fy = 55; // floor depth: px per metre toward the viewer
@@ -335,7 +362,8 @@
     stars.setAttribute('opacity', starAlpha(g, dark, ml));
     let prevKind = null;
     try { prevKind = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
-    frostLayer.setAttribute('opacity', frost(g, prevKind));
+    // the same white bloom carries lying snow (雪明かり) on the land: frost and snow never come together
+    frostLayer.setAttribute('opacity', Math.max(frost(g, prevKind), yuki(g, prevKind).lying).toFixed(3));
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
@@ -361,7 +389,7 @@
     if (closeLamp) {
       const art = placeCloseLamp();
       closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
-      drawCloseSun(art ? stage.dataset.scene : '', g);
+      drawCloseSun(art ? stage.dataset.scene : '', g, prevKind);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);

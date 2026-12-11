@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -208,6 +208,30 @@ console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰�
     if (r.dull || r.wet) assert.ok(engawaSun(g).k === 0 && teriKaeshi(g).glare === 0);
   }
   ok(true, '全年 × 7／12／17 时 × 四种天气：取值在范围内，灰幕和晴天光影不同时出现');
+}
+
+console.log('雪明かり（雪天和雪后：院子积雪、白天反光到廊下，夜里雪自己发亮）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const D = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  ok(['clear', 'cloudy', 'rain'].every(k => yuki(w(D(9), k), 'clear').lying === 0) && yuki(w(D(9), 'clear'), null).lying === 0, '没下雪、前一天也没下雪：没有积雪');
+  ok(yuki(w(D(9), 'rain'), 'snow').lying === 0, '雪后下雨：雪被冲掉');
+  const s1 = yuki(w(D(1), 'snow'), 'clear'), s12 = yuki(w(D(12), 'snow'), 'clear');
+  ok(s1.lying > .4 && s1.lying < .6 && s12.lying === 1 && yuki(w(D(12), 'snow'), 'snow').lying === 1, '下雪当天：半夜开始积，上午就白了（' + s1.lying + ' → ' + s12.lying + '）');
+  const a9 = yuki(w(D(9), 'clear'), 'snow'), a16 = yuki(w(D(16), 'clear'), 'snow'), a23 = yuki(w(D(23), 'clear'), 'snow');
+  ok(a9.lying === 1 && a16.lying > .4 && a16.lying < .6 && a23.lying === 0, '雪后放晴：上午还白，午后化开，夜里化尽（' + a9.lying + ' / ' + a16.lying + ' / ' + a23.lying + '）');
+  ok(yuki(w(D(23), 'cloudy'), 'snow').lying > 0 && yuki(w(D(23), 'cloudy'), 'snow').lying < .2, '雪后阴天化得慢些');
+  ok(a9.boards > .8 && a9.garden > .8 && s12.boards < a9.boards, '雪后晴朝：院子最白、廊下的反光最强，比下雪当天亮');
+  const n = yuki(w(D(22), 'snow'), 'clear');
+  ok(n.boards === 0 && n.garden > .3 && n.garden < .4, '雪夜：没有反光，雪自己微微发亮（' + n.garden + '）');
+  const full = JST(2026, 12, 25, 3), nf = yuki(w(full, 'clear'), 'snow'), nc = yuki(w(full, 'cloudy'), 'snow');
+  ok(nf.lying > 0 && nf.garden / nf.lying > .8, '雪后放晴的后半夜、满月当空：雪明かり更亮（' + nf.garden + '）');
+  ok(nc.garden < nf.garden, '同一夜阴天：比满月下暗');
+  for (let d = 0; d < 120; d += 2) for (const h of [0, 6, 9, 12, 15, 18, 21]) for (const k of ['clear', 'cloudy', 'snow']) for (const pv of ['clear', 'snow']) {
+    const r = yuki(w(JST(2026, 12, 1, h) + d * 864e5, k), pv);
+    assert.ok(r.lying >= 0 && r.lying <= 1 && r.garden >= 0 && r.garden <= r.lying && r.boards >= 0 && r.boards <= r.lying);
+  }
+  ok(true, '冬天 × 一天七个时刻 × 天气 × 前一天：取值都在范围内，亮度不超过积雪');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
