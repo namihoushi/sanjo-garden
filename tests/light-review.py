@@ -45,7 +45,9 @@ SET = '''(ms) => {
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
     sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
-    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')) };
+    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
+    roofs: m.querySelectorAll('.mountain-roof').length, yaneN: m.querySelectorAll('.mountain-roof > .ml-yane').length,
+    yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))) };
 }'''
 LUMA = '''async (src) => { const i = new Image(); i.src = src; await i.decode();
   const c = document.createElement('canvas'); c.width = 140; c.height = 86; const x = c.getContext('2d');
@@ -117,6 +119,10 @@ async def main():
         check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith('霜') and not k.startswith('雪')), '十月、雨天、夜里的各帧都没有霜')
         s14, ya = info.get('雪 14时'), info.get('雪の翌朝 09时')
         check(s14 and s14['frost'] > .5 and ya and ya['frost'] > .9, f'雪天、雪后的早晨地上积雪（{s14 and s14["frost"]} / {ya and ya["frost"]}）')
+        # 雪の屋根：每个屋顶里都有一层雪；只有积雪时才白
+        check(all(r['roofs'] >= 3 and r['yaneN'] == 2 * r['roofs'] for r in info.values()), f'每个屋顶的屋面和屋脊都有雪层（{noon["yaneN"]} 层 / {noon["roofs"]} 个屋顶）')
+        check(s14 and s14['yane'] > .8 and ya and ya['yane'] > .8, f'雪天、雪后的早晨屋顶是白的（{s14 and s14["yane"]} / {ya and ya["yane"]}）')
+        check(all(r['yane'] == 0 for k, r in info.items() if not k.startswith('雪')), '其他各帧（含霜の朝）屋顶没有雪')
         check(not errs, f'页面无报错 {errs[:3]}')
 
         # 对照表：4 列，每格标注时刻、天气、日月高度
