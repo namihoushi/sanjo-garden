@@ -26,7 +26,7 @@ FIND = '''([from, kind, hour]) => {
   for (let i = 0; i < 800; i++, t += 864e5) {
     const g = Env.at(t), k = g.date, w = g.weather.kind;
     const ok = kind === 'clear' ? w === 'clear'
-      : kind === 'rain' || kind === 'snow' ? w === kind
+      : kind === 'rain' || kind === 'snow' || kind === 'cloudy' ? w === kind
       : kind === 'jukuya' ? w === 'clear' && g.lunar.day === 19
       : kind === 'full' ? w === 'clear' && g.lunar.day === 15
       : kind === 'frost' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'clear'
@@ -125,6 +125,7 @@ async def main():
         print('对照表：tests/light-review/sheet.jpg')
 
         # 縁側の日だまり／夏の照り返し：进入廊下近景，冬至／春分／夏至前后的晴天 × 9／12／15 时，另存一张 engawa.jpg
+        # 曇り・雨の廊下：再加夏至前后阴天、雨天的正午各一帧
         print('廊下近景')
         entered = await pg.evaluate('''(()=>{const r=document.querySelector('.mountain-roof[data-cover="veranda"]');if(!r)return false;
           r.dispatchEvent(new MouseEvent('click',{bubbles:true}));const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
@@ -137,6 +138,8 @@ async def main():
             k: !cs ? -1 : band.style.display === 'none' || +cs.getAttribute('opacity') === 0 ? 0 : +(+band.getAttribute('opacity') / .5).toFixed(3),
             teri: cs ? +cs.querySelector('.cs-teri').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             cool: cs ? +cs.querySelector('.cs-cool').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            dull: cs ? +cs.querySelector('.cs-dull').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            wet: cs ? +cs.querySelector('.cs-wet').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
@@ -159,8 +162,26 @@ async def main():
             check(einfo['夏至 12时']['teri'] > einfo['春分 12时']['teri'] > einfo['冬至 12时']['teri'] > 0, '院子的照り返し：夏至 > 春分 > 冬至（正午）')
             check(einfo['夏至 12时']['cool'] > .15 and einfo['冬至 12时']['cool'] == 0, '夏至正午廊下有檐下阴凉，冬至正午没有')
             check(all(r['bandBox'] is None or r['bandBox'][0] >= 290 for r in einfo.values()), '亮带只在廊下地板上（不上墙、不上天）')
+            check(all(r['dull'] == 0 and r['wet'] == 0 for r in einfo.values()), '晴天没有灰幕、廊下不湿')
+        # 曇り・雨の廊下：夏至前后的阴天、雨天正午，同一张对照表的第四行
+        for kind, lab in [('cloudy', '阴天'), ('rain', '雨天')]:
+            d0 = await pg.evaluate(FIND, ['2027-06-18', kind, 0])
+            check(d0 is not None, f'找到夏至前后的{lab}')
+            if d0 is None: continue
+            r = await pg.evaluate(CLOSE, d0 + 12 * 3600e3)
+            path = os.path.join(OUT, f'engawa-{kind}-12.png')
+            await pg.locator('main > svg').screenshot(path=path)
+            src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+            lab = f'夏・{lab} 12时'; einfo[lab] = r; eshots.append((lab, r, src))
+            print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}° 灰幕 {r["dull"]:.3f} 湿 {r["wet"]:.3f} 日だまり {r["k"]} 照り返し {r["teri"]:.3f}')
+        if '夏・阴天 12时' in einfo and '夏・雨天 12时' in einfo:
+            c, rn = einfo['夏・阴天 12时'], einfo['夏・雨天 12时']
+            check(0 < c['dull'] < rn['dull'] and c['wet'] == 0 < rn['wet'], '阴天院子灰一些、雨天更灰且廊下外缘湿')
+            check(c['k'] == rn['k'] == 0 and c['teri'] == rn['teri'] == 0, '阴天、雨天没有日だまり和照り返し')
+        if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
-                            f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}</figcaption></figure>' for lab, r, src in eshots)
+                            f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
+                            + (f' · 灰幕 {r["dull"]:.2f} · 湿 {r["wet"]:.2f}' if r['dull'] or r['wet'] else '') + '</figcaption></figure>' for lab, r, src in eshots)
             await sheet.set_viewport_size({'width': 1500, 'height': 800})
             await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
                                     'grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'

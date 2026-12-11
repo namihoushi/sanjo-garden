@@ -77,6 +77,17 @@
     const glare = s * s * clamp((g.sun.alt - 5) / 15) * clamp((cosd + .5) / .7);
     return { glare: +glare.toFixed(3), shade: +(glare * (1 - engawaSun(g).lit)).toFixed(3) };
   }
+  // 曇り・雨の廊下: on a grey day the garden seen from the veranda has no sun on it, so it should read duller than the
+  // clear-day garden, not the same: a soft grey veil (dull), faded in with daylight (at night the dark already does it),
+  // half strength under plain cloud, full in rain. In rain the wind blows drops in under the eave and the outer edge of the
+  // boards darkens, wet (濡れ縁), by day and by night. (The veil is painted plain, not multiplied: inside the garden mask
+  // the group is isolated, so a blend mode would only see the veil itself.) Snow is left alone: its own white must not be greyed.
+  function kumori(g) {
+    const kind = g && g.weather.kind;
+    if (kind !== 'cloudy' && kind !== 'rain') return { dull: 0, wet: 0 };
+    const day = clamp((g.sun.alt + 2) / 12);
+    return { dull: +((kind === 'rain' ? 1 : .6) * day).toFixed(3), wet: kind === 'rain' ? 1 : 0 };
+  }
   // 月白（つきしろ）: before a bright moon rises the sky low in the east pales, the first sign while one lies on the
   // veranda waiting (十九夜の寝待月). Grows from about 8° below the horizon, peaks as the moon reaches it, and gives way
   // to the moon itself a few degrees up. Clear skies only; through thin cloud just a little; never by day or in rain.
@@ -102,7 +113,7 @@
     const t = g.sun.alt <= 4 ? 1 : clamp((20 - g.sun.alt) / 16);
     return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, tsukishiro, frost, frostSeason };
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -213,8 +224,10 @@
       '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/></mask>');
     closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
       '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>' +
-      '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/></g>' +
+      '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
+      '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/></g>' +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
+      '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<path class="cs-band" fill="#ffe3a3" filter="url(#csBand)"/>' +
       '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
@@ -223,6 +236,7 @@
     closeSun.querySelector('.cs-post').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-teri').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-cool').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -241,15 +255,17 @@
   // the boards run 130 px from the outer edge (y 310) to the bottom of the frame for the 0.9 m; the open side slants out
   const BOARDS = { y0: 310, y1: 440, x0: 470, x1: 540, post: 440, postW: 16, pxH: 200 };
   function drawEngawa(g) {
-    const sh = engawaSun(g), tk = teriKaeshi(g);
+    const sh = engawaSun(g), tk = teriKaeshi(g), km = kumori(g);
     closeSun.querySelector('.cs-teri').setAttribute('opacity', (.3 * tk.glare).toFixed(3));
+    closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull).toFixed(3));
+    closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
     const B = BOARDS, y = B.y0 + sh.lit * (B.y1 - B.y0), xr = B.x0 + (B.x1 - B.x0) * sh.lit + 12;
     // the cool shade only on the boards beyond the band's edge (all of them when the eave shades the whole veranda)
     const cool = closeSun.querySelector('.cs-cool'), cy = sh.k ? y : B.y0 - 10;
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
     // the open-side post at x 440 throws a stripe across the lit boards, away from the sun
