@@ -382,7 +382,7 @@
     if(cat.action==='near'){
       const person=cast.people.find(p=>p.visible);
       if(person){cat.x=person.x+56;cat.y=person.y+14;}
-      if(company?.kind==='page' && company.room===scene){
+      if((company?.kind==='page' && company.room===scene) || (winterReading && !company && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
         const reader=cast.people.find(p=>p.visible&&p.pose==='read');
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
       }
