@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -188,6 +188,26 @@ console.log('夏の照り返し（廊下近景：夏天院子耀眼、廊下阴�
     const r = teriKaeshi(clear(JST(2026, 1, 1, h) + d * 864e5));
     assert.ok(r.glare >= 0 && r.glare <= 1 && r.shade >= 0 && r.shade <= r.glare);
   }
+}
+
+console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰一些，雨天廊下外缘被打湿）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const noon = JST(2026, 6, 21, 12), night = JST(2026, 6, 21, 23), dawn = JST(2026, 12, 21, 7, 15);
+  const cl = kumori(w(noon, 'cloudy')), rn = kumori(w(noon, 'rain'));
+  ok(cl.dull === .6 && rn.dull === 1, '白天：阴天灰 ' + cl.dull + '，雨天灰 ' + rn.dull);
+  ok(cl.wet === 0 && rn.wet === 1 && kumori(w(night, 'rain')).wet === 1, '只有下雨时廊下外缘湿，夜里也湿');
+  ok(kumori(w(night, 'cloudy')).dull === 0 && kumori(w(night, 'rain')).dull === 0, '夜里不加灰（暗处已经够暗）');
+  const d = kumori(w(dawn, 'cloudy')).dull;
+  ok(d > 0 && d < .6, '冬至日出后不久：随天色渐渐加上（' + d + '）');
+  ok(['clear', 'snow'].every(k => { const r = kumori(w(noon, k)); return r.dull === 0 && r.wet === 0; }), '晴天、雪天不动（雪的白不压灰）');
+  // 和晴天的光影互斥：灰幕出现时，日だまり、照り返し都没有
+  for (let d = 0; d < 365; d += 5) for (const h of [7, 12, 17]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) {
+    const g = w(JST(2026, 1, 1, h) + d * 864e5, k), r = kumori(g);
+    assert.ok(r.dull >= 0 && r.dull <= 1 && (r.wet === 0 || r.wet === 1));
+    if (r.dull || r.wet) assert.ok(engawaSun(g).k === 0 && teriKaeshi(g).glare === 0);
+  }
+  ok(true, '全年 × 7／12／17 时 × 四种天气：取值在范围内，灰幕和晴天光影不同时出现');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
