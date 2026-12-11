@@ -317,6 +317,7 @@
       {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
+      {id:'winter-sun',scene:'veranda',winterSun:true,text:'直义把书挪到日照处，尊氏也移近了一些。两人各自读书。'},
       {id:'horse-joke',scene:'study',text:'尊氏画了一匹马。直义端详片刻，说更像驴。尊氏笑了。'},
       {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
       {id:'learn-brush',scene:'study',text:'尊氏记得直义洗笔的做法，自己照样洗了笔。',habit:'brush-care'},
@@ -327,7 +328,7 @@
       {id:'bird-nest',scene:'veranda',nest:true,text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
     if(!pool.length)return false;
     const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
     h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
