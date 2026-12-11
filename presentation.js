@@ -354,9 +354,10 @@
         person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
     }
     // Match the live shared-life caption; do not persist or replay a pose from memory.
-    const winterReading = scene==='veranda' && event?.id==='winter-sun' &&
-      event.date===garden().date &&
-      document.getElementById('dialog')?.nextElementSibling?.textContent===event.text;
+    const liveCaption=document.getElementById('dialog')?.nextElementSibling?.textContent;
+    const winterReading = scene==='veranda' && !!liveCaption &&
+      !!s.livingHistory?.recent?.some(e=>e.id==='winter-sun' &&
+        e.date===garden().date && e.text===liveCaption);
     const company=window.SanjoCompanionship.current(s,garden());
     if(winterReading && !company && cast.people.length===2 && cast.people.every(p=>p.visible)){
       for(const p of cast.people){
