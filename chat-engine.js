@@ -371,16 +371,19 @@
   function tick() {
     if (writable()) {
       const scene = ctx().scene, now = Date.now();
-      if (lastViewedScene !== null && scene !== lastViewedScene) pendingArrival = scene;
-      if (pendingArrival !== null && pendingArrival !== scene) pendingArrival = null;
-      if (pendingArrival === scene && !talking && idle() && together(scene)) {
+      const indoor = !!window.SanjoMountain?.indoor?.();
+      const view = (indoor ? 'in:' : 'out:') + scene;
+      if (lastViewedScene !== null && view !== lastViewedScene)
+        pendingArrival = indoor ? { view, expires: now + 60000 } : null;
+      if (pendingArrival && (pendingArrival.view !== view || now >= pendingArrival.expires)) pendingArrival = null;
+      if (pendingArrival && !talking && idle() && together(scene)) {
         if (now - lastArrivalBoost >= 60000) {
           nextAt = Math.min(nextAt, now + 5000);
           lastArrivalBoost = now;
         }
         pendingArrival = null;
       }
-      lastViewedScene = scene;
+      lastViewedScene = view;
     }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
