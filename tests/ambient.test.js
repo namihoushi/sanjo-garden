@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -62,6 +62,54 @@ console.log('6. 明け六つの鐘');
   const g = Env.at(Date.UTC(2026, 11, 9, -9) + 5 * 3600e3);
   ok(!dawnBellDue({ ...g, minutes: 17 * 60, sun: { ...g.sun, alt: -5 } }, ''), '黄昏同样的太阳高度不响（那是入相の鐘的事）');
   ok(!dawnBellDue({ ...g, sun: { ...g.sun, alt: -5 } }, g.date), '同一天响过就不再响');
+}
+
+console.log('7. 四季の遠音');
+{
+  ok(farVoices('2027-03-20', 'morning', 'clear').includes('uguisu'), '三月的早晨有鶯');
+  ok(!farVoices('2027-02-20', 'morning', 'clear').includes('uguisu'), '二月还没有鶯的初音');
+  ok(farVoices('2027-06-01', 'night', 'clear').join() === 'hototogisu', '六月的夜里只有時鳥');
+  ok(farVoices('2027-05-01', 'night', 'clear').length === 0, '五月初時鳥还没来');
+  ok(farVoices('2026-10-15', 'dusk', 'cloudy').join() === 'shika', '十月黄昏只有鹿');
+  ok(farVoices('2026-10-15', 'noon', 'clear').length === 0, '鹿不在白天叫');
+  ok(farVoices('2027-01-10', 'night', 'clear').join() === 'chidori', '一月夜里有千鳥');
+  ok(farVoices('2026-08-10', 'noon', 'clear').length === 0 && farVoices('2026-08-10', 'night', 'clear').length === 0, '八月没有遠音（夜里交给虫声）');
+  ok(farVoices('2026-10-15', 'night', 'rain').length === 0 && farVoices('2027-01-10', 'night', 'snow').length === 0, '雨雪时不叫');
+
+  // 一年里每 10 分钟取一次 Env.at：每种声音只在自己的季节和时段出现
+  const start = Date.UTC(2026, 11, 11, -9); const seen = {}, months = {};
+  for (let t = start; t < start + 365 * 864e5; t += 10 * 60e3) {
+    const g = Env.at(t);
+    for (const v of farVoices(g.date, g.period, g.weather.kind)) {
+      seen[v] = (seen[v] || 0) + 1; (months[v] ||= new Set()).add(+g.date.slice(5, 7));
+      if (!VOICES[v].periods.includes(g.period)) throw new Error(v + ' 出现在 ' + g.period);
+    }
+  }
+  const m = k => [...months[k]].sort((a, b) => a - b).join(',');
+  ok(m('uguisu') === '3,4,5,6', '鶯：3–6 月 ' + m('uguisu'));
+  ok(m('hototogisu') === '5,6,7', '時鳥：5–7 月 ' + m('hototogisu'));
+  ok(m('shika') === '9,10,11', '鹿：9–11 月 ' + m('shika'));
+  ok(m('chidori') === '1,2,12', '千鳥：12–2 月 ' + m('chidori'));
+
+  // 频率：在季节里，按 5 秒一次的 update() 模拟 6 小时，平均约 20 分钟一声，任何两声间隔 ≥ 8 分钟
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const o = { on: true, date: '2026-10-15', period: 'night', weather: 'clear', indoor: false };
+  let total = 0, minGap = Infinity, runs = 20;
+  for (let k = 0; k < runs; k++) {
+    let last = 0, prev = null;
+    for (let now = FAR_GAP; now < FAR_GAP + 6 * 3600e3; now += 5000) {
+      const due = farVoiceDue(o, last, now, rnd());
+      if (due) { total++; if (prev !== null) minGap = Math.min(minGap, now - prev); prev = last = now; }
+    }
+  }
+  const perHour = total / runs / 6;
+  ok(perHour > 1.5 && perHour < 3.5, `平均每小时 ${perHour.toFixed(2)} 声（平均约半小时一声，低频）`);
+  ok(minGap >= FAR_GAP, `两声最短间隔 ${(minGap / 60e3).toFixed(1)} 分钟（≥ 8 分钟）`);
+  ok(farVoiceDue({ ...o, on: false }, 0, FAR_GAP * 2, 0) === null, '环境音关掉时不出声');
+  ok(farVoiceDue(o, 1000, 1000 + FAR_GAP - 1, 0) === null, '开声音后 8 分钟内不叫（不跟着点击出现）');
+  const outside = farVoiceDue(o, 0, FAR_GAP, 0), inside = farVoiceDue({ ...o, indoor: true }, 0, FAR_GAP, 0);
+  ok(outside.name === 'shika' && inside.vol === outside.vol / 2, '屋里听远声减半');
+  ok(Object.values(VOICES).every(v => v.vol <= 0.06), '音量不超过 0.06（比入相の鐘 0.22 轻得多）');
 }
 
 console.log(`ambient: ${checks} 项全部通过`);

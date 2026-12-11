@@ -41,6 +41,7 @@
     const muffle = indoor ? 0.4 : 1;
     if (indoor) water *= 0.5;
     return {
+      indoor,
       rain: w === 'rain' ? 0.18 * muffle : 0,
       wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle * (1 + 0.8 * pine),
       water,
@@ -56,7 +57,35 @@
     if (!g || !g.sun || g.date === rungDate || g.minutes >= 720) return false;
     return g.sun.alt >= DAWN_ALT && g.sun.alt < DAWN_END;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue }; return; }
+  // 四季の遠音: now and then a far voice from the hills, by season and hour. Never a reward:
+  // nothing is unlocked or recorded, it does not follow a tap, and it is silent in rain or snow.
+  //   鶯   (春)  ホーホケキョ, in daylight; 初音 about early March in Kyoto, singing on into June
+  //   時鳥 (夏)  キョッキョキョキョ, at night and dawn, from mid-May to early July
+  //   鹿   (秋)  the stag's long call, at dusk and night, late September to November (奥山に紅葉踏み分け…)
+  //   千鳥 (冬)  川千鳥, a few thin notes from the stream on winter nights
+  const VOICES = {
+    uguisu: { from: 301, to: 630, periods: ['dawn', 'morning', 'noon', 'afternoon'], vol: 0.05 },
+    hototogisu: { from: 515, to: 710, periods: ['night', 'dawn', 'morning'], vol: 0.05 },
+    shika: { from: 920, to: 1130, periods: ['dusk', 'night'], vol: 0.06 },
+    chidori: { from: 1201, to: 229, periods: ['dusk', 'night'], vol: 0.035 },
+  };
+  const FAR_GAP = 8 * 60e3, FAR_P = 5 / (20 * 60);   // 5 s ticks: about one call in 20 min, never two within 8
+  function farVoices(date, period, weather) {
+    if (weather === 'rain' || weather === 'snow') return [];
+    const md = +date.slice(5, 7) * 100 + +date.slice(8, 10);
+    return Object.keys(VOICES).filter(k => {
+      const v = VOICES[k], season = v.from <= v.to ? md >= v.from && md <= v.to : md >= v.from || md <= v.to;
+      return season && v.periods.includes(period);
+    });
+  }
+  function farVoiceDue(o, lastAt, now, r) {
+    if (!o.on || now - lastAt < FAR_GAP || r >= FAR_P) return null;
+    const list = farVoices(o.date, o.period, o.weather);
+    if (!list.length) return null;
+    const name = list[Math.floor(r / FAR_P * list.length)];
+    return { name, vol: VOICES[name].vol * (o.indoor ? 0.5 : 1) };
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -145,11 +174,50 @@
     const dt = Date.now() - g.sun.set;
     if (dt >= 0 && dt < 20 * 60e3) { rungOn = g.date; bell(); }
   }
+  // the far voices: plain oscillators through a low-pass (distance) and a faint 山彦 echo
+  let farOut = null, lastFar = 0;
+  function farBus() {
+    if (farOut) return farOut;
+    const lp = ctx.createBiquadFilter(), dl = ctx.createDelay(1), fb = ctx.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 3400; dl.delayTime.value = 0.42; fb.gain.value = 0.22;
+    lp.connect(master); lp.connect(dl); dl.connect(fb).connect(dl); fb.connect(master);
+    return (farOut = lp);
+  }
+  function note(out, t, f0, f1, dur, a = 1, vib = 0) {
+    const o = ctx.createOscillator(), e = ctx.createGain();
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(a, t + Math.min(.04, dur / 4));
+    e.gain.setValueAtTime(a, t + dur * .7); e.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(e).connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  function farVoice(name, vol) {
+    if (!ctx || !VOICES[name]) return;
+    const out = ctx.createGain(); out.gain.value = vol; out.connect(farBus());
+    const t = ctx.currentTime + 0.05;
+    if (name === 'uguisu') {                       // ホーー … ホケキョ
+      note(out, t, 1250, 1350, 1.1, .7);
+      note(out, t + 1.35, 2500, 2300, .12); note(out, t + 1.52, 2100, 1900, .12); note(out, t + 1.7, 3300, 2400, .32);
+    } else if (name === 'hototogisu') {            // キョッ キョ キョキョキョ
+      [[0, .13], [.2, .1], [.42, .09], [.55, .09], [.68, .22]].forEach(([d, l], i) => note(out, t + d, 2300 - i * 60, 1750, l));
+    } else if (name === 'shika') {                 // ピィーーョ, twice, far away
+      for (const d of [0, 2.6]) { note(out, t + d, 950, 1500, .45, .8, 0); note(out, t + d + .45, 1500, 720, 1.1, .8, 18); }
+    } else if (name === 'chidori') {               // ピォ ピォ ピォ
+      for (const d of [0, .34, .68]) note(out, t + d, 2900, 2200, .16, .8);
+    }
+    setTimeout(() => out.disconnect(), 8000);
+  }
+  function maybeFar(t) {
+    let g; try { g = garden(); } catch (e) { return; }
+    if (!g) return;
+    const due = farVoiceDue({ on, date: g.date, period: g.period, weather: g.weather.kind, indoor: t.indoor }, lastFar, Date.now(), Math.random());
+    if (due) { lastFar = Date.now(); farVoice(due.name, due.vol); }
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) maybeBell();
+    if (on) { maybeBell(); maybeFar(t); }
   }
   function start() {
     if (!on) return;
@@ -163,6 +231,7 @@
         insects: insectLayer(),
         kajika: kajikaLayer(),
       };
+      lastFar = Date.now();             // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
       let pend = 0; const soon = () => { if (!pend) pend = setTimeout(() => { pend = 0; update(); }, 250); };
@@ -193,5 +262,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11) };
+  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11), farVoice: (n, v = 0.06) => ctx && farVoice(n, v) };
 })();
