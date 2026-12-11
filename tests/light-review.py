@@ -1,6 +1,6 @@
 # 运行：python3 tests/light-review.py   （需要 playwright 和 chromium）
 # 山居图光影回归（Claude）：把 garden() 固定到一组时刻，截下 #mountainView，合成一张对照表
-#   tests/light-review/sheet.jpg（单张在 tests/light-review/*.png，不入库）
+#   tests/light-review/sheet.jpg、廊下近景 tests/light-review/engawa.jpg（单张在 tests/light-review/*.png，不入库）
 # 同时检查光影层没有被地图改动盖掉：天空条、#mountainLight、日月、灯、雨雪仍在且随时间变化。
 # 只读：不写存档（每次都是全新的浏览器上下文，结束即丢弃）。
 import asyncio, base64, functools, http.server, os, sys, threading
@@ -123,6 +123,46 @@ async def main():
         await sheet.wait_for_timeout(300)
         await sheet.screenshot(path=os.path.join(OUT, 'sheet.jpg'), full_page=True, type='jpeg', quality=72)
         print('对照表：tests/light-review/sheet.jpg')
+
+        # 縁側の日だまり：进入廊下近景，冬至／春分／夏至前后的晴天 × 9／12／15 时，另存一张 engawa.jpg
+        print('廊下近景')
+        entered = await pg.evaluate('''(()=>{const r=document.querySelector('.mountain-roof[data-cover="veranda"]');if(!r)return false;
+          r.dispatchEvent(new MouseEvent('click',{bubbles:true}));const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
+          if(!b)return false;b.click();return document.body.classList.contains('mountain-indoor')})()''')
+        check(entered, '进入廊下近景')
+        CLOSE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), cs = document.getElementById('closeSun'),
+          band = cs && cs.querySelector('.cs-band'), g = garden();
+          return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':00', weather: g.weather.kind, sunAlt: g.sun.alt, sunAz: g.sun.az,
+            scene: st.dataset.scene, k: cs ? +cs.getAttribute('opacity') : -1, shown: !!band && band.parentNode.style.display !== 'none',
+            bandBox: band && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
+        eshots, einfo = [], {}
+        for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
+            d0 = await pg.evaluate(FIND, [start, 'clear', 0])
+            check(d0 is not None, f'找到{season}前后的晴天')
+            if d0 is None: continue
+            for h in (9, 12, 15):
+                r = await pg.evaluate(CLOSE, d0 + h * 3600e3)
+                path = os.path.join(OUT, f'engawa-{season}-{h}.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                lab = f'{season} {h:02d}时'; einfo[lab] = r; eshots.append((lab, r, src))
+                print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}°/{r["sunAz"]:.0f}° 场景 {r["scene"]} 日だまり {r["k"]} {r["bandBox"]}')
+        if einfo:
+            check(all(r['scene'] == 'veranda' and r['shown'] for r in einfo.values()), '每帧都是廊下近景，日だまり层在场')
+            check(all(einfo[f'冬至 {h:02d}时']['k'] > .5 for h in (9, 12, 15)), '冬至前后 9／12／15 时廊下都有阳光')
+            check(all(einfo[f'夏至 {h:02d}时']['k'] == 0 for h in (9, 12, 15)), '夏至前后全天廊下在檐影里')
+            check(einfo['春分 12时']['k'] > .3, '春分前后正午有阳光')
+            check(all(r['bandBox'] is None or r['bandBox'][0] >= 290 for r in einfo.values()), '亮带只在廊下地板上（不上墙、不上天）')
+            cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
+                            f' · 日だまり {r["k"]}</figcaption></figure>' for lab, r, src in eshots)
+            await sheet.set_viewport_size({'width': 1500, 'height': 800})
+            await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
+                                    'grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
+                                    'figcaption{padding:3px 2px}</style>' + cells)
+            await sheet.wait_for_timeout(300)
+            await sheet.screenshot(path=os.path.join(OUT, 'engawa.jpg'), full_page=True, type='jpeg', quality=72)
+            print('对照表：tests/light-review/engawa.jpg')
+        check(not errs, f'页面无报错 {errs[:3]}')
         await b.close()
 
 asyncio.run(main())

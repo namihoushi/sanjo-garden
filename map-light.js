@@ -48,6 +48,23 @@
     return { k, lit: +lit.toFixed(3), line: +line.toFixed(3), near: +Math.min(SHOJI.depth, SHOJI.sill / tanP).toFixed(3),
       far: +Math.min(SHOJI.depth, line / tanP).toFixed(3), slant: +Math.tan(off).toFixed(3) };
   }
+  // 縁側の日だまり: the veranda close-up looks out over the south garden, its far edge (y 320 in veranda.svg) the outer
+  // edge of the boards. The eave stands about 2.4 m above the boards and reaches 0.6 m past that edge; the veranda is
+  // half a ken (0.9 m) deep. The eave's shadow falls `eave / tanP − over` in from the outer edge, so the low winter sun
+  // fills the whole veranda (日向ぼっこ), at the equinoxes it just fills it at noon, by May only the outer third is lit and
+  // at midsummer the veranda lies in shade all day. Same sun gating as the shoji.
+  const ENGAWA = { eave: 2.4, over: .6, depth: .9 };
+  function engawaSun(g) {
+    const none = { k: 0, lit: 0, edge: 0, slant: 0 };
+    if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return none;
+    const off = (g.sun.az - 180) * Math.PI / 180, cosd = Math.cos(off);
+    if (cosd < .2) return none;
+    const tanP = Math.tan(g.sun.alt * Math.PI / 180) / cosd;
+    const edge = ENGAWA.eave / tanP - ENGAWA.over, lit = clamp(edge / ENGAWA.depth);
+    if (lit <= 0) return none;
+    const k = +(clamp((g.sun.alt - 2) / 8) * clamp((cosd - .2) / .4) * Math.cos(g.sun.alt * Math.PI / 180) ** .5).toFixed(3);
+    return { k, lit: +lit.toFixed(3), edge: +edge.toFixed(3), slant: +Math.tan(off).toFixed(3) };
+  }
   // 月白（つきしろ）: before a bright moon rises the sky low in the east pales, the first sign while one lies on the
   // veranda waiting (十九夜の寝待月). Grows from about 8° below the horizon, peaks as the moon reaches it, and gives way
   // to the moon itself a few degrees up. Clear skies only; through thin cloud just a little; never by day or in rain.
@@ -73,7 +90,7 @@
     const t = g.sun.alt <= 4 ? 1 : clamp((20 - g.sun.alt) / 16);
     return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, tsukishiro, frost, frostSeason };
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, tsukishiro, frost, frostSeason };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -175,11 +192,18 @@
   if (closeSun) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<filter id="csSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>' +
-      '<filter id="csEdge" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="0 4"/></filter>');
+      '<filter id="csEdge" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="0 4"/></filter>' +
+      '<filter id="csBand" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="2 5"/></filter>' +
+      // the veranda boards of assets/veranda.svg (art at y -10): light stays on the boards, never on the garden
+      '<clipPath id="csBoards"><path d="M0 310H470L540 440H0Z"/></clipPath>');
     closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
-      '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>';
+      '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>' +
+      '<g class="cs-engawa" clip-path="url(#csBoards)"><path class="cs-band" fill="#ffe3a3" filter="url(#csBand)"/>' +
+      '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-floor').style.mixBlendMode = 'screen';
+    closeSun.querySelector('.cs-band').style.mixBlendMode = 'screen';
+    closeSun.querySelector('.cs-post').style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -195,8 +219,24 @@
     closeWhite.setAttribute('cx', p.x.toFixed(1)); closeWhite.setAttribute('cy', (p.y - 12).toFixed(1));
     closeWhite.setAttribute('opacity', k);
   }
+  // the boards run 130 px from the outer edge (y 310) to the bottom of the frame for the 0.9 m; the open side slants out
+  const BOARDS = { y0: 310, y1: 440, x0: 470, x1: 540, post: 440, postW: 16, pxH: 200 };
+  function drawEngawa(g) {
+    const sh = engawaSun(g);
+    if (!sh.k) { closeSun.setAttribute('opacity', 0); return; }
+    const B = BOARDS, y = B.y0 + sh.lit * (B.y1 - B.y0), xr = B.x0 + (B.x1 - B.x0) * sh.lit + 12;
+    closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
+    // the open-side post at x 440 throws a stripe across the lit boards, away from the sun
+    const sx = -sh.lit * ENGAWA.depth * sh.slant * B.pxH, p = B.post - B.postW / 2;
+    closeSun.querySelector('.cs-post').setAttribute('d', `M${p} ${B.y0 - 4}h${B.postW}L${(p + B.postW + sx).toFixed(1)} ${y.toFixed(1)}h${-B.postW}Z`);
+    closeSun.querySelector('.cs-band').setAttribute('opacity', .5);
+    closeSun.querySelector('.cs-post').setAttribute('opacity', .28);
+    closeSun.setAttribute('opacity', sh.k);
+  }
   function drawCloseSun(room, g) {
     const w = WIN[room], sh = w && shojiSun(g);
+    for (const c of closeSun.children) c.style.display = c.classList.contains('cs-engawa') === (room === 'veranda') ? '' : 'none';
+    if (room === 'veranda') { drawEngawa(g); return; }
     if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
     const yLine = Math.max(w.top, w.floor - sh.line * px), fy = 55; // floor depth: px per metre toward the viewer
