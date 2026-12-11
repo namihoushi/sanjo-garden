@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -171,6 +171,23 @@ console.log('縁側の日だまり（廊下近景：冬天整条晒到，夏天�
     if (m === 6 && r.lit > 0) summerDays++;
   }
   ok(winterDays >= 90 && summerDays === 0, '11–1 月正午每天都晒满（' + winterDays + ' 天），六月正午一天也晒不到');
+}
+
+console.log('夏の照り返し（廊下近景：夏天院子耀眼、廊下阴凉，冬天院子只是柔和地亮）');
+{
+  const at = (m, d, h, mi = 0) => teriKaeshi(clear(JST(2026, m, d, h, mi)));
+  const su = at(6, 21, 12), eq = at(3, 21, 12), ws = at(12, 21, 12);
+  ok(su.glare > .9 && eq.glare > .6 && eq.glare < .75 && ws.glare > .2 && ws.glare < .35,
+    '正午的照り返し：夏至 ' + su.glare + ' > 春分 ' + eq.glare + ' > 冬至 ' + ws.glare);
+  ok(su.shade === su.glare && ws.shade === 0, '夏至正午整条廊下在檐下阴凉里（' + su.shade + '），冬至正午廊下晒满、没有阴凉层');
+  const may = at(5, 10, 12);
+  ok(may.shade > 0 && may.shade < may.glare, '五月正午：外侧晒到，里侧阴凉（' + may.shade + ' / ' + may.glare + '）');
+  ok(at(6, 21, 5, 30).glare < .1 && at(6, 21, 18, 30).glare < .1, '夏至清晨、傍晚太阳在屋后，院子不刺眼');
+  ok(teriKaeshi({ ...clear(JST(2026, 6, 21, 12)), weather: { kind: 'cloudy' } }).glare === 0 && at(6, 21, 22).glare === 0, '阴天、夜里没有');
+  for (let d = 0; d < 365; d += 3) for (const h of [6, 9, 12, 15, 18]) {
+    const r = teriKaeshi(clear(JST(2026, 1, 1, h) + d * 864e5));
+    assert.ok(r.glare >= 0 && r.glare <= 1 && r.shade >= 0 && r.shade <= r.glare);
+  }
 }
 
 console.log(`map-night: ${checks} 项全部通过`);

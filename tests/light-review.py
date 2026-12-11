@@ -124,7 +124,7 @@ async def main():
         await sheet.screenshot(path=os.path.join(OUT, 'sheet.jpg'), full_page=True, type='jpeg', quality=72)
         print('对照表：tests/light-review/sheet.jpg')
 
-        # 縁側の日だまり：进入廊下近景，冬至／春分／夏至前后的晴天 × 9／12／15 时，另存一张 engawa.jpg
+        # 縁側の日だまり／夏の照り返し：进入廊下近景，冬至／春分／夏至前后的晴天 × 9／12／15 时，另存一张 engawa.jpg
         print('廊下近景')
         entered = await pg.evaluate('''(()=>{const r=document.querySelector('.mountain-roof[data-cover="veranda"]');if(!r)return false;
           r.dispatchEvent(new MouseEvent('click',{bubbles:true}));const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
@@ -133,8 +133,11 @@ async def main():
         CLOSE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), cs = document.getElementById('closeSun'),
           band = cs && cs.querySelector('.cs-band'), g = garden();
           return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':00', weather: g.weather.kind, sunAlt: g.sun.alt, sunAz: g.sun.az,
-            scene: st.dataset.scene, k: cs ? +cs.getAttribute('opacity') : -1, shown: !!band && band.parentNode.style.display !== 'none',
-            bandBox: band && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
+            scene: st.dataset.scene, shown: !!band && band.parentNode.style.display !== 'none',
+            k: !cs ? -1 : band.style.display === 'none' || +cs.getAttribute('opacity') === 0 ? 0 : +(+band.getAttribute('opacity') / .5).toFixed(3),
+            teri: cs ? +cs.querySelector('.cs-teri').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            cool: cs ? +cs.querySelector('.cs-cool').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
             d0 = await pg.evaluate(FIND, [start, 'clear', 0])
@@ -146,15 +149,18 @@ async def main():
                 await pg.locator('main > svg').screenshot(path=path)
                 src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
                 lab = f'{season} {h:02d}时'; einfo[lab] = r; eshots.append((lab, r, src))
-                print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}°/{r["sunAz"]:.0f}° 场景 {r["scene"]} 日だまり {r["k"]} {r["bandBox"]}')
+                print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}°/{r["sunAz"]:.0f}° 场景 {r["scene"]} 日だまり {r["k"]} 照り返し {r["teri"]:.3f} 檐下 {r["cool"]:.3f} {r["bandBox"]}')
         if einfo:
             check(all(r['scene'] == 'veranda' and r['shown'] for r in einfo.values()), '每帧都是廊下近景，日だまり层在场')
             check(all(einfo[f'冬至 {h:02d}时']['k'] > .5 for h in (9, 12, 15)), '冬至前后 9／12／15 时廊下都有阳光')
             check(all(einfo[f'夏至 {h:02d}时']['k'] == 0 for h in (9, 12, 15)), '夏至前后全天廊下在檐影里')
             check(einfo['春分 12时']['k'] > .3, '春分前后正午有阳光')
+            # 夏の照り返し：夏至正午院子最亮、廊下最阴；冬至正午院子只是柔和地亮，廊下没有阴影层
+            check(einfo['夏至 12时']['teri'] > einfo['春分 12时']['teri'] > einfo['冬至 12时']['teri'] > 0, '院子的照り返し：夏至 > 春分 > 冬至（正午）')
+            check(einfo['夏至 12时']['cool'] > .15 and einfo['冬至 12时']['cool'] == 0, '夏至正午廊下有檐下阴凉，冬至正午没有')
             check(all(r['bandBox'] is None or r['bandBox'][0] >= 290 for r in einfo.values()), '亮带只在廊下地板上（不上墙、不上天）')
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
-                            f' · 日だまり {r["k"]}</figcaption></figure>' for lab, r, src in eshots)
+                            f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}</figcaption></figure>' for lab, r, src in eshots)
             await sheet.set_viewport_size({'width': 1500, 'height': 800})
             await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
                                     'grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
