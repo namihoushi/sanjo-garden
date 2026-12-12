@@ -150,6 +150,15 @@
     const sunny = g.weather.kind === 'clear' && g.sun.alt > 2;
     return +clamp(sunny ? y.lying * 1.4 - .4 : y.lying).toFixed(3);
   }
+  // 入り日・朝日の色: the sun on the map was always the same pale cream, even sitting on the ridge at dusk under a red sky.
+  // Low down its light crosses far more air and comes through warm: cream from about 12° up, deepening to an orange-red
+  // as it nears the ridge (shown down to 2°). In winter the sun never climbs past ≈31°, so a December afternoon turns
+  // warm by half past three (冬の日の短さ). Disc and glow share the shift; returns [disc, glow] as #rrggbb.
+  const HI = { high: [[255, 241, 192], [255, 243, 200]], low: [[246, 160, 92], [244, 176, 120]] };
+  function hiIro(alt) {
+    const t = clamp((12 - alt) / 10) ** 1.3, h = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    return HI.high.map((c, i) => h(c.map((v, j) => v + (HI.low[i][j] - v) * t)));
+  }
   // GPT's 22 pines in assets/mountain-print.svg (<use href="#pine">) and the pale top line of their three crowns
   // (the #829171 path). Copied here so the print itself is never changed; tests/map-night.test.js checks they still match.
   const PINES = [[111, 350, 1.35], [178, 365, .84], [245, 392, 1.02], [118, 516, 1.2], [207, 504, .69], [320, 470, 1.12],
@@ -157,7 +166,7 @@
     [1251, 541, 1.12], [1341, 554, 1.16], [1169, 627, .95], [198, 766, 1.32], [270, 809, .76], [52, 767, 1.51],
     [1313, 843, 1.44], [1220, 857, 1.03], [1089, 836, 1.21]];
   const PINE_TOP = 'M-40-83q16-8 29-5m-11-15q17-9 40-7M12-76q19-8 39-4';
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { hiIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -174,7 +183,7 @@
     '<linearGradient id="mlMoonNight" x2="0" y2="1"><stop stop-color="#2b3b5e"/><stop offset=".5" stop-color="#46597a"/><stop offset="1" stop-color="#5f6a80"/></linearGradient>' +
     '<radialGradient id="mlLamp"><stop stop-color="#ffd089" stop-opacity=".85"/><stop offset="1" stop-color="#ffd089" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="mlTsuki"><stop stop-color="#e4e3d2" stop-opacity=".75"/><stop offset=".55" stop-color="#c9cdc4" stop-opacity=".3"/><stop offset="1" stop-color="#c9cdc4" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="mlSunGlow"><stop stop-color="#fff3c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="mlSunGlow"><stop id="mlSunGlowIn" stop-color="#fff3c8" stop-opacity=".9"/><stop id="mlSunGlowOut" offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>' +
     '<pattern id="mlRain" width="40" height="60" patternUnits="userSpaceOnUse"><path d="M6 0l-7 22M26 18l-7 22M38 36l-7 22" stroke="#d8e2ea" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></pattern>' +
     '<pattern id="mlSnow" width="70" height="70" patternUnits="userSpaceOnUse"><g fill="#fbfbf6"><circle cx="9" cy="12" r="2.2"/><circle cx="44" cy="6" r="1.6"/><circle cx="31" cy="38" r="2.4"/><circle cx="61" cy="47" r="1.8"/><circle cx="16" cy="58" r="1.5"/></g></pattern>' +
     '<linearGradient id="mlFrostFade" x2="0" y2="1"><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/></linearGradient>' +
@@ -427,6 +436,8 @@
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
     sun.setAttribute('cx', sp.x); sun.setAttribute('cy', sp.y); sunGlow.setAttribute('cx', sp.x); sunGlow.setAttribute('cy', sp.y);
+    const iro = hiIro(g.sun.alt); sun.setAttribute('fill', iro[0]);
+    map.querySelector('#mlSunGlowIn').setAttribute('stop-color', iro[1]); map.querySelector('#mlSunGlowOut').setAttribute('stop-color', iro[1]);
     sun.setAttribute('opacity', sunUp ? (cloudy ? .35 : .9) : 0); sunGlow.setAttribute('opacity', sunUp && !cloudy ? .6 : 0);
     // moon, real phase; seen over the ridge once it is a little up
     const mp = skyPos(g.moon.az, g.moon.alt), moonUp = g.moon.alt > 3 && !wet && (dark > .2 || g.moon.illum > .35); // a thin daytime moon beside the sun only confuses

@@ -44,7 +44,7 @@ SET = '''(ms) => {
   return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'),
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
-    sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
+    sun: op(q('circle[r="24"]')), sunFill: q('circle[r="24"]')?.getAttribute('fill'), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
     tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
     roofs: m.querySelectorAll('.mountain-roof').length, yaneN: m.querySelectorAll('.mountain-roof > .ml-yane').length,
     yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))),
@@ -88,6 +88,10 @@ async def main():
         yk = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 9])
         check(yk is not None, '找到雪后放晴的日子')
         if yk is not None: frames += [('雪の翌朝 09时', yk), ('雪の翌日 14时', yk + 5 * 3600e3)]
+        # 入り日の色：冬至前后晴天 15:40（日高约 8°，日轮已暖），同一天 12 时仍是淡黄
+        ir = await pg.evaluate(FIND, ['2026-12-18', 'clear', 15 + 40 / 60])
+        check(ir is not None, '找到冬至前后的晴天')
+        if ir is not None: frames += [('冬至前后 15:40', ir)]
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -115,6 +119,9 @@ async def main():
         check(n and n['moon'] == 0 and n['tsuki'] == 0, f'朔前后的夜里看不到月亮、也没有月白（{n and n["moon"]}）')
         check(info.get('雨 14时', {}).get('rain', 0) > .3 and info.get('雨 14时', {}).get('sun', 1) == 0, '雨天：有雨、无太阳')
         check(info.get('雪 14时', {}).get('snow', 0) > .3, '雪天：有雪')
+        ir = info.get('冬至前后 15:40')
+        check(noon['sunFill'] == '#fff1c0', f'正午日轮仍是淡黄（{noon["sunFill"]}）')
+        check(ir and ir['sun'] > .5 and int(ir['sunFill'][5:7], 16) < 170, f'冬日 15:40 日低，日轮偏橙（{ir and ir["sunFill"]}，日高 {ir and round(ir["sunAlt"], 1)}°）')
         f7, f10 = info.get('霜の朝 07时'), info.get('霜の朝 10时')
         check(f7 and f7['frost'] > .5, f'冬天晴朗的早晨地上有霜（{f7 and f7["frost"]}）')
         check(f10 and f10['frost'] == 0, f'太阳升高后霜化了（10 时 {f10 and f10["frost"]}）')
