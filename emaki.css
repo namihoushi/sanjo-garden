@@ -114,3 +114,7 @@ main>svg{box-shadow:0 0 0 1px #8a7552,0 0 0 3px #efe3c4,0 0 0 4px #c9a95c,0 0 0 
   /* 展巻: the frame matches mountain.js ratio() so the window onto the print is never letterboxed */
   #mountainView{aspect-ratio:1000/920}
 }
+/* 二つ引両, the 足利 crest, in place of the little red seal by the title (the director's sketch sheet) */
+h1::after{content:"";width:1.05em;height:1.05em;padding:0;background:none;border-radius:50%;writing-mode:horizontal-tb;opacity:.88;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='none' stroke='%231d1a17' stroke-width='5'/%3E%3Cpath d='M4 15.5h32M4 25h32' stroke='%231d1a17' stroke-width='5'/%3E%3C/svg%3E");
+  background-size:contain;background-repeat:no-repeat}
