@@ -1,9 +1,9 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v66-winter-ink';
-const CORE = ['./', 'companionship.js?v=28', 'mountain-model.js?v=28', 'mountain.js?v=29', 'map-light.js?v=14', 'assets/mountain-print.svg?v=25', 'stage-model.js?v=23', 'presentation.js?v=34', 'index.html', 'env.js', 'life.js?v=19', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=18', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=21', 'ambient.js?v=7', 'archive.js',
-  'content/scene-dialogues.js', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js?v=6', 'content/chat-topics-claude.js?v=2', 'chat-engine.js?v=29', 'ui.css?v=28', 'ui.js?v=3', 'polish.js', 'figures.js?v=20', 'emaki.js?v=20', 'emaki.css', 'manifest.webmanifest',
-  'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg?stage=21',
+const CACHE = 'sanjo-v67-robata';
+const CORE = ['./', 'companionship.js?v=28', 'mountain-model.js?v=29', 'mountain.js?v=30', 'map-light.js?v=15', 'assets/mountain-print.svg?v=25', 'stage-model.js?v=24', 'presentation.js?v=35', 'index.html', 'env.js', 'life.js?v=20', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=19', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=22', 'ambient.js?v=8', 'archive.js',
+  'content/scene-dialogues.js?v=2', 'content/story-seed.js', 'content/festivals.js', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js?v=6', 'content/chat-topics-claude.js?v=3', 'chat-engine.js?v=29', 'ui.css?v=28', 'ui.js?v=3', 'polish.js', 'figures.js?v=20', 'emaki.js?v=20', 'emaki.css', 'manifest.webmanifest',
+  'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg?stage=21', 'assets/robata.svg',
   'assets/icon-192.png', 'assets/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async cache => {

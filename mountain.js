@@ -59,6 +59,13 @@
     roofs.append(roof);
   }
 
+  // 炉端 (Claude): drawn first so the study's roof stays in front of it; it stands on a low earth-and-stone base on the slope
+  rooms.insertAdjacentHTML('beforeend','<path d="M426 319L538 259L608 297L496 357Z" fill="#b9a77f" stroke="#75644e" stroke-width="1.5"/>'+
+    '<path d="M426 319L496 357v11L426 330Zm70 38L608 297v11L496 368Z" fill="#8f8565" stroke="#6d6650" stroke-width="1.3"/>');
+  room('robata',440,318,96,58,
+    '<path d="M56-9l24-12.7l18 9.4l-24 12.7Z" fill="#4c3b2c"/><path d="M61-9l19-10l12 6.5l-19 10Z" fill="#a69f92"/>'+
+    '<ellipse cx="77" cy="-10" rx="5" ry="2.4" fill="#d9663a"/><path d="M77-12v-30" stroke="#4a3a2b" stroke-width="1.4"/><path d="M72-20h10l-2 6h-6Z" fill="#3b3732"/>'+
+    '<path d="M14-16l16-8.5l8 4l-16 8.5Z" fill="#8a6c4c" stroke="#5e4a35"/>');
   room('bedroom',662,355,122,76,
     '<path d="M50 2l51-28l32 16l-50 31Z" fill="#ded0ae" stroke="#897459"/><path d="M70-6l21-10l12 6l-21 10Z" fill="#f0dfb5"/><path d="M119 9v-12m-6 0h10" stroke="#6f5a42"/>');
   room('study',481,427,128,83,
@@ -74,6 +81,7 @@
   const hotspots=[
     ['study','书斋',542,407,'卷案、册子与挂轴。'],
     ['bedroom','寝所',745,331,'席上铺衾，窗格留着天光。'],
+    ['robata','炉端',514,290,'板间中央挖着地炉，天冷时在这里烤火。'],
     ['veranda','廊下',558,513,'茶具与赠物留在廊下。'],
     ['plum','白梅',679,492,'慧源会在花开时把案移近。'],
     ['pines','松径',906,372,'林梢有鸟声，山路在此转弯。'],
@@ -99,7 +107,7 @@
     const w=Math.max(326,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
-  const roomsWithCloseups=new Set(['study','bedroom','veranda']);
+  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata']);
   const backBar=document.createElement('div');
   backBar.className='mountain-return';
   backBar.hidden=true;
