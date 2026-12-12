@@ -34,11 +34,11 @@
   <path d="M48 426h204v9H48Z" fill="url(#gfUngen)" stroke="#3a2f24" stroke-width="1"/>
   <path d="M58 392h184v-7H58Z" fill="url(#gfUngen)" stroke="#3a2f24" stroke-width="1"/>
   <!-- 衣（灰緑の直綴） -->
-  <path d="M150 252C112 256 92 284 86 318C80 352 72 376 70 400C110 412 190 412 232 400C228 372 220 350 214 318C208 284 188 256 150 252Z" fill="#7f9183" stroke="#2c2620" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M150 252C112 256 92 284 86 318C80 352 72 376 70 400C110 412 190 412 232 400C228 372 220 350 214 318C208 284 188 256 150 252Z" fill="#74837d" stroke="#2c2620" stroke-width="1.8" stroke-linejoin="round"/>
   <path d="M104 330q-6 30 -12 62M196 330q6 30 12 62M150 300v96" fill="none" stroke="#5f6f63" stroke-width="1.2"/>
   <!-- 袈裟 -->
-  <path d="M120 262C140 300 170 340 206 372L222 350C196 322 176 292 164 258C150 254 134 256 120 262Z" fill="#5c4637" stroke="#2c2620" stroke-width="1.5"/>
-  <path d="M136 276l60 78M148 268l62 70" stroke="#7a5c45" stroke-width=".9"/>
+  <path d="M120 262C140 300 170 340 206 372L222 350C196 322 176 292 164 258C150 254 134 256 120 262Z" fill="#8f6f3e" stroke="#2c2620" stroke-width="1.5"/>
+  <path d="M136 276l60 78M148 268l62 70M140 296l24-14M156 316l26-16M172 336l28-18M188 354l26-16" stroke="#5e4828" stroke-width=".9"/>
   <circle cx="171" cy="300" r="5" fill="#c9ad62" stroke="#2c2620" stroke-width="1"/>
   <!-- 襟 -->
   <path d="M132 256l18 34 18-34" fill="none" stroke="#efe6d2" stroke-width="5" stroke-linejoin="round"/>

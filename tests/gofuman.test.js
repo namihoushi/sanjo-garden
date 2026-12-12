@@ -28,4 +28,7 @@ const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 assert.match(sw, /'assets\/gofuman\.svg'/);
 const figures = fs.readFileSync(path.join(__dirname, '..', 'figures.js'), 'utf8');
 assert.doesNotMatch(figures, /gofuman/);
+// the 蔵品 page of 『山居異事考』下巻 shows this painting
+const ge = fs.readFileSync(path.join(__dirname, '..', 'ijikou-ge.js'), 'utf8');
+assert.match(ge, /img\.src = 'assets\/gofuman\.svg'/);
 console.log('gofuman tests passed');
