@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -290,6 +290,30 @@ console.log('入り日の色：日越低越暖，冬天下午早早就变红');
   ok(hiIro(noonW.sun.alt)[0] === '#fff1c0', '冬至正午（日高 ' + noonW.sun.alt.toFixed(1) + '°）不变色');
   ok(lum(hiIro(pmW.sun.alt)[0]) < 170 && hiIro(pmS.sun.alt)[0] === '#fff1c0',
     '同是 15:40：冬至日高 ' + pmW.sun.alt.toFixed(1) + '° 已经发红，夏至日高 ' + pmS.sun.alt.toFixed(1) + '° 还是白日');
+}
+
+console.log('空のうつろい：天色随日高渐变，不再在 ±6° 一下子跳');
+{
+  const G = (alt, minutes, kind = 'clear', period) => ({ sun: { alt }, minutes, weather: { kind },
+    period: period || (alt < -6 ? 'night' : alt < 6 ? (minutes < 720 ? 'dawn' : 'dusk') : minutes < 660 ? 'morning' : minutes < 780 ? 'noon' : 'afternoon') });
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), dist = (a, b) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i])));
+  ok(soraIro(G(30, 600))[0] === '#7f9db3' && soraIro(G(30, 720))[0] === '#6f93b0' && soraIro(G(30, 900))[0] === '#7f9db3', '日高 10° 以上与原来的朝・昼・午後色相同');
+  ok(soraIro(G(0, 400))[0] === '#c98f74' && soraIro(G(0, 1000))[0] === '#b66a4e', '地平线附近仍是原来的 dawn／dusk 色');
+  ok(soraIro(G(-20, 0))[0] === '#1d2a48' && soraIro(G(-20, 0))[1] === .8 && soraIro(G(20, 600))[1] === .55, '深夜与白天的颜色、浓度不变');
+  ok(soraIro(G(5, 400, 'rain'))[0] === '#8d939a' && soraIro(G(5, 400, 'cloudy'))[0] === '#8d939a' && soraIro(G(5, 400, 'snow'))[0] === '#8d939a', '雨・雪・曇仍是灰色');
+  let worst = 0, worstOp = 0;
+  for (const am of [400, 1000]) {
+    let prev = soraIro(G(-14, am));
+    for (let a = -13.9; a <= 14; a += .1) {
+      const cur = soraIro(G(+a.toFixed(1), am));
+      worst = Math.max(worst, dist(prev[0], cur[0])); worstOp = Math.max(worstOp, Math.abs(prev[1] - cur[1])); prev = cur;
+    }
+  }
+  ok(worst <= 5 && worstOp <= .021, '日高每变 0.1°，天色最多变 ' + worst + '／255，浓度最多变 ' + worstOp.toFixed(2) + '（原来在 ±6° 一下子跳）');
+  const m = soraIro(G(6.5, 430))[0], d = rgb('#c98f74'), b = rgb('#7f9db3'), c = rgb(m);
+  ok(c.every((v, i) => v >= Math.min(d[i], b[i]) && v <= Math.max(d[i], b[i])) && dist(m, '#c98f74') > 20 && dist(m, '#7f9db3') > 20, '日高 6.5° 时是朝焼けと青の中間：' + m);
+  const sr = Env.at(JST(2026, 12, 22, 7, 30));
+  ok(sr.period === 'morning' && dist(soraIro(sr)[0], '#7f9db3') > 10, '冬至 7:30（日高 ' + sr.sun.alt.toFixed(1) + '°）东天还留着一点朝焼け：' + soraIro(sr)[0]);
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
