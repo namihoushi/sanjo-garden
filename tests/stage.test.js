@@ -32,7 +32,7 @@ assert.ok(Math.abs(view.people[0].x-view.people[1].x)>=120);
 teaAndFlowers.livingHistory.actors['尊氏'].id='look';
 const pair=stage.layout('veranda',teaAndFlowers);
 assert.ok(Math.abs(pair.people[0].x-pair.people[1].x)>=120);
-assert.equal(Object.keys(stage.spaces).length,6);
+assert.equal(Object.keys(stage.spaces).length,7);
 // 炉端 (Claude): both sit either side of the hearth, never on top of it (hearth x 278–522 in assets/robata.svg)
 const fireside={livingHistory:{actors:{
   '尊氏':{id:'hearth',scene:'robata',status:'active'},
@@ -42,4 +42,13 @@ assert.deepEqual(warm.people.map(p=>[p.visible,p.pose]),[[true,'sit'],[true,'sit
 assert.ok(warm.people.every(p=>p.x<278-40||p.x>522+40),'nobody sits in the hearth');
 assert.ok(warm.cat.visible && (warm.cat.x<278||warm.cat.x>522));
 assert.ok(stage.objectSites.robata.irori && stage.labels.irori && stage.labels.pot && stage.labels.lattice);
-console.log('Six scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');
+// 小佛堂 (Claude): both kneel on the 円座, never in front of the 厨子 and incense table (x 322–478 in assets/shrine.svg)
+const prayer={livingHistory:{actors:{
+  '尊氏':{id:'incense',scene:'shrine',status:'active'},
+  '直义':{id:'incense',scene:'shrine',status:'active'}},garden:{cat:{scene:'veranda',action:'sleep'}}}};
+const still=stage.layout('shrine',prayer);
+assert.deepEqual(still.people.map(p=>[p.visible,p.pose]),[[true,'sit'],[true,'sit']]);
+assert.ok(still.people.every(p=>p.x<322-40||p.x>478+40),'nobody kneels on the altar');
+assert.ok(!still.cat.visible);
+assert.ok(['zushi','tomyo','koro','kyozukue'].every(k=>stage.objectSites.shrine[k]&&stage.labels[k]));
+console.log('Seven scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');

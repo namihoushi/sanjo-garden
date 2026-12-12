@@ -23,10 +23,13 @@
     listen:{id:'listen',scene:'stream',name:'听水'},
     look:{id:'look',scene:'veranda',name:'看庭院'},
     'pine-watch':{id:'pine-watch',scene:'pines',name:'沿松径看鸟'},
-    hearth:{id:'hearth',scene:'robata',name:'围炉烤火'}
+    hearth:{id:'hearth',scene:'robata',name:'围炉烤火'},
+    // 小佛堂 (Claude): going up the path to burn incense (焼香) before the little 地蔵; never on wet days (the path runs by the pines)
+    incense:{id:'incense',scene:'shrine',name:'佛前焚香'}
   };
   // 炉端 (Claude): the hearth is lit from 立冬 until 春分 (炉開き in the first cold month, 炉塞ぎ as spring settles in).
   // Only then is sitting by it one of the ordinary choices, a little likelier on wet days and on cold mornings.
+  const SHRINE_MORNING = .02, SHRINE_DAY = -.12;
   const hearthSeason = g => g.season?.name === '冬' || ['立春','雨水','啓蟄'].includes(g.season?.sekki);
 
   function random(slot, salt) {
@@ -100,8 +103,8 @@
     const actor = h.actors[who];
     const options = [...projects.filter(p => p.who === who && h.worked[who]!==g.date && h.completed[p.id] !== g.date &&
       h.active[who]?.date !== g.date && h.paused[p.id]?.date !== g.date), ordinary.rest, ordinary.tea, ordinary.look, ordinary.listen, ordinary['pine-watch'],
-      ...(hearthSeason(g) ? [ordinary.hearth] : [])];
-    return options.filter(p => !wet || !['stream','pines'].includes(p.scene)).map(p => {
+      ...(hearthSeason(g) ? [ordinary.hearth] : []), ordinary.incense];
+    return options.filter(p => !wet || !['stream','pines','shrine'].includes(p.scene)).map(p => {
       const habit = Math.min(0.20, (h.counts[p.id] || 0) / 80);
       const previous = h.recent.findLast(e => e.id === p.id && e.participants?.includes(who));
       const context = (p.id === 'birds' && ['building','nesting'].includes(h.garden.bird.stage)) ||
@@ -116,8 +119,10 @@
       const disposition = who==='尊氏' && p.id==='pine-watch' ? .13 : who==='直义' && p.id==='listen' ? .11 : 0;
       const repetition = actor?.id===p.id ? .16 : 0;
       const fireside = p.id==='hearth' ? (wet ? .12 : 0) + (g.period==='morning' ? .06 : 0) : 0;
+      // 小佛堂: the walk up is long, so it is a short and occasional visit, most often in the morning (朝の勤め)
+      const shrineVisit = p.id==='incense' ? (g.period==='morning' ? SHRINE_MORNING : SHRINE_DAY) : 0;
       const plum = who==='直义' && h.culture?.plum?.stage==='bloom' && ['reading','sutra','look'].includes(p.id) ? .14 : 0;
-      const score = random(slot,(h.seed || '')+who+p.id) + fireside + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
+      const score = random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
         (context ? .23 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;
@@ -190,7 +195,8 @@
         const text = id === 'tea' ? from+'沏了一壶茶，两人在廊下各饮一盏。' :
           id === 'listen' ? '兄弟在溪边一同听了片刻水声。' :
           id === 'pine-watch' ? '两人沿松径走了片刻，抬头看树梢。' :
-          id === 'hearth' ? '两人在炉端相对而坐，添了一根柴，看火慢慢旺起来。' : '兄弟一同在廊下看了一会儿庭院。';
+          id === 'hearth' ? '两人在炉端相对而坐，添了一根柴，看火慢慢旺起来。' :
+          id === 'incense' ? '两人在小佛堂并坐，焚了一炉香，在地藏前合掌片刻。' : '兄弟一同在廊下看了一会儿庭院。';
         h.habits[id+'-together'] = (h.habits[id+'-together'] || 0) + 1;
         entry(h,g,slot,{id:id+'-together',text,participants:[from,to],fact:id});
         Depth.observe(h,g,slot,day,random,entry);
