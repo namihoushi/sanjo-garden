@@ -8,6 +8,22 @@
     return node;
   };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  // A tiny, purely visual sleep twitch. CSS handles live reduced-motion changes.
+  const dreamStyle=document.createElement('style');
+  dreamStyle.textContent=`
+    @keyframes sanjo-dream-ear {
+      0%, 91%, 95%, 100% { transform: rotate(0deg); }
+      92%, 94% { transform: rotate(7deg); }
+      93% { transform: rotate(-3deg); }
+    }
+    #cat[data-action="sleep"] .sanjo-dream-ear, .sanjo-curled-ear {
+      transform-box: fill-box; transform-origin: 50% 100%;
+      animation: sanjo-dream-ear 19s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #cat[data-action="sleep"] .sanjo-dream-ear, .sanjo-curled-ear { animation: none; }
+    }`;
+  document.head.append(dreamStyle);
   const artwork={};
   for (const name of Object.keys(M.spaces)) {
     const preload=new Image();
@@ -26,6 +42,10 @@
     const hem=make('g',{'pointer-events':'none'});
     const native=make('g');
     native.append(...actor.childNodes);
+    if(id==='cat'){
+      const ears=native.querySelector('path[d="M292 350L293 332L304 342L317 332L319 350"]');
+      if(ears)ears.classList.add('sanjo-dream-ear');
+    }
     costume.append(native);
     body.append(hem,costume,added,art);
     ground.append(shadow,body);
@@ -309,7 +329,7 @@
   function curledCat(x,y){
     return '<g transform="translate('+x+' '+y+')"><path d="M-19 0q-6-9 5-15q21-9 34 4q7 12-7 17q-20 8-32-6Z" fill="#eee0c3" stroke="#655242" stroke-width="1.6"/>'+
       '<path d="M-11-16q10-5 18 0q4 13-8 14q-11-4-10-14Z" fill="#534944"/><path d="M7-16q14 2 16 11q-7 5-14-2Z" fill="#ad764e"/>'+
-      '<path d="M-16 1l-2-8l6 3l4-5l3 7q1 7-7 7Z" fill="#e9d8b7" stroke="#655242"/><path d="M-13 0l3 1m0 4q4 3 8 1" fill="none" stroke="#a24f3d"/>'+
+      '<path class="sanjo-curled-ear" d="M-16 1l-2-8l6 3l4-5l3 7q1 7-7 7Z" fill="#e9d8b7" stroke="#655242"/><path d="M-13 0l3 1m0 4q4 3 8 1" fill="none" stroke="#a24f3d"/>'+
       '<path d="M21 1q-2 13-18 8q-5-2 0-5" fill="none" stroke="#827054" stroke-width="3" stroke-linecap="round"/></g>';
   }
   function companyArt(c,scene){
