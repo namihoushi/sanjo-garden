@@ -133,4 +133,29 @@
     { who: 'B', ja: '兄上のお隣でございますね。', zh: '是兄长身边呢。' },
     { who: 'A', ja: '……火の隣じゃ。', zh: '……是火边上。' },
   ] },
+  // 小佛堂 (Claude, 2026-12-13): small talk in the little 持仏堂. Incense here is 焼香 in a 香炉 (stick 線香 comes much
+  // later); 樒 is the plant set before the buddhas; the 常灯明 is an oil lamp kept burning. Nothing else is claimed.
+  { id: 'c-shrine-tomyo', cooldownDays: 5, when: { scenes: ['shrine'] }, opener: '直義', beats: [
+    { who: 'A', ja: '灯明の油を足しておきました。', zh: '灯里的油我添过了。' },
+    { who: 'B', ja: '夜のうちに消えぬようにか。', zh: '怕夜里灭了？' },
+    { who: 'A', ja: 'はい。ここの灯だけは。', zh: '是。只有这里的灯。' },
+    { who: 'B', ja: '……そなたらしいの。', zh: '……真像你。' },
+  ] },
+  { id: 'c-shrine-shikimi', cooldownDays: 6, when: { scenes: ['shrine'] }, opener: '尊氏', beats: [
+    { who: 'A', ja: '樒を替えたのは、そなたか。', zh: '樒枝是你换的？' },
+    { who: 'B', ja: '今朝、裏の山で折ってまいりました。', zh: '今早在后山折的。' },
+    { who: 'A', ja: 'よい香りじゃ。', zh: '真香。' },
+    { who: 'B', ja: '……仏さまのためでございますよ。', zh: '……那是供佛的。' },
+  ] },
+  { id: 'c-shrine-jizo', weight: 0.8, cooldownDays: 8, when: { scenes: ['shrine'] }, opener: '直義', beats: [
+    { who: 'A', ja: 'このお地蔵さまは、兄上の絵に似ておられます。', zh: '这尊地藏，和兄长画的很像。' },
+    { who: 'B', ja: '逆じゃ。わしの絵が似てきたのよ。', zh: '反了。是我的画越画越像他。' },
+    { who: 'A', ja: '……では、もう少し似せてくださいませ。', zh: '……那就请再画得像一点。' },
+  ] },
+  { id: 'c-shrine-smoke', cooldownDays: 4, when: { scenes: ['shrine'], periods: ['morning'] }, opener: '尊氏', beats: [
+    { who: 'A', ja: '今朝は、香の煙がまっすぐじゃな。', zh: '今早的香烟是直的。' },
+    { who: 'B', ja: '風がございませんから。', zh: '因为没有风。' },
+    { who: 'A', ja: 'よい日になりそうじゃ。', zh: '看来是个好日子。' },
+    { who: 'B', ja: '……兄上は、毎朝そう仰せです。', zh: '……兄长每天早上都这么说。' },
+  ] },
 );

@@ -27,7 +27,7 @@
   const actions={reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
     flowers:['flowers','看花'],birds:['watch','观鸟'],stones:['gather','拾石'],stream:['watch','察看溪水'],
     listen:['watch','听水'],look:['flowers','赏庭'],tea:['tea','饮茶'],rest:['sit','闲坐'],
-    'pine-watch':['walk','沿松径行走'],hearth:['sit','围炉']};
+    'pine-watch':['walk','沿松径行走'],hearth:['sit','围炉'],incense:['sit','焚香']};
   function route(from,to){
     const a=routes[from],b=routes[to];
     if(!a||!b||from===to) return [];

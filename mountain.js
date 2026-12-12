@@ -109,7 +109,7 @@
     const w=Math.max(326,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
-  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata']);
+  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine']);
   const backBar=document.createElement('div');
   backBar.className='mountain-return';
   backBar.hidden=true;

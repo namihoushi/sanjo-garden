@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const DAY_SLOTS = 96;
-  const places = {veranda:'廊下',study:'书斋',stream:'溪边',pines:'松径',bedroom:'寝所',robata:'炉端'};
+  const places = {veranda:'廊下',study:'书斋',stream:'溪边',pines:'松径',bedroom:'寝所',robata:'炉端',shrine:'小佛堂'};
   const voices = {
     '尊氏': {bird:'留意飞来飞去的影子',plant:'看新叶在风里动',water:'留意水色与声响',cat:'看猫挑地方'},
     '直义': {bird:'记下鸟来的时辰',plant:'比较相邻枝条的长势',water:'比较雨后与晴日的水位',cat:'留意它何时搬到阴处'}

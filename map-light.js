@@ -195,7 +195,14 @@
     const tending = (cast || []).some(p => p.zone === 'robata' && !p.away && p.pose !== 'sleep');
     return tending ? { fire: 1, ember: 1, ash: 0 } : { fire: 0, ember: .45, ash: 0 };
   }
-  const calc = { rohi, roSeason, hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  // 小佛堂 (Claude): the two 常灯明 before the 地蔵 burn day and night, whoever is there (the same lamp lampPlan keeps lit on
+  // the map after dark); in daylight they are only small flames, after dark their glow fills the little hall. Incense smoke
+  // rises from the 香炉 only while someone is there awake to have lit it.
+  function jibutsu(dark, cast) {
+    const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
+    return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
+  }
+  const calc = { jibutsu, rohi, roSeason, hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -337,6 +344,37 @@
     document.head.insertAdjacentHTML('beforeend', '<style>#closeFire{transition:opacity 1.5s}#closeFire .cf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:cfFlicker 1.9s ease-in-out infinite}' +
       '@keyframes cfFlicker{0%,100%{transform:scale(1,1)}30%{transform:scale(.92,1.1)}65%{transform:scale(1.05,.9)}}@media (prefers-reduced-motion:reduce){#closeFire .cf-flame{animation:none}}</style>');
   }
+  // 常灯明 in the 小佛堂 close-up (assets/shrine.svg: lamp dishes at 262,185 and 538,185, 香炉 at 400,304 in art coordinates)
+  // and the snow on the hills seen through its 格子窓 (csLattice = the gaps between the bars of the lower two rows).
+  const closeShrine = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeShrine' });
+  if (closeShrine) {
+    const gaps = [[63, 33], [101, 33], [139, 33], [177, 33], [215, 32]];
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<clipPath id="csLattice">' + gaps.map(([x, w]) => '<rect x="' + x + '" y="151" width="' + w + '" height="33"/><rect x="' + x + '" y="189" width="' + w + '" height="30"/>').join('') + '</clipPath>' +
+      '<radialGradient id="csGlow"><stop stop-color="#f6c47a" stop-opacity=".75"/><stop offset=".4" stop-color="#eab06a" stop-opacity=".3"/><stop offset="1" stop-color="#eab06a" stop-opacity="0"/></radialGradient>');
+    const flame = x => '<g class="cs-flame"><path d="M' + (x - 3) + ' 183q-1-8 3-14q4 6 3 14Z" fill="#f2a64e"/><path d="M' + (x - 1.4) + ' 183q0-4 1.4-7q1.6 3 1.4 7Z" fill="#fde7a8"/></g>';
+    closeShrine.innerHTML = '<path class="cs-yuki" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      '<ellipse class="cs-glow" cx="262" cy="190" rx="150" ry="120" fill="url(#csGlow)"/><ellipse class="cs-glow" cx="538" cy="190" rx="150" ry="120" fill="url(#csGlow)"/>' +
+      '<ellipse class="cs-glow" cx="400" cy="170" rx="70" ry="80" fill="url(#csGlow)" opacity=".7"/>' +
+      flame(262) + flame(538) +
+      '<path class="cs-smoke" d="M400 302q-5-14 2-26q7-12-1-26q-7-14 3-30q6-10 2-22" fill="none" stroke="#e9e4da" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>';
+    for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeShrine{transition:opacity 1.5s}#closeShrine .cs-flame{transform-box:fill-box;transform-origin:50% 100%;animation:csFlicker 3.1s ease-in-out infinite}' +
+      '#closeShrine .cs-smoke{animation:csSmoke 6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}' +
+      '@keyframes csFlicker{0%,100%{transform:scale(1,1)}40%{transform:scale(.95,1.07)}75%{transform:scale(1.03,.95)}}' +
+      '@keyframes csSmoke{0%,100%{transform:skewX(0)}50%{transform:skewX(4deg)}}' +
+      '@media (prefers-reduced-motion:reduce){#closeShrine .cs-flame,#closeShrine .cs-smoke{animation:none}}</style>');
+  }
+  function drawCloseShrine(on, g, cast, dark, prev) {
+    if (!closeShrine) return;
+    if (!on) { closeShrine.setAttribute('opacity', 0); return; }
+    const yk = yuki(g, prev);
+    closeShrine.querySelector('.cs-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
+    const j = jibutsu(dark, cast);
+    for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.opacity = j.glow;
+    closeShrine.querySelector('.cs-smoke').style.display = j.smoke ? '' : 'none';
+    closeShrine.setAttribute('opacity', 1);
+  }
   function drawCloseFire(on, g, cast, dark, prev) {
     if (!closeFire) return;
     if (!on) { closeFire.setAttribute('opacity', 0); return; }
@@ -449,6 +487,7 @@
     if (art && art.nextSibling !== closeSun) art.after(closeSun);
     if (art && closeSun.nextSibling !== closeLamp) closeSun.after(closeLamp);
     if (art && closeFire && closeLamp.nextSibling !== closeFire) closeLamp.after(closeFire);
+    if (art && closeShrine && closeFire && closeFire.nextSibling !== closeShrine) closeFire.after(closeShrine);
     return art;
   }
   function skyPos(az, alt) {
@@ -516,6 +555,7 @@
       closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
       drawCloseSun(art ? stage.dataset.scene : '', g, prevKind);
       drawCloseFire(!!art && stage.dataset.scene === 'robata', g, cast, dark, prevKind);
+      drawCloseShrine(!!art && stage.dataset.scene === 'shrine', g, cast, dark, prevKind);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
