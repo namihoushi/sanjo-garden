@@ -100,7 +100,30 @@
     const vol = SHIZURI_VOL * (0.6 + 0.4 * clamp(o.matsu)) * (o.indoor ? 0.5 : 1) * (1 + 0.5 * clamp(o.pine || 0));
     return { vol: +vol.toFixed(4) };
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL }; return; }
+  // 雪の玉水（軒の雫）: the day after snow, once the sun has warmed the roof, melt-water drips from the eaves — single
+  // drops, now thicker, now thinning out (たえだえ), never a steady patter. Heard only from inside a close-up room, which
+  // sits right under the eave: on the mountain print the camera is too far off. Only while snow is on the roofs you see
+  // (map-light.js yane() > 0) and the sun is out and high enough to melt it; not while it snows, not at night, not in the
+  // first 30 s after the tap that starts the sound. Quieter behind the shoji. Nothing is recorded.
+  //   山深み春とも知らぬ松の戸にたえだえかかる雪の玉水 （式子内親王・新古今集 春上）
+  const SHIZUKU_VOL = 0.02, SHIZUKU_WAIT = 30e3, SHIZUKU_SPELL = 90e3;
+  function shizukuRate(o) {                           // drops per second, on average, at the top of a spell
+    if (!o.room || !o.yane || !o.sunny) return 0;
+    const warm = clamp((o.sunAlt - 8) / 17);
+    return warm ? +(0.08 + 0.3 * warm * clamp(o.yane * 2)).toFixed(3) : 0;
+  }
+  // the drops for the next 5 s tick: [{ at: seconds from now, f: pitch, vol }]
+  function shizukuPlan(o, startedAt, now, rnd) {
+    if (!o.on || now - startedAt < SHIZUKU_WAIT) return [];
+    const rate = shizukuRate(o);
+    if (!rate) return [];
+    const spell = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(2 * Math.PI * now / SHIZUKU_SPELL));   // たえだえ
+    const vol = SHIZUKU_VOL * (o.room === 'veranda' ? 1 : 0.5) * (0.5 + 0.5 * clamp(o.yane));
+    const out = [];
+    for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
+    return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -161,10 +184,10 @@
   // the same snow you see on the mountain print (map-light.js), so the sound never runs ahead of the picture
   function snowNow(g) {
     const ML = window.SanjoMapLight;
-    if (!g || !ML || !ML.yuki || !ML.matsu) return { lying: 0, matsu: 0, sunny: false, snowing: false };
+    if (!g || !ML || !ML.yuki || !ML.matsu) return { lying: 0, matsu: 0, yane: 0, sunny: false, snowing: false };
     let prev = null;
     try { prev = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
-    return { lying: ML.yuki(g, prev).lying, matsu: ML.matsu(g, prev), sunny: g.weather.kind === 'clear' && g.sun.alt > 2, snowing: g.weather.kind === 'snow' };
+    return { lying: ML.yuki(g, prev).lying, matsu: ML.matsu(g, prev), yane: ML.yane ? ML.yane(g, prev) : 0, sunny: g.weather.kind === 'clear' && g.sun.alt > 2, snowing: g.weather.kind === 'snow' };
   }
   function target() {
     const g = typeof garden === 'function' ? garden() : null;
@@ -260,11 +283,27 @@
     const due = shizuriDue({ on, matsu: sn.matsu, sunny: sn.sunny, snowing: sn.snowing, indoor: t.indoor, pine: t.pine }, lastShizuri, Date.now(), Math.random());
     if (due) { lastShizuri = Date.now(); shizuri(due.vol); }
   }
+  // 玉水: one drop — a tiny click, then the short rising 'plink' of the bubble it makes below
+  let started = 0;
+  function drop(when, f, vol) {
+    const out = ctx.createGain(); out.gain.value = vol; out.connect(master);
+    burst(out, when, 'lowpass', 1500, 0.7, .03, .5);
+    note(out, when + .005, f, f * 1.6, .07, 1);
+    setTimeout(() => out.disconnect(), (when - ctx.currentTime) * 1000 + 600);
+  }
+  function maybeShizuku() {
+    let g; try { g = garden(); } catch (e) { return; }
+    if (!g) return;
+    const sn = snowNow(g), room = window.SanjoMountain ? window.SanjoMountain.indoor() : null;
+    const plan = shizukuPlan({ on, room, yane: sn.yane, sunny: sn.sunny, sunAlt: g.sun.alt }, started, Date.now(), Math.random);
+    const t0 = ctx.currentTime + 0.05;
+    for (const d of plan) drop(t0 + d.at, d.f, d.vol);
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); }
+    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); }
   }
   function start() {
     if (!on) return;
@@ -278,7 +317,7 @@
         insects: insectLayer(),
         kajika: kajikaLayer(),
       };
-      lastFar = lastShizuri = Date.now();   // not on the tap that starts the sound
+      lastFar = lastShizuri = started = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
       let pend = 0; const soon = () => { if (!pend) pend = setTimeout(() => { pend = 0; update(); }, 250); };
@@ -309,5 +348,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11), farVoice: (n, v = 0.06) => ctx && farVoice(n, v), shizuri: (v = SHIZURI_VOL) => ctx && shizuri(v) };
+  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11), farVoice: (n, v = 0.06) => ctx && farVoice(n, v), shizuri: (v = SHIZURI_VOL) => ctx && shizuri(v), drop: (f = 1700, v = SHIZUKU_VOL) => ctx && drop(ctx.currentTime + 0.05, f, v) };
 })();

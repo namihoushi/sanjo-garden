@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -151,6 +151,43 @@ console.log('7. 四季の遠音');
   const out = shizuriDue(o, 0, SHIZURI_GAP, 0), inn = shizuriDue({ ...o, indoor: true }, 0, SHIZURI_GAP, 0), near = shizuriDue({ ...o, pine: 1 }, 0, SHIZURI_GAP, 0);
   ok(Math.abs(inn.vol - out.vol / 2) < 1e-4 && near.vol > out.vol, '屋里减半，放大到松径稍近');
   ok(near.vol <= 0.07 && SHIZURI_VOL < 0.22, `最大音量 ${near.vol}（比入相の鐘 0.22 轻得多）`);
+}
+
+// 雪の玉水（軒の雫）
+{
+  const ML = require('../map-light.js');
+  const D = (date, h, kind, alt) => ({ date, minutes: h * 60, weather: { kind }, sun: { alt }, moon: { alt: -10, illum: 0 } });
+  const R = (g, prev, room) => shizukuRate({ room, yane: ML.yane(g, prev), sunny: g.weather.kind === 'clear' && g.sun.alt > 2, sunAlt: g.sun.alt });
+  const noon = D('2027-02-02', 12, 'clear', 38);
+  ok(ML.yane(noon, 'snow') > 0 && R(noon, 'snow', 'veranda') > 0.2, `雪后晴天正午，廊下：屋檐滴水（每秒约 ${R(noon, 'snow', 'veranda')} 滴）`);
+  ok(R(noon, 'snow', null) === 0 && R(noon, 'snow', '') === 0, '山居图上（没有进近景）听不到');
+  ok(R(D('2027-02-02', 7.5, 'clear', 5), 'snow', 'veranda') === 0, '太阳还低（7:30，高度 5°）：还没开始化');
+  ok(R(D('2027-02-02', 9.5, 'clear', 22), 'snow', 'veranda') < R(noon, 'snow', 'veranda'), '上午比正午少');
+  ok(R(D('2027-02-01', 12, 'snow', 35), 'clear', 'veranda') === 0, '正在下雪：不滴');
+  ok(R(D('2027-02-02', 12, 'cloudy', 35), 'snow', 'veranda') === 0, '雪后阴天：不滴（屋顶的雪不化）');
+  ok(R(D('2027-02-02', 22, 'clear', -40), 'snow', 'veranda') === 0, '夜里：不滴');
+  ok(R(D('2026-12-12', 12, 'clear', 31), 'clear', 'veranda') === 0, '没有积雪的晴天：不滴');
+  ok(R(D('2027-02-12', 12, 'rain', 30), 'snow', 'veranda') === 0, '雪后下雨冲掉了：不滴');
+  ok(ML.yane(D('2027-02-02', 23.5, 'clear', -40), 'snow') === 0, '屋顶的雪到深夜化完');
+
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const o = { on: true, room: 'veranda', yane: ML.yane(noon, 'snow'), sunny: true, sunAlt: 38 };
+  let bad = 0, n = 0, maxTick = 0, quiet = 0, vmax = 0, vmin = 1; const ticks = 720;   // one hour
+  for (let k = 0; k < ticks; k++) {
+    const plan = shizukuPlan(o, 0, SHIZUKU_WAIT + k * 5000, rnd);
+    n += plan.length; maxTick = Math.max(maxTick, plan.length); if (!plan.length) quiet++;
+    for (const d of plan) { vmax = Math.max(vmax, d.vol); vmin = Math.min(vmin, d.vol); if (!(d.at >= 0 && d.at < 5 && d.f >= 1300 && d.f <= 2200)) bad++; }
+  }
+  ok(!bad && n > 0, `${n} 滴都排在这 5 秒内，音高 1300–2200 Hz`);
+  const perSec = n / ticks / 5;
+  ok(perSec > 0.08 && perSec < 0.35, `正午平均每秒 ${perSec.toFixed(2)} 滴（稀疏）`);
+  ok(quiet > ticks * 0.1, `有 ${(quiet / ticks * 100).toFixed(0)}% 的 5 秒是安静的（たえだえ，不是连续的雨声）`);
+  ok(maxTick <= 6, `5 秒内最多 ${maxTick} 滴`);
+  ok(vmax <= SHIZUKU_VOL && SHIZUKU_VOL <= 0.025, `最大音量 ${vmax}（比垂り雪 ${SHIZURI_VOL} 还轻）`);
+  ok(shizukuPlan({ ...o, on: false }, 0, SHIZUKU_WAIT * 2, () => 0).length === 0, '环境音关掉时不滴');
+  ok(shizukuPlan(o, 1000, 1000 + SHIZUKU_WAIT - 1, () => 0).length === 0, '开声音后 30 秒内不滴（不跟着点击出现）');
+  const zero = () => 0, vv = shizukuPlan(o, 0, SHIZUKU_WAIT, zero)[0].vol, vs = shizukuPlan({ ...o, room: 'study' }, 0, SHIZUKU_WAIT, zero)[0].vol;
+  ok(Math.abs(vs - vv / 2) < 1e-4, '书斋等屋里：隔着障子减半');
 }
 
 console.log(`ambient: ${checks} 项全部通过`);
