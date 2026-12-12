@@ -28,17 +28,11 @@
   vol.append(el('h4', 'ig-section', '蔵品'));
   for (const tr of B.treasures) {
     const f = el('figure', 'ig-treasure'); f.dataset.id = tr.id;
-    // the rejected 慧源 of 2026-12-12: heavy level brows, sesame eyes cast to the side (out of the box, at you), a pressed line of a mouth
-    f.innerHTML = '<svg viewBox="0 0 120 140" role="img" aria-label="' + tr.title + '">' +
-      '<rect x="4" y="4" width="112" height="132" fill="#efe6cf" stroke="#8a7552" stroke-width="2"/><rect x="10" y="10" width="100" height="120" fill="#f6efdc" stroke="#c9a95c" stroke-width="1"/>' +
-      '<path d="M20 130Q20 104 38 94Q50 88 60 88Q72 88 84 95Q100 104 100 130Z" fill="#3b3734" stroke="#26221f" stroke-width="1.5"/>' +
-      '<path d="M52 88L60 102L68 88Z" fill="#f2ede2" stroke="#26221f"/><path d="M62 90Q68 104 70 130H84Q78 104 72 90Z" fill="#a0814f" stroke="#26221f" stroke-width="1"/>' +
-      '<path d="M36 58Q34 30 60 28Q86 30 86 56Q87 76 74 84Q62 90 50 86Q36 80 36 58Z" fill="#ece8de" stroke="#26221f" stroke-width="1.6"/>' +
-      '<path d="M36 54Q36 32 60 30Q84 32 85 52Q72 44 60 44Q46 44 36 54Z" fill="#c9ccca"/>' +
-      '<path d="M44 55h14M64 54.5h14" stroke="#1f1b18" stroke-width="3.6" stroke-linecap="round"/>' +
-      '<circle class="ig-eye" cx="57" cy="62" r="1.9" fill="#1f1b18"/><circle class="ig-eye" cx="77" cy="61.6" r="1.9" fill="#1f1b18"/>' +
-      '<path d="M78 66q2 4-1 6" fill="none" stroke="#26221f"/><path d="M58 76h11" stroke="#9e3f3a" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<path d="M35 60q-5 3-2 9q2 2 4 1" fill="#ece8de" stroke="#26221f"/></svg>';
+    // the rejected 慧源 of 2026-12-12 (7e618f0), mounted as a 掛幅: heavy level brows, sesame eyes cast to the side,
+    // a pressed line of a mouth, a sutra scroll gripped like a 笏. The painting is assets/gofuman.svg (Claude's art);
+    // figures.js, the formal figures, are not touched.
+    const img = el('img'); img.src = 'assets/gofuman.svg'; img.alt = tr.title; img.width = 120; img.height = 216;
+    img.loading = 'lazy'; img.decoding = 'async'; f.append(img);
     const cap = el('figcaption');
     cap.append(el('b', null, tr.title), el('span', 'ig-from', tr.from), el('q', null, tr.note), el('span', 'ig-signed', '——' + tr.signed), el('small', null, tr.about));
     f.append(cap);
@@ -56,7 +50,7 @@
     '#ijikouGe .ig-who{grid-row:1/3;color:#7a5a32;letter-spacing:.1em}#ijikouGe .ig-ja{color:#2a211a}#ijikouGe .ig-zh{color:#7a6b56;font-size:13px}' +
     '#ijikouGe .ig-narr{color:#4a3a2a}#ijikouGe .ig-fact{color:#9a8a6c;font-size:12px!important}' +
     '#ijikouGe .ig-treasure{display:flex;gap:14px;align-items:flex-start;margin:8px 0 4px}' +
-    '#ijikouGe .ig-treasure svg{width:120px;flex:0 0 auto;box-shadow:0 4px 12px -6px #3d3831}' +
+    '#ijikouGe .ig-treasure img{width:120px;height:auto;flex:0 0 auto;box-shadow:0 4px 12px -6px #3d3831}' +
     '#ijikouGe figcaption{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.6;color:#3a2f24}' +
     '#ijikouGe figcaption q{font-size:16px}#ijikouGe .ig-from,#ijikouGe .ig-signed{color:#9a8a6c;font-size:12px}#ijikouGe small{color:#7a6b56}' +
     '</style>');
