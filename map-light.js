@@ -159,6 +159,25 @@
     const t = clamp((12 - alt) / 10) ** 1.3, h = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
     return HI.high.map((c, i) => h(c.map((v, j) => v + (HI.low[i][j] - v) * t)));
   }
+  // 空のうつろい: the sky band used to jump in one step at the period edges (dawn→morning and afternoon→dusk at 6°,
+  // dawn/dusk→night at −6°, and its opacity at the same −6°), so a winter sunrise went from rose to blue in a minute.
+  // Now it is graded by sun height: the dawn/dusk rose holds from −3° to 3°, fades into the day blue by 10° and into
+  // the night indigo by −9° (each crossover still falls on the old ±6° threshold). Rain, snow and cloud keep the grey.
+  // Returns [#rrggbb, top stop-opacity].
+  const SKY = { // top colour of the ぼかし by time of day
+    dawn: '#c98f74', morning: '#7f9db3', noon: '#6f93b0', afternoon: '#7f9db3', dusk: '#b66a4e', night: '#1d2a48',
+  };
+  function soraIro(g) {
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ss = v => v * v * (3 - 2 * v);
+    const mixc = (a, b, k) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+    const alt = g.sun.alt, dark = clamp((-alt - 2) / 8), op = +(.55 + .25 * ss(clamp((dark - .3) / .4))).toFixed(2);
+    if (g.weather.kind === 'rain' || g.weather.kind === 'snow' || g.weather.kind === 'cloudy') return ['#8d939a', op];
+    const am = g.minutes < 720, edge = am ? SKY.dawn : SKY.dusk;
+    const day = SKY[g.period === 'noon' ? 'noon' : am ? 'morning' : 'afternoon'];
+    if (alt >= 3) return [mixc(edge, day, ss(clamp((alt - 3) / 7))), op];
+    if (alt >= -3) return [edge, op];
+    return [mixc(edge, SKY.night, ss(clamp((-3 - alt) / 6))), op];
+  }
   // GPT's 22 pines in assets/mountain-print.svg (<use href="#pine">) and the pale top line of their three crowns
   // (the #829171 path). Copied here so the print itself is never changed; tests/map-night.test.js checks they still match.
   const PINES = [[111, 350, 1.35], [178, 365, .84], [245, 392, 1.02], [118, 516, 1.2], [207, 504, .69], [320, 470, 1.12],
@@ -166,7 +185,7 @@
     [1251, 541, 1.12], [1341, 554, 1.16], [1169, 627, .95], [198, 766, 1.32], [270, 809, .76], [52, 767, 1.51],
     [1313, 843, 1.44], [1220, 857, 1.03], [1089, 836, 1.21]];
   const PINE_TOP = 'M-40-83q16-8 29-5m-11-15q17-9 40-7M12-76q19-8 39-4';
-  const calc = { hiIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -401,10 +420,6 @@
     const o = waxing ? 1 : 0, i = (waxing === (k < .5)) ? 0 : 1;
     return `M0 ${-r}A${r} ${r} 0 0 ${o} 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${i} 0 ${-r}Z`;
   }
-  const SKY = { // top colour of the ぼかし by time of day
-    dawn: '#c98f74', morning: '#7f9db3', noon: '#6f93b0', afternoon: '#7f9db3', dusk: '#b66a4e', night: '#1d2a48',
-  };
-
   const prev = paint;
   paint = function () {
     prev();
@@ -412,10 +427,10 @@
     const dark = Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
     const wet = g.weather.kind === 'rain' || g.weather.kind === 'snow', cloudy = g.weather.kind === 'cloudy';
     // sky
-    const c = wet || cloudy ? '#8d939a' : (SKY[g.period] || '#7f9db3');
+    const [c, skyOp] = soraIro(g);
     map.querySelector('#mlSkyTop').setAttribute('stop-color', c);
     map.querySelector('#mlSkyMid').setAttribute('stop-color', c);
-    map.querySelector('#mlSkyTop').setAttribute('stop-opacity', (dark > .5 ? .8 : .55).toFixed(2));
+    map.querySelector('#mlSkyTop').setAttribute('stop-opacity', skyOp.toFixed(2));
     // night: graded instead of flat
     const ml = moonlight(g);
     if (light && dark > 0) {

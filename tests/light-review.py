@@ -44,7 +44,7 @@ SET = '''(ms) => {
   return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'),
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
-    sun: op(q('circle[r="24"]')), sunFill: q('circle[r="24"]')?.getAttribute('fill'), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
+    sky: q('#mlSkyTop')?.getAttribute('stop-color'), sun: op(q('circle[r="24"]')), sunFill: q('circle[r="24"]')?.getAttribute('fill'), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
     tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
     roofs: m.querySelectorAll('.mountain-roof').length, yaneN: m.querySelectorAll('.mountain-roof > .ml-yane').length,
     yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))),
@@ -92,6 +92,8 @@ async def main():
         ir = await pg.evaluate(FIND, ['2026-12-18', 'clear', 15 + 40 / 60])
         check(ir is not None, '找到冬至前后的晴天')
         if ir is not None: frames += [('冬至前后 15:40', ir)]
+        # 空のうつろい：同一天 07:30（日高约 6.5°），东天的朝焼け还没完全褪成青
+        if ir is not None: frames += [('冬至前后 07:30', ir - (8 + 10 / 60) * 3600e3)]
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -122,10 +124,13 @@ async def main():
         ir = info.get('冬至前后 15:40')
         check(noon['sunFill'] == '#fff1c0', f'正午日轮仍是淡黄（{noon["sunFill"]}）')
         check(ir and ir['sun'] > .5 and int(ir['sunFill'][5:7], 16) < 170, f'冬日 15:40 日低，日轮偏橙（{ir and ir["sunFill"]}，日高 {ir and round(ir["sunAlt"], 1)}°）')
+        sr = info.get('冬至前后 07:30')
+        check(sr and sr['period'] == 'morning' and sr['sky'] not in ('#c98f74', '#7f9db3'), f'冬至 07:30 已是 morning，天色在朝焼け与青之间（{sr and sr["sky"]}，日高 {sr and round(sr["sunAlt"], 1)}°）')
+        check(noon['sky'] == '#6f93b0' and mid['sky'] == '#1d2a48', f'正午、零时的天色不变（{noon["sky"]} / {mid["sky"]}）')
         f7, f10 = info.get('霜の朝 07时'), info.get('霜の朝 10时')
         check(f7 and f7['frost'] > .5, f'冬天晴朗的早晨地上有霜（{f7 and f7["frost"]}）')
         check(f10 and f10['frost'] == 0, f'太阳升高后霜化了（10 时 {f10 and f10["frost"]}）')
-        check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith('霜') and not k.startswith('雪')), '十月、雨天、夜里的各帧都没有霜')
+        check(all(r['frost'] == 0 for k, r in info.items() if not k.startswith(('霜', '雪', '冬至前后 07'))), '十月、雨天、夜里的各帧都没有霜（冬至前后的晴朝可以有霜）')
         s14, ya = info.get('雪 14时'), info.get('雪の翌朝 09时')
         check(s14 and s14['frost'] > .5 and ya and ya['frost'] > .9, f'雪天、雪后的早晨地上积雪（{s14 and s14["frost"]} / {ya and ya["frost"]}）')
         # 雪の屋根：每个屋顶里都有一层雪；只有积雪时才白
