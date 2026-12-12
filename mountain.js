@@ -12,7 +12,11 @@
   const wrap=document.createElement('section');
   wrap.className='mountain-shell';
   const map=svg('svg',{id:'mountainView',viewBox:'0 0 1400 860',role:'group','aria-label':'三条小院山居图'});
-  wrap.append(map);
+  // 巻子 (Claude): the map sits in a mount like an opened handscroll — 表紙 brocade at the right, the 軸 at the left (emaki.css)
+  const makimono=document.createElement('div');
+  makimono.className='makimono';
+  makimono.append(map);
+  wrap.append(makimono);
   oldStage.after(wrap);
   map.innerHTML=[
     '<image width="1400" height="860" href="assets/mountain-print.svg?v=26" pointer-events="none"/>',
@@ -95,6 +99,12 @@
   const hit=map.querySelector('#mountainTargets');
   let formed=false,stamp='',selected='',castData={},indoor='';
   let view=M.camera(0,0,M.W,M.H);
+  // 展巻 (Claude): on a phone the print is shown taller than it is wide-cropped, so it is read like an opened handscroll —
+  // the full view is a window about two-thirds of the print wide, opening on the house, and a finger slides along it.
+  const narrow=matchMedia('(max-width:560px)');
+  const ratio=()=>narrow.matches?.92:M.H/M.W;          // the frame's height / width (emaki.css matches it)
+  const fullW=()=>narrow.matches?Math.round(M.H/ratio()):M.W;
+  const OPEN_AT=640;                                   // the house
   const status=document.createElement('div');
   status.className='mountain-context';
   status.hidden=true;
@@ -106,7 +116,7 @@
     map.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));
   }
   function zoom(fraction,at=[.5,.5]){
-    const w=Math.max(326,Math.min(M.W,view.w*fraction)),h=w*M.H/M.W;
+    const w=Math.max(326,Math.min(fullW(),view.w*fraction)),h=w*ratio();
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
   const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine']);
@@ -184,7 +194,7 @@
     }
   }
   function actionLine(actor){return (M.sites[actor.zone]?.label||'')+' · '+actor.action;}
-  const center=(x,y,w=620)=>setView({x:x-w/2,y:y-w*M.H/M.W/2,w,h:w*M.H/M.W});
+  const center=(x,y,w=620)=>setView({x:x-w/2,y:y-w*ratio()/2,w,h:w*ratio()});
   function focus(id,x,y){
     selected=id;
     center(x,y);
@@ -193,10 +203,14 @@
   }
   function reset(){
     selected='';
-    setView({x:0,y:0,w:M.W,h:M.H});
+    const w=fullW();
+    setView({x:narrow.matches?OPEN_AT-w/2:0,y:0,w,h:w*ratio()});
     for(const el of roofs.children)el.classList.remove('is-open');
     status.hidden=true;
   }
+
+  reset();
+  narrow.addEventListener?.('change',()=>{if(!selected)reset();});
 
   const toolbar=document.createElement('nav');
   toolbar.className='mountain-zoom';
@@ -235,8 +249,8 @@
     if(!box.width||!box.height)return;
     if(old.length===2 && now.length===2){
       const length=(p)=>Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-      const w=Math.max(326,Math.min(M.W,initial.w*length(old)/Math.max(1,length(now))));
-      const h=w*M.H/M.W;
+      const w=Math.max(326,Math.min(fullW(),initial.w*length(old)/Math.max(1,length(now))));
+      const h=w*ratio();
       const cx=(old[0].x+old[1].x)/2,cy=(old[0].y+old[1].y)/2;
       const fx=(cx-box.left)/box.width,fy=(cy-box.top)/box.height;
       const dx=(now[0].x+now[1].x)/2-cx,dy=(now[0].y+now[1].y)/2-cy;
@@ -259,7 +273,7 @@
   map.addEventListener('pointercancel',release);
   map.addEventListener('pointerleave',e=>{if(!map.hasPointerCapture(e.pointerId))release(e);});
   map.addEventListener('wheel',e=>{
-    if(!e.ctrlKey&&!e.metaKey&&view.w===M.W)return;
+    if(!e.ctrlKey&&!e.metaKey&&view.w>=fullW())return;
     e.preventDefault();
     const rect=map.getBoundingClientRect();
     zoom(e.deltaY>0?1.13:.885,[(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height]);
