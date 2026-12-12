@@ -6,67 +6,75 @@
   const tada = document.getElementById('tada'), bro = document.getElementById('bro'), cat = document.getElementById('cat');
   if (!tada || !bro) return;
 const Y = {
-// 直義（慧源）: 剃髪, 鈍色の衣, 袈裟 over the left shoulder, hands with 数珠 in his lap. Faces right.
-// Redrawn 2026-12-12 after the director's own drawings of the brothers: 絵巻 proportions (a small head on a broad,
-// angular robe) and flat colour, but a brush-weight ink outline, her colours (兄 a muted purple, 弟 a grey-green),
-// and her faces — 直義's low, straight, heavy brows and pressed mouth; 尊氏's easy smile and the little tuft of beard
-// under his lip. Mouths open while a brother speaks (presentation.js sets #bro/#tada[data-action]); eyes close in sleep.
-// Anchors presentation.js relies on are kept: robe base y ≈ 384, the head turns about y 274, arms come out near y 321.
+// 直義（慧源）, drawn after the director's character sheet 「三条小院 人物设定」 (2026-12-12): a chibi with a big round
+// shaved head, calm half-closed olive eyes, a little blush; a grey 僧衣 with the gold 絡子 (a small 袈裟) at the chest.
+// Faces right. Anchors presentation.js relies on are kept: robe base y ≈ 384, the head turns about y 274, arms near y 321.
+// Mouths open while a brother speaks and eyes close in sleep (#bro/#tada[data-action], see the style rules below).
 tada: `
-<defs><linearGradient id="tonsure" x2="0" y2="1"><stop stop-color="#aeb7b4"/><stop offset=".45" stop-color="#d8d8cf"/><stop offset=".62" stop-color="#f3ebdc"/></linearGradient>
-<filter id="fude" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>
-<g data-layer="robe" filter="url(#fude)" stroke="#1a1612" stroke-linejoin="round" stroke-linecap="round">
- <path d="M250 384Q249 340 265 312Q281 292 306 288L354 288Q374 292 386 310Q402 336 406 384Z" fill="#74837d" stroke-width="3.2"/>
- <path d="M276 312Q270 344 268 380M384 318Q392 350 394 380M300 300q-6 30-4 72" fill="none" stroke="#4d5955" stroke-width="1.3"/>
- <path d="M250 384Q298 364 330 368Q368 362 406 384Z" fill="#5c6a65" stroke-width="2.6"/>
- <path d="M306 289Q328 306 334 336Q340 360 356 375L386 377Q372 346 370 318Q366 298 352 289Z" fill="#8f6f3e" stroke-width="2.2"/>
- <path d="M314 298l40 2M320 314l44 3M326 332l42 3M332 350l42 3M338 366l42 3M330 291l14 82M346 291l10 84" fill="none" stroke="#5e4828" stroke-width="1"/>
- <path d="M318 288L332 308L346 288Z" fill="#efe8d8" stroke-width="1.6"/>
- <path data-layer="sleeve" d="M270 318Q255 348 276 369Q312 379 345 369Q357 361 351 350Q322 354 302 346Q288 334 292 318Z" fill="#6c7a74" stroke-width="2.6"/>
- <path d="M280 352q22 10 50 8" fill="none" stroke="#4d5955" stroke-width="1.2"/>
- <ellipse data-layer="hand" cx="340" cy="354" rx="9" ry="6" fill="#f3ebdc" stroke-width="1.6"/>
+<g data-layer="robe" stroke="#2a2420" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M262 384Q256 332 282 306Q300 291 330 290Q360 291 378 306Q404 332 398 384Z" fill="#5b5751"/>
+ <path d="M282 330q-6 26-4 50M380 330q6 26 4 50M300 300q14 30 12 82" fill="none" stroke="#45413c" stroke-width="1.3"/>
+ <g fill="#4d4944" stroke="none" opacity=".7"><path d="M290 350q6-4 10 0t10 0M352 362q6-4 10 0t10 0M300 374q6-4 10 0t10 0M370 344q5-3 9 0"/></g>
+ <path d="M316 291L330 314L344 291" fill="#efe6d6" stroke-width="1.6"/>
+ <path d="M310 292L330 324L350 292" fill="none" stroke="#3b3733" stroke-width="2"/>
+ <path d="M298 297L318 336" stroke="#b08a45" stroke-width="10"/><path d="M298 297L318 336" stroke="#d6b36a" stroke-width="7"/>
+ <path d="M290 330H374V352H290Z" fill="#d6b36a" stroke="#8a6a35" stroke-width="1.6"/>
+ <path d="M296 335h72M296 347h72M318 330v22M346 330v22" stroke="#b08a45" stroke-width=".9" fill="none"/>
+ <circle cx="342" cy="341" r="6" fill="none" stroke="#8a6a35" stroke-width="2.2"/>
+ <path data-layer="sleeve" d="M268 320Q256 352 276 374Q306 382 330 376Q338 368 332 360Q306 362 292 352Q284 340 288 322Z" fill="#625e57"/>
+ <ellipse data-layer="hand" cx="334" cy="364" rx="8" ry="6" fill="#f3d9c4" stroke-width="1.4"/>
 </g>
-<g fill="#4a2e22">${Array.from({length:9},(_,i)=>`<circle cx="${(331+Math.cos(i/9*6.283)*9).toFixed(1)}" cy="${(360+Math.sin(i/9*6.283)*4.5).toFixed(1)}" r="1.8"/>`).join('')}</g>
-<g data-layer="head" stroke="#1a1612" stroke-linecap="round">
- <path d="M314 258Q312 235 333 233Q353 235 353 256Q354 271 345 278Q335 283 325 279Q314 273 314 258Z" fill="url(#tonsure)" stroke-width="2.4" filter="url(#fude)"/>
- <path d="M315 255q-5 3-2 10q2 3 5 1" fill="#f3ebdc" stroke-width="1.4"/>
- <path d="M333.5 248.5l9 -.6M344 247.8l8 .6" fill="none" stroke-width="2.6"/>
- <g data-layer="eyes"><path class="eye-open" d="M337 254.5h3M347 254.2h2.6" fill="none" stroke-width="2.4"/>
-  <path class="eye-shut" d="M335 254.5q3 1.6 6 0M345.5 254.2q2.6 1.4 5 0" fill="none" stroke-width="1.3"/></g>
- <path d="M352.5 257q2.5 3.5-.8 5.5" fill="none" stroke-width="1.1"/>
- <path class="m-rest" d="M342.5 268.5h6" fill="none" stroke-width="1.5"/>
- <path class="m-talk" d="M342.5 267.5q3-1.5 6 0q-1 4.5-3 4.5q-2.2 0-3-4.5Z" fill="#9b4a3a" stroke-width="1.2"/>
+<g data-layer="head" stroke="#2a2420" stroke-linecap="round" stroke-linejoin="round">
+ <ellipse cx="290" cy="248" rx="7" ry="10" fill="#f1d2bb" stroke-width="1.8"/>
+ <path d="M288 238Q288 192 332 192Q376 192 376 238Q376 268 358 280Q342 288 326 286Q300 282 292 266Q288 254 288 238Z" fill="#f4ddc8" stroke-width="2.4"/>
+ <path d="M300 214Q314 198 340 198" fill="none" stroke="#e7c9b0" stroke-width="5" opacity=".6"/>
+ <path d="M314 229q9-3 17-1M347 228q8-2 15 0" fill="none" stroke="#9a7a60" stroke-width="1.5"/>
+ <g data-layer="eyes"><g class="eye-open">
+  <path d="M314 246q10 16 20 0Z" fill="#8a7b47" stroke="none"/><circle cx="325" cy="250.5" r="3.4" fill="#2e2620" stroke="none"/><circle cx="327.6" cy="248.6" r="1.2" fill="#fff" stroke="none"/>
+  <path d="M347 245q8.5 15 17 0Z" fill="#8a7b47" stroke="none"/><circle cx="356.5" cy="249.5" r="3.1" fill="#2e2620" stroke="none"/><circle cx="358.6" cy="247.8" r="1.1" fill="#fff" stroke="none"/>
+  <path d="M311.5 245.5q11-4.5 24 0M345 244.5q9.5-4 20 0" fill="none" stroke="#3b2a22" stroke-width="3"/></g>
+  <path class="eye-shut" d="M313 248q10.5 5 21 0M346 247q9 4.5 18 0" fill="none" stroke="#3b2a22" stroke-width="2.2"/></g>
+ <path d="M361 254q2 2 0 3.5" fill="none" stroke="#c99a84" stroke-width="1.2"/>
+ <ellipse cx="320" cy="259" rx="6" ry="3" fill="#f0a49a" stroke="none" opacity=".45"/><ellipse cx="364" cy="258" rx="4.5" ry="2.6" fill="#f0a49a" stroke="none" opacity=".45"/>
+ <path class="m-rest" d="M346 267q3 1.2 6 0" fill="none" stroke-width="1.4"/>
+ <path class="m-talk" d="M344.5 265.5q4.5-1.5 9 0q-1.2 5.5-4.5 5.5q-3.3 0-4.5-5.5Z" fill="#b5574a" stroke-width="1.2"/>
 </g>
 `,
-// 尊氏: 折烏帽子 with its tip folded forward, 直垂 in a muted purple with white 菊綴, the 小袖 collar at the neck,
-// a few loose locks under the cap and the tuft of beard. Faces left.
+// 尊氏, after the same sheet: a chibi with loose dark-brown locks and a 髻 at the back under a tall black 折烏帽子,
+// sleepy half-closed olive eyes, a pleased little ω mouth, a tuft of beard and stubble on the chin; a purple 直垂 with
+// gold 輪宝 roundels, white 胸紐 tied in a bow, pale 袴 at the knees. Faces left.
 bro: `
-<g data-layer="robe" filter="url(#fude)" stroke="#1a1612" stroke-linejoin="round" stroke-linecap="round">
- <path d="M394 386Q392 338 411 310Q427 292 450 288L486 288Q508 292 521 310Q540 338 540 386Z" fill="#665a80" stroke-width="3.2"/>
- <path d="M418 318Q412 350 410 382M512 318Q520 350 522 382M498 300q8 30 6 72" fill="none" stroke="#463d5c" stroke-width="1.3"/>
- <path d="M394 386Q432 366 468 370Q504 366 540 386Z" fill="#51476a" stroke-width="2.6"/>
- <path d="M454 288L468 310L482 288Z" fill="#f2ede2" stroke-width="1.6"/>
- <path d="M463 311l-6 11M473 311l6 11" fill="none" stroke="#efe5d2" stroke-width="2.2"/>
- <g fill="#f2ede2" stroke="#463d5c" stroke-width=".7"><circle cx="430" cy="318" r="3.2"/><circle cx="506" cy="318" r="3.2"/><circle cx="420" cy="350" r="2.8"/></g>
- <path data-layer="sleeve" d="M414 314Q392 334 398 359Q410 373 440 371Q455 367 450 354Q428 356 420 344Q414 332 426 318Z" fill="#6f6389" stroke-width="2.6"/>
- <path d="M404 350q18 12 42 10" fill="none" stroke="#463d5c" stroke-width="1.2"/>
- <path data-layer="hand" d="M408 354q-4 8 6 10q10 0 10 -8" fill="#f3ebdc" stroke-width="1.6"/>
+<g data-layer="robe" stroke="#241d26" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M398 386Q392 332 418 306Q436 291 466 290Q496 291 514 306Q540 332 534 386Z" fill="#4b3c60"/>
+ <path d="M418 330q-6 26-4 52M516 330q6 26 4 52" fill="none" stroke="#382c4a" stroke-width="1.3"/>
+ <path d="M440 352Q466 344 492 352L500 386H432Z" fill="#d9c9ad" stroke-width="1.8"/><path d="M466 350v36M452 356l-4 30M480 356l4 30" stroke="#b9a785" stroke-width="1"/>
+ ${[[420,342],[512,330],[436,374],[504,372],[424,310],[508,302]].map(([x,y])=>`<g transform="translate(${x} ${y})"><g fill="none" stroke="#c9a35a" stroke-width="1.1" opacity=".9"><circle r="7"/><circle r="2.2"/><path d="M0-7V7M-7 0H7M-5-5L5 5M-5 5L5-5"/></g></g>`).join('')}
+ <path d="M454 291L466 312L478 291Z" fill="#f2ede2" stroke-width="1.6"/>
+ <path d="M446 292L466 326L486 292" fill="none" stroke="#2c2238" stroke-width="2"/>
+ <path d="M466 320q-10-6-12 2q4 6 12-2q10-6 12 2q-4 6-12-2M466 320l-6 16M466 320l6 16" fill="#f2ede2" stroke="#8d8578" stroke-width="1.2"/>
+ <path data-layer="sleeve" d="M412 320Q398 352 418 374Q446 382 470 376Q478 368 472 360Q446 362 432 352Q424 340 428 322Z" fill="#544468"/>
+ <path data-layer="hand" d="M468 360q-4 8 6 10q10 0 10 -8" fill="#f6e0cb" stroke-width="1.4"/>
 </g>
-<g data-layer="head" stroke="#1a1612" stroke-linecap="round">
- <path d="M448 257Q446 236 467 234Q487 236 487 257Q488 271 477 278Q467 283 457 279Q448 273 448 257Z" fill="#f3ebdc" stroke-width="2.4" filter="url(#fude)"/>
- <path d="M481 243q6 9 2 22q-3 2-5-1" fill="#1d1b19" stroke-width="1.2"/>
- <path d="M449 246q-3 8-1 14M485 246q4 9 1 17" fill="none" stroke-width="1.4"/>
- <path d="M486 256q5 3 2 10q-2 3-5 1" fill="#f3ebdc" stroke-width="1.3"/>
- <path d="M450.5 248q4-2.2 8-.6M460.5 247.6q3.6-1.8 7 .2" fill="none" stroke-width="2"/>
- <g data-layer="eyes"><path class="eye-open" d="M453 254.6h2.8M462.4 254.4h2.6" fill="none" stroke-width="2.4"/>
-  <path class="eye-shut" d="M451.5 254q3 1.6 6 0M461 254q2.6 1.4 5 0" fill="none" stroke-width="1.3"/></g>
- <path d="M448.5 258q-2.5 3.5 .8 5.5" fill="none" stroke-width="1.1"/>
- <path class="m-rest" d="M452 267.5q3.2 2.4 6.4 0" fill="none" stroke-width="1.5"/>
- <path class="m-talk" d="M451.5 266.5q3.6-1.6 7.2 0q-1.2 5.2-3.6 5.2q-2.4 0-3.6-5.2Z" fill="#9b4a3a" stroke-width="1.2"/>
- <path d="M454.5 273.3l.6 4M456.6 273.4l.2 4.2M452.6 273.6l.8 3.4" fill="none" stroke-width="1.7"/>
- <path d="M445 249Q441 224 455 208L471 191Q484 184 492 195Q497 220 489 247Q468 240 445 249Z" fill="#22201e" stroke-width="2.4" filter="url(#fude)"/>
- <path d="M455 208L434 213L447 227Z" fill="#2e2b28" stroke-width="1.6"/>
- <path d="M462 204q12-10 22-6M452 232q16-6 34-4" fill="none" stroke="#55504a" stroke-width="1"/>
+<g data-layer="head" stroke="#241d1a" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M492 214Q520 222 516 256Q512 276 498 282" fill="#4a3426" stroke-width="2"/>
+ <circle cx="512" cy="230" r="10" fill="#4a3426" stroke-width="2"/><path d="M505 226q6 2 12 0" fill="none" stroke="#6b4c37" stroke-width="1.2"/>
+ <ellipse cx="507" cy="252" rx="7" ry="10" fill="#f3d6bf" stroke-width="1.8"/>
+ <path d="M422 238Q422 194 466 194Q510 194 510 238Q510 268 492 280Q476 288 460 286Q434 282 426 266Q422 254 422 238Z" fill="#f6e2cc" stroke-width="2.4"/>
+ <path d="M427 224q-6 16-3 38q1 6 4 8M433 222q-4 10-3 20M503 222q7 14 5 34" fill="none" stroke="#4a3426" stroke-width="3.4"/>
+ <path d="M424 226q6-6 14-4M498 222q8 2 10 8" fill="none" stroke="#4a3426" stroke-width="3.2"/>
+ <path d="M430 232q9-3.5 18-1.5M456 231q9-2.5 17 0" fill="none" stroke="#2e2018" stroke-width="1.7"/>
+ <g data-layer="eyes"><g class="eye-open">
+  <path d="M430 248q9.5 15 19 0Z" fill="#8a7b47" stroke="none"/><circle cx="440" cy="252.4" r="3.3" fill="#2e2620" stroke="none"/><circle cx="442.3" cy="250.6" r="1.2" fill="#fff" stroke="none"/>
+  <path d="M456 248q9.5 15 19 0Z" fill="#8a7b47" stroke="none"/><circle cx="466" cy="252.4" r="3.3" fill="#2e2620" stroke="none"/><circle cx="468.3" cy="250.6" r="1.2" fill="#fff" stroke="none"/>
+  <path d="M427.5 247.5q11-4.5 23 .5M453.5 248q11-4.5 23 0" fill="none" stroke="#2e2018" stroke-width="3.2"/></g>
+  <path class="eye-shut" d="M429 250q10 5 20 0M455 250q10 5 20 0" fill="none" stroke="#2e2018" stroke-width="2.2"/></g>
+ <path d="M434 256q-2 2 0 3.5" fill="none" stroke="#c99a84" stroke-width="1.2"/>
+ <path class="m-rest" d="M444 266q3 3 6 0q3 3 6 0" fill="none" stroke-width="1.5"/>
+ <path class="m-talk" d="M443 264.5q6-1.5 12 0q-1.4 6.2-6 6.2q-4.6 0-6-6.2Z" fill="#b5574a" stroke-width="1.3"/>
+ <path d="M447.5 274l.8 5M450 274.2l.3 5.4M452.5 274l-.2 5M445.5 274.5l1 4" fill="none" stroke="#3a2a20" stroke-width="1.7"/>
+ <path d="M414 226L420 190L448 164Q474 156 498 168L518 196L516 224Q466 210 414 226Z" fill="#2b2622" stroke-width="2.4"/>
+ <path d="M448 164L458 214M420 190Q454 184 498 168M478 186l2 24M430 204q20-6 40-6" fill="none" stroke="#4a423b" stroke-width="1.3"/>
+ <path d="M414 226Q466 210 516 224" fill="none" stroke="#1a1614" stroke-width="2.8"/>
 </g>
 `
 };

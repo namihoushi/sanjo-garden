@@ -288,7 +288,7 @@
 
   const figures={}, variants={}, reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function portrait(p){
-    const palette=p.id==='bro'?['#665a80','#463d5c']:['#74837d','#8f6f3e']; // the colours of figures.js
+    const palette=p.id==='bro'?['#4b3c60','#c9a35a']:['#5b5751','#d6b36a']; // the colours of figures.js
     const seated=['sit','read','write','paint','tea','sleep'].includes(p.pose);
     const head=seated?-45:-57;
     const hem=seated?13:10;
