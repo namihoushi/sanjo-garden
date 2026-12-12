@@ -6,6 +6,8 @@
     veranda:{label:'廊下',at:[574,497],via:[628,527]},
     study:{label:'书斋',at:[542,422],via:[580,479]},
     bedroom:{label:'寝所',at:[724,363],via:[687,459]},
+    // 炉端 (Claude): the small board-floored hut with the sunken hearth, uphill behind the study
+    robata:{label:'炉端',at:[514,304],via:[556,356]},
     pines:{label:'松径',at:[902,366],via:[834,436]},
     stream:{label:'溪边',at:[989,555],via:[1027,591]},
     shrine:{label:'小佛堂',at:[1049,259],via:[988,309]},
@@ -16,6 +18,7 @@
     veranda:[junction,[650,542],sites.veranda.via,sites.veranda.at],
     study:[junction,[650,542],sites.veranda.via,sites.study.via,sites.study.at],
     bedroom:[junction,[710,474],sites.bedroom.via,sites.bedroom.at],
+    robata:[junction,[650,542],sites.veranda.via,sites.study.via,sites.robata.via,sites.robata.at],
     pines:[junction,ridge,sites.pines.via,sites.pines.at],
     stream:[junction,[801,555],[862,540],bridge,sites.stream.via,sites.stream.at],
     shrine:[junction,ridge,sites.pines.via,sites.pines.at,sites.shrine.via,sites.shrine.at],
@@ -24,7 +27,7 @@
   const actions={reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
     flowers:['flowers','看花'],birds:['watch','观鸟'],stones:['gather','拾石'],stream:['watch','察看溪水'],
     listen:['watch','听水'],look:['flowers','赏庭'],tea:['tea','饮茶'],rest:['sit','闲坐'],
-    'pine-watch':['walk','沿松径行走']};
+    'pine-watch':['walk','沿松径行走'],hearth:['sit','围炉']};
   function route(from,to){
     const a=routes[from],b=routes[to];
     if(!a||!b||from===to) return [];

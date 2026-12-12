@@ -32,5 +32,14 @@ assert.ok(Math.abs(view.people[0].x-view.people[1].x)>=120);
 teaAndFlowers.livingHistory.actors['尊氏'].id='look';
 const pair=stage.layout('veranda',teaAndFlowers);
 assert.ok(Math.abs(pair.people[0].x-pair.people[1].x)>=120);
-assert.equal(Object.keys(stage.spaces).length,5);
-console.log('Five scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');
+assert.equal(Object.keys(stage.spaces).length,6);
+// 炉端 (Claude): both sit either side of the hearth, never on top of it (hearth x 278–522 in assets/robata.svg)
+const fireside={livingHistory:{actors:{
+  '尊氏':{id:'hearth',scene:'robata',status:'active'},
+  '直义':{id:'hearth',scene:'robata',status:'active'}},garden:{cat:{scene:'robata',action:'sleep'}}}};
+const warm=stage.layout('robata',fireside);
+assert.deepEqual(warm.people.map(p=>[p.visible,p.pose]),[[true,'sit'],[true,'sit']]);
+assert.ok(warm.people.every(p=>p.x<278-40||p.x>522+40),'nobody sits in the hearth');
+assert.ok(warm.cat.visible && (warm.cat.x<278||warm.cat.x>522));
+assert.ok(stage.objectSites.robata.irori && stage.labels.irori && stage.labels.pot && stage.labels.lattice);
+console.log('Six scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const DAY_SLOTS = 96;
-  const places = {veranda:'廊下',study:'书斋',stream:'溪边',pines:'松径',bedroom:'寝所'};
+  const places = {veranda:'廊下',study:'书斋',stream:'溪边',pines:'松径',bedroom:'寝所',robata:'炉端'};
   const voices = {
     '尊氏': {bird:'留意飞来飞去的影子',plant:'看新叶在风里动',water:'留意水色与声响',cat:'看猫挑地方'},
     '直义': {bird:'记下鸟来的时辰',plant:'比较相邻枝条的长势',water:'比较雨后与晴日的水位',cat:'留意它何时搬到阴处'}
@@ -40,11 +40,14 @@
     if (cat.changed == null || slot - cat.changed >= 2) {
       const sunlight = g.period === 'morning' && !wet;
       const choices = wet ? ['study','veranda'] : ['veranda','study'];
-      const score = scene => r('cat-place'+scene) + (sunlight && scene === 'veranda' ? .22 : 0) +
+      // 炉端 (Claude): when someone has the hearth going, the cat may come in to the warm ash as well
+      const fire = Object.values(h.actors).some(a=>a.scene==='robata' && a.status==='active');
+      if (fire) choices.push('robata');
+      const score = scene => r('cat-place'+scene) + (sunlight && scene === 'veranda' ? .22 : 0) + (scene === 'robata' ? .18 : 0) +
         Math.min(.3, (d.catSpots[scene] || 0) / 20);
       const scene = choices.sort((a,b)=>score(b)-score(a))[0];
       const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
-      const actions = wet ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
+      const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
       const action = actions[Math.floor(r('cat-act')*actions.length)];
       Object.assign(cat,{scene,action,changed:slot});

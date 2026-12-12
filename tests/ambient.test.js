@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -195,4 +195,21 @@ console.log('7. 四季の遠音');
   ok(Math.abs(vs - vv / 2) < 1e-4, '书斋等屋里：隔着障子减半');
 }
 
+console.log('炉端：炭のはぜる音与锅的微响（Claude）');
+{
+  const o = { on: true, room: 'robata', fire: 1 };
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  let pops = 0, max = 0;
+  for (let i = 0; i < 720; i++) { const p = hazePlan(o, 0, HAZE_WAIT + i * 5000, rnd); pops += p.length; for (const x of p) max = Math.max(max, x.vol); }
+  const perMin = pops / 60;
+  ok(perMin > 2 && perMin < 8, '有人看火时，平均每分钟几声（' + perMin.toFixed(1) + '）');
+  ok(max <= HAZE_VOL, '音量不超过 HAZE_VOL');
+  ok(hazePlan(o, 1000, 1000 + HAZE_WAIT - 1, () => 0).length === 0, '开声音后 20 秒内不响');
+  for (const [k, v] of [['fire', 0], ['room', 'study'], ['room', null], ['on', false]])
+    ok(hazePlan({ ...o, [k]: v }, 0, HAZE_WAIT, () => 0).length === 0, '不响：' + k + '=' + v);
+  ok(mix({ ...base, month: 12, room: 'robata', fire: 1 }).kama === KAMA_VOL, '炉端有火：锅在微微响');
+  ok(mix({ ...base, month: 12, room: 'robata', fire: 0 }).kama === 0 && mix({ ...base, month: 12, room: 'study', fire: 1 }).kama === 0 &&
+     mix({ ...base, month: 12, view: FULL, fire: 1 }).kama === 0, '埋み火、别的房间、山居图上都没有锅声');
+  ok(mix({ ...base, month: 12, room: 'robata' }).indoor === true, '炉端算屋里（溪声、风声减弱）');
+}
 console.log(`ambient: ${checks} 项全部通过`);

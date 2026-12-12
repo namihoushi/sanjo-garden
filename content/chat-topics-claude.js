@@ -102,4 +102,35 @@
     { who: 'B', ja: '誰も見ておらぬ。', zh: '又没人看。' },
     { who: 'A', ja: '私が見ております。', zh: '我在看。' },
   ] },
+  // 炉端 (Claude, 2026-12-12): small talk by the sunken hearth. 焼き餅 at the 炉 and 宋 tea poems comparing the sound of
+  // boiling water to wind in the pines (羅大経『鶴林玉露』「松風檜雨到来初」) are things 直義 could know; nothing else is claimed.
+  { id: 'c-robata-mochi', cooldownDays: 4, when: { scenes: ['robata'] }, opener: '尊氏', beats: [
+    { who: 'A', ja: '直義、餅を焼こうか。', zh: '直义，烤块年糕吧？' },
+    { who: 'B', ja: '……一つだけでございますよ。', zh: '……只烤一块哦。' },
+    { who: 'A', ja: 'うむ。一人一つずつじゃ。', zh: '嗯，一人一块。' },
+    { who: 'B', ja: '……それなら、よいでしょう。', zh: '……那倒也行。' },
+  ] },
+  { id: 'c-robata-sleeve', cooldownDays: 5, when: { scenes: ['robata'] }, opener: '直義', beats: [
+    { who: 'A', ja: '兄上、お袖が火に近うございます。', zh: '兄长，袖子离火太近了。' },
+    { who: 'B', ja: 'おお。', zh: '哦。' },
+    { who: 'A', ja: '……もう少し、こちらへ。', zh: '……再往这边挪一点。' },
+    { who: 'B', ja: 'そちらの方が暖かそうじゃな。', zh: '你那边看着更暖和嘛。' },
+  ] },
+  { id: 'c-robata-matsukaze', weight: 0.7, cooldownDays: 10, when: { scenes: ['robata'] }, opener: '尊氏', beats: [
+    { who: 'A', ja: '鍋が鳴り出したな。', zh: '锅响起来了。' },
+    { who: 'B', ja: '宋の人は、湯の煮える音を松風にたとえたそうでございます。', zh: '听说宋人把水开的声音比作松风。' },
+    { who: 'A', ja: 'ここには本物の松風もあるがの。', zh: '这里可是有真的松风呢。' },
+    { who: 'B', ja: '……では、どちらも聞いておきましょう。', zh: '……那就两样都听着吧。' },
+  ] },
+  { id: 'c-robata-snow', cooldownDays: 3, when: { scenes: ['robata'], weather: ['snow'] }, opener: '直義', beats: [
+    { who: 'A', ja: '雪の日は、ここが一番でございますね。', zh: '下雪天，还是这里最好。' },
+    { who: 'B', ja: '書斎よりもか。', zh: '比书斋还好？' },
+    { who: 'A', ja: '……書を持ってくればよいのです。', zh: '……把书带过来就好了。' },
+    { who: 'B', ja: 'それでは、書斎と変わらぬではないか。', zh: '那不就和书斋一样了吗？' },
+  ] },
+  { id: 'c-robata-cat', cooldownDays: 3, when: { scenes: ['robata'], needs: 'cat-here' }, opener: '尊氏', beats: [
+    { who: 'A', ja: '猫め、いちばん暖かいところを知っておる。', zh: '这猫，最暖和的地方它最清楚。' },
+    { who: 'B', ja: '兄上のお隣でございますね。', zh: '是兄长身边呢。' },
+    { who: 'A', ja: '……火の隣じゃ。', zh: '……是火边上。' },
+  ] },
 );

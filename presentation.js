@@ -77,7 +77,10 @@
     shoji:'明障子的细格把窗外的光分成一片一片。',
     lamp:'灯影落在席边。',
     hanging:'地藏画挂在墙上。挪个角度，脸上的阴影便不同了。',
-    gift:'廊下留着来客的东西或两人备下的回礼。'
+    gift:'廊下留着来客的东西或两人备下的回礼。',
+    irori:'炉灰拢得平平的，炭火埋在中间，添一根柴便又亮起来。',
+    pot:'锅吊在钩上，水将开未开，壶底一阵一阵地响。',
+    lattice:'连子窗不糊纸，山色和天气从木格间直接进来。'
   };
   const controls=document.createElement('nav');
   controls.id='stageControls';

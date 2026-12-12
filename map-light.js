@@ -14,9 +14,10 @@
   }
   // 灯: lamp oil (荏胡麻油) was dear, so a room is lit only while someone is in it and awake.
   // After they lie down every lamp goes out except the 常灯明 before the buddha in the 小佛堂.
-  const LAMP = { veranda: .85, study: .85, bedroom: .45, shrine: .5 };
+  // The 炉端 is lit by its own fire, not by oil: it glows only while someone sits there awake (robata below).
+  const LAMP = { veranda: .85, study: .85, bedroom: .45, shrine: .5, robata: .6 };
   function lampPlan(dark, cast, sleeping) {
-    const out = { veranda: 0, study: 0, bedroom: 0, shrine: +(dark * LAMP.shrine).toFixed(3) };
+    const out = { veranda: 0, study: 0, bedroom: 0, robata: 0, shrine: +(dark * LAMP.shrine).toFixed(3) };
     if (dark <= 0) return out;
     for (const p of cast || []) {
       if (p.away || !(p.zone in out) || p.zone === 'shrine') continue;
@@ -185,7 +186,16 @@
     [1251, 541, 1.12], [1341, 554, 1.16], [1169, 627, .95], [198, 766, 1.32], [270, 809, .76], [52, 767, 1.51],
     [1313, 843, 1.44], [1220, 857, 1.03], [1089, 836, 1.21]];
   const PINE_TOP = 'M-40-83q16-8 29-5m-11-15q17-9 40-7M12-76q19-8 39-4';
-  const calc = { hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  // 炉の火 (Claude): the hearth of the 炉端 is opened at 立冬 (炉開き) and closed after 啓蟄 (炉塞ぎ), the same season
+  // life.js lets the brothers sit there. In season the charcoal is kept banked under the ash (埋み火) all day and night;
+  // it is stirred up into a real fire only while someone is sitting by it awake. Out of season the pit is smoothed ash.
+  const roSeason = g => !!g && (g.season?.name === '冬' || ['立春', '雨水', '啓蟄'].includes(g.season?.sekki));
+  function rohi(g, cast) {
+    if (!roSeason(g)) return { fire: 0, ember: 0, ash: 1 };
+    const tending = (cast || []).some(p => p.zone === 'robata' && !p.away && p.pose !== 'sleep');
+    return tending ? { fire: 1, ember: 1, ash: 0 } : { fire: 0, ember: .45, ash: 0 };
+  }
+  const calc = { rohi, roSeason, hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -265,7 +275,7 @@
   const moon = el('g', { opacity: 0 });
   moon.innerHTML = '<circle r="21" fill="#59647a" opacity=".55"/><path id="mlMoonLit" fill="#f7ecc6"/>';
   const lamps = el('g', {});
-  const ROOMS = { veranda: [493, 486, 141, 73], study: [481, 427, 128, 83], bedroom: [662, 355, 122, 76], shrine: [1008, 251, 78, 61] };
+  const ROOMS = { veranda: [493, 486, 141, 73], study: [481, 427, 128, 83], bedroom: [662, 355, 122, 76], robata: [440, 318, 96, 58], shrine: [1008, 251, 78, 61] };
   const lampEls = {};
   for (const [id, [x, y, w, d]] of Object.entries(ROOMS)) {
     const e = el('ellipse', { cx: x + w / 2 + d / 2, cy: y - w * .265 + d * .26 - 28, rx: w * .62, ry: w * .36, fill: 'url(#mlLamp)', opacity: 0 });
@@ -309,6 +319,35 @@
       '<path class="cl-flame" d="M672 276q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/>';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeLamp{transition:opacity 1.2s}#closeLamp .cl-flame{transform-box:fill-box;transform-origin:50% 100%;animation:clFlicker 2.7s ease-in-out infinite}' +
       '@keyframes clFlicker{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.06)}70%{transform:scale(1.03,.95)}}@media (prefers-reduced-motion:reduce){#closeLamp .cl-flame{animation:none}}</style>');
+  }
+  // 炉の火 in the 炉端 close-up (assets/robata.svg, hearth pit x 291–509, embers at 400,369 in art coordinates): a warm
+  // glow that tells more as the room darkens, a small flame while someone tends it, and smooth ash out of season.
+  // Also the snow on the hills seen between the window bars (cfLattice = the gaps between the art's bars).
+  const closeFire = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeFire' });
+  if (closeFire) {
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<clipPath id="cfLattice"><rect x="64" y="75" width="8" height="144"/><rect x="79" y="72" width="14" height="150"/><rect x="100" y="72" width="14" height="150"/><rect x="121" y="72" width="14" height="150"/><rect x="142" y="72" width="14" height="150"/><rect x="163" y="72" width="14" height="150"/><rect x="184" y="72" width="14" height="150"/><rect x="205" y="72" width="14" height="150"/><rect x="226" y="72" width="14" height="150"/></clipPath>' +
+      '<radialGradient id="cfGlow"><stop stop-color="#f2b067" stop-opacity=".55"/><stop offset=".45" stop-color="#e8a060" stop-opacity=".22"/><stop offset="1" stop-color="#e8a060" stop-opacity="0"/></radialGradient>');
+    closeFire.innerHTML = '<path class="cf-yuki" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      '<ellipse class="cf-glow" cx="400" cy="352" rx="300" ry="150" fill="url(#cfGlow)"/>' +
+      '<path class="cf-ash" d="M306 350H494L507 390H293Z" fill="#aaa396"/><path class="cf-ash" d="M330 380q70-14 140 0q-70 10-140 0Z" fill="#c2bcae" opacity=".6"/>' +
+      '<path class="cf-steam" d="M390 300q-6-12 2-22q6-8 0-18M410 298q6-10-1-20q-5-8 2-16" fill="none" stroke="#efe7d6" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
+      '<g class="cf-flame"><path d="M391 367q-4-12 6-22q1 8 5 11q2-7 0-12q11 9 6 23Z" fill="#f0a24e"/><path d="M396 367q-1-7 4-12q3 6 4 12Z" fill="#fbe1a0"/></g>';
+    closeFire.querySelector('.cf-glow').style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeFire{transition:opacity 1.5s}#closeFire .cf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:cfFlicker 1.9s ease-in-out infinite}' +
+      '@keyframes cfFlicker{0%,100%{transform:scale(1,1)}30%{transform:scale(.92,1.1)}65%{transform:scale(1.05,.9)}}@media (prefers-reduced-motion:reduce){#closeFire .cf-flame{animation:none}}</style>');
+  }
+  function drawCloseFire(on, g, cast, dark, prev) {
+    if (!closeFire) return;
+    if (!on) { closeFire.setAttribute('opacity', 0); return; }
+    // the hills seen through the 連子窓 whiten with the same lying snow as the map (yuki), dimmed after dark
+    const yk = yuki(g, prev);
+    closeFire.querySelector('.cf-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
+    const f = rohi(g, cast);
+    closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * dark)).toFixed(3));
+    for (const a of closeFire.querySelectorAll('.cf-ash')) a.style.display = f.ash ? '' : 'none';
+    for (const c of closeFire.querySelectorAll('.cf-flame, .cf-steam')) c.style.display = f.fire ? '' : 'none'; // the pot simmers only over a live fire
+    closeFire.setAttribute('opacity', 1);
   }
   // 障子の日差し in the close-ups (study, bedroom): sunlit paper below the eave's shadow line, and a soft warm patch on the
   // tatami that reaches deeper as the sun gets lower. Window rects are the scene art's, in stage coordinates (art at y -10).
@@ -409,6 +448,7 @@
     const art = [...stage.querySelectorAll(':scope > image')].find(i => (i.getAttribute('href') || '').startsWith('assets/'));
     if (art && art.nextSibling !== closeSun) art.after(closeSun);
     if (art && closeSun.nextSibling !== closeLamp) closeSun.after(closeLamp);
+    if (art && closeFire && closeLamp.nextSibling !== closeFire) closeLamp.after(closeFire);
     return art;
   }
   function skyPos(az, alt) {
@@ -475,6 +515,7 @@
       const art = placeCloseLamp();
       closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
       drawCloseSun(art ? stage.dataset.scene : '', g, prevKind);
+      drawCloseFire(!!art && stage.dataset.scene === 'robata', g, cast, dark, prevKind);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);

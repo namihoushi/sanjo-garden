@@ -50,7 +50,23 @@
       insects: night && m >= 8 && m <= 10 && w !== 'rain' && !o.snow ? 0.06 * muffle : 0,
       // 河鹿: the stream frog of 万葉 poems, calling from the rocks in early summer
       kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, water * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
+      // 炉端 (Claude): the pot over a tended fire simmers — a low, steady hiss the 宋 tea poets called 松風
+      kama: o.room === 'robata' && o.fire ? KAMA_VOL : 0,
     };
+  }
+  // 炭のはぜる音: in the 炉端 close-up, while someone tends the fire (map-light.js rohi().fire), a stick or a piece of
+  // charcoal now and then gives a small pop — single, sometimes two close together, never a crackling bonfire.
+  // Banked fire (埋み火), out of season, on the map or any other room: silent. Not in the first 20 s after the tap.
+  const KAMA_VOL = 0.022, HAZE_VOL = 0.035, HAZE_WAIT = 20e3, HAZE_RATE = 0.06; // pops per second, on average
+  function hazePlan(o, startedAt, now, rnd) {
+    if (!o.on || o.room !== 'robata' || !o.fire || now - startedAt < HAZE_WAIT) return [];
+    const out = [];
+    for (let i = 0; i < 10; i++) if (rnd() < HAZE_RATE / 2) {
+      const at = i / 2 + rnd() / 2, vol = +(HAZE_VOL * (0.5 + 0.5 * rnd())).toFixed(4);
+      out.push({ at: +at.toFixed(3), vol, f: Math.round(2200 + 2600 * rnd()) });
+      if (rnd() < 0.3) out.push({ at: +(at + 0.06 + 0.12 * rnd()).toFixed(3), vol: +(vol * 0.6).toFixed(4), f: Math.round(2600 + 2000 * rnd()) });
+    }
+    return out;
   }
   // 明け六つの鐘: the dawn bell, once a morning, when the rising sun passes about -7°
   // (明け六つ: light enough to see the lines of your palm). Half the 入相の鐘's volume.
@@ -125,7 +141,7 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -191,6 +207,12 @@
     try { prev = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
     return { lying: ML.yuki(g, prev).lying, matsu: ML.matsu(g, prev), yane: ML.yane ? ML.yane(g, prev) : 0, sunny: g.weather.kind === 'clear' && g.sun.alt > 2, snowing: g.weather.kind === 'snow' };
   }
+  // the same fire you see in the 炉端 close-up (map-light.js rohi), so the sound never runs ahead of the picture
+  function fireNow(g) {
+    const ML = window.SanjoMapLight, MM = window.SanjoMountainModel;
+    if (!g || !ML || !ML.rohi || !MM) return 0;
+    try { return ML.rohi(g, MM.cast(s, g)).fire; } catch (e) { return 0; }
+  }
   function target() {
     const g = typeof garden === 'function' ? garden() : null;
     if (!g) return {};
@@ -202,6 +224,7 @@
       view: vb && vb.length === 4 && vb.every(Number.isFinite) ? vb : null,
       legacyScene: (st && st.dataset.scene) || 'veranda',
       snow: snowNow(g).lying,
+      fire: fireNow(g),
     });
   }
   // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
@@ -302,11 +325,25 @@
     const t0 = ctx.currentTime + 0.05;
     for (const d of plan) drop(t0 + d.at, d.f, d.vol);
   }
+  // はぜ: one pop — a very short bright click with a little woody body under it
+  function pop(when, f, vol) {
+    const out = ctx.createGain(); out.gain.value = vol; out.connect(master);
+    burst(out, when, 'bandpass', f, 1.2, .025, 1);
+    burst(out, when + .004, 'lowpass', 700, 0.8, .05, .4);
+    setTimeout(() => out.disconnect(), (when - ctx.currentTime) * 1000 + 500);
+  }
+  function maybeHaze() {
+    let g; try { g = garden(); } catch (e) { return; }
+    const room = window.SanjoMountain ? window.SanjoMountain.indoor() : null;
+    const plan = hazePlan({ on, room, fire: fireNow(g) }, started, Date.now(), Math.random);
+    const t0 = ctx.currentTime + 0.05;
+    for (const p of plan) pop(t0 + p.at, p.f, p.vol);
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); }
+    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeHaze(); }
   }
   function start() {
     if (!on) return;
@@ -319,6 +356,7 @@
         water: noiseLayer('bandpass', 900, 1.2),
         insects: insectLayer(),
         kajika: kajikaLayer(),
+        kama: noiseLayer('bandpass', 620, 1.6),
       };
       lastFar = lastShizuri = started = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
