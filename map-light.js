@@ -244,7 +244,7 @@
   // keeps the roof's transform, its open/fade state and its clicks (pointer-events:none); the rafter lines stay above and
   // read as rows of tiles through the snow. Copies keep the original dark stroke, so every roof keeps its outline.
   // Re-added if mountain.js ever redraws a roof.
-  const ROOF_FACES = [['#585d50', '#e3ded3'], ['#77796a', '#f0ece3']]; // [GPT's fill, snow on it]: the slope a touch greyer
+  const ROOF_FACES = [['#9b8661', '#e3ded3'], ['#5e5442', '#f0ece3']]; // [thatch fill in mountain.js, snow on it]: the slope a touch greyer
   function roofSnow(k) {
     for (const roof of map.querySelectorAll('.mountain-roof')) {
       for (const [base, white] of ROOF_FACES) {
