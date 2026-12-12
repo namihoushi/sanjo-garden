@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -110,6 +110,47 @@ console.log('7. 四季の遠音');
   const outside = farVoiceDue(o, 0, FAR_GAP, 0), inside = farVoiceDue({ ...o, indoor: true }, 0, FAR_GAP, 0);
   ok(outside.name === 'shika' && inside.vol === outside.vol / 2, '屋里听远声减半');
   ok(Object.values(VOICES).every(v => v.vol <= 0.06), '音量不超过 0.06（比入相の鐘 0.22 轻得多）');
+}
+
+{
+  console.log('雪の静けさ・垂り雪（しずり）');
+  const ML = require('../map-light.js');
+  const z = zoomAt(922, 510);
+  const bare = mix({ ...base, month: 2, view: z }), white = mix({ ...base, month: 2, view: z, snow: 1 });
+  ok(white.water < bare.water && white.wind < bare.wind, `积雪时溪声、风声变轻（溪 ${bare.water.toFixed(3)}→${white.water.toFixed(3)}）`);
+  ok(Math.abs(white.water / bare.water - 0.65) < 1e-9, '最多轻 35%，不会完全没声音');
+  ok(mix({ ...base, month: 2, view: z, snow: 0 }).water === bare.water, '没有积雪时和原来完全一样');
+  ok(mix({ ...base, month: 9, period: 'night', view: FULL, snow: 0.5 }).insects === 0, '地上有雪时没有虫声');
+  ok(mix({ ...base, view: zoomAt(902, 366) }).pine > 0.9 && mix({ ...base, view: FULL }).pine === 0, 'mix 给出「离松径多近」');
+
+  // 和山居图上的松雪是同一个条件：map-light.js matsu()
+  const D = (date, h, kind, alt) => ({ date, minutes: h * 60, weather: { kind }, sun: { alt }, moon: { alt: -10, illum: 0 } });
+  const after = D('2027-02-02', 9, 'clear', 25);
+  ok(ML.matsu(after, 'snow') > 0 && shizuriRate({ matsu: ML.matsu(after, 'snow'), sunny: true }) === 4, '雪后晴天上午：松上有雪，落雪最多（每小时约 4 次）');
+  ok(shizuriRate({ matsu: ML.matsu(D('2027-02-01', 14, 'snow', 20), 'clear'), snowing: true }) === 2, '正在下雪：每小时约 2 次');
+  ok(shizuriRate({ matsu: ML.matsu(D('2027-02-02', 22, 'cloudy', -40), 'snow') }) === 1, '阴天夜里雪还在：偶尔');
+  ok(shizuriRate({ matsu: ML.matsu(D('2026-12-12', 7, 'clear', 4), 'clear') }) === 0, '霜の朝（没有积雪）：不响');
+  ok(shizuriRate({ matsu: ML.matsu(D('2027-02-12', 10, 'rain', 10), 'snow') }) === 0, '雪后下雨冲掉了：不响');
+
+  let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const o = { on: true, matsu: 1, sunny: true, indoor: false, pine: 0 };
+  let total = 0, minGap = Infinity; const runs = 20;
+  for (let k = 0; k < runs; k++) {
+    let last = 0, prev = null;
+    for (let now = SHIZURI_GAP; now < SHIZURI_GAP + 4 * 3600e3; now += 5000) {
+      const due = shizuriDue(o, last, now, rnd());
+      if (due) { total++; if (prev !== null) minGap = Math.min(minGap, now - prev); prev = last = now; }
+    }
+  }
+  const perHour = total / runs / 4;
+  ok(perHour > 2.5 && perHour < 5, `雪后晴天平均每小时 ${perHour.toFixed(2)} 次（低频）`);
+  ok(minGap >= SHIZURI_GAP, `两次最短间隔 ${(minGap / 60e3).toFixed(1)} 分钟（≥ 4 分钟）`);
+  ok(shizuriDue({ ...o, on: false }, 0, SHIZURI_GAP * 2, 0) === null, '环境音关掉时不响');
+  ok(shizuriDue({ ...o, matsu: 0 }, 0, SHIZURI_GAP * 2, 0) === null, '松上没有雪时不响');
+  ok(shizuriDue(o, 1000, 1000 + SHIZURI_GAP - 1, 0) === null, '开声音后 4 分钟内不响（不跟着点击出现）');
+  const out = shizuriDue(o, 0, SHIZURI_GAP, 0), inn = shizuriDue({ ...o, indoor: true }, 0, SHIZURI_GAP, 0), near = shizuriDue({ ...o, pine: 1 }, 0, SHIZURI_GAP, 0);
+  ok(Math.abs(inn.vol - out.vol / 2) < 1e-4 && near.vol > out.vol, '屋里减半，放大到松径稍近');
+  ok(near.vol <= 0.07 && SHIZURI_VOL < 0.22, `最大音量 ${near.vol}（比入相の鐘 0.22 轻得多）`);
 }
 
 console.log(`ambient: ${checks} 项全部通过`);

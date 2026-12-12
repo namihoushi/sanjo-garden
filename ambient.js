@@ -40,12 +40,14 @@
     }
     const muffle = indoor ? 0.4 : 1;
     if (indoor) water *= 0.5;
+    // 雪の静けさ: lying snow swallows sound. o.snow is how white the ground is (map-light.js yuki().lying)
+    const hush = 1 - 0.35 * clamp(o.snow || 0);
     return {
-      indoor,
+      indoor, pine,
       rain: w === 'rain' ? 0.18 * muffle : 0,
-      wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle * (1 + 0.8 * pine),
-      water,
-      insects: night && m >= 8 && m <= 10 && w !== 'rain' ? 0.06 * muffle : 0,
+      wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle * (1 + 0.8 * pine) * hush,
+      water: water * hush,
+      insects: night && m >= 8 && m <= 10 && w !== 'rain' && !o.snow ? 0.06 * muffle : 0,
       // 河鹿: the stream frog of 万葉 poems, calling from the rocks in early summer
       kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, water * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
     };
@@ -85,7 +87,20 @@
     const name = list[Math.floor(r / FAR_P * list.length)];
     return { name, vol: VOICES[name].vol * (o.indoor ? 0.5 : 1) };
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP }; return; }
+  // 垂り雪（しずり）: now and then a load of snow slips off a pine bough — a soft rustle and thump. Only while snow lies on
+  // the pines of the mountain print (map-light.js matsu() > 0, the same white you see). Most often once the sun is out
+  // and the boughs warm and sway; less while it is still snowing; seldom at night or under cloud, when the snow holds.
+  // Never a reward, nothing is recorded, not on the tap that starts the sound; quieter indoors, a little nearer by the pines.
+  const SHIZURI_GAP = 4 * 60e3, SHIZURI_VOL = 0.045;
+  function shizuriRate(o) { return !o.matsu ? 0 : o.sunny ? 4 : o.snowing ? 2 : 1; }   // per hour, on average
+  function shizuriDue(o, lastAt, now, r) {
+    if (!o.on || now - lastAt < SHIZURI_GAP) return null;
+    const p = shizuriRate(o) / 720;                    // 5 s ticks
+    if (!p || r >= p) return null;
+    const vol = SHIZURI_VOL * (0.6 + 0.4 * clamp(o.matsu)) * (o.indoor ? 0.5 : 1) * (1 + 0.5 * clamp(o.pine || 0));
+    return { vol: +vol.toFixed(4) };
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -143,6 +158,14 @@
   }
   function setLevel(layer, v) { layer.gain.gain.setTargetAtTime(v, ctx.currentTime, 2); }
 
+  // the same snow you see on the mountain print (map-light.js), so the sound never runs ahead of the picture
+  function snowNow(g) {
+    const ML = window.SanjoMapLight;
+    if (!g || !ML || !ML.yuki || !ML.matsu) return { lying: 0, matsu: 0, sunny: false, snowing: false };
+    let prev = null;
+    try { prev = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
+    return { lying: ML.yuki(g, prev).lying, matsu: ML.matsu(g, prev), sunny: g.weather.kind === 'clear' && g.sun.alt > 2, snowing: g.weather.kind === 'snow' };
+  }
   function target() {
     const g = typeof garden === 'function' ? garden() : null;
     if (!g) return {};
@@ -153,6 +176,7 @@
       room: window.SanjoMountain ? window.SanjoMountain.indoor() : null,
       view: vb && vb.length === 4 && vb.every(Number.isFinite) ? vb : null,
       legacyScene: (st && st.dataset.scene) || 'veranda',
+      snow: snowNow(g).lying,
     });
   }
   // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
@@ -213,11 +237,34 @@
     const due = farVoiceDue({ on, date: g.date, period: g.period, weather: g.weather.kind, indoor: t.indoor }, lastFar, Date.now(), Math.random());
     if (due) { lastFar = Date.now(); farVoice(due.name, due.vol); }
   }
+  // しずり: a short rustle through the needles, then the soft thump of the load landing in snow, then a little powder
+  let lastShizuri = 0, snowBuf = null;
+  function burst(out, t, type, freq, q, dur, a) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), e = ctx.createGain();
+    src.buffer = snowBuf || (snowBuf = noiseBuffer()); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(a, t + Math.min(.03, dur / 5)); e.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f).connect(e).connect(out); src.start(t, Math.random() * 3); src.stop(t + dur + .05);
+  }
+  function shizuri(vol) {
+    if (!ctx) return;
+    const out = ctx.createGain(); out.gain.value = vol; out.connect(master);
+    const t = ctx.currentTime + 0.05;
+    burst(out, t, 'bandpass', 2400, 0.8, .35, .35);          // サワ… the bough gives
+    burst(out, t + .28, 'lowpass', 320, 0.9, .55, 1);        // ドサ  it lands in the snow below
+    burst(out, t + .4, 'highpass', 3500, 0.5, .9, .12);      // サラサラ fine powder after
+    setTimeout(() => out.disconnect(), 3000);
+  }
+  function maybeShizuri(t) {
+    let g; try { g = garden(); } catch (e) { return; }
+    const sn = snowNow(g);
+    const due = shizuriDue({ on, matsu: sn.matsu, sunny: sn.sunny, snowing: sn.snowing, indoor: t.indoor, pine: t.pine }, lastShizuri, Date.now(), Math.random());
+    if (due) { lastShizuri = Date.now(); shizuri(due.vol); }
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { maybeBell(); maybeFar(t); }
+    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); }
   }
   function start() {
     if (!on) return;
@@ -231,7 +278,7 @@
         insects: insectLayer(),
         kajika: kajikaLayer(),
       };
-      lastFar = Date.now();             // not on the tap that starts the sound
+      lastFar = lastShizuri = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
       let pend = 0; const soon = () => { if (!pend) pend = setTimeout(() => { pend = 0; update(); }, 250); };
@@ -262,5 +309,5 @@
   const anchor = document.querySelector('main > small:last-of-type') || document.querySelector('main');
   const wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin:10px 0'; wrap.append(btn);
   anchor.after(wrap);
-  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11), farVoice: (n, v = 0.06) => ctx && farVoice(n, v) };
+  window.SanjoAmbient = { target, mix, get on() { return on; }, bell: () => ctx && bell(), dawnBell: () => ctx && bell(0.11), farVoice: (n, v = 0.06) => ctx && farVoice(n, v), shizuri: (v = SHIZURI_VOL) => ctx && shizuri(v) };
 })();
