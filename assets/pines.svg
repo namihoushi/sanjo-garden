@@ -1,31 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
-  <defs>
-    <pattern id="grain" width="43" height="31" patternUnits="userSpaceOnUse">
-      <path d="M2 4h1m8 17h2m12-8h1m9 13h2" stroke="#665e42" opacity=".2"/>
-    </pattern>
-    <g id="pine">
-      <path d="M0 263Q-21 183 9 137T25 53M2 189q27-37 68-62M7 144q-29-35-69-53m81 8q30-33 59-40"
-        fill="none" stroke="#5c5240" stroke-width="10" stroke-linecap="round"/>
-      <path d="M1 254q-13-62 6-117m-2 37q19-23 42-34" fill="none" stroke="#ab9876" stroke-width="2"/>
-      <g fill="#566e55" stroke="#405e4c" stroke-width="1.4">
-        <path d="M-96 92q17-21 47-18q34-10 60 10q-36 18-107 8Z"/>
-        <path d="M30 133q21-27 54-22q29-2 43 13q-27 16-97 9Z"/>
-        <path d="M40 63q12-22 49-21q26-5 47 9q-18 16-96 12Z"/>
-        <path d="M-28 57q16-23 48-26q30-4 47 13q-29 16-95 13Z"/>
-      </g>
-      <path d="M-75 86q28-13 67-3m63 41q27-13 54-5m-120-69q21-13 59-9m14 15q26-13 51-8"
-        fill="none" stroke="#899573" stroke-width="3"/>
-    </g>
-  </defs>
-  <path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="#a2b2a0"/>
-  <path d="M0 240Q210 134 400 216T800 155V450H0Z" fill="#7f9782"/>
-  <path d="M0 307Q168 215 384 260T800 224V450H0Z" fill="#9aa280"/>
-  <path d="M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z" fill="#cfbd99"/>
-  <path d="M119 444Q243 338 455 324T794 335m-517 97q73-60 165-66" fill="none" stroke="#b59d79" stroke-width="3"/>
-  <g fill="#807c66"><path d="M577 320q21-15 37 0l-4 8h-37Z"/><path d="M100 381q22-18 45-4l-4 8Z"/><path d="M632 426q51-37 100-8l-4 20Z"/></g>
-  <use href="#pine" transform="translate(605 69) scale(.78)"/>
-  <use href="#pine" transform="translate(490 100) scale(.54)"/>
-  <use href="#pine" transform="translate(174 33) scale(1.16)"/>
-  <use href="#pine" transform="translate(746 -8) scale(1.22)"/>
-  <path d="M0 308Q168 217 383 260T800 223V450H0Z" fill="url(#grain)"/>
+<!-- 松径 in the やまと絵 manner (Claude, 2026-12-12) -->
+<defs>
+<linearGradient id="kin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
+<pattern id="kinSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
+<pattern id="hari" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 4l3-3m1 3l3-3" stroke="#203a30" stroke-width=".8" opacity=".45"/></pattern>
+<pattern id="igusa" width="8" height="5" patternUnits="userSpaceOnUse"><rect width="8" height="5" fill="#cbc293"/><path d="M0 2.5H8" stroke="#a39864" stroke-width=".7" opacity=".7"/></pattern>
+<pattern id="kabe" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="#e8d9b6"/><path d="M5 9l3 1m20 14h2m14-17 3 1m-30 22l2-1" stroke="#8c7a58" stroke-width=".8" opacity=".35"/></pattern>
+<pattern id="nami" width="36" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M0 9q9-7 18 0t18 0M-9 2q9-7 18 0t18 0t18 0" fill="none" stroke="#eef2ea" stroke-width="1.2" opacity=".6"/></pattern>
+<g id="matsu" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#3e2f24" stroke-width="6.5"/>
+  <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#8a5d3e" stroke-width="4"/>
+  <path d="M-47-81q19-17 33-13q16-4 28 6q-10 10-30 10q-16 4-31-3Zm15-22q14-16 32-15q21-4 35 10q-13 12-39 11q-17 2-28-6ZM0-75q20-15 40-14q14 0 26 10q-17 13-39 10q-17 2-27-6Z" fill="#2f5a47" stroke="#1f3a2f" stroke-width="1.8"/>
+  <path d="M-47-81q19-17 33-13q16-4 28 6q-10 10-30 10q-16 4-31-3Zm15-22q14-16 32-15q21-4 35 10q-13 12-39 11q-17 2-28-6ZM0-75q20-15 40-14q14 0 26 10q-17 13-39 10q-17 2-27-6Z" fill="url(#hari)"/>
+  <path d="M-40-83q16-8 29-5m-11-15q17-9 40-7M12-76q19-8 39-4" stroke="#7d9775" stroke-width="2" fill="none"/>
+</g>
+<g id="iwa"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
+</defs>
+<path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="#9db1aa"/><path d="M0 202Q136 91 331 166T800 96" fill="none" stroke="#6f8790" stroke-width="1.6"/>
+<g opacity=".92"><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="none" stroke="#b8954a" stroke-width="2.4"/><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kin)"/><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kinSuna)"/></g>
+<path d="M0 240Q210 134 400 216T800 155V450H0Z" fill="#6e9482"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#3f5d4f" stroke-width="2"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#24402f" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 26" transform="translate(0 5)" opacity=".7"/>
+<path d="M0 307Q168 215 384 260T800 224V450H0Z" fill="#b2bd88"/><path d="M0 307Q168 215 384 260T800 224" fill="none" stroke="#5f7a52" stroke-width="1.8"/>
+<path d="M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z" fill="#ebe0c2" stroke="#8a7a58" stroke-width="1.6"/>
+<path d="M150 440Q240 350 455 328T790 335" fill="none" stroke="#cdbb92" stroke-width="2" stroke-dasharray="10 8"/>
+<use href="#iwa" transform="translate(595 330) scale(1.2)"/>
+<use href="#iwa" transform="translate(122 383) scale(1.1)"/>
+<use href="#iwa" transform="translate(680 430) scale(1.6)"/>
+<path d="M52 330q4-12 9-14M60 330q2-15 8-17M63 330q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M292 300q4-12 9-14M300 300q2-15 8-17M303 300q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M692 300q4-12 9-14M700 300q2-15 8-17M703 300q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M512 410q4-12 9-14M520 410q2-15 8-17M523 410q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M32 420q4-12 9-14M40 420q2-15 8-17M43 420q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<use href="#matsu" transform="translate(605 260) scale(1.4)"/>
+<use href="#matsu" transform="translate(490 230) scale(1.0)"/>
+<use href="#matsu" transform="translate(174 300) scale(2.3)"/>
+<use href="#matsu" transform="translate(746 250) scale(2.4)"/>
 </svg>
