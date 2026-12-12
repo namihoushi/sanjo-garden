@@ -25,7 +25,7 @@
   const g = document.createElementNS(ns, 'g');
   g.id = 'kasumi'; g.setAttribute('pointer-events', 'none');
   g.innerHTML =
-    `<g fill="url(#kinGrad)"><path d="${TOP}"/><path d="${TOP2}" opacity=".24"/><path d="${BOT}"/><path d="${BOT2}" opacity=".24"/></g>` +
+    `<g fill="url(#kinGrad)"><path d="${TOP}"/><path d="${BOT}"/></g>` +
     `<g filter="url(#kinGrain)" opacity=".55"><path d="${TOP}" fill="#000"/><path d="${BOT}" fill="#000"/></g>` +
     `<g fill="#f3e2a6" opacity=".7">${sunago(-5, 30, 40)}${sunago(426, 446, 27)}</g>` +
     `<g fill="#b8954a" opacity=".55">${sunago(8, 40, 26)}${sunago(427, 448, 20)}</g>` +
