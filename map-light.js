@@ -140,7 +140,24 @@
     const sunny = g.weather.kind === 'clear' && g.sun.alt > 2;
     return +clamp(sunny ? y.lying * 1.15 - .15 : Math.min(1, y.lying * 1.1)).toFixed(3);
   }
-  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane };
+  // 松の雪: snow on the pines of the mountain print. Needles catch snow only once it is falling in earnest, so on the
+  // day it snows they whiten a little after the ground; once the sun is out the boughs warm, sway and drop their load,
+  // so they clear sooner than the roofs; under cloud or at night the snow stays on them as long as on the ground.
+  function matsu(g, prev) {
+    const y = yuki(g, prev);
+    if (!y.lying) return 0;
+    if (g.weather.kind === 'snow') return +clamp((y.lying - .3) / .7).toFixed(3);
+    const sunny = g.weather.kind === 'clear' && g.sun.alt > 2;
+    return +clamp(sunny ? y.lying * 1.4 - .4 : y.lying).toFixed(3);
+  }
+  // GPT's 22 pines in assets/mountain-print.svg (<use href="#pine">) and the pale top line of their three crowns
+  // (the #829171 path). Copied here so the print itself is never changed; tests/map-night.test.js checks they still match.
+  const PINES = [[111, 350, 1.35], [178, 365, .84], [245, 392, 1.02], [118, 516, 1.2], [207, 504, .69], [320, 470, 1.12],
+    [804, 254, .86], [869, 288, 1.08], [939, 265, .76], [970, 369, 1.08], [802, 403, .87], [1116, 299, .84], [1175, 312, .72],
+    [1251, 541, 1.12], [1341, 554, 1.16], [1169, 627, .95], [198, 766, 1.32], [270, 809, .76], [52, 767, 1.51],
+    [1313, 843, 1.44], [1220, 857, 1.03], [1089, 836, 1.21]];
+  const PINE_TOP = 'M-40-83q16-8 29-5m-11-15q17-9 40-7M12-76q19-8 39-4';
+  const calc = { moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -176,6 +193,13 @@
   frostLayer.innerHTML = '<rect width="1400" height="860" fill="#dfe7ec" style="mix-blend-mode:screen" opacity=".3"/>' +
     '<rect width="1400" height="860" fill="url(#mlFrostDots)" opacity=".7"/>';
   sky.after(frostLayer);
+  // 松の雪: a warm grey-white cap along the top of each crown, on the print but under the houses and people. Each pine
+  // keeps its own scale, so the far ones get thinner caps; the line is the crown's own highlight, lifted a little toward the edge.
+  const pineSnow = el('g', { fill: 'none', stroke: '#ece8de', 'stroke-width': 4.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    opacity: 0, class: 'ml-matsu', 'pointer-events': 'none' });
+  pineSnow.innerHTML = PINES.map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k}) translate(0 -2.5)" d="${PINE_TOP}"/>`).join('');
+  pineSnow.style.display = 'none';
+  frostLayer.after(pineSnow);
 
   // 雪の屋根: warm grey-white copies of each roof's two faces — the long eave slope and the ridge strip (GPT's paths, read
   // from mountain.js, never changed). Each copy sits right on top of the face it copies, inside that roof's own <g>, so it
@@ -396,6 +420,9 @@
     // the same white bloom carries lying snow (雪明かり) on the land: frost and snow never come together
     frostLayer.setAttribute('opacity', Math.max(frost(g, prevKind), yuki(g, prevKind).lying).toFixed(3));
     roofSnow(yane(g, prevKind));
+    const mk = matsu(g, prevKind);
+    pineSnow.setAttribute('opacity', (.92 * mk).toFixed(3));
+    pineSnow.style.display = mk > 0 ? '' : 'none';
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
