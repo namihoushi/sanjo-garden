@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -151,6 +151,11 @@ console.log('7. 四季の遠音');
   const out = shizuriDue(o, 0, SHIZURI_GAP, 0), inn = shizuriDue({ ...o, indoor: true }, 0, SHIZURI_GAP, 0), near = shizuriDue({ ...o, pine: 1 }, 0, SHIZURI_GAP, 0);
   ok(Math.abs(inn.vol - out.vol / 2) < 1e-4 && near.vol > out.vol, '屋里减半，放大到松径稍近');
   ok(near.vol <= 0.07 && SHIZURI_VOL < 0.22, `最大音量 ${near.vol}（比入相の鐘 0.22 轻得多）`);
+  // 廊下近景：庭里的松就在檐下，和放大到松径差不多近；别的近景房间仍然隔着障子减半，不因此变近
+  const eng = shizuriDue({ ...o, room: 'veranda' }, 0, SHIZURI_GAP, 0), study = shizuriDue({ ...o, room: 'study', indoor: true }, 0, SHIZURI_GAP, 0);
+  ok(eng.vol > out.vol && eng.vol <= near.vol && SHIZURI_ENGAWA > 0 && SHIZURI_ENGAWA <= 1, `廊下近景 ${eng.vol}：比山居图全景 ${out.vol} 近，不超过松径 ${near.vol}`);
+  ok(Math.abs(study.vol - inn.vol) < 1e-4, `书斋近景 ${study.vol} 仍是屋里的音量`);
+  ok(shizuriDue({ ...o, room: 'veranda', matsu: 0 }, 0, SHIZURI_GAP * 2, 0) === null && shizuriDue({ ...o, room: 'veranda', on: false }, 0, SHIZURI_GAP * 2, 0) === null, '廊下近景：松上没雪、环境音关掉时都不响');
 }
 
 // 雪の玉水（軒の雫）
