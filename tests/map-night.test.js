@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -278,6 +278,18 @@ console.log('松の雪（松上的雪：比地面晚白，晴天比屋顶先落�
   ok(uses.length === 22, '松的位置和缩放与 mountain-print.svg 一致（' + uses.length + ' 棵）');
   const sym = svg.match(/<g id="pine"[\s\S]*?<\/g>/)[0];
   ok(sym.includes('<path d="' + PINE_TOP + '" stroke="#829171"'), '树冠上沿的高光线与 #pine 素材一致');
+}
+
+console.log('入り日の色：日越低越暖，冬天下午早早就变红');
+{
+  const lum = c => parseInt(c.slice(5, 7), 16); // blue channel: lower = warmer
+  ok(hiIro(40)[0] === '#fff1c0' && hiIro(12)[0] === '#fff1c0', '12° 以上仍是原来的淡黄：' + hiIro(40)[0]);
+  ok(lum(hiIro(2)[0]) < lum(hiIro(6)[0]) && lum(hiIro(6)[0]) < lum(hiIro(11)[0]), '越接近山脊越红：' + hiIro(11)[0] + ' → ' + hiIro(6)[0] + ' → ' + hiIro(2)[0]);
+  ok(hiIro(-1)[0] === hiIro(2)[0] || lum(hiIro(-1)[0]) <= lum(hiIro(2)[0]), '地平线下不会超出范围');
+  const noonW = Env.at(JST(2026, 12, 22, 11, 40)), pmW = Env.at(JST(2026, 12, 22, 15, 40)), pmS = Env.at(JST(2027, 6, 21, 15, 40));
+  ok(hiIro(noonW.sun.alt)[0] === '#fff1c0', '冬至正午（日高 ' + noonW.sun.alt.toFixed(1) + '°）不变色');
+  ok(lum(hiIro(pmW.sun.alt)[0]) < 170 && hiIro(pmS.sun.alt)[0] === '#fff1c0',
+    '同是 15:40：冬至日高 ' + pmW.sun.alt.toFixed(1) + '° 已经发红，夏至日高 ' + pmS.sun.alt.toFixed(1) + '° 还是白日');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
