@@ -47,7 +47,9 @@ SET = '''(ms) => {
     sun: op(q('circle[r="24"]')), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
     tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
     roofs: m.querySelectorAll('.mountain-roof').length, yaneN: m.querySelectorAll('.mountain-roof > .ml-yane').length,
-    yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))) };
+    yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))),
+    matsuN: m.querySelectorAll('.ml-matsu > path').length,
+    matsu: (n => !n || n.style.display === 'none' ? 0 : +n.getAttribute('opacity'))(q('.ml-matsu')) };
 }'''
 LUMA = '''async (src) => { const i = new Image(); i.src = src; await i.decode();
   const c = document.createElement('canvas'); c.width = 140; c.height = 86; const x = c.getContext('2d');
@@ -85,7 +87,7 @@ async def main():
         # 雪明かり：雪后放晴的早晨，地上还是白的（和霜共用一层）
         yk = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 9])
         check(yk is not None, '找到雪后放晴的日子')
-        if yk is not None: frames.append(('雪の翌朝 09时', yk))
+        if yk is not None: frames += [('雪の翌朝 09时', yk), ('雪の翌日 14时', yk + 5 * 3600e3)]
         shots, info = [], {}
         for i, (label, ms) in enumerate(frames):
             r = await pg.evaluate(SET, ms)
@@ -123,6 +125,12 @@ async def main():
         check(all(r['roofs'] >= 3 and r['yaneN'] == 2 * r['roofs'] for r in info.values()), f'每个屋顶的屋面和屋脊都有雪层（{noon["yaneN"]} 层 / {noon["roofs"]} 个屋顶）')
         check(s14 and s14['yane'] > .8 and ya and ya['yane'] > .8, f'雪天、雪后的早晨屋顶是白的（{s14 and s14["yane"]} / {ya and ya["yane"]}）')
         check(all(r['yane'] == 0 for k, r in info.items() if not k.startswith('雪')), '其他各帧（含霜の朝）屋顶没有雪')
+        # 松の雪：22 棵松都有雪层；雪天、雪后的早晨是白的，雪后午后比屋顶先化，其他帧没有
+        s14, ya, y14 = info.get('雪 14时'), info.get('雪の翌朝 09时'), info.get('雪の翌日 14时')
+        check(all(r['matsuN'] == 22 for r in info.values()), f'山居图 22 棵松都有雪层（{noon["matsuN"]}）')
+        check(s14 and s14['matsu'] > .7 and ya and ya['matsu'] > .8, f'雪天、雪后的早晨松上有雪（{s14 and s14["matsu"]} / {ya and ya["matsu"]}）')
+        check(y14 and y14['matsu'] < y14['yane'], f'雪后放晴的午后，松上的雪比屋顶化得快（{y14 and y14["matsu"]} < {y14 and y14["yane"]}）')
+        check(all(r['matsu'] == 0 for k, r in info.items() if not k.startswith('雪')), '其他各帧（含霜の朝）松上没有雪')
         check(not errs, f'页面无报错 {errs[:3]}')
 
         # 对照表：4 列，每格标注时刻、天气、日月高度

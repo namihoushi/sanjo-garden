@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane } = require('../map-light.js');
+const { frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -250,6 +250,34 @@ console.log('雪の屋根（屋顶的雪：比地面先白，晴天先化，阴�
     assert.ok(r >= 0 && r <= 1 && (yuki(g, pv).lying > 0 || r === 0));
   }
   ok(true, '冬天 × 七个时刻 × 四种天气 × 前一天：取值在 0–1，没有积雪时一定是 0');
+}
+
+console.log('松の雪（松上的雪：比地面晚白，晴天比屋顶先落，阴天和夜里留着；松的位置和素材一致）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const D = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  ok(['clear', 'cloudy', 'rain'].every(k => matsu(w(D(12), k), 'clear') === 0) && matsu(w(D(9), 'rain'), 'snow') === 0, '没有积雪就没有松上的雪；雪后下雨冲掉');
+  const s1 = matsu(w(D(1), 'snow'), 'clear'), s5 = matsu(w(D(5), 'snow'), 'clear');
+  ok(s1 < yuki(w(D(1), 'snow'), 'clear').lying && s5 < yuki(w(D(5), 'snow'), 'clear').lying && matsu(w(D(12), 'snow'), 'clear') === 1 && matsu(w(D(3), 'snow'), 'snow') === 1,
+    '下雪当天：松比地面晚白，正午全白；连日下雪一直白（' + s1 + ' / ' + s5 + '）');
+  const a9 = matsu(w(D(9), 'clear'), 'snow'), a14 = matsu(w(D(14), 'clear'), 'snow'), a16 = matsu(w(D(16), 'clear'), 'snow');
+  ok(a9 === 1 && a14 > 0 && a14 < yane(w(D(14), 'clear'), 'snow') && a16 < yane(w(D(16), 'clear'), 'snow') && matsu(w(D(23), 'clear'), 'snow') === 0,
+    '雪后放晴：上午还白，午后比屋顶先落，夜里没了（' + a9 + ' / ' + a14 + ' / ' + a16 + '）');
+  const c20 = w(D(20), 'cloudy');
+  ok(matsu(c20, 'snow') > 0 && matsu(c20, 'snow') === yuki(c20, 'snow').lying, '雪后阴天：松上的雪和地面一起留到夜里');
+  ok(['clear', 'cloudy'].every(k => matsu(w(JST(2027, 1, 20, 7), k), 'clear') === 0), '霜の朝不会出现松の雪');
+  for (let d = 0; d < 120; d += 2) for (const h of [0, 6, 9, 12, 15, 18, 21]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) for (const pv of ['clear', 'snow', null]) {
+    const g = w(JST(2026, 12, 1, h) + d * 864e5, k), r = matsu(g, pv);
+    assert.ok(r >= 0 && r <= 1 && (yuki(g, pv).lying > 0 || r === 0) && (g.weather.kind === 'snow' || r <= Math.max(yane(g, pv), yuki(g, pv).lying)));
+  }
+  ok(true, '冬天 × 七个时刻 × 四种天气 × 前一天：取值在 0–1，没有积雪时一定是 0，不下雪时不比屋顶或地面更白');
+  // 素材一致性：GPT 以后改 mountain-print.svg 的松时，这里提醒同步 map-light.js 的 PINES / PINE_TOP
+  const svg = require('node:fs').readFileSync(require('node:path').join(__dirname, '../assets/mountain-print.svg'), 'utf8');
+  const uses = [...svg.matchAll(/<use href="#pine" transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"\/>/g)].map(m => m.slice(1).map(Number));
+  assert.deepEqual(uses, PINES, 'mountain-print.svg 的 <use href="#pine"> 和 map-light.js 的 PINES 不一致');
+  ok(uses.length === 22, '松的位置和缩放与 mountain-print.svg 一致（' + uses.length + ' 棵）');
+  const sym = svg.match(/<g id="pine"[\s\S]*?<\/g>/)[0];
+  ok(sym.includes('<path d="' + PINE_TOP + '" stroke="#829171"'), '树冠上沿的高光线与 #pine 素材一致');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
