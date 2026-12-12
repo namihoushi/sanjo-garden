@@ -43,7 +43,7 @@
     const native=make('g');
     native.append(...actor.childNodes);
     if(id==='cat'){
-      const ears=native.querySelector('path[d="M292 350L293 332L304 342L317 332L319 350"]');
+      const ears=native.querySelector('path[d^="M294 330L304 336"]');
       if(ears)ears.classList.add('sanjo-dream-ear');
     }
     costume.append(native);
