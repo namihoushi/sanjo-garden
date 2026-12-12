@@ -1,11 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><!-- 炉端 (Claude, 2026-12-12): the board-floored room with a sunken hearth behind the study. Open lattice window (連子窓) at left lets the sky and weather show; the fire's glow is drawn over this art by map-light.js. -->
-<path fill-rule="evenodd" d="M0 0H800V450H0ZM60 72V222H250V72Z" fill="#c4ad86"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<defs><pattern id="kabeK" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="#d2bd94"/><path d="M5 9l3 1m20 14h2m14-17 3 1m-30 22l2-1" stroke="#6e5c40" stroke-width=".8" opacity=".35"/></pattern>
+<pattern id="itaF" width="140" height="22" patternUnits="userSpaceOnUse"><rect width="140" height="22" fill="#b08f63"/><path d="M0 21.5H140" stroke="#5e4630" stroke-width="1"/><path d="M6 7q40-4 70 1t58-1M14 14q30-3 55 1" fill="none" stroke="#7d6040" stroke-width=".8" opacity=".55"/></pattern>
+<linearGradient id="kinK" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient></defs>
+<!-- restyled in the やまと絵 palette (Claude, 2026-12-12): plastered wall, board floor, ink-edged beam, a gold 霞 in the window. 炉端 (Claude, 2026-12-12): the board-floored room with a sunken hearth behind the study. Open lattice window (連子窓) at left lets the sky and weather show; the fire's glow is drawn over this art by map-light.js. -->
+<path fill-rule="evenodd" d="M0 0H800V450H0ZM60 72V222H250V72Z" fill="url(#kabeK)"/>
 <path d="M60 182Q110 160 160 172T250 162V222H60Z" fill="#7d8a72" opacity=".55"/>
 <path d="M60 200Q130 186 190 196T250 192V222H60Z" fill="#65735e" opacity=".55"/>
+<path d="M72 160H232a7 7 0 0 1 0 14H72a7 7 0 0 1 0-14Z" fill="url(#kinK)" stroke="#b8954a" stroke-width="1.4" opacity=".9"/>
 <g fill="#6b5640"><rect x="72" y="72" width="7" height="150"/><rect x="93" y="72" width="7" height="150"/><rect x="114" y="72" width="7" height="150"/><rect x="135" y="72" width="7" height="150"/><rect x="156" y="72" width="7" height="150"/><rect x="177" y="72" width="7" height="150"/><rect x="198" y="72" width="7" height="150"/><rect x="219" y="72" width="7" height="150"/><rect x="240" y="72" width="7" height="150"/></g>
 <rect x="60" y="72" width="190" height="150" fill="none" stroke="#5c4936" stroke-width="7"/>
 <rect x="52" y="222" width="206" height="9" fill="#5c4936"/>
-<path d="M0 30H800V52H0Z" fill="#4f3f30"/><path d="M0 52H800V57H0Z" fill="#3f3227" opacity=".6"/>
+<path d="M0 30H800V52H0Z" fill="#6b4f36" stroke="#2e231a" stroke-width="2"/><path d="M0 35H800" stroke="#a07b52" stroke-width="1.4"/><path d="M0 52H800V57H0Z" fill="#3f3227" opacity=".6"/>
 <path d="M0 0H800V30H0Z" fill="#8d7556" opacity=".55"/>
 <path d="M290 0V290M510 0V290" stroke="#5c4936" stroke-width="9"/>
 <g stroke="#6e5a44" stroke-width="2" fill="#a68c66"><rect x="568" y="78" width="196" height="212"/></g>
@@ -15,8 +20,8 @@
 <rect x="420" y="120" width="82" height="7" fill="#6b5640"/><rect x="428" y="127" width="5" height="14" fill="#6b5640"/><rect x="489" y="127" width="5" height="14" fill="#6b5640"/>
 <path d="M428 120q0-11 11-11h7q9 0 9 11Z" fill="#7a6a58" stroke="#4e4134"/>
 <path d="M466 120q-4-20 9-26q-3-6 2-8h6q5 2 2 8q13 6 9 26Z" fill="#8a7a5f" stroke="#5a4c3b"/>
-<path d="M0 290H800V450H0Z" fill="#9c815d"/>
-<path d="M0 290H800" stroke="#5c4936" stroke-width="4"/>
+<path d="M0 290H800V450H0Z" fill="url(#itaF)"/>
+<path d="M0 290H800" stroke="#2e231a" stroke-width="3.5"/>
 <path d="M0 318H800M0 352H800M0 392H800M0 438H800" stroke="#82694b" stroke-width="1.5" fill="none"/>
 <path d="M120 290L80 450M260 290L240 450M540 290L560 450M680 290L720 450" stroke="#82694b" stroke-width="1.2" opacity=".7"/>
 <path d="M700 300l78 0l6 52h-90Z" fill="#8a6f4f" opacity=".0"/>
