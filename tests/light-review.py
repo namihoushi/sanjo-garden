@@ -66,6 +66,9 @@ async def main():
         pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(1500)
+        # 真实时刻若是兄弟俩睡着的夜里或清晨，页面一打开会自动进寝所近景；先回到山居全图（测试与运行的时刻无关）
+        await pg.evaluate("()=>{ if (window.SanjoMountain && SanjoMountain.indoor()) document.querySelector('.mountain-return button')?.click(); }")
+        await pg.wait_for_timeout(300)
         await pg.add_style_tag(content='*{transition:none!important;animation:none!important}')
         day = await pg.evaluate(FIND, ['2026-10-20', 'clear', 0])
         frames = [(f'晴 {h:02d}时', day + h * 3600e3) for h in range(0, 24, 2)]
