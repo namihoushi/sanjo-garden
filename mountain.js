@@ -15,7 +15,7 @@
   wrap.append(map);
   oldStage.after(wrap);
   map.innerHTML=[
-    '<image width="1400" height="860" href="assets/mountain-print.svg?v=25" pointer-events="none"/>',
+    '<image width="1400" height="860" href="assets/mountain-print.svg?v=26" pointer-events="none"/>',
     '<defs><pattern id="mapMat" width="17" height="9" patternUnits="userSpaceOnUse"><path d="M0 1H17M0 6H17" stroke="#75624c" opacity=".22" stroke-width=".6"/></pattern></defs>',
     '<path d="M346 500L631 344L807 450L594 584Z" fill="#9a8c65" opacity=".48"/>',
     '<path d="M375 467L590 337L781 438L566 564Z" fill="#d0ba8d" stroke="#75644e" stroke-width="2"/>',
@@ -44,11 +44,13 @@
       'L'+(w+d+15)+' '+(-w*.53+d*.52-55)+'Q'+Math.round(w*.72+d*.74)+' '+(-w*.30+d*.44-62)+' '+(d+7)+' '+(d*.52-49)+'Z';
     const ridge='M8 -75L'+(w+20)+' '+(-w*.53-82)+'L'+(w+d+14)+' '+(-w*.53+d*.52-55)+'L'+(w+1)+' '+(-w*.53-64)+'L-12 -54Z';
     const roof=svg('g',{'data-cover':id,transform:'translate('+floor+')',class:'mountain-roof'});
-    roof.innerHTML='<path d="'+front+'" fill="#585d50" stroke="#4a4d42" stroke-width="3"/>'+
-      '<path d="'+ridge+'" fill="#77796a" stroke="#56594f" stroke-width="2"/>'+
+    // 茅葺 (Claude, 2026-12-12, やまと絵 restyle): straw-coloured thatch, its striations running down the slope, and a dark
+    // 棟 (ridge cover). map-light.js ROOF_FACES keys its snow on these two fills.
+    roof.innerHTML='<path d="'+front+'" fill="#9b8661" stroke="#3f3527" stroke-width="3"/>'+
+      '<path d="'+ridge+'" fill="#5e5442" stroke="#3a3125" stroke-width="2"/>'+
       Array.from({length:13},(_,i)=>{
         const t=i/12,a=-8+w*t,b=-56-w*.53*t;
-        return '<path d="M'+a+' '+b+'l'+short+' '+(d*.41)+'" stroke="'+(i%3?'#8e8c76':'#464d44')+'" opacity=".68" fill="none"/>';
+        return '<path d="M'+a+' '+b+'l'+short+' '+(d*.41)+'" stroke="'+(i%3?'#c2ad80':'#6d5b40')+'" opacity=".75" fill="none"/>';
       }).join('');
     roof.addEventListener('click',()=>{
       if(moved)return;

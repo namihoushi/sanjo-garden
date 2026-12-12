@@ -62,6 +62,17 @@
   const el = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
   const print = map.querySelector('image');
   const r1 = v => Math.round(v * 10) / 10;
+  // 点叶: やまと絵 trees are drawn as clusters of small leaf dots over ink branches, not as solid masses
+  function tenyo(clumps, per, seed) {
+    let h = seed >>> 0;
+    const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296);
+    let out = '';
+    for (const [cx, cy, cr] of clumps) for (let i = 0; i < per; i++) {
+      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * cr;
+      out += `<circle cx="${r1(cx + Math.cos(a) * d)}" cy="${r1(cy + Math.sin(a) * d * .8)}" r="${r1(1.5 + rnd() * 1.4)}" fill-opacity="${r1(.7 + rnd() * .3)}"/>`;
+    }
+    return out;
+  }
 
   // ---- ground layer: right on the print (map-light.js put its sky tint, frost and snow right after the print; we
   // go before them, so they lie over these things too) ----
@@ -110,20 +121,28 @@
   // 柿 behind the 炉端 (its leaves, fruit and the one left for the tree change with the season, see kaki())
   html += '<g class="sc-kaki" transform="translate(384 304) scale(1.35)"><path d="M0 0q-2-22 2-44M1-30q-10-8-22-18M2-40q10-10 20-12M1-44q-2-10 4-18M-12-37q-6-2-10-10M12-48q6-4 10-2" ' +
     'fill="none" stroke="#5d4a3a" stroke-width="2.4" stroke-linecap="round"/><path d="M0 0q-2-22 2-44" stroke="#5d4a3a" stroke-width="4.5" stroke-linecap="round"/>' +
-    '<g class="sc-kaki-ha">' + [[-18, -52, 13], [0, -66, 15], [16, -56, 13], [-6, -48, 11], [10, -42, 10], [-22, -40, 9]]
-      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('') + '</g>' +
+    '<g class="sc-kaki-ha">' + tenyo([[-18, -52, 13], [0, -66, 15], [16, -56, 13], [-6, -48, 11], [10, -42, 10], [-22, -40, 9]], 16, 384) + '</g>' +
     '<g class="sc-kaki-mi" fill="#e07a2e" stroke="#9a4a1e" stroke-width=".7">' + [[-14, -46], [6, -58], [17, -48], [-4, -62], [-20, -36], [10, -38]]
       .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2"/>`).join('') + '</g>' +
     '<circle class="sc-kimori" cx="12" cy="-50" r="3.4" fill="#e07a2e" stroke="#9a4a1e" stroke-width=".7"/></g>';
   // 楓 by the stream below the bridge and on the far bank, 山桜 above the road down the hill
   const tree = (kind, x, y, k) => `<g class="sc-${kind}" transform="translate(${x} ${y}) scale(${k})">` +
-    '<path d="M0 0q-1-18 1-34M1-22q-9-6-18-16M1-30q8-8 17-10M1-34q-1-9 3-16M-10-31q-7-3-12-9M10-38q7-3 12-1M3-46q5-4 9-3" fill="none" stroke="#5d4a3a" stroke-width="2" stroke-linecap="round"/>' +
-    '<path d="M0 0q-1-18 1-34" stroke="#5d4a3a" stroke-width="4" stroke-linecap="round"/>' +
-    '<g class="sc-crown">' + [[-16, -40, 12], [0, -52, 15], [15, -44, 13], [-6, -34, 10], [9, -32, 9], [-22, -30, 8], [22, -34, 8]]
-      .map(([cx, cy, cr]) => `<circle cx="${cx}" cy="${cy}" r="${cr}"/>`).join('') + '</g>' +
+    '<path d="M0 0q-1-18 1-34M1-22q-9-6-18-16M1-30q8-8 17-10M1-34q-1-9 3-16M-10-31q-7-3-12-9M10-38q7-3 12-1M3-46q5-4 9-3" fill="none" stroke="#3e2f24" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M0 0q-1-18 1-34" stroke="#3e2f24" stroke-width="3.6" stroke-linecap="round"/>' +
+    '<g class="sc-crown">' + tenyo([[-16, -40, 12], [0, -52, 15], [15, -44, 13], [-6, -34, 10], [9, -32, 9], [-22, -30, 8], [22, -34, 8]], 15, x * 7 + y) + '</g>' +
     '<g class="sc-fallen">' + [[-14, 2], [-6, 4], [4, 3], [12, 1], [18, 4], [-20, 0], [8, 6]].map(([fx, fy]) => `<ellipse cx="${fx}" cy="${fy}" rx="2.2" ry="1.2"/>`).join('') + '</g></g>';
   html += [['momiji', 892, 712, 1.25], ['momiji', 962, 768, 1.05], ['momiji', 712, 824, 1.1], ['sakura', 1288, 670, 1.15], ['sakura', 1372, 704, .95]]
     .map(t => tree(...t)).join('');
+  // 流れ紅葉: while the maples turn and fall, red leaves ride the stream below them (as on the pond of the 絵巻)
+  const RIVER = [[860, 625], [740, 690], [600, 730], [500, 777], [420, 826]];
+  let ukiba = '';
+  for (let i = 0; i < 22; i++) {
+    const seg = i % 4, t = ((i * 37) % 100) / 100, [ax, ay] = RIVER[seg], [bx, by] = RIVER[seg + 1];
+    const off = (((i * 53) % 41) - 20) * .9, nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny);
+    const x = ax + (bx - ax) * t + nx / nl * off, y = ay + (by - ay) * t + ny / nl * off;
+    ukiba += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="2.6" ry="1.5" transform="rotate(${(i * 47) % 180} ${r1(x)} ${r1(y)})" style="animation-delay:-${(i * 2.7) % 24}s"/>`;
+  }
+  html += `<g class="sc-ukiba" fill="#c8452e" stroke="#7d2a1c" stroke-width=".5">${ukiba}</g>`;
   // 地蔵 by the road down the hill (尊氏 draws 地蔵 in the study; this is the one travellers pass)
   html += '<g transform="translate(1116 714)"><ellipse cx="0" cy="1" rx="12" ry="4" fill="#5f6458" opacity=".35"/>' +
     '<path d="M-9 0q-1-14 2-20q7-4 14 0q3 6 2 20Z" fill="#9aa094" stroke="#5f6458" stroke-width="1.3"/>' +
@@ -162,6 +181,9 @@
     '#mapScenery .sc-momiji.bare .sc-crown,#mapScenery .sc-sakura.bare .sc-crown{display:none}' +
     '#mapScenery .sc-blade{stroke:#6f8f52}#mapScenery .sc-susuki.kare .sc-blade{stroke:#c2ab7c}#mapScenery .sc-susuki.mebae .sc-blade{stroke:#93b062}' +
     '#mapScenery .sc-susuki:not(.ho) .sc-ho{display:none}#mapScenery .sc-susuki.kare .sc-ho{display:inline;stroke:#d8c9a6}#mapScenery .sc-susuki.mebae .sc-blade{stroke-dasharray:9 40}' +
+    '#mapScenery .sc-ukiba{display:none}#mapScenery .sc-ukiba.on{display:inline}#mapScenery .sc-ukiba ellipse{animation:scUkiba 24s linear infinite}' +
+    '@keyframes scUkiba{0%{transform:translate(0,0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translate(-46px,20px);opacity:0}}' +
+    '@media (prefers-reduced-motion:reduce){#mapScenery .sc-ukiba ellipse{animation:none}}' +
     '#mapScenerySky .sc-kemuri{transform-box:fill-box;transform-origin:50% 100%;animation:scKemuri 6s ease-in-out infinite}' +
     '@keyframes scKemuri{0%,100%{transform:translate(0,0) scale(1,1);opacity:.9}50%{transform:translate(4px,-3px) scale(1.05,1.04);opacity:.7}}' +
     '#mapScenerySky .sc-kari{animation:scKari 240s linear infinite}' +
@@ -170,7 +192,7 @@
     '</style>');
 
   const hata = ground.querySelector('.sc-hatake'), kakiG = ground.querySelector('.sc-kaki'), susukiG = ground.querySelector('.sc-susuki');
-  const trees = [...ground.querySelectorAll('.sc-momiji, .sc-sakura')];
+  const trees = [...ground.querySelectorAll('.sc-momiji, .sc-sakura')], ukibaG = ground.querySelector('.sc-ukiba');
   const smoke = sky.querySelector('.sc-kemuri'), geese = sky.querySelector('.sc-kari');
   let lastDate = '';
   const prev = paint;
@@ -183,6 +205,7 @@
       hata.setAttribute('class', 'sc-hatake ' + hatake(g.date));
       kakiG.setAttribute('class', 'sc-kaki ' + kaki(g.date));
       susukiG.setAttribute('class', 'sc-susuki ' + susuki(g.date));
+      ukibaG.setAttribute('class', 'sc-ukiba' + (['koyo', 'chiri'].includes(momiji(g.date)) ? ' on' : ''));
       for (const t of trees) { const kind = t.classList.contains('sc-momiji') ? 'momiji' : 'sakura'; t.setAttribute('class', 'sc-' + kind + ' ' + calc[kind](g.date)); }
     }
     // the same fire the 炉端 close-up shows (map-light.js rohi): smoke only while someone tends it
