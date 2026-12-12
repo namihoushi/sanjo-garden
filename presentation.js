@@ -187,7 +187,7 @@
     r.body.setAttribute('transform','scale('+flip+' 1) rotate('+angle+') translate(0 '+(-bottom)+')');
     r.native.classList.toggle('lying-figure',lying);
     r.hem.innerHTML=standing?
-      '<path d="M-55-33Q0-47 53-33L46 33q-24 7-45-1q-24 8-49-1Z" fill="'+(id==='bro'?'#4a3f63':'#57544f')+'" stroke="#372d27" stroke-width="1.5"/><path d="M-47 30l-9 6q2 7 29 3m35-8q13 11 33 6" fill="#ede2cf" stroke="#4d4132"/><path d="M-14-12l-7 38m43-40l7 41" fill="none" stroke="#382e28" opacity=".55"/>':'';
+      '<path d="M-55-33Q0-47 53-33L46 33q-24 7-45-1q-24 8-49-1Z" fill="'+(id==='bro'?'#754939':'#383530')+'" stroke="#372d27" stroke-width="1.5"/><path d="M-47 30l-9 6q2 7 29 3m35-8q13 11 33 6" fill="#ede2cf" stroke="#4d4132"/><path d="M-14-12l-7 38m43-40l7 41" fill="none" stroke="#382e28" opacity=".55"/>':'';
     if(lying){
       r.hem.innerHTML='<path d="M-65-6q3-14 21-15h83q13 3 19 17l13 58h-146Z" fill="'+
         (id==='bro'?'#aa826c':'#8c8174')+'" stroke="#76604f" stroke-width="1.6"/>'+
@@ -207,7 +207,7 @@
     if(eyes)eyes.setAttribute('opacity',p.pose==='recline'?'.6':'1');
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',['read','tea','offer','write','paint','pet'].includes(p.pose)?'.32':'1');
-    const skin='#f6efe2',cloth=id==='bro'?'#5d4f7a':'#6c6964'; // the 直垂 and 衣 of figures.js
+    const skin='#eee3d1',cloth=id==='bro'?'#985a43':'#3e3935';
     const hand=(x,y)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="8" ry="5" fill="'+skin+'" stroke="#625245" stroke-width=".8"/>';
     const arm=(x,y)=>'<path d="M'+(-near*.75)+' -63Q'+near*.3+' -33 '+x+' '+y+'" fill="none" stroke="'+cloth+'" stroke-width="17" stroke-linecap="round"/>'+hand(x,y);
     const prop=(name,x,y)=>'<g transform="translate('+x+' '+y+')">'+symbols[name]+'</g>';
