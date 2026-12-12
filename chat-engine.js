@@ -38,6 +38,10 @@
   }
 
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
+  function asleep() {
+    const g = garden(), company = window.SanjoCompanionship?.current(s, g);
+    return !!(company?.sleep?.bro || company?.sleep?.tada || (s.pose === 'sleep' && g.period === 'night'));
+  }
   function idle() {
     const b = box();
     // Looking into a room no longer silences them: together(scene) already requires both brothers to
@@ -45,7 +49,7 @@
     if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
-    if (s.pose === 'sleep' && garden().period === 'night') return false;
+    if (asleep()) return false;
     return true;
   }
   // Evenings and nights (Claude): living history pauses outside daylight, but the mountain close-up
@@ -281,7 +285,7 @@
     let i = 0, endedAt = null;
     function step() {
       const b = box();
-      if (!writable() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
@@ -412,7 +416,7 @@
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || window.SanjoMetaPlaying?.() || s.story) return pokeFeedback('正在发生别的故事，稍候再来。');
     if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
-    if (!b || b.querySelector('button') || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || !together(c.scene) || (s.away && Object.keys(s.away).length) || (s.pose === 'sleep' && c.g.period === 'night')) return pokeFeedback('两人此刻不便交谈。');
+    if (!b || b.querySelector('button') || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || !together(c.scene) || (s.away && Object.keys(s.away).length) || asleep()) return pokeFeedback('两人此刻不便交谈。');
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
     if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
     const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
