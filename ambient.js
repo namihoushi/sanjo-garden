@@ -91,13 +91,15 @@
   // the pines of the mountain print (map-light.js matsu() > 0, the same white you see). Most often once the sun is out
   // and the boughs warm and sway; less while it is still snowing; seldom at night or under cloud, when the snow holds.
   // Never a reward, nothing is recorded, not on the tap that starts the sound; quieter indoors, a little nearer by the pines.
-  const SHIZURI_GAP = 4 * 60e3, SHIZURI_VOL = 0.045;
+  const SHIZURI_GAP = 4 * 60e3, SHIZURI_VOL = 0.045, SHIZURI_ENGAWA = 0.8;
   function shizuriRate(o) { return !o.matsu ? 0 : o.sunny ? 4 : o.snowing ? 2 : 1; }   // per hour, on average
   function shizuriDue(o, lastAt, now, r) {
     if (!o.on || now - lastAt < SHIZURI_GAP) return null;
     const p = shizuriRate(o) / 720;                    // 5 s ticks
     if (!p || r >= p) return null;
-    const vol = SHIZURI_VOL * (0.6 + 0.4 * clamp(o.matsu)) * (o.indoor ? 0.5 : 1) * (1 + 0.5 * clamp(o.pine || 0));
+    // On the veranda close-up the garden pines are right there below the eaves: as near as standing by the pine path.
+    const near = o.room === 'veranda' ? SHIZURI_ENGAWA : clamp(o.pine || 0);
+    const vol = SHIZURI_VOL * (0.6 + 0.4 * clamp(o.matsu)) * (o.indoor ? 0.5 : 1) * (1 + 0.5 * near);
     return { vol: +vol.toFixed(4) };
   }
   // 雪の玉水（軒の雫）: the day after snow, once the sun has warmed the roof, melt-water drips from the eaves — single
@@ -123,7 +125,7 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -280,7 +282,8 @@
   function maybeShizuri(t) {
     let g; try { g = garden(); } catch (e) { return; }
     const sn = snowNow(g);
-    const due = shizuriDue({ on, matsu: sn.matsu, sunny: sn.sunny, snowing: sn.snowing, indoor: t.indoor, pine: t.pine }, lastShizuri, Date.now(), Math.random());
+    const room = window.SanjoMountain ? window.SanjoMountain.indoor() : null;
+    const due = shizuriDue({ on, matsu: sn.matsu, sunny: sn.sunny, snowing: sn.snowing, indoor: t.indoor, pine: t.pine, room }, lastShizuri, Date.now(), Math.random());
     if (due) { lastShizuri = Date.now(); shizuri(due.vol); }
   }
   // 玉水: one drop — a tiny click, then the short rising 'plink' of the bubble it makes below
