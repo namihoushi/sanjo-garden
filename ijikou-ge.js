@@ -28,10 +28,10 @@
   vol.append(el('h4', 'ig-section', '蔵品'));
   for (const tr of B.treasures) {
     const f = el('figure', 'ig-treasure'); f.dataset.id = tr.id;
-    // the rejected 慧源 of 2026-12-12 (7e618f0), mounted as a 掛幅: heavy level brows, sesame eyes cast to the side,
-    // a pressed line of a mouth, a sutra scroll gripped like a 笏. The painting is assets/gofuman.svg (Claude's art);
-    // figures.js, the formal figures, are not touched.
-    const img = el('img'); img.src = 'assets/gofuman.svg'; img.alt = tr.title; img.width = 120; img.height = 216;
+    // each piece names its own painting (tr.img, Claude's art). gofuman.svg is the rejected 慧源 of 2026-12-12 (7e618f0)
+    // mounted as a 掛幅 (300×540); the others are 色紙 (240×270). figures.js, the formal figures, are not touched.
+    const src = tr.img || 'assets/gofuman.svg', tall = /gofuman/.test(src);
+    const img = el('img'); img.src = src; img.alt = tr.title; img.width = 120; img.height = tall ? 216 : 135;
     img.loading = 'lazy'; img.decoding = 'async'; f.append(img);
     const cap = el('figcaption');
     cap.append(el('b', null, tr.title), el('span', 'ig-from', tr.from), el('q', null, tr.note), el('span', 'ig-signed', '——' + tr.signed), el('small', null, tr.about));
