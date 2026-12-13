@@ -205,6 +205,31 @@
     if (alt >= -3) return [edge, op];
     return [mixc(edge, SKY.night, ss(clamp((-3 - alt) / 6))), op];
   }
+  // 遠山の暮色 (Claude): in the close-ups the sky behind the art already warms with the sun (Env light), but two things
+  // stayed at noon. The horizon end of the sky held its cream until the sun was 6° under, then jumped to night in one
+  // step; and in the veranda close-up the two ranges kept their day blue while the sky over them went rose, so the
+  // ridge read as a cold cut-out at dusk. Now the horizon is graded by sun height like soraIro (cream from 8° up, a
+  // warm 山際 from 2° to −3°, night by −9°; morning paler, no glow under cloud, rain or snow), and the ranges take a thin
+  // multiplied tint: warm while the sun is low, turning to the violet of 暮山 once it is down, gone again by −10° where
+  // the night shade takes over. Morning is 60 % as strong. Clear skies only. yamagiwa → #rrggbb, tooyama → { op, color }.
+  const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(x + (y - x) * k).toString(16).padStart(2, '0'); }).join('');
+  const smooth = v => v * v * (3 - 2 * v);
+  const YAMAGIWA = { day: '#f2dfb6', am: '#f1d1ba', pm: '#efbf98', night: '#3a4360' };
+  function yamagiwa(g) {
+    const alt = g.sun.alt, glow = g.weather.kind === 'clear';
+    const edge = glow ? YAMAGIWA[g.minutes < 720 ? 'am' : 'pm'] : YAMAGIWA.day;
+    if (alt >= 2) return mixHex(edge, YAMAGIWA.day, smooth(clamp((alt - 2) / 6)));
+    if (alt >= -3) return edge;
+    return mixHex(edge, YAMAGIWA.night, smooth(clamp((-3 - alt) / 6)));
+  }
+  const TOOYAMA = { am: ['#eccab8', '#b9b2d2'], pm: ['#e6ae94', '#a598c2'] };
+  function tooyama(g) {
+    if (!g || g.weather.kind !== 'clear') return { op: 0, color: TOOYAMA.pm[0] };
+    const alt = g.sun.alt, am = g.minutes < 720, [warm, kure] = TOOYAMA[am ? 'am' : 'pm'];
+    const op = .5 * smooth(clamp((10 - alt) / 8)) * (1 - smooth(clamp((-alt - 4) / 6))) * (am ? .6 : 1);
+    return { op: +op.toFixed(3), color: mixHex(warm, kure, smooth(clamp((2 - alt) / 6))) };
+  }
   // GPT's 22 pines in assets/mountain-print.svg (<use href="#pine">) and the pale top line of their three crowns
   // (the #829171 path). Copied here so the print itself is never changed; tests/map-night.test.js checks they still match.
   const PINES = [[111, 350, 1.35], [178, 365, .84], [245, 392, 1.02], [118, 516, 1.2], [207, 504, .69], [320, 470, 1.12],
@@ -228,7 +253,7 @@
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
   }
-  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -432,6 +457,11 @@
       // the open garden of veranda.svg: its ground, less the boards, the shoji (x 0–190) and the open-side post (x 440)
       '<mask id="csGarden" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="M0 250Q180 180 390 230T800 200V440H0Z"/>' +
       '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/></mask>' +
+      // veranda.svg coordinates (the art sits at y −10): far range white, near range grey, everything in front black
+      '<mask id="csYama" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">' +
+      '<path fill="#fff" d="M0 190Q100 60 200 135T400 110T600 125T800 80V290H0Z"/><path fill="#808080" d="M0 220Q110 130 220 190T430 155T640 180T800 130V300H0Z"/>' +
+      '<path fill="#000" d="M183 168H707a13 13 0 0 1 0 26H183a13 13 0 0 1 0-26ZM311 186H549a11 11 0 0 1 0 22H311a11 11 0 0 1 0-22Z"/>' +
+      '<path fill="#000" d="M0 260Q180 190 390 240T800 210V450H0Z M0 0H520L475 55H0Z M0 48H485V65H0Z M0 65H194V322H0Z M429 50H451V322H429Z"/></g></mask>' +
       // 雪明かり: the snow-covered garden, a touch whiter near the house, and its light thrown back onto the outer boards
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
@@ -442,6 +472,8 @@
       '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)"/></g>' +
       // 入り日の庭: its own masked group, multiplied as a whole (inside the group above a blend would only see the group)
       '<g class="cs-engawa cs-akane" mask="url(#csGarden)" opacity="0"><rect x="0" y="170" width="800" height="270" fill="#e39456"/></g>' +
+      // 遠山の暮色: the two ranges of veranda.svg (the near one at half strength), less the gold 霞, garden, shoji, post and eave
+      '<g class="cs-engawa cs-tooyama" mask="url(#csYama)" opacity="0"><rect x="0" y="40" width="800" height="260" fill="#e6ae94"/></g>' +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -456,6 +488,7 @@
     closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-yukiref').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-akane').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-tooyama').style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -484,13 +517,15 @@
     // 15:45 no longer shows a noon-green garden beside an apricot band; snow in it turns the faint rose it should
     const ir = irihi(g), ak = closeSun.querySelector('.cs-akane');
     ak.setAttribute('opacity', ir.op); ak.firstChild.setAttribute('fill', ir.color);
+    const ty = tooyama(g), tyEl = closeSun.querySelector('.cs-tooyama');
+    tyEl.setAttribute('opacity', ty.op); tyEl.firstChild.setAttribute('fill', ty.color);
     const B = BOARDS, y = B.y0 + sh.lit * (B.y1 - B.y0), xr = B.x0 + (B.x1 - B.x0) * sh.lit + 12;
     // the cool shade only on the boards beyond the band's edge (all of them when the eave shades the whole veranda)
     const cool = closeSun.querySelector('.cs-cool'), cy = sh.k ? y : B.y0 - 10;
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards || ir.op ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards || ir.op || ty.op ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
@@ -590,6 +625,11 @@
     moonWhite.setAttribute('cx', wp.x.toFixed(1)); moonWhite.setAttribute('cy', (wp.y - 10).toFixed(1));
     moonWhite.setAttribute('opacity', ts);
     drawCloseWhite(g, ts);
+    // the stage sky behind the close-up art: its horizon end graded (遠山の暮色), and the disc in the same colour as the map's
+    const stageSky = stage && stage.querySelectorAll('#sky stop');
+    if (stageSky && stageSky[1]) stageSky[1].setAttribute('stop-color', yamagiwa(g));
+    const stageSun = stage && stage.querySelector('#sun');
+    if (stageSun) stageSun.setAttribute('fill', hiIro(g.sun.alt)[0]);
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}
