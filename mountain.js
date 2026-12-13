@@ -119,7 +119,7 @@
     const w=Math.max(326,Math.min(fullW(),view.w*fraction)),h=w*ratio();
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
-  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine']);
+  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine','stream']);
   const backBar=document.createElement('div');
   backBar.className='mountain-return';
   backBar.hidden=true;
@@ -165,7 +165,7 @@
     if(roomsWithCloseups.has(id)){
       const b=document.createElement('button');
       b.type='button';
-      b.textContent=id==='veranda'?'到廊下近看':'进入'+location[1];
+      b.textContent=id==='veranda'||id==='stream'?'到'+location[1]+'近看':'进入'+location[1];
       b.onclick=()=>openRoom(id,b);
       status.append(b);
     }

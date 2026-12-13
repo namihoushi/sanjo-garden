@@ -24,8 +24,8 @@
     const night = period === 'night' || period === 'dusk';
     let indoor, water, pine = 0;
     if (o.room) {                       // a close-up room is open
-      indoor = o.room !== 'veranda';
-      water = 0.03;                     // the stream is just below the house
+      indoor = o.room !== 'veranda' && o.room !== 'stream';
+      water = o.room === 'stream' ? 0.12 : 0.03; // the stream is just below the house; at 溪边 it is right there
     } else if (o.view) {                // the mountain print, listener = camera centre
       const [x, y, vw, vh] = o.view, c = [x + vw / 2, y + vh / 2];
       const zoomIn = clamp((W - vw) / (W - MIN_W)), reach = vw * 0.45;

@@ -5,7 +5,9 @@
   const spaces={
     veranda:{name:'廊下',bro:[461,376,.79],tada:[291,375,.79],cat:[366,393,.64]},
     study:{name:'书斋',bro:[437,348,.74],tada:[281,353,.77],cat:[530,381,.62]},
-    stream:{name:'溪边',bro:[266,369,.64],tada:[147,374,.62],cat:[92,402,.58]},
+    stream:{name:'溪边',bro:[266,369,.64],tada:[147,374,.62],cat:[92,402,.58],
+      // 漱玉 (Claude): the flat of the stone's top in assets/stream.svg, for whoever sits or lies on it later (sougyoku.js)
+      stone:[472,328,.5]},
     pines:{name:'松径',bro:[406,355,.63],tada:[280,377,.70],cat:[493,389,.57]},
     bedroom:{name:'寝所',bro:[482,390,.73],tada:[286,390,.73],cat:[540,414,.57]},
     // 炉端 (Claude): the two sit either side of the sunken hearth (assets/robata.svg), the cat by the warm ash
@@ -22,9 +24,10 @@
     study:{scroll:[575,120,112,60],shoji:[51,47,250,212],hanging:[372,63,112,142]},
     bedroom:{shoji:[51,45,217,203],lamp:[637,221,76,108]},
     robata:{irori:[278,324,244,64],pot:[364,262,72,78],lattice:[56,58,198,160]},
-    shrine:{zushi:[322,76,156,172],tomyo:[240,150,44,110],koro:[338,290,124,64],kyozukue:[644,284,132,66]}
+    shrine:{zushi:[322,76,156,172],tomyo:[240,150,44,110],koro:[338,290,124,64],kyozukue:[644,284,132,66]},
+    stream:{sougyoku:[396,318,148,72]}
   };
-  const labels={cat:'猫',tea:'茶具',scroll:'书卷',flowers:'庭前花木',shoji:'明障子',lamp:'灯火',hanging:'地藏挂轴',gift:'廊下的赠物',irori:'地炉',pot:'吊锅',lattice:'连子窗',zushi:'厨子与地藏',tomyo:'常灯明',koro:'香炉',kyozukue:'经案'};
+  const labels={cat:'猫',tea:'茶具',scroll:'书卷',flowers:'庭前花木',shoji:'明障子',lamp:'灯火',hanging:'地藏挂轴',gift:'廊下的赠物',irori:'地炉',pot:'吊锅',lattice:'连子窗',zushi:'厨子与地藏',tomyo:'常灯明',koro:'香炉',kyozukue:'经案',sougyoku:'漱玉'};
   const poses=['stand','walk','sit','recline','read','write','paint','tea','flowers','watch','gather','turn','talk','offer','pet'];
 
   function layout(scene,state,{browse=false,speaker=null,cue=null}={}){
