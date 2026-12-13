@@ -174,7 +174,7 @@ async def main():
         CLOSE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), cs = document.getElementById('closeSun'),
           band = cs && cs.querySelector('.cs-band'), g = garden();
           return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':00', weather: g.weather.kind, sunAlt: g.sun.alt, sunAz: g.sun.az,
-            scene: st.dataset.scene, shown: !!band && band.parentNode.style.display !== 'none',
+            fill: band && band.getAttribute('fill'), scene: st.dataset.scene, shown: !!band && band.parentNode.style.display !== 'none',
             k: !cs ? -1 : band.style.display === 'none' || +cs.getAttribute('opacity') === 0 ? 0 : +(+band.getAttribute('opacity') / .5).toFixed(3),
             teri: cs ? +cs.querySelector('.cs-teri').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             cool: cs ? +cs.querySelector('.cs-cool').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
@@ -195,6 +195,17 @@ async def main():
                 src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
                 lab = f'{season} {h:02d}时'; einfo[lab] = r; eshots.append((lab, r, src))
                 print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}°/{r["sunAz"]:.0f}° 场景 {r["scene"]} 日だまり {r["k"]} 照り返し {r["teri"]:.3f} 檐下 {r["cool"]:.3f} {r["bandBox"]}')
+        # 入り日の日だまり：冬至前后 15:45，日低，廊下的亮带带上入り日的杏色（正午仍是原来的淡黄）
+        d0 = await pg.evaluate(FIND, ['2026-12-18', 'clear', 0])
+        if d0 is not None:
+            r = await pg.evaluate(CLOSE, d0 + 15.75 * 3600e3)
+            path = os.path.join(OUT, 'engawa-irihi.png')
+            await pg.locator('main > svg').screenshot(path=path)
+            src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+            eshots.append(('冬至 15:45 入り日', r, src))
+            print(f'  冬至 15:45: 日{r["sunAlt"]:.1f}° 日だまり {r["k"]} 颜色 {r["fill"]}')
+            check(r['k'] > .4 and int(r['fill'][5:7], 16) < 0x95, f'冬至 15:45 廊下的日だまり已是入り日色（{r["fill"]}）')
+            check(einfo.get('冬至 12时', {}).get('fill') == '#ffe3a3', f'冬至正午仍是原来的淡黄（{einfo.get("冬至 12时", {}).get("fill")}）')
         if einfo:
             check(all(r['scene'] == 'veranda' and r['shown'] for r in einfo.values()), '每帧都是廊下近景，日だまり层在场')
             check(all(einfo[f'冬至 {h:02d}时']['k'] > .5 for h in (9, 12, 15)), '冬至前后 9／12／15 时廊下都有阳光')

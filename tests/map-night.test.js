@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, irihi, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, irihi, hidamariIro, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -306,6 +306,24 @@ console.log('入り日の照り：日低时整张图泛一层暖色，晚比早�
   ok(worst <= .012, '日高每变 0.1°，浓度最多变 ' + worst.toFixed(3) + '（不跳）');
   const pmW = clear(JST(2026, 12, 22, 15, 40)), pmS = clear(JST(2027, 6, 21, 15, 40)), noonW = clear(JST(2026, 12, 22, 12));
   ok(irihi(pmW).op > .07 && irihi(pmS).op === 0 && irihi(noonW).op === 0, '同是 15:40：冬至（日高 ' + pmW.sun.alt.toFixed(1) + '°）已经泛暖 ' + irihi(pmW).op + '，夏至还没有；冬至正午也没有');
+}
+
+console.log('入り日の日だまり：近景里的日だまり、障子和榻榻米上的光也随日低变暖');
+{
+  const G = (alt, minutes, kind = 'clear') => ({ sun: { alt }, minutes, weather: { kind } });
+  const blue = c => parseInt(c.slice(5, 7), 16);
+  const hi = hidamariIro(G(30, 720));
+  ok(hi.t === 0 && hi.band === '#ffe3a3' && hi.paper === '#fff1c9' && hi.floor === '#ffe7ad', '日高 12° 以上仍是原来的颜色');
+  ok(hidamariIro(G(12, 900)).band === '#ffe3a3', '12° 正好不变');
+  ok(blue(hidamariIro(G(3, 900)).band) < blue(hidamariIro(G(7, 900)).band) && blue(hidamariIro(G(7, 900)).band) < blue(hidamariIro(G(11, 900)).band),
+    '越接近山脊越暖：' + [11, 7, 3].map(a => hidamariIro(G(a, 900)).band).join(' → '));
+  ok(hidamariIro(G(4, 900)).t > hidamariIro(G(4, 480)).t && hidamariIro(G(4, 480)).t > 0, '早晨也有一点，但只有傍晚的一半');
+  ok(['cloudy', 'rain', 'snow'].every(k => hidamariIro(G(4, 900, k)).t === 0), '阴、雨、雪天不变（本来也没有日だまり）');
+  let worst = 0, prev = hidamariIro(G(2, 900)).t;
+  for (let a = 2.1; a <= 14; a += .1) { const c = hidamariIro(G(+a.toFixed(1), 900)).t; worst = Math.max(worst, Math.abs(c - prev)); prev = c; }
+  ok(worst <= .03, '日高每变 0.1°，暖度最多变 ' + worst.toFixed(3) + '（不跳）');
+  const pmW = clear(JST(2026, 12, 22, 15, 45));
+  ok(engawaSun(pmW).k > .4 && hidamariIro(pmW).t > .2, '冬至 15:45（日高 ' + pmW.sun.alt.toFixed(1) + '°）廊下还有日だまり，已经带暖色 ' + hidamariIro(pmW).t);
 }
 
 console.log('空のうつろい：天色随日高渐变，不再在 ±6° 一下子跳');

@@ -174,6 +174,18 @@
     const [color, peak] = IRIHI[g.minutes < 720 ? 'am' : 'pm'];
     return { op: +(peak * k).toFixed(3), color };
   }
+  // 入り日の日だまり (Claude): the sunlit band on the veranda boards, the lit shoji paper and the patch on the tatami in
+  // the close-ups kept their noon cream while the map outside (irihi) and the disc (hiIro) already glowed orange, so a
+  // December 15:30 on the veranda read like midday. They now take the same low-sun warmth: unchanged from 12° up,
+  // deepening toward an apricot as the sun nears the ridge (the patches themselves fade out by 2°, shojiSun/engawaSun).
+  // Morning light is only half as warm. Clear skies only (no sun patch otherwise). Returns { paper, floor, band, t }.
+  const HIDAMARI = { paper: ['#fff1c9', '#ffcf9c'], floor: ['#ffe7ad', '#ffbf82'], band: ['#ffe3a3', '#ffb978'] };
+  function hidamariIro(g) {
+    const ss = v => v * v * (3 - 2 * v), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const t = !g || g.weather.kind !== 'clear' ? 0 : +(ss(clamp((12 - g.sun.alt) / 10)) * (g.minutes < 720 ? .5 : 1)).toFixed(3);
+    const mix = ([a, b]) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+    return { paper: mix(HIDAMARI.paper), floor: mix(HIDAMARI.floor), band: mix(HIDAMARI.band), t };
+  }
   // 空のうつろい: the sky band used to jump in one step at the period edges (dawn→morning and afternoon→dusk at 6°,
   // dawn/dusk→night at −6°, and its opacity at the same −6°), so a winter sunrise went from rose to blue in a minute.
   // Now it is graded by sun height: the dawn/dusk rose holds from −3° to 3°, fades into the day blue by 10° and into
@@ -216,7 +228,7 @@
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
   }
-  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -473,6 +485,7 @@
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
     closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards ? 1 : 0);
     if (!sh.k) return;
+    closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
     // the open-side post at x 440 throws a stripe across the lit boards, away from the sun
     const sx = -sh.lit * ENGAWA.depth * sh.slant * B.pxH, p = B.post - B.postW / 2;
@@ -489,6 +502,7 @@
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
     const yLine = Math.max(w.top, w.floor - sh.line * px), fy = 55; // floor depth: px per metre toward the viewer
     const shade = closeSun.querySelector('.cs-shade'), paper = closeSun.querySelector('.cs-paper');
+    const iro = hidamariIro(g); paper.setAttribute('fill', iro.paper); closeSun.querySelector('.cs-floor').setAttribute('fill', iro.floor);
     for (const [n, y0, y1, a] of [[shade, w.top, yLine, .22], [paper, yLine, w.bottom, .38]]) {
       n.setAttribute('x', w.x0); n.setAttribute('width', w.x1 - w.x0);
       n.setAttribute('y', y0); n.setAttribute('height', Math.max(0, y1 - y0)); n.setAttribute('opacity', y1 > y0 ? a : 0);
