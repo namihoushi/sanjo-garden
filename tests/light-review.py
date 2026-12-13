@@ -183,6 +183,8 @@ async def main():
             yuki: cs ? +cs.querySelector('.cs-yuki').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             ref: cs ? +cs.querySelector('.cs-yukiref').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             akane: cs && cs.querySelector('.cs-akane') ? +cs.querySelector('.cs-akane').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            tooyama: cs && cs.querySelector('.cs-tooyama') ? +cs.querySelector('.cs-tooyama').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            yamagiwa: st.querySelectorAll('#sky stop')[1]?.getAttribute('stop-color'), sunFill: st.querySelector('#sun')?.getAttribute('fill'),
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
@@ -210,6 +212,17 @@ async def main():
             # 入り日の庭：廊下外的院子也泛起和山居图一样的入り日色；正午、上午没有
             check(r['akane'] > .07, f'冬至 15:45 廊下外的院子泛起入り日色（{r["akane"]}）')
             check(all(einfo[k]['akane'] == 0 for k in ('冬至 09时', '冬至 12时', '春分 12时', '夏至 15时') if k in einfo), '冬至上午、正午，春分正午，夏至 15 时院子没有入り日色')
+            # 遠山の暮色：日落后（冬至 16:40）廊下的远山转为暮山的紫，天空近山处是暖的山際；日低时日轮是橙色；正午都不变
+            r2 = await pg.evaluate(CLOSE, d0 + (16 + 40 / 60) * 3600e3)
+            path = os.path.join(OUT, 'engawa-kure.png')
+            await pg.locator('main > svg').screenshot(path=path)
+            src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+            eshots.append(('冬至 16:40 暮山', r2, src))
+            print(f'  冬至 16:40: 日{r2["sunAlt"]:.1f}° 远山 {r2["tooyama"]} 山際 {r2["yamagiwa"]}')
+            check(r2['sunAlt'] < 0 and r2['tooyama'] > .3 and r2['yamagiwa'] not in ('#f2dfb6', '#3a4360'), f'冬至 16:40 远山染上暮色、山際是暖色（{r2["tooyama"]}，{r2["yamagiwa"]}）')
+            check(r['tooyama'] > .1 and int(r['sunFill'][5:7], 16) < 0xb0, f'冬至 15:45 远山已开始染暖，日轮带橙（{r["tooyama"]}，{r["sunFill"]}）')
+            noon = einfo.get('冬至 12时', {})
+            check(noon.get('tooyama') == 0 and noon.get('yamagiwa') == '#f2dfb6', f'冬至正午远山、山際不变（{noon.get("tooyama")}，{noon.get("yamagiwa")}）')
         if einfo:
             check(all(r['scene'] == 'veranda' and r['shown'] for r in einfo.values()), '每帧都是廊下近景，日だまり层在场')
             check(all(einfo[f'冬至 {h:02d}时']['k'] > .5 for h in (9, 12, 15)), '冬至前后 9／12／15 时廊下都有阳光')

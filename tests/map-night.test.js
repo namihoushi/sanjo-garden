@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, irihi, hidamariIro, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -348,6 +348,31 @@ console.log('空のうつろい：天色随日高渐变，不再在 ±6° 一下
   ok(c.every((v, i) => v >= Math.min(d[i], b[i]) && v <= Math.max(d[i], b[i])) && dist(m, '#c98f74') > 20 && dist(m, '#7f9db3') > 20, '日高 6.5° 时是朝焼けと青の中間：' + m);
   const sr = Env.at(JST(2026, 12, 22, 7, 30));
   ok(sr.period === 'morning' && dist(soraIro(sr)[0], '#7f9db3') > 10, '冬至 7:30（日高 ' + sr.sun.alt.toFixed(1) + '°）东天还留着一点朝焼け：' + soraIro(sr)[0]);
+}
+
+console.log('遠山の暮色：近景天空的山際渐变，廊下远山随日落染暖、转紫');
+{
+  const G = (alt, minutes, kind = 'clear') => ({ sun: { alt }, minutes, weather: { kind } });
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), dist = (a, b) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i])));
+  ok(yamagiwa(G(30, 720)) === '#f2dfb6' && yamagiwa(G(-20, 0)) === '#3a4360', '白天、深夜的山際与原来的 #f2dfb6／#3a4360 相同');
+  ok(yamagiwa(G(0, 1000)) === '#efbf98' && yamagiwa(G(0, 400)) === '#f1d1ba', '日没、日出前后的山際是暖色（傍晚更浓）');
+  ok(yamagiwa(G(0, 1000, 'cloudy')) === '#f2dfb6' && yamagiwa(G(0, 1000, 'rain')) === '#f2dfb6', '阴、雨天没有暖色山際');
+  let worst = 0;
+  for (const kind of ['clear', 'snow']) for (const m of [400, 1000]) {
+    let prev = yamagiwa(G(-14, m, kind));
+    for (let a = -13.9; a <= 14; a += .1) { const cur = yamagiwa(G(+a.toFixed(1), m, kind)); worst = Math.max(worst, dist(prev, cur)); prev = cur; }
+  }
+  ok(worst <= 8, '日高每变 0.1°，山際最多变 ' + worst + '／255（原来在 −6° 一下子从奶色跳到夜色）');
+  ok(tooyama(G(15, 900)).op === 0 && tooyama(G(-12, 1000)).op === 0 && tooyama(G(-1, 1000, 'cloudy')).op === 0, '日高 10° 以上、深夜、阴天远山不染色');
+  const warm = tooyama(G(5, 1000)), kure = tooyama(G(-4, 1000)), am = tooyama(G(-4, 400));
+  ok(warm.op > .2 && rgb(warm.color)[0] - rgb(warm.color)[2] > 40, '日低时远山染暖：' + warm.color + ' ' + warm.op);
+  ok(kure.op === .5 && rgb(kure.color)[2] > rgb(kure.color)[1], '日落后转为暮山的紫：' + kure.color);
+  ok(Math.abs(am.op - .3) < .001, '早上只有傍晚的六成：' + am.op);
+  let jump = 0;
+  for (const m of [400, 1000]) { let prev = tooyama(G(14, m)).op; for (let a = 13.9; a >= -14; a -= .1) { const cur = tooyama(G(+a.toFixed(1), m)).op; jump = Math.max(jump, Math.abs(cur - prev)); prev = cur; } }
+  ok(jump <= .02, '日高每变 0.1°，远山浓度最多变 ' + jump.toFixed(3));
+  const dusk = Env.at(JST(2026, 12, 22, 16, 50));
+  ok(dusk.sun.alt < 0 && tooyama(dusk).op > 0 === (dusk.weather.kind === 'clear'), '冬至 16:50（日高 ' + dusk.sun.alt.toFixed(1) + '°，' + dusk.weather.kind + '）');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
