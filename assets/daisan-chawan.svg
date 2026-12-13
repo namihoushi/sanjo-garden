@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 270" width="240" height="270" role="img" aria-labelledby="dcTitle dcDesc">
+<title id="dcTitle">第三只茶碗</title>
+<desc id="dcDesc">廊下の板の上、天目台にのせた白天目の茶碗がひとつ。茶はまだ温かく、湯気がかすかに立つ。庵に住むのは二人だけで、この碗の出どころは分からない。</desc>
+<defs>
+  <linearGradient id="dcPaper" x2=".3" y2="1"><stop stop-color="#f3e9cf"/><stop offset=".6" stop-color="#ecdfbf"/><stop offset="1" stop-color="#e3d2ab"/></linearGradient>
+  <radialGradient id="dcAge" cx=".5" cy=".45" r=".78"><stop offset=".6" stop-color="#8a6a3a" stop-opacity="0"/><stop offset="1" stop-color="#8a6a3a" stop-opacity=".2"/></radialGradient>
+  <linearGradient id="dcGold" x2="0" y2="1"><stop stop-color="#e3c878"/><stop offset="1" stop-color="#c9a550"/></linearGradient>
+  <linearGradient id="dcGlaze" x2="0" y2="1"><stop stop-color="#f4efe2"/><stop offset=".7" stop-color="#e2dac6"/><stop offset="1" stop-color="#cfc3a6"/></linearGradient>
+  <linearGradient id="dcLacquer" x2="0" y2="1"><stop stop-color="#3a2b22"/><stop offset="1" stop-color="#1e1612"/></linearGradient>
+</defs>
+<!-- 色紙：鳥の子・金砂子・すやり霞 -->
+<rect width="240" height="270" fill="#b8913f"/>
+<rect x="4" y="4" width="232" height="262" fill="url(#dcPaper)"/>
+<g fill="#c9a550" opacity=".7"><circle cx="18.6" cy="42.8" r="1.0"/><circle cx="44.8" cy="42.8" r="1.1"/><rect x="46.7" y="192.3" width="1.8" height="1.8" transform="rotate(68 46.7 192.3)"/><circle cx="168.3" cy="141.2" r="1.0"/><rect x="40.6" y="199.3" width="2.2" height="2.2" transform="rotate(26 40.6 199.3)"/><rect x="84.7" y="102.8" width="2.0" height="2.0" transform="rotate(27 84.7 102.8)"/><circle cx="102.6" cy="173.7" r="0.6"/><circle cx="53.4" cy="48.1" r="1.1"/><rect x="94.3" y="36.5" width="2.4" height="2.4" transform="rotate(27 94.3 36.5)"/><circle cx="59.2" cy="118.9" r="0.8"/><circle cx="186.3" cy="130.7" r="0.8"/><rect x="135.0" y="130.7" width="2.2" height="2.2" transform="rotate(27 135.0 130.7)"/><rect x="219.1" y="252.5" width="2.2" height="2.2" transform="rotate(22 219.1 252.5)"/><rect x="132.5" y="238.8" width="2.1" height="2.1" transform="rotate(22 132.5 238.8)"/><rect x="56.1" y="235.2" width="2.9" height="2.9" transform="rotate(12 56.1 235.2)"/><circle cx="155.3" cy="83.8" r="1.1"/><circle cx="200.1" cy="43.1" r="0.8"/><rect x="99.8" y="27.5" width="2.1" height="2.1" transform="rotate(81 99.8 27.5)"/><circle cx="40.8" cy="62.2" r="1.0"/><circle cx="193.7" cy="129.2" r="1.1"/><rect x="73.8" y="104.6" width="2.7" height="2.7" transform="rotate(4 73.8 104.6)"/><rect x="193.7" y="131.5" width="2.7" height="2.7" transform="rotate(63 193.7 131.5)"/><circle cx="218.4" cy="198.7" r="1.1"/><circle cx="220.9" cy="99.0" r="0.8"/><circle cx="74.8" cy="57.9" r="0.7"/><rect x="196.0" y="27.9" width="2.0" height="2.0" transform="rotate(24 196.0 27.9)"/><rect x="212.9" y="222.2" width="2.6" height="2.6" transform="rotate(71 212.9 222.2)"/><rect x="160.5" y="140.8" width="2.3" height="2.3" transform="rotate(67 160.5 140.8)"/><circle cx="56.5" cy="162.3" r="1.1"/><rect x="83.8" y="104.4" width="2.2" height="2.2" transform="rotate(24 83.8 104.4)"/><rect x="212.1" y="180.3" width="1.9" height="1.9" transform="rotate(85 212.1 180.3)"/><circle cx="40.7" cy="117.1" r="0.8"/><rect x="79.9" y="117.3" width="2.6" height="2.6" transform="rotate(31 79.9 117.3)"/><rect x="207.2" y="80.1" width="1.7" height="1.7" transform="rotate(60 207.2 80.1)"/><circle cx="143.9" cy="229.1" r="0.7"/><circle cx="185.3" cy="102.6" r="1.1"/><circle cx="95.9" cy="63.2" r="0.8"/><rect x="161.2" y="103.6" width="1.7" height="1.7" transform="rotate(31 161.2 103.6)"/><rect x="200.0" y="181.1" width="2.4" height="2.4" transform="rotate(83 200.0 181.1)"/><circle cx="73.7" cy="59.2" r="0.9"/></g>
+<!-- 縁板（斜めの吹抜屋台ふう） -->
+<g id="dcEn">
+  <path d="M4 176L236 150V266H4Z" fill="#b99a6c" opacity=".55"/>
+  <g stroke="#7d6243" stroke-width=".9" opacity=".6" fill="none"><path d="M4 196L236 172M4 220L236 198M4 246L236 226"/><path d="M60 170L52 266M150 160L146 266" stroke-width=".6"/></g>
+</g>
+<g fill="url(#dcGold)" stroke="#b08a3a" stroke-width=".8" opacity=".62"><rect x="18" y="22" width="96" height="13" rx="6.5"/><rect x="132" y="36" width="88" height="11" rx="5.5"/><rect x="40" y="62" width="62" height="9" rx="4.5"/><rect x="128" y="238" width="98" height="13" rx="6.5"/><rect x="14" y="250" width="72" height="10" rx="5"/></g>
+<!-- 湯気 -->
+<g id="dcYuge" fill="none" stroke="#9c9486" stroke-width="1.3" stroke-linecap="round" opacity=".55">
+  <path d="M112 128q-8-12 2-22q9-9 0-22"/><path d="M128 126q7-10-1-19q-8-9 2-20"/>
+</g>
+<!-- 天目台（黒漆） -->
+<g id="dcDai">
+  <ellipse cx="120" cy="214" rx="46" ry="7" fill="#4a3524" opacity=".25"/>
+  <path d="M100 194L94 210H146L140 194Z" fill="url(#dcLacquer)" stroke="#120d0a" stroke-width="1.2" stroke-linejoin="round"/>
+  <ellipse cx="120" cy="210" rx="26" ry="4.5" fill="#2a1e18" stroke="#120d0a" stroke-width="1.1"/>
+  <ellipse cx="120" cy="191" rx="40" ry="8" fill="url(#dcLacquer)" stroke="#120d0a" stroke-width="1.3"/>
+  <path d="M86 190q34 7 68 0" stroke="#8a2f22" stroke-width="1.1" fill="none" opacity=".75"/>
+</g>
+<!-- 白天目の碗 -->
+<g id="dcWan">
+  <path d="M84 140Q85 146 88 149Q91 172 106 181Q108 183 110 184L111 190H129L130 184Q132 183 134 181Q149 172 152 149Q155 146 156 140Z" fill="url(#dcGlaze)" stroke="#2c2620" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M88 149q32 7 64 0" stroke="#c7b791" stroke-width="1" fill="none"/>
+  <path d="M97 170q-5-9-6-17" stroke="#fffaf0" stroke-width="2.4" fill="none" opacity=".8" stroke-linecap="round"/>
+  <path d="M110 184q10 2.5 20 0" stroke="#8c7a5a" stroke-width="1" fill="none"/>
+  <ellipse id="dcKuchi" cx="120" cy="140" rx="36" ry="7.5" fill="#efe8d6" stroke="#2c2620" stroke-width="1.5"/>
+  <ellipse id="dcCha" cx="120" cy="141.5" rx="30" ry="5" fill="#6f8a4e"/>
+  <ellipse cx="114" cy="140.5" rx="12" ry="1.8" fill="#9db27a" opacity=".7"/>
+</g>
+<rect x="4" y="4" width="232" height="262" fill="url(#dcAge)"/>
+<rect x="8.5" y="8.5" width="223" height="253" fill="none" stroke="#b8913f" stroke-width=".8"/>
+</svg>
