@@ -84,7 +84,8 @@
     zushi:'厨子的门开着，里面站着一尊小小的木雕地藏，一手持宝珠，一手扶锡杖。',
     tomyo:'灯台上的小碟盛着油，灯芯一点火，昼夜不熄。',
     koro:'香炉里焚的是香木与香末。烟很细，一直往上走。',
-    kyozukue:'经案上叠着经卷，还有直义抄好的几张。'
+    kyozukue:'经案上叠着经卷，还有直义抄好的几张。',
+    sougyoku:'溪畔一块青灰的圆石，被水磨得圆润，隐约透出白色的玉纹。尊氏给它取名「漱玉」。'
   };
   const controls=document.createElement('nav');
   controls.id='stageControls';
@@ -279,6 +280,8 @@
       inspected=name;camera(rect);
       label.textContent=sceneMap[name] || catNote();
       label.hidden=false;
+      // for content that hangs off a close-up thing (GPT's books at 漱玉); purely a notice, nothing is saved
+      window.dispatchEvent(new CustomEvent('sanjo-inspect',{detail:{name,scene:document.querySelector('main > svg')?.dataset.scene||''}}));
     };
     button.addEventListener('click',open);
     button.addEventListener('keydown',event=>{

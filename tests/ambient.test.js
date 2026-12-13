@@ -31,6 +31,8 @@ const veranda = mix({ ...base, weather: 'rain', room: 'veranda', view: FULL });
 ok(Math.abs(study.rain - 0.18 * 0.4) < 1e-9, '书斋里雨声被隔住（0.4）');
 ok(veranda.rain === 0.18, '廊下是敞开的，雨声不减');
 ok(study.water < veranda.water, '屋里溪声比廊下更轻');
+const kawa = mix({ ...base, weather: 'rain', room: 'stream', view: FULL });
+ok(kawa.indoor === false && kawa.rain === 0.18 && kawa.water > veranda.water * 3, '溪边近景（漱玉）在屋外，溪声就在眼前');
 
 console.log('4. 季节');
 ok(mix({ ...base, view: zoomAt(922, 510) }).kajika > 0.04, '六月放大到溪边能听到河鹿');
