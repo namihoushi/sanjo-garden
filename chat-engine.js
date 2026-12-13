@@ -192,7 +192,7 @@
     }
     if (c.scene==='stream' && water?.status==='supported') {
       records.push({id:'water-notes',first:beat(opener==='A'?'雨のあとと晴れた日で、見える石が違ったぞ。':'雨のあとと晴れた日とでは、見える石が違いました。','雨后和晴日，露在水面的石头果然不一样。','water-level','witnessed',water.closed),
-        second:beat(opener==='B'?'明日も見てみるか。石は逃げぬからな。':'また明日、見に参りましょう。','明日再看一眼？石头又不会跑。','water-revisit','proposed',water.closed)});
+        second:beat(opener==='B'?'明日も見てみるか。石は逃げぬからな。':'また明日、見に参りましょう。',opener==='B'?'明日再看一眼？石头又不会跑。':'明日再去看看吧。','water-revisit','proposed',water.closed)});
     }
     if (c.scene==='veranda' && seed.sprouted && seed.author===person && annualPlants?.['save-seed']) {
       records.push({id:'seed-memory',first:beat(opener==='A'?'去年、根元に残した種が芽を出したぞ。':'去年、根元に残した種が芽を出しました。','去年留在根旁的籽发芽了。','seed-origin','witnessed',seed.kept),
