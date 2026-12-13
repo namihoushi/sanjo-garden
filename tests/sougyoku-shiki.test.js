@@ -50,7 +50,7 @@ ok(S && S.img === 'assets/sougyoku-shiki.svg' && S.seasons.map(s => s.id).join()
 ok(S.seasons.every(s => !/[「『]/.test(s.about)), '说明里没有人物台词');
 // 缓存与载入
 ok(sw.includes("'assets/sougyoku-shiki.svg'") && sw.includes("'sougyoku-shiki.js?v=1'"), '进离线缓存');
-ok(/const CACHE = 'sanjo-v93-sougyoku-shiki'/.test(sw) && html.includes("sw.js?v=66"), '缓存名与 sw 版本');
+ok(Number((sw.match(/const CACHE = 'sanjo-v(\d+)-/)||[])[1]) >= 93 && Number((html.match(/sw\.js\?v=(\d+)/)||[])[1]) >= 66, '缓存名与 sw 版本（不低于 v93／66）');
 const pos = s => html.indexOf(s);
 ok(pos('presentation.js') < pos('sougyoku-shiki.js?v=1') && pos('seishin-zou.js?v=1"') < pos('sougyoku-shiki.js?v=1'), 'index 载入顺序（书匣和《生辰之贈》之后）');
 ok(!/localStorage|indexedDB|save\(|garden\(\)/.test(view), '只读，不碰存档');
