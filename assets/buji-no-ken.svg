@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 270" width="240" height="270" role="img" aria-labelledby="bkTitle bkDesc">
+<title id="bkTitle">無事之券</title>
+<desc id="bkDesc">天意より直義へ、生辰の贈り物。鳥の子紙一枚に「無事之券」と墨書し、朱印「漱玉」を捺す。期限も引き換えの品も記さない。</desc>
+<defs>
+  <linearGradient id="bkPaper" x2=".3" y2="1"><stop stop-color="#f3e9cf"/><stop offset=".6" stop-color="#ecdfbf"/><stop offset="1" stop-color="#e3d2ab"/></linearGradient>
+  <radialGradient id="bkAge" cx=".5" cy=".45" r=".78"><stop offset=".6" stop-color="#8a6a3a" stop-opacity="0"/><stop offset="1" stop-color="#8a6a3a" stop-opacity=".2"/></radialGradient>
+  <linearGradient id="bkGold" x2="0" y2="1"><stop stop-color="#e3c878"/><stop offset="1" stop-color="#c9a550"/></linearGradient>
+</defs>
+<!-- 色紙：鳥の子・金砂子・すやり霞 -->
+<rect width="240" height="270" fill="#b8913f"/>
+<rect x="4" y="4" width="232" height="262" fill="url(#bkPaper)"/>
+<g fill="#c9a550" opacity=".7"><rect x="158.6" y="36.2" width="3.1" height="3.1" transform="rotate(75 158.6 36.2)"/><circle cx="123.2" cy="166.7" r="0.9"/><rect x="36.9" y="179.3" width="2.1" height="2.1" transform="rotate(34 36.9 179.3)"/><rect x="170.1" y="121.4" width="3.3" height="3.3" transform="rotate(75 170.1 121.4)"/><circle cx="33.3" cy="32.2" r="0.8"/><rect x="163.5" y="214.1" width="2.8" height="2.8" transform="rotate(52 163.5 214.1)"/><circle cx="21.2" cy="141.5" r="0.8"/><rect x="15.9" y="172.7" width="1.7" height="1.7" transform="rotate(52 15.9 172.7)"/><circle cx="19.0" cy="99.2" r="1.1"/><circle cx="168.3" cy="231.0" r="1.0"/><rect x="162.3" y="137.6" width="2.7" height="2.7" transform="rotate(25 162.3 137.6)"/><circle cx="166.0" cy="130.5" r="0.9"/><rect x="24.2" y="122.7" width="1.6" height="1.6" transform="rotate(58 24.2 122.7)"/><circle cx="32.7" cy="171.2" r="0.5"/><circle cx="225.9" cy="29.5" r="0.9"/><circle cx="66.0" cy="142.4" r="0.9"/><circle cx="129.2" cy="85.2" r="1.0"/><rect x="104.9" y="140.0" width="1.6" height="1.6" transform="rotate(25 104.9 140.0)"/><rect x="133.4" y="27.1" width="2.3" height="2.3" transform="rotate(28 133.4 27.1)"/><circle cx="55.2" cy="248.0" r="1.1"/><rect x="163.4" y="231.2" width="2.2" height="2.2" transform="rotate(49 163.4 231.2)"/><rect x="209.4" y="23.9" width="2.8" height="2.8" transform="rotate(18 209.4 23.9)"/><circle cx="218.9" cy="86.5" r="0.7"/><rect x="123.2" y="20.7" width="2.4" height="2.4" transform="rotate(30 123.2 20.7)"/><rect x="174.2" y="163.6" width="3.2" height="3.2" transform="rotate(77 174.2 163.6)"/><circle cx="211.8" cy="219.7" r="0.5"/><rect x="108.8" y="163.9" width="2.8" height="2.8" transform="rotate(52 108.8 163.9)"/><circle cx="32.3" cy="171.4" r="0.6"/><rect x="23.2" y="191.3" width="2.7" height="2.7" transform="rotate(8 23.2 191.3)"/><rect x="170.7" y="56.2" width="2.8" height="2.8" transform="rotate(85 170.7 56.2)"/><circle cx="49.1" cy="70.4" r="0.6"/><circle cx="214.4" cy="164.7" r="0.8"/><circle cx="34.9" cy="247.2" r="0.5"/><rect x="170.9" y="94.0" width="3.0" height="3.0" transform="rotate(7 170.9 94.0)"/><circle cx="129.8" cy="243.9" r="0.7"/><rect x="156.9" y="28.0" width="3.0" height="3.0" transform="rotate(85 156.9 28.0)"/><circle cx="190.7" cy="154.5" r="0.9"/><circle cx="148.8" cy="250.4" r="0.8"/><circle cx="109.4" cy="73.4" r="1.0"/><circle cx="138.0" cy="180.8" r="0.8"/><circle cx="47.7" cy="50.8" r="1.0"/><rect x="193.7" y="152.3" width="1.7" height="1.7" transform="rotate(47 193.7 152.3)"/><circle cx="43.6" cy="141.0" r="0.7"/><circle cx="208.8" cy="146.7" r="0.8"/><circle cx="74.3" cy="206.4" r="1.1"/><rect x="140.0" y="171.7" width="2.7" height="2.7" transform="rotate(6 140.0 171.7)"/></g>
+<g fill="url(#bkGold)" stroke="#b08a3a" stroke-width=".8" opacity=".62"><rect x="14" y="26" width="92" height="13" rx="6.5"/><rect x="40" y="39" width="64" height="10" rx="5.0"/><rect x="136" y="220" width="90" height="14" rx="7.0"/><rect x="112" y="234" width="98" height="11" rx="5.5"/></g>
+<!-- 包み（折形） -->
+<path d="M66 54L170 48L178 224L74 230Z" fill="#e9e0c8" stroke="#2c2620" stroke-width="1.2" transform="rotate(-5 120 140)"/>
+<path d="M66 54L118 140L74 230" fill="none" stroke="#c8bb98" stroke-width="1" transform="rotate(-5 120 140)"/>
+<!-- 券 -->
+<g id="bkKen" transform="rotate(3 122 140)">
+  <ellipse cx="124" cy="232" rx="36" ry="5" fill="#5a4630" opacity=".2"/>
+  <rect x="90" y="40" width="64" height="190" fill="#fbf6e8" stroke="#2c2620" stroke-width="1.4"/>
+  <rect x="96" y="46" width="52" height="178" fill="none" stroke="#c9a550" stroke-width=".8"/>
+  <!-- 雲母引きの雲 -->
+  <path d="M98 70q10-6 20 0t20 0M100 196q12-6 22 0t20 0" stroke="#d9cfb2" stroke-width="2" fill="none" opacity=".8"/>
+  <text id="bkMoji" x="122" y="64" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN','Yu Mincho','Songti SC',serif" font-size="27" fill="#1d1a1a" writing-mode="tb" glyph-orientation-vertical="0" letter-spacing="4" text-anchor="start">無事之券</text>
+  <!-- 朱印「漱玉」 -->
+  <g id="bkIn" transform="translate(110 186)">
+    <rect width="24" height="24" fill="#b5392c" opacity=".88"/>
+    <rect x="2" y="2" width="20" height="20" fill="none" stroke="#f3e3cf" stroke-width="1"/>
+    <text x="12" y="4.5" font-family="'Noto Serif CJK JP','Hiragino Mincho ProN','Yu Mincho','Songti SC',serif" font-size="8.6" fill="#f3e3cf" writing-mode="tb" glyph-orientation-vertical="0">漱玉</text>
+  </g>
+</g>
+<rect x="4" y="4" width="232" height="262" fill="url(#bkAge)"/>
+<rect x="8.5" y="8.5" width="223" height="253" fill="none" stroke="#b8913f" stroke-width=".8"/>
+</svg>
