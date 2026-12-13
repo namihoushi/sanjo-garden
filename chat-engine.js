@@ -196,7 +196,7 @@
     }
     if (c.scene==='veranda' && seed.sprouted && seed.author===person && annualPlants?.['save-seed']) {
       records.push({id:'seed-memory',first:beat(opener==='A'?'去年、根元に残した種が芽を出したぞ。':'去年、根元に残した種が芽を出しました。','去年留在根旁的籽发芽了。','seed-origin','witnessed',seed.kept),
-        second:beat(opener==='B'?'では、足もとを見て歩かねばな。':'では、そこは踏まぬようにいたしましょう。','那走路可得留意脚下了。','seed-care','proposed',seed.sprouted)});
+        second:beat(opener==='B'?'では、足もとを見て歩かねばな。':'では、そこは踏まぬようにいたしましょう。',opener==='B'?'那走路可得留意脚下了。':'那么，便避开那一处吧。','seed-care','proposed',seed.sprouted)});
     }
     return records[0] || null;
   }
