@@ -68,6 +68,7 @@
       if (away){zone='road';pose='walk';action='出门途中';}
       else if (s.story){zone='veranda';action='在廊下相伴';}
       else if(company?.sleep?.[id]){zone='bedroom';pose='sleep';action='歇息';}
+      else if(company?.room==='bedroom' && company.sleep && g.minutes>=21*60){zone='bedroom';pose='sit';action='就寝前';}
       else if (s.pose==='sleep' && !company?.sleep && g.period==='night'){zone='bedroom';pose='sleep';action='歇息';}
       else if (awake && actor?.status==='active' && sites[actor.scene]){
         zone=actor.scene;

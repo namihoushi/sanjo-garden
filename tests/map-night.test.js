@@ -44,7 +44,8 @@ ok(p.veranda > .8 && p.bedroom === 0, '一人先睡下、一人还在廊下：�
       if (up.length !== 1) continue;
       const sleeping = cast.every(c => c.away || c.pose === 'sleep');
       const plan = lampPlan(1, cast, sleeping);
-      ok(plan[up[0].zone] > 0 && plan.bedroom === 0, '正式作息：还醒着的人所在（' + up[0].zone + '）有灯，寝所无灯');
+      // 2026-12-13 起（《存在しない夜》修复）：21:00 后醒着的人也在寝所，灯台点到最后一人躺下
+      ok(up[0].zone === 'bedroom' && plan.bedroom > 0, '正式作息：一人已睡、一人还醒着坐在寝所：寝所灯台亮着');
       found = 1; break;
     }
   }

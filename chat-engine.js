@@ -94,7 +94,9 @@
       const model = window.SanjoStageModel;
       const cat = model ? model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat
         : c.life?.garden?.cat;
-      const present = model ? cat?.visible : cat?.scene === c.scene;
+      // At night in the bedroom the cat is there only when companionship says so (and draws it curled up).
+      const night = window.SanjoCompanionship?.current(s, c.g);
+      const present = night?.room === c.scene && night.sleep ? night.sleep.cat : model ? cat?.visible : cat?.scene === c.scene;
       if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
