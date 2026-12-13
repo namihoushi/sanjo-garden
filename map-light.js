@@ -440,6 +440,8 @@
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
       '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
       '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)"/></g>' +
+      // 入り日の庭: its own masked group, multiplied as a whole (inside the group above a blend would only see the group)
+      '<g class="cs-engawa cs-akane" mask="url(#csGarden)" opacity="0"><rect x="0" y="170" width="800" height="270" fill="#e39456"/></g>' +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -453,6 +455,7 @@
     closeSun.querySelector('.cs-cool').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-yukiref').style.mixBlendMode = 'screen';
+    closeSun.querySelector('.cs-akane').style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -477,13 +480,17 @@
     closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.garden).toFixed(3));
     closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
     closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
+    // 入り日の庭 (Claude): the garden seen past the boards takes the same low-sun wash as the map (irihi), so a winter
+    // 15:45 no longer shows a noon-green garden beside an apricot band; snow in it turns the faint rose it should
+    const ir = irihi(g), ak = closeSun.querySelector('.cs-akane');
+    ak.setAttribute('opacity', ir.op); ak.firstChild.setAttribute('fill', ir.color);
     const B = BOARDS, y = B.y0 + sh.lit * (B.y1 - B.y0), xr = B.x0 + (B.x1 - B.x0) * sh.lit + 12;
     // the cool shade only on the boards beyond the band's edge (all of them when the eave shades the whole veranda)
     const cool = closeSun.querySelector('.cs-cool'), cy = sh.k ? y : B.y0 - 10;
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards || ir.op ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
