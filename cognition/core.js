@@ -21,8 +21,12 @@ function context(state,actor,id){
  if(!letter)throw Error('letter not addressed to actor');
  return structuredClone({actor,persona:personas[actor],letter,memories:state.memories[actor].slice(-20)});
 }
+function topicOf(body){
+ const topics=body.match(/白梅|落花|猫|画|茶|溪水|休沐/g)||[];
+ return topics.find(t=>t==='白梅'||t==='落花'||t==='溪水')||topics[0];
+}
 async function mock({actor,letter,memories}){
- const topic=letter.body.match(/白梅|落花|猫|画|茶|溪水|休沐/)?.[0];
+ const topic=topicOf(letter.body);
  const again=topic&&memories.some(m=>m.kind==='received-letter'&&m.topic===topic);
  const elder=actor==='takauji';
  const greeting=letter.body.match(/生日快乐|生日快樂|生辰快乐|生辰快樂|生辰|誕生日おめでとう|happy birthday/i);
@@ -36,6 +40,9 @@ async function mock({actor,letter,memories}){
   白梅:['画白梅，我倒想先磨一砚浓墨。','若记花期，头一朵与满树开花，须分作两笔。'],
   落花:['花落到水上，倒像游起来了。','花落之后，且看哪一枝结实。'],
   猫:['若画猫，纸角要多留一截，安放尾巴。','猫若肯照时辰来，便不必猜它的行踪了。'],
+  画:['有时少画一笔，反倒更像。','留白之处，也须想清楚为何不着墨。'],
+  茶:['茶凉了也有凉了的滋味。','水不必太烫，才辨得出茶味。'],
+  溪水:['水流过去了，倒还留得住天上的云。','若要知道溪水涨了多少，须先记下昨日的水位。'],
   休沐:['那便闲坐一会儿。','休沐之日，这笔账容我不算。']
  };
  const fallback=letter.observed.rain?['听这雨声，倒想画一张不着墨的山。','雨落多久，溪水才涨？我也还不知道。']:['漱玉殿，改日可愿替我看一幅画？','天意殿，此事且容我再想一想。'];
@@ -49,7 +56,7 @@ function output(out){
 async function think(state,actor,id,provider=mock){
  const ctx=context(state,actor,id);
  if(state.results.some(x=>x.id===id))return state;
- const received={kind:'received-letter',id,topic:ctx.letter.body.match(/白梅|落花|猫|画|茶|溪水|休沐/)?.[0]||'',observed:ctx.letter.observed};
+ const received={kind:'received-letter',id,topic:topicOf(ctx.letter.body)||'',observed:ctx.letter.observed};
  const out=output(await provider(structuredClone(ctx)));
  const memories=[...state.memories[actor],received,{kind:'reflection',text:out.reflection}].slice(-40);
  return {...state,memories:{...state.memories,[actor]:memories},results:[...state.results,{id,actor,reply:out.reply}]};
