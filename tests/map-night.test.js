@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, irihi, soraIro, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -291,6 +291,21 @@ console.log('入り日の色：日越低越暖，冬天下午早早就变红');
   ok(hiIro(noonW.sun.alt)[0] === '#fff1c0', '冬至正午（日高 ' + noonW.sun.alt.toFixed(1) + '°）不变色');
   ok(lum(hiIro(pmW.sun.alt)[0]) < 170 && hiIro(pmS.sun.alt)[0] === '#fff1c0',
     '同是 15:40：冬至日高 ' + pmW.sun.alt.toFixed(1) + '° 已经发红，夏至日高 ' + pmS.sun.alt.toFixed(1) + '° 还是白日');
+}
+
+console.log('入り日の照り：日低时整张图泛一层暖色，晚比早浓，阴雨没有');
+{
+  const G = (alt, minutes, kind = 'clear') => ({ sun: { alt }, minutes, weather: { kind } });
+  ok(irihi(G(12, 900)).op === 0 && irihi(G(40, 720)).op === 0, '日高 12° 以上没有（与日轮变色的起点相同）');
+  ok(irihi(G(-2, 1000)).op === 0 && irihi(G(-20, 0)).op === 0, '日落 2° 以下、夜里没有');
+  ok(irihi(G(2, 1000)).op > irihi(G(6, 1000)).op && irihi(G(6, 1000)).op > irihi(G(9, 1000)).op && irihi(G(2, 1000)).op <= .22, '越接近山脊越浓：' + [9, 6, 2].map(a => irihi(G(a, 1000)).op).join(' → '));
+  ok(irihi(G(3, 1000)).op > irihi(G(3, 400)).op && irihi(G(3, 1000)).color !== irihi(G(3, 400)).color, '入り日比朝日浓、颜色不同');
+  ok(['cloudy', 'rain', 'snow'].every(k => irihi(G(3, 1000, k)).op === 0), '阴、雨、雪天没有');
+  let worst = 0;
+  for (const m of [400, 1000]) { let prev = irihi(G(-3, m)).op; for (let a = -2.9; a <= 11; a += .1) { const c = irihi(G(+a.toFixed(1), m)).op; worst = Math.max(worst, Math.abs(c - prev)); prev = c; } }
+  ok(worst <= .012, '日高每变 0.1°，浓度最多变 ' + worst.toFixed(3) + '（不跳）');
+  const pmW = clear(JST(2026, 12, 22, 15, 40)), pmS = clear(JST(2027, 6, 21, 15, 40)), noonW = clear(JST(2026, 12, 22, 12));
+  ok(irihi(pmW).op > .07 && irihi(pmS).op === 0 && irihi(noonW).op === 0, '同是 15:40：冬至（日高 ' + pmW.sun.alt.toFixed(1) + '°）已经泛暖 ' + irihi(pmW).op + '，夏至还没有；冬至正午也没有');
 }
 
 console.log('空のうつろい：天色随日高渐变，不再在 ±6° 一下子跳');

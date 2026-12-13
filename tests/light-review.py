@@ -44,8 +44,8 @@ SET = '''(ms) => {
   return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'),
     period: g.period, weather: g.weather.kind, sunAlt: g.sun.alt, moonAlt: g.moon.alt, illum: g.moon.illum, lunar: g.lunar.day,
     hasSky: !!m.querySelector('rect[fill="url(#mlSky)"]'), night: op(q('#mountainLight')),
-    sky: q('#mlSkyTop')?.getAttribute('stop-color'), sun: op(q('circle[r="24"]')), sunFill: q('circle[r="24"]')?.getAttribute('fill'), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
-    tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
+    sky: q('#mlSkyTop')?.getAttribute('stop-color'), sun: op(q('circle[r="24"]:not(.mountain-target)')), sunFill: q('circle[r="24"]:not(.mountain-target)')?.getAttribute('fill'), moon: op(q('#mlMoonLit')?.parentNode), lamp: Math.max(0, ...lampOps),
+    irihi: (n => !n || n.style.display === 'none' ? 0 : +n.getAttribute('opacity'))(q('.ml-irihi')), tsuki: op(q('.ml-tsuki')), rain: op(q('rect[fill="url(#mlRain)"]')), snow: op(q('rect[fill="url(#mlSnow)"]')), frost: op(q('.ml-frost')),
     roofs: m.querySelectorAll('.mountain-roof').length, yaneN: m.querySelectorAll('.mountain-roof > .ml-yane').length,
     yane: Math.max(0, ...[...m.querySelectorAll('.ml-yane')].map(n => n.style.display === 'none' ? 0 : +n.getAttribute('fill-opacity'))),
     matsuN: m.querySelectorAll('.ml-matsu > path').length,
@@ -129,6 +129,10 @@ async def main():
         check(ir and ir['sun'] > .5 and int(ir['sunFill'][5:7], 16) < 170, f'冬日 15:40 日低，日轮偏橙（{ir and ir["sunFill"]}，日高 {ir and round(ir["sunAlt"], 1)}°）')
         sr = info.get('冬至前后 07:30')
         check(sr and sr['period'] == 'morning' and sr['sky'] not in ('#c98f74', '#7f9db3'), f'冬至 07:30 已是 morning，天色在朝焼け与青之间（{sr and sr["sky"]}，日高 {sr and round(sr["sunAlt"], 1)}°）')
+        # 入り日の照り：冬至 15:40 整张图泛暖，07:30 也有一点（比傍晚淡），正午、夜里、雨天没有
+        check(ir and ir['irihi'] > .07, f'冬至 15:40 地面泛起入り日的暖色（{ir and ir["irihi"]}）')
+        check(sr and 0 < sr['irihi'] < ir['irihi'], f'冬至 07:30 有一点朝日色，比傍晚淡（{sr and sr["irihi"]}）')
+        check(all(info[k]['irihi'] == 0 for k in ('晴 12时', '晴 00时', '晴 10时', '雨 14时', '十五夜 22时')), '正午、上午、夜里、雨天没有入り日色')
         check(noon['sky'] == '#6f93b0' and mid['sky'] == '#1d2a48', f'正午、零时的天色不变（{noon["sky"]} / {mid["sky"]}）')
         f7, f10 = info.get('霜の朝 07时'), info.get('霜の朝 10时')
         check(f7 and f7['frost'] > .5, f'冬天晴朗的早晨地上有霜（{f7 and f7["frost"]}）')
