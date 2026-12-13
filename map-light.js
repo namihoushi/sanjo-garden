@@ -160,6 +160,20 @@
     const t = clamp((12 - alt) / 10) ** 1.3, h = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
     return HI.high.map((c, i) => h(c.map((v, j) => v + (HI.low[i][j] - v) * t)));
   }
+  // 入り日の照り (Claude): the sky and the disc already turn warm as the sun drops, but the land under them stayed the
+  // same midday green, so a December 15:40 with an orange sun on the ridge looked like noon. A low clear sun now lays a
+  // thin warm wash over the whole map (land, houses and people, like the night layer): nothing above 12° (where the
+  // disc too is still cream, hiIro), growing as the sun nears the ridge, gone again once it is 2° under it. Evening (入り日) is deeper and redder than morning
+  // (朝日). Cloud, rain and snow have no direct sun, so no wash. The wash is strongest on the sun's side of the map.
+  // Returns { op, color } (op 0–.22).
+  const IRIHI = { am: ['#e6a487', .14], pm: ['#e39456', .22] };
+  function irihi(g) {
+    if (!g || g.weather.kind !== 'clear') return { op: 0, color: IRIHI.pm[0] };
+    const ss = v => v * v * (3 - 2 * v), alt = g.sun.alt;
+    const k = ss(clamp((12 - alt) / 8)) * ss(clamp((alt + 2) / 4));
+    const [color, peak] = IRIHI[g.minutes < 720 ? 'am' : 'pm'];
+    return { op: +(peak * k).toFixed(3), color };
+  }
   // 空のうつろい: the sky band used to jump in one step at the period edges (dawn→morning and afternoon→dusk at 6°,
   // dawn/dusk→night at −6°, and its opacity at the same −6°), so a winter sunrise went from rose to blue in a minute.
   // Now it is graded by sun height: the dawn/dusk rose holds from −3° to 3°, fades into the day blue by 10° and into
@@ -202,7 +216,7 @@
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
   }
-  const calc = { jibutsu, rohi, roSeason, hiIro, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, soraIro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -227,6 +241,7 @@
     // running water does not frost: keep the stream (same line as the 月影 glints below) clear
     '<path d="M1420 260L1280 345L1120 415L990 478L922 515L860 625L740 690L600 730L500 777L400 837L330 900" fill="none" stroke="#000" stroke-width="95" stroke-linejoin="round" stroke-linecap="round"/></mask>' +
     '<pattern id="mlFrostDots" width="23" height="17" patternUnits="userSpaceOnUse"><g fill="#fdfdf8"><circle cx="3" cy="4" r=".9"/><circle cx="14" cy="2" r=".7"/><circle cx="9" cy="11" r="1"/><circle cx="20" cy="13" r=".8"/></g></pattern>' +
+    '<radialGradient id="mlIrihi" gradientUnits="userSpaceOnUse" cx="700" cy="60" r="1300"><stop id="mlIrihiIn" stop-color="#e39456"/><stop id="mlIrihiOut" offset="1" stop-color="#e39456" stop-opacity=".4"/></radialGradient>' +
     '<linearGradient id="mlKin" x2="0" y2="1"><stop stop-color="#e6cf8e"/><stop offset="1" stop-color="#c7a659"/></linearGradient>');
 
   // sky tint sits right on the print, under the houses and people
@@ -271,6 +286,10 @@
 
   // the real night: graded and multiplied (GPT's #mountainLight keeps its opacity logic)
   if (light) light.style.mixBlendMode = 'multiply';
+  // 入り日の照り: just under the night, over the land, the houses and the people
+  const irihiLayer = el('rect', { width: 1400, height: 860, fill: 'url(#mlIrihi)', opacity: 0, class: 'ml-irihi', 'pointer-events': 'none' });
+  irihiLayer.style.mixBlendMode = 'multiply';
+  if (light) light.before(irihiLayer); else frostLayer.after(irihiLayer);
 
   // sun, moon, lamps, weather, 霞 — above the light so they are not darkened
   const top = el('g', { 'pointer-events': 'none' });
@@ -529,6 +548,13 @@
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun
     const sp = skyPos(g.sun.az, g.sun.alt), sunUp = g.sun.alt > 2 && !wet;
+    const ir = irihi(g);
+    irihiLayer.setAttribute('opacity', ir.op);
+    irihiLayer.style.display = ir.op > 0 ? '' : 'none';
+    if (ir.op > 0) {
+      map.querySelector('#mlIrihi').setAttribute('cx', skyPos(g.sun.az, 0).x.toFixed(0));
+      map.querySelector('#mlIrihiIn').setAttribute('stop-color', ir.color); map.querySelector('#mlIrihiOut').setAttribute('stop-color', ir.color);
+    }
     sun.setAttribute('cx', sp.x); sun.setAttribute('cy', sp.y); sunGlow.setAttribute('cx', sp.x); sunGlow.setAttribute('cy', sp.y);
     const iro = hiIro(g.sun.alt); sun.setAttribute('fill', iro[0]);
     map.querySelector('#mlSunGlowIn').setAttribute('stop-color', iro[1]); map.querySelector('#mlSunGlowOut').setAttribute('stop-color', iro[1]);
