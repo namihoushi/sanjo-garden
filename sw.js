@@ -1,7 +1,7 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v82-sougyoku';
-const CORE = ['./', 'companionship.js?v=29', 'mountain-model.js?v=31', 'mountain.js?v=34', 'map-light.js?v=17', 'map-scenery.js?v=2', 'sougyoku.js?v=1', 'assets/mountain-print.svg?v=26', 'stage-model.js?v=26', 'presentation.js?v=38', 'index.html', 'content/ijikou-ge.js?v=3', 'ijikou-ge.js?v=2', 'env.js', 'life.js?v=21', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=20', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=24', 'ambient.js?v=9', 'archive.js',
+const CACHE = 'sanjo-v83-sougyoku';
+const CORE = ['cognition/core.js', 'cognition/letters.js', './', 'companionship.js?v=29', 'mountain-model.js?v=31', 'mountain.js?v=34', 'map-light.js?v=17', 'map-scenery.js?v=2', 'sougyoku.js?v=1', 'assets/mountain-print.svg?v=26', 'stage-model.js?v=26', 'presentation.js?v=38', 'index.html', 'content/ijikou-ge.js?v=3', 'ijikou-ge.js?v=2', 'env.js', 'life.js?v=21', 'culture.js?v=28', 'culture-scene.js?v=19', 'life-depth.js?v=20', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=20', 'scene-live.js?v=24', 'ambient.js?v=9', 'archive.js',
   'content/scene-dialogues.js?v=3', 'content/story-seed.js', 'content/festivals.js?v=2', 'festival-live.js', 'tdyv.js', 'almanac.js', 'memory.js', 'content/chat-topics.js?v=10', 'content/chat-topics-claude.js?v=4', 'chat-engine.js?v=31', 'ui.css?v=28', 'ui.js?v=3', 'polish.js', 'figures.js?v=25', 'emaki.js?v=21', 'emaki.css?v=2', 'manifest.webmanifest',
   'assets/veranda.svg', 'assets/study.svg', 'assets/stream.svg', 'assets/pines.svg', 'assets/bedroom.svg?stage=21', 'assets/robata.svg', 'assets/shrine.svg', 'assets/gofuman.svg',
   'assets/icon-192.png', 'assets/apple-touch-icon.png'];

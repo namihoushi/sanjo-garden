@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const c=require('../cognition/core.js');
+(async()=>{let s=c.create();s=c.send(s,'tadayoshi','a','白梅');s=c.send(s,'takauji','b','画');
+assert.throws(()=>c.context(s,'takauji','a'));
+assert.throws(()=>c.send(s,'takauji','a','duplicate'));
+const t=await c.think(s,'tadayoshi','a');
+assert.equal(s.results.length,0);assert.equal(t.results.length,1);
+assert.equal(t.memories.takauji.length,0);
+assert.equal(await c.think(t,'tadayoshi','a'),t);
+await assert.rejects(c.think(s,'takauji','b',async()=>({reply:42})));
+assert.equal(c.context(t,'takauji','b').memories.length,0);
+console.log('cognition mock: 8 checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});

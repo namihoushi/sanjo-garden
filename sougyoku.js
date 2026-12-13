@@ -5,7 +5,7 @@
 // stone by water — moss that greens in the rainy season and dulls in winter, maple leaves while they fall and 山桜 petals
 // at the end of the blossom, a wet sheen on a rainy day and the morning after, hoar frost, and lying snow (the same snow
 // as map-light.js). Everything that changes is a pure function of the date and the weather (tests/sougyoku.test.js).
-// The books the stone opens, and who sits by it, are GPT's: clicking it in the close-up sends `sanjo-inspect`
+// The books and letters the stone opens, and who sits by it, are GPT's: clicking it in the close-up sends `sanjo-inspect`
 // ({name:'sougyoku'}) from presentation.js, and stage-model.js gives the stone's top as an anchor (spaces.stream.stone).
 (function (root) {
   'use strict';
@@ -130,5 +130,17 @@
     const on = place() && stage.dataset.scene === 'stream';
     close.setAttribute('opacity', on ? 1 : 0);
   };
+  // the stone's own way into GPT's 漱玉 · 书信 (cognition/letters.js): a button under the close-up note, only when that
+  // mailbox is loaded; the mailbox itself, and what it keeps, are GPT's
+  addEventListener('sanjo-inspect', e => {
+    if (e.detail?.name !== 'sougyoku' || typeof window.SanjoLetters?.open !== 'function') return;
+    const note = document.getElementById('inspectionNote');
+    if (!note || note.querySelector('.sg-letters')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sg-letters'; b.textContent = '漱玉 · 书信（实验）';
+    b.style.cssText = 'display:block;margin:6px auto 0;font-size:13px;padding:4px 10px';
+    b.addEventListener('click', ev => { ev.stopPropagation(); window.SanjoLetters.open(); });
+    note.append(b);
+  });
   root.SanjoSougyoku = { ...calc, now: () => last };
 })(globalThis);

@@ -36,7 +36,9 @@ LOOK = '''()=>{const st=document.querySelector('main > svg'),bg=[...st.querySele
 INSPECT = '''(()=>{let got=null;addEventListener('sanjo-inspect',e=>got=e.detail,{once:true});const t=document.querySelector('[aria-label="近看漱玉"]');
   if(!t)return null;t.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   const label=[...document.querySelectorAll('body *')].find(n=>n.childElementCount===0&&/漱玉/.test(n.textContent)&&!n.hidden);
-  return {got,label:label&&label.textContent}})()'''
+  const btn=document.querySelector('#inspectionNote .sg-letters');let opened=false;
+  if(btn){btn.click();opened=!!document.querySelector('dialog[open]');document.querySelector('dialog[open]')?.close();}
+  return {got,label:label&&label.textContent,letters:!!btn,opened}})()'''
 
 async def visit(b, when, name, inspect=False):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
@@ -67,6 +69,7 @@ async def main():
         check(i['map'], '山居图上也画了漱玉（#mapScenery 里）')
         check(ins and ins['got'] == {'name': 'sougyoku', 'scene': 'stream'}, '近看漱玉发出 sanjo-inspect ' + str(ins and ins['got']))
         check(ins and ins['label'] and '漱玉' in ins['label'], '近看有说明：' + str(ins and ins['label']))
+        check(ins and ins['letters'] and ins['opened'], '近看漱玉时有「漱玉 · 书信（实验）」，点开 GPT 的信箱（window.SanjoLetters.open）')
         check(back, '返回山居图后叠加层隐藏')
         check(not errs, '无页面报错 ' + str(errs))
         entered, i, ins, back, errs = await visit(b, '2026-12-24T11:00:00+09:00', 'rain')
