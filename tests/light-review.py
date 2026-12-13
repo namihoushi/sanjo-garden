@@ -182,6 +182,7 @@ async def main():
             wet: cs ? +cs.querySelector('.cs-wet').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             yuki: cs ? +cs.querySelector('.cs-yuki').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             ref: cs ? +cs.querySelector('.cs-yukiref').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            akane: cs && cs.querySelector('.cs-akane') ? +cs.querySelector('.cs-akane').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
@@ -206,6 +207,9 @@ async def main():
             print(f'  冬至 15:45: 日{r["sunAlt"]:.1f}° 日だまり {r["k"]} 颜色 {r["fill"]}')
             check(r['k'] > .4 and int(r['fill'][5:7], 16) < 0x95, f'冬至 15:45 廊下的日だまり已是入り日色（{r["fill"]}）')
             check(einfo.get('冬至 12时', {}).get('fill') == '#ffe3a3', f'冬至正午仍是原来的淡黄（{einfo.get("冬至 12时", {}).get("fill")}）')
+            # 入り日の庭：廊下外的院子也泛起和山居图一样的入り日色；正午、上午没有
+            check(r['akane'] > .07, f'冬至 15:45 廊下外的院子泛起入り日色（{r["akane"]}）')
+            check(all(einfo[k]['akane'] == 0 for k in ('冬至 09时', '冬至 12时', '春分 12时', '夏至 15时') if k in einfo), '冬至上午、正午，春分正午，夏至 15 时院子没有入り日色')
         if einfo:
             check(all(r['scene'] == 'veranda' and r['shown'] for r in einfo.values()), '每帧都是廊下近景，日だまり层在场')
             check(all(einfo[f'冬至 {h:02d}时']['k'] > .5 for h in (9, 12, 15)), '冬至前后 9／12／15 时廊下都有阳光')
@@ -237,7 +241,7 @@ async def main():
         yd = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 0])
         check(sd is not None and yd is not None, '找到雪天和雪后放晴的日子')
         if sd is not None and yd is not None:
-            for lab, ms in [('雪 12时', sd + 12 * 3600e3), ('雪の翌朝 09时', yd + 9 * 3600e3), ('雪夜 22时', sd + 22 * 3600e3)]:
+            for lab, ms in [('雪 12时', sd + 12 * 3600e3), ('雪の翌朝 09时', yd + 9 * 3600e3), ('雪夜 22时', sd + 22 * 3600e3), ('雪の翌日 16:40', yd + 16.67 * 3600e3)]:
                 r = await pg.evaluate(CLOSE, ms)
                 path = os.path.join(OUT, f'engawa-yuki-{len(eshots)}.png')
                 await pg.locator('main > svg').screenshot(path=path)
@@ -248,11 +252,15 @@ async def main():
             check(ya['yuki'] > sn['yuki'] > yn['yuki'] > 0, '院子积雪：雪后晴朝最白 > 雪天正午 > 雪夜（雪明かり）')
             check(ya['ref'] > sn['ref'] > 0 and yn['ref'] == 0, '白天雪把光反到廊下，夜里没有')
             check(sn['dull'] == 0 and ya['dull'] == 0, '积雪的院子不压灰幕')
+            y16 = einfo['雪の翌日 16:40']
+            print(f'  雪の翌日 16:40: 积雪 {y16["yuki"]:.3f} 入り日 {y16["akane"]:.3f}')
+            check(sn['akane'] == 0 and yn['akane'] == 0 and ya['akane'] == 0, '雪天、雪夜、雪后晴朝 9 时院子没有入り日色')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
                             + (f' · 灰幕 {r["dull"]:.2f} · 湿 {r["wet"]:.2f}' if r['dull'] or r['wet'] else '')
-                            + (f' · 积雪 {r["yuki"]:.2f} · 雪光 {r["ref"]:.2f}' if r['yuki'] or r['ref'] else '') + '</figcaption></figure>' for lab, r, src in eshots)
+                            + (f' · 积雪 {r["yuki"]:.2f} · 雪光 {r["ref"]:.2f}' if r['yuki'] or r['ref'] else '')
+                            + (f' · 入り日 {r["akane"]:.2f}' if r['akane'] > 0 else '') + '</figcaption></figure>' for lab, r, src in eshots)
             await sheet.set_viewport_size({'width': 1500, 'height': 800})
             await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
                                     'grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
