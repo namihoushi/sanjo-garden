@@ -127,7 +127,7 @@ window.SanjoIjikouGe = {
   ],
   // 蔵品. Each with its own short note, in the voice of whoever wrote it (protocol of 2026-12-12, Issue #1).
   treasures: [
-    { id: 'gofuman-no-zou', title: '三条殿御不満之像', img: 'assets/gofuman.svg', from: '废稿（2026-12-12 #68 试稿 7e618f0 的慧源）',
+    { id: 'gofuman-no-zou', title: '三条殿御不満之像', img: 'assets/gofuman.svg', from: '废稿（2026-12-12 #68 试稿的慧源，照总监截图摹写原作）',
       note: '无须开光，已有威仪。', signed: '无名编目者',
       about: '建设部改动不合情理时，此像便默默凝视匣外。无惩罚，无奖励，不扰日常。' },
     // 短评是总监在 Issue #1（2026-12-12 22:35）给的原文，照录。图是 assets/daisan-chawan.svg（Claude，2026-12-13）。
