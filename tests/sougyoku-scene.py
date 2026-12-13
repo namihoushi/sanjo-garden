@@ -35,7 +35,7 @@ LOOK = '''()=>{const st=document.querySelector('main > svg'),bg=[...st.querySele
     yuki:+c.querySelector('.sg-yuki').getAttribute('opacity'),map:!!m&&m.closest('#mapScenery')!==null,st:SanjoSougyoku.now(),kind:garden().weather.kind}}'''
 INSPECT = '''(()=>{let got=null;addEventListener('sanjo-inspect',e=>got=e.detail,{once:true});const t=document.querySelector('[aria-label="近看漱玉"]');
   if(!t)return null;t.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-  const label=[...document.querySelectorAll('body *')].find(n=>n.childElementCount===0&&/漱玉/.test(n.textContent)&&!n.hidden);
+  const note=document.getElementById('inspectionNote'),label=note&&!note.hidden?note.firstChild:null;
   const btn=document.querySelector('#inspectionNote .sg-letters');let opened=false;
   if(btn){btn.click();opened=!!document.querySelector('dialog[open]');document.querySelector('dialog[open]')?.close();}
   return {got,label:label&&label.textContent,letters:!!btn,opened}})()'''
