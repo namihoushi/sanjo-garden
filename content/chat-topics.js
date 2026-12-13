@@ -135,4 +135,6 @@ window.SanjoChatTopics = [
   {"id":"gpt-stone-flower","opener":"尊氏","when":{"scenes":["stream"]},"cooldownDays":3,"beats":[{"who":"A","ja":"漱玉殿にも花を見せてやろう。","zh":"也给漱玉殿看看花吧。"},{"who":"B","ja":"花は折らずとも、ここから見えましょう。","zh":"不必折花，从这里也能看见吧。"},{"who":"A","ja":"うむ、ではここに座ろう。","zh":"嗯，那就在这里坐吧。"}]},
   {"id":"gpt-stone-finance","opener":"直義","when":{"scenes":["study"]},"cooldownDays":3,"beats":[{"who":"A","ja":"財は、己の時を己で使うためにも役立ちましょう。","zh":"财富也可以用来让自己的时间归自己支配。"},{"who":"B","ja":"では、今日の時はどう使う。","zh":"那么，今天的时间怎么用？"},{"who":"A","ja":"……兄上と茶を飲みましょう。","zh":"……与兄长饮茶吧。"}]},
   {"id":"gpt-stone-cat","opener":"尊氏","when":{"scenes":["stream"]},"cooldownDays":3,"beats":[{"who":"A","ja":"漱玉殿は何もせずとも、ここにおってよい。","zh":"漱玉殿什么也不做，也可以待在这里。"},{"who":"B","ja":"もちろんです。","zh":"自然如此。"}]},
+  {"id":"gpt-idle-water-song","opener":"尊氏","when":{"scenes":["stream"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、水の音を聞いておるか。","zh":"直义，在听水声吗？"},{"who":"B","ja":"ええ。何も考えずに聞くのもよいものですね。","zh":"嗯。什么也不想，只听着也很好呢。"},{"who":"A","ja":"うむ。","zh":"嗯。"}]},
+  {"id":"gpt-idle-unfinished-verse","opener":"直義","when":{"scenes":["study","veranda"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、歌の下の句が浮かびませぬ。","zh":"兄长，这首歌的下句想不出来。"},{"who":"B","ja":"では、今日は上の句だけ楽しもう。","zh":"那今天就只赏玩上句吧。"},{"who":"A","ja":"……それもよろしゅうございますね。","zh":"……这样倒也不错。"}]},
 ];
