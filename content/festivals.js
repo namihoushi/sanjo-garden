@@ -2,6 +2,23 @@
 // would have kept them. Lines use the same shape as SanjoDialogue: [speaker, ja, zh].
 // Kept short on purpose; GPT may add choices or longer scenes on top.
 window.SanjoFestivals = [
+  // Modern commemorative date chosen by the director, not a claim about medieval calendar practice.
+  { id: 'tadayoshi-birthday', name: '直義生辰', when: { solar: '12-12' }, lines: [
+    ['尊氏','直義、今日は何か欲しいものはあるか。','直义，今日有什么想要的东西么？'],
+    ['直義','特にはございませぬ。','并无。'],
+    ['尊氏','では、漱玉殿の分も茶を淹れよう。','那么，也给漱玉殿备一碗茶吧。'],
+    ['直義','ただ一つ年を重ねるだけですのに。','不过又长了一岁罢了。'],
+    ['尊氏','お前が生まれた日じゃからな。','因为你出生了啊。'],
+    ['直義','……天意殿にも、よき日々がありますように。','……也愿天意诸事顺遂。'],
+    ['尊氏','漱玉殿からの贈り物もあるぞ。','还有漱玉殿送来的礼物呢。'],
+    ['直義','硯と書、それに猫の文鎮……ありがたいことです。','古砚、书，还有猫形镇纸……多谢天意殿。'],
+    ['尊氏','文もある。読んでみよ。','还有一封信。读读看。'],
+    ['直義','「これよりのち、なすことはみな、御心のままに」……。','「愿君此后所行之事，皆出于己心。」……'],
+    ['直義','……大切にいたします。','……吾会好好珍藏。'],
+    ['尊氏','書斎の外には、白梅の苗もあるぞ。','书斋外还有一株白梅苗呢。'],
+    ['直義','では、窓から見えるところに植えましょう。','那么，就种在从窗里能看见的地方吧。'],
+    ['尊氏','花が咲いたら、漱玉殿にも見せよう。','等花开了，也让漱玉殿看看。'],
+  ] },
   { id: 'shogatsu', name: '正月', when: { lunar: [1, 1] }, lines: [
     ['尊氏', '年が明けたな、直義。', '新年了，直义。'],
     ['直義', '兄上にとって、よき年となりますように。', '愿兄长今年一切顺遂。'],
@@ -130,6 +147,7 @@ window.SanjoFestivalOn = function (ms) {
   const prev = Env.at(ms - DAY), next = Env.at(ms + DAY);
   for (const f of window.SanjoFestivals) {
     const w = f.when;
+    if (w.solar && new Date(ms + 9 * 3600000).toISOString().slice(5,10) === w.solar) return f;
     if (w.lunar && l && !l.leap && l.month === w.lunar[0] && l.day === w.lunar[1]) return f;
     if (w.sekki && a.season.sekki === w.sekki && prev.season.sekki !== w.sekki) return f;
     if (w.beforeSekki && next.season.sekki === w.beforeSekki && a.season.sekki !== w.beforeSekki) return f;
