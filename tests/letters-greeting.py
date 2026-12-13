@@ -15,7 +15,7 @@ with sync_playwright() as p:
     errors=[]
     a.on('pageerror',lambda e:errors.append(str(e)))
     a.goto(f'http://127.0.0.1:{server.server_port}/index.html')
-    assert a.evaluate("[...document.scripts].some(s=>s.src.endsWith('cognition/core.js?v=2'))")
+    assert a.evaluate("[...document.scripts].some(s=>s.src.endsWith('cognition/core.js?v=3'))")
     a.evaluate('navigator.serviceWorker.ready.then(()=>true)')
     a.wait_for_timeout(500)
     ctx.set_offline(True)

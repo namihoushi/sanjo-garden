@@ -27,6 +27,14 @@ async function reply(actor,body,world={day:3,rain:false}){
   // A thank-you that names a topic keeps the topic answer; a long letter is not a bare greeting.
   assert.match(await reply('tadayoshi','谢谢你说的白梅'),/花期/);n++;
   assert.match(await reply('tadayoshi','你好，今天山里冷吗'),FALLBACK);n++;
+  // df1ccc1 (GPT): when several topics appear, 白梅/落花/溪水 win over 画/茶, and 画/茶/溪水 have their own answers.
+  assert.match(await reply('tadayoshi','谢谢你画的白梅'),/花期|浓墨/);n++;
+  assert.match(await reply('takauji','画的白梅'),/花期|浓墨/);n++;
+  for(const [body,re] of [['画一张山','少画一笔|留白'],['喝茶','茶'],['溪水','溪水|云']]){
+    for(const actor of ['takauji','tadayoshi']){const r=await reply(actor,body);assert.match(r,new RegExp(re),actor+' '+body);assert.doesNotMatch(r,FALLBACK);n++;}
+  }
+  {const s=c.send(c.create(),'tadayoshi','y','画边的落花',{day:3,rain:false});const t=await c.think(s,'tadayoshi','y');
+   assert.equal(t.memories.tadayoshi.find(m=>m.kind==='received-letter').topic,'落花');n++;}
   // The formal page must load this core and the service worker must cache the same URL.
   const idx=fs.readFileSync(require.resolve('../index.html'),'utf8'),sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');
   for(const f of ['core','local','letters']){
