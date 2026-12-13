@@ -60,6 +60,31 @@ with sync_playwright() as p:
     d.click('#erase')
     expect(a.locator('dialog section')).to_be_empty()
     assert not a.evaluate("localStorage.getItem('sanjo-letters-v1')")
+    d.click('dialog summary')
+    d.click('#brief')
+    brief=d.locator('#topic').inner_text()
+    assert '白梅' not in brief
+    import json
+    data=json.loads(brief[brief.index('{'):])
+    data['text']='<img src=x>纸上所望'
+    d.fill('dialog textarea',json.dumps(data,ensure_ascii=False))
+    d.click('#importNote')
+    expect(d.locator('#notes')).to_contain_text('建设部代拟')
+    assert not d.locator('dialog img').count()
+    d.select_option('#recipient','tadayoshi')
+    expect(d.locator('#notes')).to_be_empty()
+    # No actual downloads. Fail one generation after the ready handshake.
+    d.evaluate('''window.Worker=class {
+      constructor(){setTimeout(()=>this.onmessage({data:{ready:true}}),10)}
+      postMessage(){window.calls=(window.calls||0)+1; this.onmessage({data:{error:true}})}
+      terminate(){}
+    };void 0''')
+    d.click('#loadMind')
+    expect(d.locator('#mindState')).to_contain_text('已就绪')
+    d.fill('dialog textarea','白梅')
+    d.click('#post')
+    expect(d.locator('dialog section')).to_contain_text('模拟回信')
+    assert d.evaluate('window.calls')==1
     assert not errors,errors
     b.close()
     print('offline letters passed')
