@@ -48,7 +48,7 @@
    const history=find('section');
    history.replaceChildren();
    find('#notes').textContent=notes.filter(x=>x.actor===actor.value).reverse().map(n=>
-     '第'+n.world.day+'日 · '+n.source+' · '+names[n.actor]+(n.intent==='defer'?' · 暂缓':n.stage===2?' · 所望':'')+'\n'+n.reply).join('\n\n');
+     '第'+n.world.day+'日 · '+n.source+' · '+names[n.actor]+(n.intent==='defer'?' · 暂缓':n.stage===2?' · 所望':'')+(n.world.stone?' · 漱玉题景「'+n.world.stone+'」':'')+'\n'+n.reply).join('\n\n');
    for(const row of records.filter(x=>x.actor===actor.value).reverse()){
      const p=document.createElement('p');
      p.textContent='第'+row.world.day+'日 · 天意\n'+row.body+'\n'+actor.selectedOptions[0].text+' · '+(row.source||'模拟回信')+'\n'+row.reply;
@@ -156,7 +156,7 @@
      if(!find('#study').checked||document.hidden||!engine.available()||busy)break;
      await run(async()=>{
        reload();
-       const w=world(),own=notes.filter(n=>n.source==='自主研究');
+       const w={...world(),stone:local.stone(window.SanjoSougyoku?.now?.())},own=notes.filter(n=>n.source==='自主研究');
        const last=notes.filter(n=>n.actor===who).at(-1);
        // Imported intent may postpone or seed a note, never perform world actions.
        if(notes.some(n=>n.actor===who&&n.intent==='defer'&&n.world.day===w.day))return;
@@ -182,7 +182,7 @@
  };
  find('#stopMind').onclick=async()=>{
    engine.stop();find('#study').checked=false;
-   try{await caches.delete('shogyoku-int8-1');mark('已卸载 · 继续模拟');}
+   try{await caches.delete('sougyoku-int8-1');mark('已卸载 · 继续模拟');}
    catch{mark('已卸载，缓存清除失败');}
  };
  find('#study').onchange=observe;

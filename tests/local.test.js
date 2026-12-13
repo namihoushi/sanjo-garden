@@ -16,6 +16,9 @@ const l=require('../cognition/local.js');
  const six=Array(6).fill(own);
  assert.match(l.check(six,a,'画',now),/明日/);
  assert.equal(l.check(six,a,'画',now+86400000),'');
+ assert.equal(l.stone({ochiba:'hana'}),'山樱花瓣');
+ assert.equal(l.stone({ochiba:'momiji',yuki:1}),'积雪');
+ assert.match(l.research(a,{...w,stone:'红叶'},[]).body,/红叶/);
  const notes=[];
  for(let day=1;day<=16;day++){
    const world={day,rain:true};

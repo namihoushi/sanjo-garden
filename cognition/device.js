@@ -13,7 +13,7 @@ const dist='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/';
 const download=self.fetch.bind(self);
 async function asset(name){
  const url=(name.endsWith('.js')||name.endsWith('.wasm')?dist:model)+name;
- const cache=await caches.open('shogyoku-int8-1');
+ const cache=await caches.open('sougyoku-int8-1');
  const saved=await cache.match(url);
  // One retry for a transient failure of a small manifest, never for weights.
  let r=saved;

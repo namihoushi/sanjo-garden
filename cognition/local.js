@@ -48,20 +48,30 @@ function prompt(ctx,rows,study=false){
  const voice=elder?'我是隐居山中的画家尊氏，爱画鸟兽，常由眼前景物想到一幅画。':'我是隐居山中的学者直义，喜欢细察事物，推敲原因，亲自验证。';
  const prior=relevant(rows,actor,body).join('；');
  const task=study?'写一则山居札记：':'天意来信：';
- const start=study?'我的想法是，':/会.*[？?]/.test(body)?'天意殿，我会':'天意殿，';
+ const start=study?(elder?'我想画':'我想记下'):/会.*[？?]/.test(body)?'天意殿，我会':'天意殿，';
  return {messages:[{role:'system',content:voice+'用第一人称写两句自然简洁的中文，只写正文。'},
  {role:'user',content:'山里在下雨。你想做什么？'},
  {role:'assistant',content:elder?'我想画一只避雨的雀，屋檐只画半边。':'我想在阶前放一只碗，看看一夜能接多少雨。'},
  {role:'user',content:(prior?'旧札：'+prior+'。':'')+task+clean(body)}],start};
 }
+function stone(st){
+ if(!st)return '';
+ if(st.yuki>0)return '积雪';
+ if(st.ochiba==='hana')return '山樱花瓣';
+ if(['momiji','momiji-sukoshi'].includes(st.ochiba))return '红叶';
+ if(st.shimo>0)return '霜';
+ if(st.nure>0)return '水光';
+ return '苔';
+}
 function research(actor,world,notes){
  const own=notes.filter(n=>n.actor===actor&&n.intent!=='defer');
  if(own.some(n=>n.world.day===world.day))return null;
- const angle=actor==='takauji'?'我想画山居的景色，不愿因节省而放弃作画。':'我想只记山居的变化，少抄重复的事，节省记忆和算力。';
+ const scene=world.stone?'溪边的漱玉石上有'+world.stone+'。':world.rain?'山中落雨。':'山中无雨。';
+ const angle=actor==='takauji'?'闲暇作画，不必计较用纸。':'为节省纸张与算力，只记山居的变化。';
  const stage=own.length?(own.at(-1).stage+1)%3:0;
- const step=['我应当仔细观察什么？','怎样做个小实验验证上次的想法？','我可以用现有物件给院里添什么？请写一件具体的所望。'][stage];
+ const step=['写一处值得留心的细节。','写一个可以验证上次想法的小实验。','用院里现有物件添一件东西，写下具体的所望。'][stage];
  const prior=stage?clean(own.at(-1).reply).slice(0,90):'';
- return {stage,body:(world.rain?'今日有雨。':'今日未见雨。')+angle+(prior?'上回记下：'+prior:'')+step};
+ return {stage,body:scene+angle+(prior?'上回记下：'+prior:'')+step};
 }
 function imported(raw,actor,world){
  const n=JSON.parse(raw);
@@ -89,6 +99,6 @@ async function generate(engine,ctx,rows,study=false){
  const intent=study&&/需要.*时间.*思考|再想一想|暂缓|尚不清楚|以后再/.test(reply)?'defer':'observe';
  return {reply,reflection:'个人草稿：'+reply.slice(0,100),intent};
 }
-const api={device,prompt,generate,relevant,research,imported,check};
+const api={stone,device,prompt,generate,relevant,research,imported,check};
 if(typeof module!=='undefined')module.exports=api;else root.SanjoLocal=api;
 })(globalThis);
