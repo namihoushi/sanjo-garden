@@ -90,6 +90,8 @@
     ['robata','炉端',514,290,'板间中央挖着地炉，天冷时在这里烤火。'],
     ['veranda','廊下',558,513,'茶具与赠物留在廊下。'],
     ['plum','白梅',679,492,'慧源会在花开时把案移近。'],
+    // 天意所贈之梅 (Claude): the young plum given on 直義's birthday, west of the study (tenni-ume.js draws it)
+    ['tenni-ume','天意所贈之梅',441,388,'直义生辰时天意所赠，种在书斋窗外。『不求岁岁花开，但愿岁岁有人赏花。』'],
     ['pines','松径',906,372,'林梢有鸟声，山路在此转弯。'],
     ['stream','溪边',997,564,'水声绕过露在岸边的圆石。'],
     ['shrine','小佛堂',1057,244,'山径尽头的一间小佛堂。'],
@@ -231,7 +233,7 @@
     host.append(c);
     return c;
   }
-  for(const [id,name,x,y] of hotspots)target(hit,id,name,x,y,id==='plum'?29:36);
+  for(const [id,name,x,y] of hotspots)target(hit,id,name,x,y,id==='plum'?29:id==='tenni-ume'?24:36);
 
   const points=new Map();
   let moved=false,initial=null;
