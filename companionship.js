@@ -18,9 +18,13 @@
       const n=key=>roll(seed+day+':'+key);
       const asleep=(id)=>minutes>=21*60?minutes>=1290+45*n('bed-'+id):minutes<425+30*n('wake-'+id);
       const bro=asleep('bro'),tada=asleep('tada');
-      const cat=!s.away?.cat && n('cat-room')<.64 && (minutes>=1340||minutes<430);
+      // the cat comes in some time between 21:15 and 22:20, so on some nights it is there before both fall asleep
+      const cat=!s.away?.cat && n('cat-room')<.64 && (minutes>=1275+65*n('cat-at')||minutes<430);
       const near=bro&&tada&&minutes<430&&minutes>=155 && n('bro-shift')<.38 && n('tada-shift')<.58;
       if(bro||tada||cat)return {room:'bedroom',sleep:{bro,tada,cat,near}};
+      // From 21:00 until the first of them falls asleep, both are already in the bedroom and awake: this is when
+      // the bedroom night talks can happen (Claude, 2026-12-13; before this the window did not exist at all).
+      if(minutes>=21*60)return {room:'bedroom',sleep:{bro:false,tada:false,cat:false,near:false}};
     }
     const a=s.livingHistory?.actors;
     const bro=a?.['尊氏'],tada=a?.['直义'];
