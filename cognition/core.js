@@ -25,6 +25,8 @@ async function mock({actor,letter,memories}){
  const topic=letter.body.match(/白梅|落花|猫|画|茶|溪水|休沐/)?.[0];
  const again=topic&&memories.some(m=>m.kind==='received-letter'&&m.topic===topic);
  const elder=actor==='takauji';
+ const greeting=letter.body.match(/生日快乐|生日快樂|生辰快乐|生辰快樂|生辰|誕生日おめでとう|happy birthday/i);
+ if(greeting)return {reply:elder?'多谢天意殿！今日也请直義一同吃茶。':'承天意殿记得我的生辰，甚是欢喜。多谢。',reflection:'收到天意殿的生辰祝福。'};
  const answers={
   白梅:['画白梅，我倒想先磨一砚浓墨。','若记花期，头一朵与满树开花，须分作两笔。'],
   落花:['花落到水上，倒像游起来了。','花落之后，且看哪一枝结实。'],
