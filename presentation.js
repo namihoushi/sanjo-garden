@@ -177,18 +177,61 @@
     manualScene='';scout.value='';clearInspection();paint();
   });
 
+  const STAND_LIFT=92;
+  // x is drawn front-positive and turned by f so the step goes the way each figure faces in figures.js (尊氏 left, 慧源 right)
+  function lowerBody(id,walking){
+    const f=id==='bro'?-1:1,L=STAND_LIFT;
+    const P=d=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,x,y)=>(+x*f)+' '+(+y+L-92));
+    const path=(d,attrs)=>'<path d="'+P(d)+'" '+attrs+'/>';
+    // a 草履 with the foot on it; heel=true lifts the heel of the trailing foot
+    const foot=(x,heel)=>heel?
+      path('M'+(x-4)+' 91 L'+(x+12)+' 92 L'+(x+10)+' 86 Q'+(x+2)+' 81 '+(x-6)+' 84 Z','fill="#f2eadc" stroke="#3a2e26" stroke-width="1.2"')+
+      path('M'+(x-2)+' 91.5 L'+(x+13)+' 92.2','fill="none" stroke="#3a2e26" stroke-width="2.2" stroke-linecap="round"'):
+      path('M'+(x-9)+' 91 L'+(x+13)+' 91 Q'+(x+12)+' 85 '+(x+3)+' 84 L'+(x-8)+' 84 Z','fill="#f2eadc" stroke="#3a2e26" stroke-width="1.2"')+
+      path('M'+(x-11)+' 92 L'+(x+15)+' 92','fill="none" stroke="#3a2e26" stroke-width="2.2" stroke-linecap="round"');
+    const ink='stroke="#1f1b18" stroke-width="1.5" stroke-linejoin="round"';
+    if(id==='bro'){
+      const kiku='<circle cx="-38" cy="'+(L-84)+'" r="2.6"/><circle cx="38" cy="'+(L-84)+'" r="2.6"/>',cloth='#8e4a3a',fold='stroke="#b56b55" stroke-width="1.1" fill="none"',tie='stroke="#efe5d2" stroke-width="1.6" fill="none"';
+      return walking?
+        foot(-36,true)+foot(66,false)+
+        path('M-60 -34 Q-68 20 -62 62 Q-58 80 -46 82 L-22 82 Q-14 56 2 40 Q26 58 52 78 L78 76 Q84 62 72 40 Q64 0 58 -34 Z','fill="'+cloth+'" '+ink)+
+        path('M-30 0 Q-38 40 -36 78 M28 4 Q40 34 64 72 M-4 -4 L0 34',fold)+
+        path('M-46 79 Q-34 74 -22 79 M52 75 Q64 68 78 73',tie)+
+        '<g fill="#f2ede2" stroke="'+cloth+'" stroke-width=".6">'+kiku+'</g>':
+        foot(-26,false)+foot(28,false)+
+        path('M-60 -34 Q-68 20 -60 66 Q-56 82 -42 83 L-10 83 Q-6 60 0 42 Q6 60 10 83 L42 83 Q56 82 60 66 Q68 20 60 -34 Z','fill="'+cloth+'" '+ink)+
+        path('M-30 0 Q-36 40 -32 78 M30 0 Q36 40 32 78 M-5 -2 L-1 36',fold)+
+        path('M-42 80 Q-26 75 -10 80 M10 80 Q26 75 42 80',tie)+
+        '<g fill="#f2ede2" stroke="'+cloth+'" stroke-width=".6">'+kiku+'</g>';
+    }
+    const pleat='stroke="#5c5751" stroke-width="1.1" fill="none"';
+    // the 衣 stops just above the 草履 so the feet show; walking, its front swings up off the stepping foot
+    return walking?
+      path('M-54 74 Q-10 84 20 78 Q50 76 78 62 L80 69 Q50 84 20 85 Q-10 90 -55 81 Z','fill="#efe8d8" '+ink)+
+      path('M-68 -34 Q-72 30 -54 74 Q-10 84 20 78 Q50 76 78 62 Q70 24 66 -34 Z','fill="#34312e" '+ink)+
+      path('M-40 4 Q-44 44 -38 77 M-12 6 Q-14 46 -8 80 M16 6 Q22 44 28 77 M42 4 Q52 36 62 70',pleat)+
+      foot(-30,true)+foot(58,false):
+      path('M-60 76 Q0 86 60 76 L60 82 Q0 92 -60 82 Z','fill="#efe8d8" '+ink)+
+      path('M-68 -34 Q-74 30 -62 76 Q-30 82 0 80 Q30 82 62 76 Q74 30 68 -34 Z','fill="#34312e" '+ink)+
+      path('M-40 4 Q-44 44 -40 76 M-13 6 Q-15 46 -14 80 M13 6 Q15 46 14 80 M40 4 Q44 44 40 76',pleat)+
+      foot(-22,false)+foot(24,false);
+  }
   function poseArt(r,p,id) {
     const facing=id==='bro'?-1:1;
     const near=id==='bro'?-26:23;
     const standing=['stand','walk','gather'].includes(p.pose) || p.outdoor && p.pose!=='recline';
-    const bottom=standing?42:0;
+    // 立ち姿・歩み (Claude, 2026-12-14): standing, the seated torso is lifted by STAND_LIFT and a full-length lower body
+    // is drawn under it, so a standing figure is about five and a half heads tall as in the 絵巻 (it was a short skirt).
+    // 尊氏: the 直垂's own 袴, tied at the ankle (括り袴) for walking out of doors; 慧源: the 衣 to the ankle, the white
+    // 白衣 just showing, pleats. Both in 草履. Walking, the front leg steps out toward where he faces and the back heel lifts.
+    // The foot anchor is unchanged: the soles are on y 0 of the figure's ground.
+    const bottom=standing?STAND_LIFT:0;
     const flip=p.toward===facing?1:-1;
     const lying=p.pose==='recline';
     const angle=p.pose==='gather'?9:0;
     r.body.setAttribute('transform','scale('+flip+' 1) rotate('+angle+') translate(0 '+(-bottom)+')');
     r.native.classList.toggle('lying-figure',lying);
-    r.hem.innerHTML=standing?
-      '<path d="M-55-33Q0-47 53-33L46 33q-24 7-45-1q-24 8-49-1Z" fill="'+(id==='bro'?'#754939':'#383530')+'" stroke="#372d27" stroke-width="1.5"/><path d="M-47 30l-9 6q2 7 29 3m35-8q13 11 33 6" fill="#ede2cf" stroke="#4d4132"/><path d="M-14-12l-7 38m43-40l7 41" fill="none" stroke="#382e28" opacity=".55"/>':'';
+    r.hem.innerHTML=standing?lowerBody(id,p.pose==='walk'):'';
     if(lying){
       r.hem.innerHTML='<path d="M-65-6q3-14 21-15h83q13 3 19 17l13 58h-146Z" fill="'+
         (id==='bro'?'#aa826c':'#8c8174')+'" stroke="#76604f" stroke-width="1.6"/>'+
