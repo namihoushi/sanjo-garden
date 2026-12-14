@@ -24,7 +24,7 @@ tada: `
  <path d="M280 352q22 10 50 8" fill="none" stroke="#5c5751" stroke-width="1"/>
  <ellipse data-layer="hand" cx="340" cy="354" rx="9" ry="6" fill="#f4ede0"/>
 </g>
-<g fill="#5b3b2c">${Array.from({length:9},(_,i)=>`<circle cx="${(331+Math.cos(i/9*6.283)*9).toFixed(1)}" cy="${(360+Math.sin(i/9*6.283)*4.5).toFixed(1)}" r="1.7"/>`).join('')}</g>
+<g data-layer="juzu" fill="#5b3b2c">${Array.from({length:9},(_,i)=>`<circle cx="${(331+Math.cos(i/9*6.283)*9).toFixed(1)}" cy="${(360+Math.sin(i/9*6.283)*4.5).toFixed(1)}" r="1.7"/>`).join('')}</g>
 <g data-layer="head" stroke="#1f1b18" stroke-width="1.3" stroke-linecap="round">
  <path d="M314 258Q312 235 333 233Q353 235 353 256Q354 271 345 278Q335 283 325 279Q314 273 314 258Z" fill="url(#tonsure)"/>
  <path d="M315 255q-5 3-2 10q2 3 5 1" fill="#f4ede0" stroke-width="1"/>

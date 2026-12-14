@@ -249,11 +249,39 @@
         'rotate('+tilt+' '+r.x+' 274)');
     }
     if(eyes)eyes.setAttribute('opacity',p.pose==='recline'?'.6':'1');
+    // 大袖の手 (Claude, 2026-12-14): an arm that reaches for a book, a bowl or the brush is the near arm itself, so its
+    // sleeve on the lap is hidden (it was left ghosted at .32 under a thick stroke). The arm is drawn as the 絵巻 draw it:
+    // the wide sleeve covers it to the wrist and hangs in a bag below the elbow, the lining shows at the 袖口 (尊氏: the
+    // white 小袖 under the 直垂, with a 菊綴; 慧源: the 白衣 under the 衣) and a small hand comes out of it. The hand ends
+    // where the old arm ended, so the props keep their places. Reading or writing, the lap hand (and 数珠) go too:
+    // the other hand holds the book or steadies the paper.
+    const reach=['read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
-    if(sleeve)sleeve.setAttribute('opacity',['read','tea','offer','write','paint','pet'].includes(p.pose)?'.32':'1');
-    const skin='#eee3d1',cloth=id==='bro'?'#985a43':'#3e3935';
-    const hand=(x,y)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="8" ry="5" fill="'+skin+'" stroke="#625245" stroke-width=".8"/>';
-    const arm=(x,y)=>'<path d="M'+(-near*.75)+' -63Q'+near*.3+' -33 '+x+' '+y+'" fill="none" stroke="'+cloth+'" stroke-width="17" stroke-linecap="round"/>'+hand(x,y);
+    if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
+    for(const node of r.native.querySelectorAll('[data-layer="hand"],[data-layer="juzu"]'))node.setAttribute('opacity',both?'0':'1');
+    const skin='#f4ede0',cloth=id==='bro'?'#8e4a3a':'#3a3632',fold=id==='bro'?'#b56b55':'#5c5751',
+      lining=id==='bro'?'#f2ede2':'#efe8d8',line='stroke="#1f1b18" stroke-width="1.5" stroke-linejoin="round"';
+    const n1=v=>v.toFixed(1),pt=(x,y)=>n1(x)+' '+n1(y);
+    const hand=(x,y,ux=near>0?1:-1,uy=0)=>'<ellipse cx="'+n1(x)+'" cy="'+n1(y)+'" rx="6.5" ry="4.6" transform="rotate('+
+      n1(Math.atan2(uy,ux)*180/Math.PI)+' '+pt(x,y)+')" fill="'+skin+'" stroke="#1f1b18" stroke-width="1.1"/>';
+    const arm=(x,y)=>{
+      const d=near>0?1:-1,sx=-near*.75,sy=-63;
+      const ex=sx+(x-sx)*.45,ey=Math.max(sy,y)+16;
+      let ux=x-ex,uy=y-ey;const len=Math.hypot(ux,uy)||1;ux/=len;uy/=len;
+      let nx=uy,ny=-ux;                                   // the side of the forearm that faces up (or forward)
+      if(ny>0||Math.abs(ny)<.2&&nx*d<0){nx=-nx;ny=-ny;}
+      const cx=x-ux*8,cy=y-uy*8,w=8.5;                    // the 袖口, just short of the hand
+      // the bag of the sleeve hangs below the elbow but stays above the robe's hem
+      const top=[cx+nx*w,cy+ny*w],bot=[cx-nx*w,cy-ny*w];
+      const bag=[ex-d*5,Math.min(Math.max(ey,bot[1])+24,-7)],back=[sx-d*12,sy+12];
+      return hand(x,y,ux,uy)+
+        '<path d="M'+pt(back[0],back[1])+'Q'+pt(sx-d*6,sy-8)+' '+pt(sx+d*2,sy-7)+'Q'+pt(ex+nx*12,ey+ny*12)+' '+pt(top[0],top[1])+
+        'L'+pt(bot[0],bot[1])+'Q'+pt(bot[0]-ux*6,bag[1]-4)+' '+pt(bag[0],bag[1])+'Q'+pt(back[0]+d*2,bag[1]+2)+' '+pt(back[0],back[1])+'Z" fill="'+cloth+'" '+line+'/>'+
+        '<path d="M'+pt(ex,ey+4)+'Q'+pt(ex-d*2,bag[1]-8)+' '+pt(bag[0]+d*6,bag[1]-3)+'" fill="none" stroke="'+fold+'" stroke-width="1.1"/>'+
+        '<ellipse cx="'+n1(cx)+'" cy="'+n1(cy)+'" rx="'+n1(w)+'" ry="3.2" transform="rotate('+n1(Math.atan2(ny,nx)*180/Math.PI)+' '+pt(cx,cy)+')" fill="'+lining+'" '+line.replace('1.5','1.1')+'/>'+
+        (id==='bro'?'<circle cx="'+n1(ex+nx*4)+'" cy="'+n1(ey+ny*4+6)+'" r="2.6" fill="#f2ede2" stroke="'+cloth+'" stroke-width=".6"/>':'');
+    };
     const prop=(name,x,y)=>'<g transform="translate('+x+' '+y+')">'+symbols[name]+'</g>';
     if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=arm(near,-23)+prop('paper',near,-10)+prop('brush',near+3,-25);
