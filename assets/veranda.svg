@@ -47,7 +47,8 @@
 <path d="M0 320H470L540 450H0Z" fill="url(#ita)"/>
 <path d="M0 320H470L540 450" fill="none" stroke="#3e2f22" stroke-width="3"/><path d="M0 326H473" stroke="#e3c999" stroke-width="1.5" opacity=".7"/>
 <path d="M470 320L540 450H560L486 320Z" fill="#7d5d3e" stroke="#3e2f22" stroke-width="1.6"/>
-<g><ellipse cx="245" cy="366" rx="44" ry="13" fill="#c9b27c" stroke="#6d5a36" stroke-width="1.6"/><ellipse cx="245" cy="364" rx="30" ry="8" fill="none" stroke="#8d7446" stroke-width="1.2"/><ellipse cx="362" cy="370" rx="42" ry="12" fill="#c9b27c" stroke="#6d5a36" stroke-width="1.6"/><ellipse cx="362" cy="368" rx="28" ry="7" fill="none" stroke="#8d7446" stroke-width="1.2"/></g>
+<!-- the two 円座 under the seats in stage-model.js (veranda tada x 291, bro x 440; the art sits at y −10) -->
+<g><ellipse cx="291" cy="391" rx="44" ry="12" fill="#c9b27c" stroke="#6d5a36" stroke-width="1.6"/><ellipse cx="291" cy="389" rx="30" ry="7.5" fill="none" stroke="#8d7446" stroke-width="1.2"/><ellipse cx="440" cy="392" rx="44" ry="12" fill="#c9b27c" stroke="#6d5a36" stroke-width="1.6"/><ellipse cx="440" cy="390" rx="30" ry="7.5" fill="none" stroke="#8d7446" stroke-width="1.2"/></g>
 <path d="M0 70H190V320H0Z" fill="#f2ead2"/>
 <path d="M24 70V272M48 70V272M72 70V272M96 70V272M120 70V272M144 70V272M168 70V272M0 98H190M0 126H190M0 154H190M0 182H190M0 210H190M0 238H190M0 266H190" stroke="#7a6347" stroke-width="1.6" fill="none"/>
 <path d="M0 272H190V320H0Z" fill="#b0906a" stroke="#4a3a2a" stroke-width="1.6"/><path d="M63 272V320M126 272V320" stroke="#6e5236" stroke-width="1.2"/>

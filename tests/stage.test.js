@@ -33,6 +33,33 @@ teaAndFlowers.livingHistory.actors['尊氏'].id='look';
 const pair=stage.layout('veranda',teaAndFlowers);
 assert.ok(Math.abs(pair.people[0].x-pair.people[1].x)>=120);
 assert.equal(Object.keys(stage.spaces).length,7);
+// 廊下の円座 (Claude): seated on the veranda both stay on the boards and on their 円座 in assets/veranda.svg;
+// looking at the camellia they stand in the garden, beyond the boards' edge (x 470→540 over art y 320→450, art at stage y −10)
+{
+  const fs=require('fs'),path=require('path');
+  const art=fs.readFileSync(path.join(__dirname,'..','assets','veranda.svg'),'utf8');
+  const seats=[...art.matchAll(/<ellipse cx="(\d+)" cy="(\d+)" rx="44" ry="12" fill="#c9b27c"/g)].map(m=>[+m[1],+m[2]]);
+  assert.equal(seats.length,2,'two 円座 on the veranda');
+  const edge=y=>470+70*(y+10-320)/130;
+  const sitting={livingHistory:{actors:{
+    '尊氏':{id:'birds',scene:'veranda',status:'active'},
+    '直义':{id:'rest',scene:'veranda',status:'active'}},garden:{}}};
+  const sat=stage.layout('veranda',sitting);
+  for(const p of sat.people){
+    assert.ok(!p.outdoor,'seated on the boards');
+    assert.ok(p.x+73*p.scale<=edge(p.y),p.id+' robe stays on the boards');
+    assert.ok(seats.some(([cx,cy])=>Math.abs(cx-p.x)<=4&&cy-10-p.y>=3&&cy-10-p.y<=12),p.id+' sits on a 円座');
+  }
+  for(const both of [false,true]){
+    const looking={livingHistory:{actors:{
+      '尊氏':{id:both?'look':'birds',scene:'veranda',status:'active'},
+      '直义':{id:'flowers',scene:'veranda',status:'active'}},garden:{}}};
+    for(const p of stage.layout('veranda',looking).people.filter(p=>p.pose==='flowers')){
+      assert.ok(p.outdoor,'stands in the garden to look at the flowers');
+      assert.ok(p.x-55*p.scale>=edge(p.y),p.id+' stands clear of the boards');
+    }
+  }
+}
 // 炉端 (Claude): both sit either side of the hearth, never on top of it (hearth x 278–522 in assets/robata.svg)
 const fireside={livingHistory:{actors:{
   '尊氏':{id:'hearth',scene:'robata',status:'active'},
