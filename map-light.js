@@ -299,7 +299,25 @@
     const { a0, a1 } = YAMA_NO_HA, rise = ridge + r - (alt - a0) * (2 * r / (a1 - a0));
     return Math.max(y, rise);
   }
-  const calc = { YAMA_NO_HA, RIDGE, yamaNoHa, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  // 窓の山の端 (Claude): the 炉端 and 小佛堂 close-ups see the sky only through a window (art x 60–250, y 72–222), and their
+  // far hill is a half-transparent wash (opacity .55). On the old track (horizon at y 212, below that hill) a moon of 12°
+  // still sat on the hill and showed through it, and nothing cleared the ridge before ~25°. Here the track is re-based on
+  // the window's own ridge: wholly behind it below a0, rising clear of it by a1 like the veranda, then on up at the old
+  // 3.6 px/°; and the disc is clipped to the sky above the ridge so the wash can no longer show it through the hill.
+  const MADO_RIDGE = 'M60 182Q110 160 160 172T250 162', MADO = { rooms: ['robata', 'shrine'], ridge: MADO_RIDGE, x0: 60, x1: 250, k: 3.6 };
+  const madoRidge = ridgeOf(MADO_RIDGE);
+  const madoY = x => madoRidge(Math.max(MADO.x0, Math.min(MADO.x1, x)));
+  function madoNoYama(scene, x, alt, r, y) {
+    if (!MADO.rooms.includes(scene)) return y;
+    const ridge = madoY(x), { a0, a1 } = YAMA_NO_HA;
+    return alt >= a1 ? ridge - r - (alt - a1) * MADO.k : ridge + r - (alt - a0) * (2 * r / (a1 - a0));
+  }
+  // the sky above the window ridge, as a closed path in stage coordinates (art drawn at y −10), shifted by (dx, dy)
+  function madoSky(dx = 0, dy = 0) {
+    const f = v => (+v).toFixed(1), P = (x, y) => f(x + dx) + ' ' + f(y + dy + YAMA_NO_HA.dy);
+    return 'M' + P(0, 182) + 'L' + P(60, 182) + 'Q' + P(110, 160) + ' ' + P(160, 172) + 'T' + P(250, 162) + 'L' + P(800, 162) + 'L' + P(800, -400) + 'L' + P(0, -400) + 'Z';
+  }
+  const calc = { YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -448,6 +466,12 @@
   }
   // 常灯明 in the 小佛堂 close-up (assets/shrine.svg: lamp dishes at 262,185 and 538,185, 香炉 at 400,304 in art coordinates)
   // and the snow on the hills seen through its 格子窓 (csLattice = the gaps between the bars of the lower two rows).
+  const madoClip = id => {
+    if (!stage) return null;
+    const defs = stage.querySelector('defs') || stage, c = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    c.id = id; c.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')); defs.appendChild(c); return c;
+  };
+  const madoClipSun = madoClip('madoSkySun'), madoClipMoon = madoClip('madoSkyMoon');
   const closeShrine = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeShrine' });
   if (closeShrine) {
     const gaps = [[63, 33], [101, 33], [139, 33], [177, 33], [215, 32]];
@@ -712,6 +736,23 @@
       const dy = yamaNoHa(scene, 650 + +mt[1], g.moon.alt, 30, 70 + +mt[2]) - 70;
       stageMoon.setAttribute('transform', `translate(${mt[1]},${dy.toFixed(1)})`);
     }
+    // 窓の山の端: in the 炉端 and 小佛堂 windows the track is re-based on the window ridge and the disc clipped above it
+    const mado = MADO.rooms.includes(scene);
+    if (stageSun) {
+      if (mado) {
+        const x = +stageSun.getAttribute('cx'), y = +stageSun.getAttribute('cy');
+        stageSun.setAttribute('cy', madoNoYama(scene, x, g.sun.alt, +stageSun.getAttribute('r') || 37, y).toFixed(1));
+        madoClipSun.firstChild.setAttribute('d', madoSky());
+        stageSun.setAttribute('clip-path', 'url(#madoSkySun)');
+      } else if (stageSun.getAttribute('clip-path') === 'url(#madoSkySun)') stageSun.removeAttribute('clip-path');
+    }
+    const mm = stageMoon && /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(stageMoon.getAttribute('transform') || '');
+    if (mm && mado) {
+      const dy = madoNoYama(scene, 650 + +mm[1], g.moon.alt, 30, 70 + +mm[2]) - 70;
+      stageMoon.setAttribute('transform', `translate(${mm[1]},${dy.toFixed(1)})`);
+      madoClipMoon.firstChild.setAttribute('d', madoSky(-mm[1], -dy)); // the group's clip lives in its own (translated) space
+      stageMoon.setAttribute('clip-path', 'url(#madoSkyMoon)');
+    } else if (stageMoon && stageMoon.getAttribute('clip-path') === 'url(#madoSkyMoon)') stageMoon.removeAttribute('clip-path');
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}

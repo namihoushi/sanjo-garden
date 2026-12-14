@@ -427,4 +427,31 @@ console.log('山の端：近景的日月从远山后升起');
   ok(/stageSun\.setAttribute\('cy', yamaNoHa\(/.test(src) && /stageMoon\.setAttribute\('transform'/.test(src), '近景的日、月都接上山の端');
 }
 
+console.log('窓の山の端：炉端、小佛堂的窗里，日月从远山后升起');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const { YAMA_NO_HA, MADO, madoY, madoNoYama, madoSky } = require('../map-light.js');
+  for (const room of MADO.rooms) {
+    const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
+    ok(svg.includes(`<path d="${MADO.ridge}`), room + '.svg 窗里有这条远山');
+  }
+  ok(Math.abs(madoY(60) - 172) < .5 && Math.abs(madoY(160) - 162) < .5 && Math.abs(madoY(250) - 152) < .5 && madoY(900) === madoY(250), '窗里山脊取样（窗外按窗边算）');
+  const old = a => Math.max(-40, 212 - a * 3.6), r = 30, x = 110, ridge = madoY(x); // index.html 的炉端 skyPos；山脊已按画面 y −10 换算
+  const y = a => madoNoYama('robata', x, a, r, old(a));
+  ok(old(12) - r < ridge && old(12) + r > ridge, '原轨迹：月高 12° 还压在窗里的山上（所以要改）');
+  ok(y(1) - r >= ridge, '月高 1° 整个在山后');
+  ok(Math.abs(y(YAMA_NO_HA.a0) - r - ridge) < .01 && Math.abs(y(YAMA_NO_HA.a1) + r - ridge) < .01, '与廊下同：' + YAMA_NO_HA.a0 + '° 露顶，' + YAMA_NO_HA.a1 + '° 离开山脊');
+  ok(Math.abs((y(12) - y(20)) - 8 * MADO.k) < .01, '离开山脊后每度仍走 ' + MADO.k + 'px');
+  let jump = 0, prev = y(-3);
+  for (let a = -2.9; a <= 25; a += .1) { const v = y(a); jump = Math.max(jump, Math.abs(v - prev)); prev = v; }
+  ok(jump < 2.5, '日月高度每变 0.1°，最多移动 ' + jump.toFixed(2) + 'px（没有跳变）');
+  ok(madoNoYama('veranda', x, 3, r, 99) === 99 && madoNoYama('study', x, 3, r, 99) === 99, '廊下、书斋等不走这条');
+  ok(madoNoYama('shrine', x, 8, r, 0) === madoNoYama('robata', x, 8, r, 0), '小佛堂与炉端同一扇窗、同一条山');
+  ok(/^M0\.0 172\.0L60\.0 172\.0Q110\.0 150\.0 160\.0 162\.0T250\.0 152\.0L800\.0 152\.0/.test(madoSky()), '剪裁区是山脊以上的天空：' + madoSky().slice(0, 40));
+  ok(madoSky(-100, 20).startsWith('M-100.0 192.0'), '月的剪裁区随月的平移反向移动');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/stageSun\.setAttribute\('clip-path', 'url\(#madoSkySun\)'\)/.test(src) && /stageMoon\.setAttribute\('clip-path', 'url\(#madoSkyMoon\)'\)/.test(src), '近景的日、月都剪在窗里山脊上方');
+  ok(/removeAttribute\('clip-path'\)/.test(src), '离开炉端、小佛堂时取消剪裁');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);
