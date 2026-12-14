@@ -3,7 +3,8 @@
 (function(root){
   'use strict';
   const spaces={
-    veranda:{name:'廊下',bro:[461,376,.79],tada:[291,375,.79],cat:[366,393,.64]},
+    // 廊下 (Claude): both sit on the 円座 of assets/veranda.svg; the boards end on the diagonal x 470→540 (art y 320→450, stage y −10)
+    veranda:{name:'廊下',bro:[440,376,.79],tada:[291,375,.79],cat:[366,393,.64]},
     study:{name:'书斋',bro:[437,348,.74],tada:[281,353,.77],cat:[530,381,.62]},
     stream:{name:'溪边',bro:[266,369,.64],tada:[147,374,.62],cat:[92,402,.58],
       // 漱玉 (Claude): the flat of the stone's top in assets/stream.svg, for whoever sits or lies on it later (sougyoku.js)
@@ -52,13 +53,14 @@
       if (scene==='veranda' && pose==='flowers') {
         const peer=actors?.[cast[1-i][0]];
         const keepsCompany=shared && activities[peer?.id]==='flowers';
-        x=keepsCompany?(id==='bro'?615:492):(id==='bro'?524:596);
-        y=id==='bro'?373:392;
+        // 庭に降りて: looking at the camellia they step down into the garden and stand there, clear of the boards' edge
+        x=keepsCompany?(id==='bro'?684:562):(id==='bro'?640:612);
+        y=id==='bro'?384:392;
       }
       if (scene==='study' && !autonomous && pose==='read' && i===0) pose='write';
       if (scene==='veranda' && !autonomous && state.pose==='hug') x+=i===0?-19:19;
       if (scene==='bedroom') y=373+i*4;
-      const outdoor=scene==='pines'||scene==='stream';
+      const outdoor=scene==='pines'||scene==='stream'||scene==='veranda'&&pose==='flowers';
       if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
       let toward=id==='bro'?-1:1;
       if (pose==='flowers') toward=1;
