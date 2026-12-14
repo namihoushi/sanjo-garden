@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -373,6 +373,20 @@ console.log('遠山の暮色：近景天空的山際渐变，廊下远山随日�
   ok(jump <= .02, '日高每变 0.1°，远山浓度最多变 ' + jump.toFixed(3));
   const dusk = Env.at(JST(2026, 12, 22, 16, 50));
   ok(dusk.sun.alt < 0 && tooyama(dusk).op > 0 === (dusk.weather.kind === 'clear'), '冬至 16:50（日高 ' + dusk.sun.alt.toFixed(1) + '°，' + dusk.weather.kind + '）');
+}
+
+console.log('遠山の暮色：溪边、松径近景');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  for (const [room, a] of Object.entries(YAMA_ART)) {
+    const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
+    const ranges = [a.far, a.mid, a.ground].filter(Boolean);
+    ok(ranges.every(d => svg.includes(`<path d="${d}"`)), room + '.svg 里的山和地面路径与遮罩一致（' + ranges.length + ' 层）');
+    ok(svg.includes(`<path d="${a.kasumi}"`), room + '.svg 里的金霞与遮罩一致');
+    const uses = [...svg.matchAll(/<use href="#matsu" transform="([^"]+)"/g)].map(m => m[1]);
+    ok(uses.length === a.matsu.length && a.matsu.every(t => uses.includes(t)), room + '.svg 的 ' + uses.length + ' 棵松都遮住，不染色');
+  }
+  ok(!YAMA_ART.stream.mid && YAMA_ART.pines.mid, '溪边只有一重远山；松径的林岭（中景）半浓');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);

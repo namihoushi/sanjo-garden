@@ -183,6 +183,8 @@ async def main():
             yuki: cs ? +cs.querySelector('.cs-yuki').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             ref: cs ? +cs.querySelector('.cs-yukiref').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             akane: cs && cs.querySelector('.cs-akane') ? +cs.querySelector('.cs-akane').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            tooyamaHere: cs && cs.querySelector('.cs-tooyama-' + st.dataset.scene) ? +cs.querySelector('.cs-tooyama-' + st.dataset.scene).getAttribute('opacity') * +cs.getAttribute('opacity')
+              * (cs.querySelector('.cs-tooyama-' + st.dataset.scene).style.display === 'none' ? 0 : 1) : -1,
             tooyama: cs && cs.querySelector('.cs-tooyama') ? +cs.querySelector('.cs-tooyama').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             yamagiwa: st.querySelectorAll('#sky stop')[1]?.getAttribute('stop-color'), sunFill: st.querySelector('#sun')?.getAttribute('fill'),
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
@@ -268,6 +270,20 @@ async def main():
             y16 = einfo['雪の翌日 16:40']
             print(f'  雪の翌日 16:40: 积雪 {y16["yuki"]:.3f} 入り日 {y16["akane"]:.3f}')
             check(sn['akane'] == 0 and yn['akane'] == 0 and ya['akane'] == 0, '雪天、雪夜、雪后晴朝 9 时院子没有入り日色')
+        # 遠山の暮色（溪边、松径）：同一个冬至前后的晴天，16:40 两处近景的远山也转为暮山；正午不变；廊下那层不出现
+        d0 = await pg.evaluate(FIND, ['2026-12-18', 'clear', 0])
+        if d0 is not None:
+            for room, name in [('stream', '溪边'), ('pines', '松径')]:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                rn = await pg.evaluate(CLOSE, d0 + 12 * 3600e3)
+                r = await pg.evaluate(CLOSE, d0 + (16 + 40 / 60) * 3600e3)
+                path = os.path.join(OUT, f'{room}-kure.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                eshots.append((f'{name} 冬至 16:40 暮山', r, src))
+                print(f'  {name} 16:40: 场景 {r["scene"]} 日{r["sunAlt"]:.1f}° 远山 {r["tooyamaHere"]} 正午 {rn["tooyamaHere"]} 廊下层 {r["shown"]}')
+                check(r['scene'] == room and r['tooyamaHere'] > .3 and not r['shown'], f'{name}近景冬至 16:40 远山染上暮色，廊下的层不出现（{r["tooyamaHere"]}）')
+                check(rn['tooyamaHere'] == 0, f'{name}近景冬至正午远山不变（{rn["tooyamaHere"]}）')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
