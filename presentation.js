@@ -178,6 +178,7 @@
   });
 
   const STAND_LIFT=92;
+  const LEAN_SHEAR=.2,LEAN_HEAD=22,LEAN_ANSWER=7;   // 肩を寄せる: see poseArt
   // x is drawn front-positive and turned by f so the step goes the way each figure faces in figures.js (尊氏 left, 慧源 right)
   function lowerBody(id,walking){
     const f=id==='bro'?-1:1,L=STAND_LIFT;
@@ -241,12 +242,25 @@
     r.shadow.setAttribute('cy',lying?41:0);
     const head=r.native.querySelector('[data-layer="head"]');
     const eyes=r.native.querySelector('[data-layer="eyes"]');
+    // 肩を寄せる (Claude, 2026-12-14): in the 廊下's 「靠肩」 moment the one who leans (companionship's `by`) inclines his whole
+    // upper body toward the other, as the 絵巻 draw two people sitting close: the robe (and 数珠) are sheared about the
+    // floor line so the lap stays where it sits and the shoulders come over (LEAN_SHEAR), and the head, not sheared, is
+    // carried along to the new neck and laid over toward the other's shoulder (LEAN_HEAD°). The other answers with a
+    // small tilt of the head toward him (LEAN_ANSWER°). Before, both heads just turned 15° where they sat.
+    const leaning=p.company==='lean'&&!lying&&!standing;
+    const leaner=leaning&&p.companyBy===id;
+    const shear=leaner?-facing*LEAN_SHEAR:0,neck=r.y-110;   // neck: the head's pivot, y 274 in figures.js
+    for(const node of r.native.querySelectorAll(':scope > [data-layer="robe"],:scope > [data-layer="juzu"]')){
+      if(shear)node.setAttribute('transform','translate(0 '+r.y+') skewX('+(Math.atan(shear)*180/Math.PI).toFixed(2)+') translate(0 '+(-r.y)+')');
+      else node.removeAttribute('transform');
+    }
     if(head){
-      const tilt=p.company==='lean'?facing*15:['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
+      const tilt=leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
+      const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
         'translate(0 91) rotate('+(facing*-18)+' '+r.x+' 265)':
-        'rotate('+tilt+' '+r.x+' 274)');
+        carry+'rotate('+tilt+' '+r.x+' '+(leaner?284:274)+')');
     }
     if(eyes)eyes.setAttribute('opacity',p.pose==='recline'?'.6':'1');
     // 大袖の手 (Claude, 2026-12-14): an arm that reaches for a book, a bowl or the brush is the near arm itself, so its
