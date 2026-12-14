@@ -229,11 +229,15 @@
   // the full tint, mid (the wooded ridge on the pine path) half; ground, gold 霞 and the pines in front stay untinted.
   const KASUMI = (x, y, w1, x2, w2) => `M${x}.0 ${y}H${x + w1}.0a13.0 13.0 0 0 1 0 26H${x}.0a13.0 13.0 0 0 1 0 -26ZM${x2}.0 ${y + 22}H${x2 + w2}.0a11.0 11.0 0 0 1 0 22H${x2}.0a11.0 11.0 0 0 1 0 -22Z`;
   const YAMA_ART = {
-    stream: { far: 'M0 190Q180 20 400 170T800 90V450H0Z', ground: 'M0 260Q200 150 400 240T800 200V450H0Z',
+    stream: { far: 'M0 190Q180 20 400 170T800 90V450H0Z', ground: 'M0 260Q200 150 400 240T800 200V450H0Z', water: 'M800 235Q440 200 520 300T0 420V450H800Z',
       kasumi: KASUMI(343, 112, 464, 491, 258), matsu: ['translate(70 290) scale(2.1) rotate(8)'] },
     pines: { far: 'M0 202Q136 91 331 166T800 96V450H0Z', mid: 'M0 240Q210 134 400 216T800 155V450H0Z', ground: 'M0 307Q168 215 384 260T800 224V450H0Z',
       kasumi: KASUMI(-17, 150, 384, 131, 188), matsu: ['translate(605 260) scale(1.4)', 'translate(490 230) scale(1.0)', 'translate(174 300) scale(2.3)', 'translate(746 250) scale(2.4)'] }
   };
+  // 入り日の水辺・松径 (Claude): the ground of the two outdoor close-ups (their ground path, the pines standing on it and
+  // the stones) takes the same low-sun wash as the map and the veranda garden (irihi). The stream itself only a third:
+  // deep 群青 multiplied by the full orange would turn to mud, and water keeps more of the sky's own colour.
+  const NIWA_WATER = .3;
   function tooyama(g) {
     if (!g || g.weather.kind !== 'clear') return { op: 0, color: TOOYAMA.pm[0] };
     const alt = g.sun.alt, am = g.minutes < 720, [warm, kure] = TOOYAMA[am ? 'am' : 'pm'];
@@ -263,7 +267,7 @@
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
   }
-  const calc = { jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -476,10 +480,16 @@
       // the same for the stream and the pine path; the pines in front masked by their silhouette (the art's #matsu)
       '<g id="csMatsuK"><path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' +
       '<path d="M-47-81q19-17 33-13q16-4 28 6q-10 10-30 10q-16 4-31-3Zm15-22q14-16 32-15q21-4 35 10q-13 12-39 11q-17 2-28-6ZM0-75q20-15 40-14q14 0 26 10q-17 13-39 10q-17 2-27-6Z" fill="#000" stroke="#000" stroke-width="2.5"/></g>' +
+      '<g id="csMatsuW"><path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M-47-81q19-17 33-13q16-4 28 6q-10 10-30 10q-16 4-31-3Zm15-22q14-16 32-15q21-4 35 10q-13 12-39 11q-17 2-28-6ZM0-75q20-15 40-14q14 0 26 10q-17 13-39 10q-17 2-27-6Z" fill="#fff" stroke="#fff" stroke-width="2.5"/></g>' +
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csYama-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.far}"/>` + (a.mid ? `<path fill="#808080" d="${a.mid}"/>` : '') +
         `<path fill="#000" stroke="#000" stroke-width="3" d="${a.kasumi}"/><path fill="#000" stroke="#000" stroke-width="3" d="${a.ground}"/>` +
         a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
+      // 入り日 on the ground of the stream and the pine path: ground and its pines full, the water a third (NIWA_WATER)
+      Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
+        `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
+        (a.water ? `<path fill="${mixHex('#000000', '#ffffff', NIWA_WATER)}" d="${a.water}"/>` : '') + '</g></mask>').join('') +
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
@@ -492,6 +502,7 @@
       // 遠山の暮色: the two ranges of veranda.svg (the near one at half strength), less the gold 霞, garden, shoji, post and eave
       '<g class="cs-engawa cs-tooyama" mask="url(#csYama)" opacity="0"><rect x="0" y="40" width="800" height="260" fill="#e6ae94"/></g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-tooyama-${room}" mask="url(#csYama-${room})" opacity="0"><rect x="0" y="0" width="800" height="320" fill="#e6ae94"/></g>`).join('') +
+      Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -506,7 +517,7 @@
     closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-yukiref').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-akane').style.mixBlendMode = 'multiply';
-    for (const t of closeSun.querySelectorAll('.cs-tooyama, [class*="cs-tooyama-"]')) t.style.mixBlendMode = 'multiply';
+    for (const t of closeSun.querySelectorAll('.cs-tooyama, [class*="cs-tooyama-"], [class*="cs-akane-"]')) t.style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
@@ -561,10 +572,12 @@
     const mine = room === 'veranda' || YAMA_ART[room] ? room : 'room';
     for (const c of closeSun.children) c.style.display = own(c) === mine ? '' : 'none';
     if (room === 'veranda') { drawEngawa(g, prev); return; }
-    if (YAMA_ART[room]) { // only the far ranges change here: the streamside and the path have no shoji or boards to light
+    if (YAMA_ART[room]) { // only the ranges and the ground change here: the streamside and the path have no shoji or boards
       const ty = tooyama(g), tyEl = closeSun.querySelector('.cs-tooyama-' + room);
       tyEl.setAttribute('opacity', ty.op); tyEl.firstChild.setAttribute('fill', ty.color);
-      closeSun.setAttribute('opacity', ty.op ? 1 : 0); return;
+      const ir = irihi(g), akEl = closeSun.querySelector('.cs-akane-' + room);
+      akEl.setAttribute('opacity', ir.op); akEl.firstChild.setAttribute('fill', ir.color);
+      closeSun.setAttribute('opacity', ty.op || ir.op ? 1 : 0); return;
     }
     if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre

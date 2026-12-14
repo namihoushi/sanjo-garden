@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -387,6 +387,18 @@ console.log('遠山の暮色：溪边、松径近景');
     ok(uses.length === a.matsu.length && a.matsu.every(t => uses.includes(t)), room + '.svg 的 ' + uses.length + ' 棵松都遮住，不染色');
   }
   ok(!YAMA_ART.stream.mid && YAMA_ART.pines.mid, '溪边只有一重远山；松径的林岭（中景）半浓');
+}
+
+console.log('入り日の水辺・松径');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', 'stream.svg'), 'utf8');
+  ok(svg.includes(`<path d="${YAMA_ART.stream.water}" fill="#2f5683"`), 'stream.svg 的溪水路径与遮罩一致');
+  ok(!YAMA_ART.pines.water, '松径没有水面');
+  ok(NIWA_WATER > 0 && NIWA_WATER <= .4, '溪水只染三成左右，群青不被染浑（' + NIWA_WATER + '）');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/cs-akane-\$\{room\}/.test(src) && /csNiwa-\$\{room\}/.test(src), '溪边、松径各有一个入り日层和地面遮罩');
+  ok(/const ir = irihi\(g\), akEl/.test(src), '近景地面的入り日与山居图、廊下院子同用 irihi()');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
