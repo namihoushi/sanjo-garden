@@ -306,6 +306,30 @@ async def main():
                 print(f'  {name} 15:45: 日{ri["sunAlt"]:.1f}° 地面入り日 {ri["akaneHere"]} 正午 {rn["akaneHere"]} 16:40 {r["akaneHere"]}')
                 check(ri['scene'] == room and ri['akaneHere'] > .07 and not ri['shown'], f'{name}近景冬至 15:45 地面泛起入り日色（{ri["akaneHere"]}）')
                 check(rn['akaneHere'] == 0, f'{name}近景冬至正午地面不变（{rn["akaneHere"]}）')
+        # 窓の山の端（炉端、小佛堂）：十五夜的月从窗里的远山后升起——1° 藏在山后，3° 露顶，12° 整个在山上；日月都剪在山脊上方
+        full = await pg.evaluate(FIND, ['2026-12-01', 'full', 0])
+        if full is not None:
+            MOON = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), m = st.querySelector('#moon'), s = st.querySelector('#sun'),
+              t = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(m.getAttribute('transform')), g = garden(), x = 650 + +t[1], y = 70 + +t[2];
+              return { scene: st.dataset.scene, alt: g.moon.alt, x, y, ridge: SanjoMapLight.madoY(x), mclip: m.getAttribute('clip-path'), sclip: s.getAttribute('clip-path'),
+                date: g.date, sunAlt: g.sun.alt, sunAz: g.sun.az }; }'''
+            rise = await pg.evaluate('''(f) => { const o = {}; for (let t = f + 12 * 3600e3; t < f + 22 * 3600e3; t += 60e3) { const a = Env.at(t).moon.alt;
+              for (const k of [1, 3, 12]) if (!o[k] && a >= k) o[k] = t; } return o; }''', full)
+            for room, name in [('robata', '炉端'), ('shrine', '小佛堂')]:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                rr = {}
+                for k in ['1', '3', '12']:
+                    rr[k] = await pg.evaluate(MOON, rise[k])
+                    path = os.path.join(OUT, f'{room}-tsukide-{k}.png')
+                    await pg.locator('main > svg').screenshot(path=path)
+                print(f'  {name} 十五夜月出：' + ' / '.join(f'{v["alt"]:.1f}° 顶 {v["y"] - 30:.0f} 底 {v["y"] + 30:.0f} 山脊 {v["ridge"]:.0f}' for v in rr.values()))
+                check(all(v['scene'] == room and v['mclip'] == 'url(#madoSkyMoon)' and v['sclip'] == 'url(#madoSkySun)' for v in rr.values()), f'{name}的日月剪在窗里山脊上方')
+                check(rr['1']['y'] - 30 >= rr['1']['ridge'] - .5, f'{name}：月高 1° 时整个在山后')
+                check(rr['3']['y'] - 30 < rr['3']['ridge'] < rr['3']['y'] + 30, f'{name}：月高 3° 时刚露出山脊')
+                check(rr['12']['y'] + 30 < rr['12']['ridge'] and rr['12']['y'] - 30 > 52, f'{name}：月高 12° 时整个在山上、仍在窗里')
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
+            vv = await pg.evaluate(MOON, rise['12'])
+            check(vv['mclip'] is None and vv['sclip'] is None, '回到廊下，日月不再剪裁')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
