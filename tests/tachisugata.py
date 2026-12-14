@@ -4,6 +4,7 @@
 #   2. 脚落在原来的落脚点上（人的最低点和落脚点 y 相差不到 3px），影子还在脚下；
 #   3. 走路时两脚分开，比站着时宽；
 #   4. 坐姿（廊下）不受影响；全程没有页面报错。
+#   测试里固定「今天的共同时光已用过」并清掉 winter-sun 字幕，免得随机摆成读书姿势。
 # 给了输出目录就把每个场景的近景截图存下来（看图检查用）。只读：每次全新的浏览器上下文，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -28,7 +29,11 @@ ENTER = '''(()=>{const r=document.querySelector('.mountain-roof[data-cover="vera
 PUT = '''([scene,a,b])=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
   h.actors['尊氏']={id:a,scene,status:'active',since:now,until:now+99,intent:'rest'};
   h.actors['直义']={id:b,scene,status:'active',since:now+1,until:now+99,intent:'rest'};
-  h.garden.cat={action:'sleep',scene:'x',changed:now};SanjoPresentation.openScene(scene);paint();}'''
+  h.garden.cat={action:'sleep',scene:'x',changed:now};
+  // 冬晴的「两人各自读书」（winter-sun）会随机把廊下两人摆成读书姿势；这里固定掉：今天的共同时光已用过，字幕清空
+  h.sharedDate=garden().date;h.recent=(h.recent||[]).filter(e=>e.id!=='winter-sun');
+  const cap=document.getElementById('dialog')?.nextElementSibling;if(cap)cap.textContent='';
+  SanjoPresentation.openScene(scene);paint();}'''
 # stage-unit box of each figure's body (the shadow excluded), its anchor, and the span of its 草履
 LOOK = '''()=>{const st=document.querySelector('main > svg'),R=st.getBoundingClientRect(),k=800/R.width,o={};
   for(const id of ['bro','tada']){const a=document.getElementById(id),g=a.querySelector('.figure-ground'),body=g.children[1];
