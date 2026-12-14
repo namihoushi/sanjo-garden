@@ -317,7 +317,9 @@
     const f = v => (+v).toFixed(1), P = (x, y) => f(x + dx) + ' ' + f(y + dy + YAMA_NO_HA.dy);
     return 'M' + P(0, 182) + 'L' + P(60, 182) + 'Q' + P(110, 160) + ' ' + P(160, 172) + 'T' + P(250, 162) + 'L' + P(800, 162) + 'L' + P(800, -400) + 'L' + P(0, -400) + 'Z';
   }
-  const calc = { YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
+  const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
+  const calc = { OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -472,6 +474,9 @@
     c.id = id; c.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')); defs.appendChild(c); return c;
   };
   const madoClipSun = madoClip('madoSkySun'), madoClipMoon = madoClip('madoSkyMoon');
+  // 障子越しの日月 (書斎・寝所): through the paper the disc is a soft blot of light, not a crisp edge
+  if (stage) (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+    `<filter id="${OBORO.id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${OBORO.blur}"/></filter>`);
   const closeShrine = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeShrine' });
   if (closeShrine) {
     const gaps = [[63, 33], [101, 33], [139, 33], [177, 33], [215, 32]];
@@ -753,6 +758,12 @@
       madoClipMoon.firstChild.setAttribute('d', madoSky(-mm[1], -dy)); // the group's clip lives in its own (translated) space
       stageMoon.setAttribute('clip-path', 'url(#madoSkyMoon)');
     } else if (stageMoon && stageMoon.getAttribute('clip-path') === 'url(#madoSkyMoon)') stageMoon.removeAttribute('clip-path');
+    // 障子越し: soften the disc only in the shoji rooms, and hand it back crisp everywhere else
+    for (const d of [stageSun, stageMoon]) {
+      if (!d) continue;
+      const f = oboro(scene);
+      if (f) d.setAttribute('filter', f); else if (d.getAttribute('filter') === `url(#${OBORO.id})`) d.removeAttribute('filter');
+    }
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}

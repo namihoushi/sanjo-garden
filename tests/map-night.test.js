@@ -454,4 +454,19 @@ console.log('窓の山の端：炉端、小佛堂的窗里，日月从远山后�
   ok(/removeAttribute\('clip-path'\)/.test(src), '离开炉端、小佛堂时取消剪裁');
 }
 
+console.log('障子越しの日月：书斋、寝所的障子上，日月是晕开的一团光');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const { OBORO, oboro, MADO, RIDGE } = require('../map-light.js');
+  ok(OBORO.rooms.join() === 'study,bedroom', '只在书斋、寝所两处');
+  ok(oboro('study') === 'url(#shojiOboro)' && oboro('bedroom') === 'url(#shojiOboro)', '书斋、寝所的日月加柔化');
+  ok(['veranda', 'stream', 'pines', 'robata', 'shrine', undefined, ''].every(s => oboro(s) === null), '廊下、溪边、松径、炉端、小佛堂和山居图不柔化');
+  ok(OBORO.rooms.every(r => !MADO.rooms.includes(r) && !RIDGE[r]), '与山の端、窓の山の端不重叠（那几处看得见窗外的山）');
+  ok(OBORO.blur >= 4 && OBORO.blur <= 12, '柔化半径 ' + OBORO.blur + 'px：晕开但仍看得出是日月');
+  for (const room of OBORO.rooms) ok(fs.existsSync(path.join(__dirname, '..', 'assets', room + '.svg')), room + '.svg 存在');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/<filter id="\$\{OBORO\.id\}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur/.test(src), '滤镜区域够大，晕开的边不会被方框切掉');
+  ok(/for \(const d of \[stageSun, stageMoon\]\)/.test(src) && /d\.removeAttribute\('filter'\)/.test(src), '日、月都接上；离开书斋、寝所时取消柔化');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);

@@ -330,6 +330,18 @@ async def main():
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
             vv = await pg.evaluate(MOON, rise['12'])
             check(vv['mclip'] is None and vv['sclip'] is None, '回到廊下，日月不再剪裁')
+            # 障子越しの日月：十五夜 21 时，书斋、寝所障子上的月是晕开的一团光；回到廊下又是清楚的圆
+            OBORO = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), m = st.querySelector('#moon'), s = st.querySelector('#sun');
+              return { scene: st.dataset.scene, m: m.getAttribute('filter'), s: s.getAttribute('filter'), op: +m.getAttribute('opacity'), alt: Env.at(ms).moon.alt }; }'''
+            for room, name in [('study', '书斋'), ('bedroom', '寝所')]:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                ob = await pg.evaluate(OBORO, full + 21 * 3600e3)
+                await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'{room}-oboro.png'))
+                print(f'  {name} 十五夜 21 时：月高 {ob["alt"]:.1f}° 不透明度 {ob["op"]} 滤镜 {ob["m"]}')
+                check(ob['scene'] == room and ob['op'] > 0 and ob['m'] == ob['s'] == 'url(#shojiOboro)', f'{name}障子上的日月晕开')
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
+            ob = await pg.evaluate(OBORO, full + 21 * 3600e3)
+            check(ob['m'] is None and ob['s'] is None, '回到廊下，日月不再柔化')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
