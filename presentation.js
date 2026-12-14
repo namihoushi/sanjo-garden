@@ -255,7 +255,11 @@
     // white 小袖 under the 直垂, with a 菊綴; 慧源: the 白衣 under the 衣) and a small hand comes out of it. The hand ends
     // where the old arm ended, so the props keep their places. Reading or writing, the lap hand (and 数珠) go too:
     // the other hand holds the book or steadies the paper.
-    const reach=['read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    // 袖を引く (Claude, 2026-12-14): in the 廊下's 「拉袖子」「逗弄」 moments the one who reaches (companionship's `by`) does it
+    // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
+    // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
+    const tug=['sleeve','play'].includes(p.company)&&p.companyBy===id;
+    const reach=tug||['read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
@@ -283,7 +287,12 @@
         (id==='bro'?'<circle cx="'+n1(ex+nx*4)+'" cy="'+n1(ey+ny*4+6)+'" r="2.6" fill="#f2ede2" stroke="'+cloth+'" stroke-width=".6"/>':'');
     };
     const prop=(name,x,y)=>'<g transform="translate('+x+' '+y+')">'+symbols[name]+'</g>';
-    if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
+    if(tug)r.added.dataset.company=p.company;else delete r.added.dataset.company;
+    if(tug){
+      const sx=id==='bro'?380:411,sy=343;
+      r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
+    }
+    else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=arm(near,-23)+prop('paper',near,-10)+prop('brush',near+3,-25);
     else if(p.pose==='tea')r.added.innerHTML=arm(near,-96)+prop('bowl',near,-103);
     else if(p.pose==='offer')r.added.innerHTML=arm(near*1.8,-49)+prop('bloom',near*1.8,-58);
@@ -307,7 +316,7 @@
   }
 
   function move(r,p,scene){
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,artwork[r.actor.id]?.revision].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,artwork[r.actor.id]?.revision].join(':');
     const id=r.actor.id;
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
@@ -429,12 +438,7 @@
       companyLayer.innerHTML=drawing;
       return;
     }
-    if(c.kind==='sleeve'||c.kind==='play'){
-      const x=c.by==='bro'?425:362, end=c.by==='bro'?380:411;
-      const tone=c.by==='bro'?'#895b46':'#56594e';
-      companyLayer.innerHTML='<path class="sleeve-motion" d="M'+x+' 337q'+((end-x)*.7)+' 15 '+(end-x)+' 6" fill="none" stroke="'+tone+'" stroke-width="14" stroke-linecap="round"/>'+
-        '<ellipse class="sleeve-motion" cx="'+end+'" cy="343" rx="6" ry="4" fill="#dfbf99" stroke="#80684e"/>';
-    }
+    // sleeve / play: the reaching arm is drawn on the figure itself (poseArt, 袖を引く)
   }
 
   const before=paint;
@@ -476,6 +480,7 @@
           if(!p.visible)continue;
           p.x=p.id==='bro'?438:353;
           p.company=company.kind;
+          p.companyBy=company.by;
           p.pose=company.kind==='lean'?'sit':'turn';
         }
       }
