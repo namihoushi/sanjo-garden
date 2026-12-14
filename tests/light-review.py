@@ -185,6 +185,8 @@ async def main():
             akane: cs && cs.querySelector('.cs-akane') ? +cs.querySelector('.cs-akane').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             tooyamaHere: cs && cs.querySelector('.cs-tooyama-' + st.dataset.scene) ? +cs.querySelector('.cs-tooyama-' + st.dataset.scene).getAttribute('opacity') * +cs.getAttribute('opacity')
               * (cs.querySelector('.cs-tooyama-' + st.dataset.scene).style.display === 'none' ? 0 : 1) : -1,
+            akaneHere: cs && cs.querySelector('.cs-akane-' + st.dataset.scene) ? +cs.querySelector('.cs-akane-' + st.dataset.scene).getAttribute('opacity') * +cs.getAttribute('opacity')
+              * (cs.querySelector('.cs-akane-' + st.dataset.scene).style.display === 'none' ? 0 : 1) : -1,
             tooyama: cs && cs.querySelector('.cs-tooyama') ? +cs.querySelector('.cs-tooyama').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             yamagiwa: st.querySelectorAll('#sky stop')[1]?.getAttribute('stop-color'), sunFill: st.querySelector('#sun')?.getAttribute('fill'),
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
@@ -284,6 +286,14 @@ async def main():
                 print(f'  {name} 16:40: 场景 {r["scene"]} 日{r["sunAlt"]:.1f}° 远山 {r["tooyamaHere"]} 正午 {rn["tooyamaHere"]} 廊下层 {r["shown"]}')
                 check(r['scene'] == room and r['tooyamaHere'] > .3 and not r['shown'], f'{name}近景冬至 16:40 远山染上暮色，廊下的层不出现（{r["tooyamaHere"]}）')
                 check(rn['tooyamaHere'] == 0, f'{name}近景冬至正午远山不变（{rn["tooyamaHere"]}）')
+                ri = await pg.evaluate(CLOSE, d0 + (15 + 45 / 60) * 3600e3)
+                path = os.path.join(OUT, f'{room}-irihi.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                eshots.append((f'{name} 冬至 15:45 入り日', ri, src))
+                print(f'  {name} 15:45: 日{ri["sunAlt"]:.1f}° 地面入り日 {ri["akaneHere"]} 正午 {rn["akaneHere"]} 16:40 {r["akaneHere"]}')
+                check(ri['scene'] == room and ri['akaneHere'] > .07 and not ri['shown'], f'{name}近景冬至 15:45 地面泛起入り日色（{ri["akaneHere"]}）')
+                check(rn['akaneHere'] == 0, f'{name}近景冬至正午地面不变（{rn["akaneHere"]}）')
         if eshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
