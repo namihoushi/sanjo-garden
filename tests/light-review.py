@@ -188,7 +188,7 @@ async def main():
             akaneHere: cs && cs.querySelector('.cs-akane-' + st.dataset.scene) ? +cs.querySelector('.cs-akane-' + st.dataset.scene).getAttribute('opacity') * +cs.getAttribute('opacity')
               * (cs.querySelector('.cs-akane-' + st.dataset.scene).style.display === 'none' ? 0 : 1) : -1,
             tooyama: cs && cs.querySelector('.cs-tooyama') ? +cs.querySelector('.cs-tooyama').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
-            yamagiwa: st.querySelectorAll('#sky stop')[1]?.getAttribute('stop-color'), sunFill: st.querySelector('#sun')?.getAttribute('fill'),
+            yamagiwa: st.querySelectorAll('#sky stop')[1]?.getAttribute('stop-color'), sunFill: st.querySelector('#sun')?.getAttribute('fill'), sunCy: +st.querySelector('#sun')?.getAttribute('cy'), sunCx: +st.querySelector('#sun')?.getAttribute('cx'),
             bandBox: band && band.style.display !== 'none' && +cs.getAttribute('opacity') > 0 ? (({ y, height }) => [y, y + height])(band.getBBox()) : null }; }'''
         eshots, einfo = [], {}
         for season, start in [('冬至', '2026-12-18'), ('春分', '2027-03-17'), ('夏至', '2027-06-18')]:
@@ -225,6 +225,18 @@ async def main():
             print(f'  冬至 16:40: 日{r2["sunAlt"]:.1f}° 远山 {r2["tooyama"]} 山際 {r2["yamagiwa"]}')
             check(r2['sunAlt'] < 0 and r2['tooyama'] > .3 and r2['yamagiwa'] not in ('#f2dfb6', '#3a4360'), f'冬至 16:40 远山染上暮色、山際是暖色（{r2["tooyama"]}，{r2["yamagiwa"]}）')
             check(r['tooyama'] > .1 and int(r['sunFill'][5:7], 16) < 0xb0, f'冬至 15:45 远山已开始染暖，日轮带橙（{r["tooyama"]}，{r["sunFill"]}）')
+            # 山の端：冬至日出时日轮从廊下的远山后升起，07:00（日高约 2°）还藏在山脊后，07:30 已整个离开山脊
+            for lab, hh in [('冬至 07:00 山の端', 7), ('冬至 07:20 山の端', 7 + 20 / 60)]:
+                rr = await pg.evaluate(CLOSE, d0 + hh * 3600e3)
+                path = os.path.join(OUT, f'engawa-hinode-{int(hh * 60)}.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                eshots.append((lab, rr, src)); einfo[lab] = rr
+            ridge = await pg.evaluate('(x) => SanjoMapLight.RIDGE.veranda(x)', einfo['冬至 07:00 山の端']['sunCx'])
+            h7, h72 = einfo['冬至 07:00 山の端'], einfo['冬至 07:20 山の端']
+            print(f'  冬至 07:00: 日{h7["sunAlt"]:.1f}° 日轮顶 {h7["sunCy"] - 37:.0f} 山脊 {ridge:.0f}；07:20: 日{h72["sunAlt"]:.1f}° 日轮顶 {h72["sunCy"] - 37:.0f}')
+            check(h7['sunAlt'] < 2 and h7['sunCy'] - 37 >= ridge - .5, f'冬至 07:00 日轮还藏在廊下的山脊后（日高 {h7["sunAlt"]:.1f}°）')
+            check(h72['sunAlt'] > 2 and h72['sunCy'] - 37 < ridge < h72['sunCy'] + 37, f'冬至 07:20 日轮正从山脊后升起（日高 {h72["sunAlt"]:.1f}°）')
             noon = einfo.get('冬至 12时', {})
             check(noon.get('tooyama') == 0 and noon.get('yamagiwa') == '#f2dfb6', f'冬至正午远山、山際不变（{noon.get("tooyama")}，{noon.get("yamagiwa")}）')
         if einfo:

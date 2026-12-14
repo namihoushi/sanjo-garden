@@ -267,7 +267,39 @@
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
   }
-  const calc = { NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  // 山の端 (Claude): in the close-ups the sun and moon were placed on a flat horizon line (index.html skyPos) that lies
+  // well above the drawn ridge, so on the veranda a winter sun at 0° already hung as a whole orange disc over the hills
+  // while the map (sunUp from 2°) still had none. The disc now rises out of the far range itself: it sits wholly behind
+  // the ridge up to YAMA_NO_HA.a0 (the map's 2°), climbs clear of it by a1, and from there joins the old track; setting
+  // runs the same way back down. Only where the old track would show the body above the ridge too early; where a scene's
+  // hills stand higher than that line nothing changes. Ridges are the far ranges of the art (drawn at y −10).
+  const YAMA_NO_HA = { a0: 2, a1: 5.5, ridges: { veranda: 'M0 190Q100 60 200 135T400 110T600 125T800 80', stream: YAMA_ART.stream.far, pines: YAMA_ART.pines.far }, dy: -10 };
+  function ridgeOf(d) { // the M/Q/T top line of a range → y at x
+    const n = d.match(/[MQT]|-?\d*\.?\d+/g), seg = []; let i = 0, p = null, c = null, cmd = '';
+    while (i < n.length) {
+      if (/[MQT]/.test(n[i])) cmd = n[i++];
+      if (cmd === 'M') { p = [+n[i], +n[i + 1]]; i += 2; }
+      else if (cmd === 'Q') { c = [+n[i], +n[i + 1]]; const q = [+n[i + 2], +n[i + 3]]; seg.push([p, c, q]); p = q; i += 4; }
+      else if (cmd === 'T') { c = [2 * p[0] - c[0], 2 * p[1] - c[1]]; const q = [+n[i], +n[i + 1]]; seg.push([p, c, q]); p = q; i += 2; }
+      else break;
+    }
+    const at = (s, t, k) => (1 - t) ** 2 * s[0][k] + 2 * t * (1 - t) * s[1][k] + t * t * s[2][k];
+    return x => {
+      const s = seg.find(s => x <= s[2][0]) || seg[seg.length - 1];
+      let lo = 0, hi = 1;
+      for (let j = 0; j < 30; j++) { const m = (lo + hi) / 2; if (at(s, m, 0) < x) lo = m; else hi = m; }
+      return at(s, (lo + hi) / 2, 1) + YAMA_NO_HA.dy;
+    };
+  }
+  const RIDGE = Object.fromEntries(Object.entries(YAMA_NO_HA.ridges).map(([k, d]) => [k, ridgeOf(d)]));
+  // y of a body of radius r at sun/moon height alt, given the old track's y at the same x
+  function yamaNoHa(scene, x, alt, r, y) {
+    const ridge = RIDGE[scene] && RIDGE[scene](x);
+    if (ridge == null) return y;
+    const { a0, a1 } = YAMA_NO_HA, rise = ridge + r - (alt - a0) * (2 * r / (a1 - a0));
+    return Math.max(y, rise);
+  }
+  const calc = { YAMA_NO_HA, RIDGE, yamaNoHa, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -669,6 +701,17 @@
     if (stageSky && stageSky[1]) stageSky[1].setAttribute('stop-color', yamagiwa(g));
     const stageSun = stage && stage.querySelector('#sun');
     if (stageSun) stageSun.setAttribute('fill', hiIro(g.sun.alt)[0]);
+    // 山の端: sun and moon rise out of (and set into) the far range of the close-up instead of a flat line above it
+    const scene = stage && stage.dataset.scene;
+    if (stageSun && RIDGE[scene]) {
+      const x = +stageSun.getAttribute('cx'), y = +stageSun.getAttribute('cy');
+      stageSun.setAttribute('cy', yamaNoHa(scene, x, g.sun.alt, +stageSun.getAttribute('r') || 37, y).toFixed(1));
+    }
+    const mt = stageMoon && RIDGE[scene] && /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(stageMoon.getAttribute('transform') || '');
+    if (mt) { // index.html draws the moon at (650, 70), r 30, and moves the group
+      const dy = yamaNoHa(scene, 650 + +mt[1], g.moon.alt, 30, 70 + +mt[2]) - 70;
+      stageMoon.setAttribute('transform', `translate(${mt[1]},${dy.toFixed(1)})`);
+    }
     // lamps: the rooms glow after dark; the bedroom only faintly
     let cast = [];
     try { cast = window.SanjoMountainModel ? SanjoMountainModel.cast(s, g) : []; } catch (e) {}

@@ -401,4 +401,30 @@ console.log('入り日の水辺・松径');
   ok(/const ir = irihi\(g\), akEl/.test(src), '近景地面的入り日与山居图、廊下院子同用 irihi()');
 }
 
+console.log('山の端：近景的日月从远山后升起');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const { YAMA_NO_HA, RIDGE, yamaNoHa } = require('../map-light.js');
+  for (const [room, d] of Object.entries(YAMA_NO_HA.ridges)) {
+    const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
+    ok(svg.includes(`<path d="${d}`), room + '.svg 里有这条山脊（远山路径）');
+  }
+  // 山脊取样：端点和控制点算出的 y 与路径一致（画在 y −10）
+  ok(Math.abs(RIDGE.veranda(0) - 180) < .5 && Math.abs(RIDGE.veranda(800) - 70) < .5 && Math.abs(RIDGE.veranda(400) - 100) < .5, '廊下山脊端点：' + [0, 400, 800].map(x => RIDGE.veranda(x).toFixed(1)).join(' / '));
+  ok(Math.abs(RIDGE.stream(400) - 160) < .5 && Math.abs(RIDGE.pines(331) - 156) < .5, '溪边、松径山脊的节点');
+  const v = 270, r = 37, ridge = RIDGE.veranda(v), old = a => Math.max(-40, 110 - a * 3); // index.html 的廊下 skyPos
+  ok(yamaNoHa('veranda', v, 0, r, old(0)) - r >= ridge, '冬至日出（0°）时日轮还整个藏在廊下的山脊后（顶 ' + (yamaNoHa('veranda', v, 0, r, old(0)) - r).toFixed(0) + ' ≥ 山脊 ' + ridge.toFixed(0) + '）');
+  ok(Math.abs(yamaNoHa('veranda', v, YAMA_NO_HA.a0, r, old(YAMA_NO_HA.a0)) - r - ridge) < .01, '日高 ' + YAMA_NO_HA.a0 + '°（山居图开始见日）时日轮刚露顶');
+  ok(yamaNoHa('veranda', v, YAMA_NO_HA.a1, r, old(YAMA_NO_HA.a1)) + r <= ridge + .01, '日高 ' + YAMA_NO_HA.a1 + '° 时日轮整个离开山脊');
+  ok(yamaNoHa('veranda', v, 12, r, old(12)) === old(12) && yamaNoHa('veranda', v, 30, 30, old(30)) === old(30), '高处仍走原来的轨迹');
+  let jump = 0, prev = yamaNoHa('veranda', v, -3, r, old(-3));
+  for (let a = -2.9; a <= 15; a += .1) { const y = yamaNoHa('veranda', v, a, r, old(a)); jump = Math.max(jump, Math.abs(y - prev)); prev = y; }
+  ok(jump < 2.5, '日高每变 0.1°，日轮最多移动 ' + jump.toFixed(2) + 'px（没有跳变）');
+  ok(yamaNoHa('study', 300, 0, r, 120) === 120 && yamaNoHa(undefined, 300, 0, r, 120) === 120, '书斋等没有登记山脊的近景不变');
+  const hi = RIDGE.stream(300); // 溪边的山比原来的地平线高：原轨迹已经藏在山后，不改
+  ok(yamaNoHa('stream', 300, 3, r, 200 - 3 * 3.6) === 200 - 3 * 3.6 && 200 - 3 * 3.6 - r > hi, '溪边山高过地平线（山脊 ' + hi.toFixed(0) + '），原轨迹不改');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/stageSun\.setAttribute\('cy', yamaNoHa\(/.test(src) && /stageMoon\.setAttribute\('transform'/.test(src), '近景的日、月都接上山の端');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);
