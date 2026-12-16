@@ -199,7 +199,7 @@
         const notes=d.notes[who] ||= {};
         if (!notes.scroll || (notes.scroll.status==='open' && slot-notes.scroll.slot>96*120)) {
           notes.scroll={status:'open',slot,date:g.date,question:'同一处溪岸，何时看得见低石'};
-          entry(h,g,slot,{id:'reading-question',text:'慧源掩卷，想起溪边那块时现时隐的低石。',participants:[who],scene:'study'});
+          entry(h,g,slot,{id:'reading-question',text:who==='直义'?'慧源掩卷，想起溪边那块时现时隐的低石。':'尊氏放下书卷，想起溪水漫过石头时的声响。',participants:[who],scene:'study'});
         }
       }
       note(h,who,observations(h,actor,g,slot,day),actor,g,slot,entry);
