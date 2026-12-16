@@ -260,6 +260,14 @@
     const tending = (cast || []).some(p => p.zone === 'robata' && !p.away && p.pose !== 'sleep');
     return tending ? { fire: 1, ember: 1, ash: 0 } : { fire: 0, ember: .45, ash: 0 };
   }
+  // 炉の火影 (Claude, 2026-12-16): the hearth's glow (.cf-glow) lies under the night shade (#shade, multiplied), so after
+  // dark it all but vanished. Like the study lamp's pool, a second glow is laid over the shade, screen-blended: a live fire
+  // lights the pit, the 自在鉤 pot and the faces either side; the banked 埋み火 of an empty hut is only a dull red breath.
+  // Only after dark (in daylight the under-shade glow already shows); nothing out of season.
+  function rohiPool(f, dark) {
+    const k = f.fire ? .8 : f.ember ? .5 : 0;
+    return +(k * clamp(dark)).toFixed(3);
+  }
   // 小佛堂 (Claude): the two 常灯明 before the 地蔵 burn day and night, whoever is there (the same lamp lampPlan keeps lit on
   // the map after dark); in daylight they are only small flames, after dark their glow fills the little hall. Incense smoke
   // rises from the 香炉 only while someone is there awake to have lit it.
@@ -319,7 +327,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -467,6 +475,7 @@
   // 炉の火 in the 炉端 close-up (assets/robata.svg, hearth pit x 291–509, embers at 400,369 in art coordinates): a warm
   // glow that tells more as the room darkens, a small flame while someone tends it, and smooth ash out of season.
   // Also the snow on the hills seen between the window bars (cfLattice = the gaps between the art's bars).
+  let closeFirePool = null;
   const closeFire = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeFire' });
   if (closeFire) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
@@ -478,6 +487,13 @@
       '<path class="cf-steam" d="M390 300q-6-12 2-22q6-8 0-18M410 298q6-10-1-20q-5-8 2-16" fill="none" stroke="#efe7d6" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
       '<g class="cf-flame"><path d="M391 367q-4-12 6-22q1 8 5 11q2-7 0-12q11 9 6 23Z" fill="#f0a24e"/><path d="M396 367q-1-7 4-12q3 6 4 12Z" fill="#fbe1a0"/></g>';
     closeFire.querySelector('.cf-glow').style.mixBlendMode = 'screen';
+    // laid over #shade (see rohiPool); its colour follows the fire: a flame's warm orange, or the ember's deep red
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<radialGradient id="cfPoolFire"><stop stop-color="#ffb466" stop-opacity=".55"/><stop offset=".45" stop-color="#ef9a52" stop-opacity=".22"/><stop offset="1" stop-color="#ef9a52" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="cfPoolEmber"><stop stop-color="#e2683a" stop-opacity=".8"/><stop offset=".5" stop-color="#b8482c" stop-opacity=".3"/><stop offset="1" stop-color="#b8482c" stop-opacity="0"/></radialGradient>');
+    closeFirePool = el('ellipse', { id: 'closeFirePool', transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, cx: 400, cy: 360, rx: 260, ry: 140, fill: 'url(#cfPoolFire)' });
+    closeFirePool.style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeFirePool{transition:opacity 1.5s}</style>');
     document.head.insertAdjacentHTML('beforeend', '<style>#closeFire{transition:opacity 1.5s}#closeFire .cf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:cfFlicker 1.9s ease-in-out infinite}' +
       '@keyframes cfFlicker{0%,100%{transform:scale(1,1)}30%{transform:scale(.92,1.1)}65%{transform:scale(1.05,.9)}}@media (prefers-reduced-motion:reduce){#closeFire .cf-flame{animation:none}}</style>');
   }
@@ -523,12 +539,21 @@
   }
   function drawCloseFire(on, g, cast, dark, prev) {
     if (!closeFire) return;
-    if (!on) { closeFire.setAttribute('opacity', 0); return; }
+    if (!on) { closeFire.setAttribute('opacity', 0); if (closeFirePool) closeFirePool.setAttribute('opacity', 0); return; }
     // the hills seen through the 連子窓 whiten with the same lying snow as the map (yuki), dimmed after dark
     const yk = yuki(g, prev);
     closeFire.querySelector('.cf-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
     const f = rohi(g, cast);
     closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * dark)).toFixed(3));
+    if (closeFirePool) {
+      const shade = document.getElementById('shade');
+      if (shade && !closeFirePool.parentNode) shade.after(closeFirePool);
+      // a live fire's pool is wide and reaches the faces; the 埋み火's stays low in the pit
+      const [rx, ry, cy] = f.fire ? [260, 140, 352] : [150, 60, 372];
+      closeFirePool.setAttribute('rx', rx); closeFirePool.setAttribute('ry', ry); closeFirePool.setAttribute('cy', cy);
+      closeFirePool.setAttribute('fill', f.fire ? 'url(#cfPoolFire)' : 'url(#cfPoolEmber)');
+      closeFirePool.setAttribute('opacity', rohiPool(f, dark));
+    }
     for (const a of closeFire.querySelectorAll('.cf-ash')) a.style.display = f.ash ? '' : 'none';
     for (const c of closeFire.querySelectorAll('.cf-flame, .cf-steam')) c.style.display = f.fire ? '' : 'none'; // the pot simmers only over a live fire
     closeFire.setAttribute('opacity', 1);

@@ -11,7 +11,7 @@ const Life = require('../life.js');
 const Env = require('../env.js');
 const M = require('../mountain-model.js');
 const Stage = require('../stage-model.js');
-const { rohi, roSeason, lampPlan } = require('../map-light.js');
+const { rohi, rohiPool, roSeason, lampPlan } = require('../map-light.js');
 const SLOT = Life.SLOT;
 let n = 0;
 const ok = (c, label) => { assert.ok(c, label); n++; console.log('  ok ' + label); };
@@ -72,4 +72,9 @@ ok(rohi(winterDay, [{ zone: 'robata', pose: 'sleep' }]).fire === 0, '睡着的�
 ok(rohi(g('2027-07-10'), cast).ash === 1 && rohi(g('2027-07-10'), cast).fire === 0, '夏天炉里只是平整的灰');
 ok(lampPlan(1, [{ zone: 'robata', pose: 'sit' }], false).robata > .5 && lampPlan(0, [{ zone: 'robata', pose: 'sit' }], false).robata === 0,
   '天黑后有人在炉端，山居图上那间屋透出火光；白天不亮');
+// 炉の火影 (2026-12-16): the glow laid over the night shade
+ok(rohiPool(rohi(winterDay, cast), 0) === 0 && rohiPool(rohi(winterDay, []), 0) === 0, '白天炉火不另加夜色上的火影');
+ok(rohiPool(rohi(winterDay, []), 1) === .5 && rohiPool(rohi(winterDay, cast), 1) === .8, '夜里：埋み火 .5，有人看火 .8');
+ok(rohiPool(rohi(winterDay, []), .5) === .25, '薄暮：火影随天色渐显');
+ok(rohiPool(rohi(g('2027-07-10'), []), 1) === 0, '夏夜炉里是灰，没有火影');
 console.log(`robata: ${n} 项全部通过`);
