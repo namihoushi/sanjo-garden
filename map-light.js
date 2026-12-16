@@ -437,16 +437,31 @@
     '@media (prefers-reduced-motion:reduce){.ml-glints path{animation:none;opacity:.7}}#mountainView .ml-lamp{transition:opacity 1.6s}</style>');
   top.append(stars, moonWhite, sunGlow, sun, moon, glints, lamps, rain, snow, kasumi);
 
-  // 寝所の近景: GPT's lamp stand stays in assets/bedroom.svg; the flame and its glow are drawn here, over the scene art
+  // 寝所・書斎の近景: the lamp stands stay in assets/bedroom.svg and assets/study.svg; the flame and its glow are drawn here, over the scene art
   // (scene-live.js shows that art as an <image> at y = -10, so its insides cannot be switched directly).
   const stage = document.querySelector('main > svg');
+  const CLOSE_LAMP = ['bedroom', 'study'];
+  // where each lamp's pool falls (art coordinates) and how strong it is: the study lamp is set by the desk for reading,
+  // the bedroom one is kept low
+  const LAMP_POOL = { study: { cx: 545, cy: 318, rx: 230, ry: 120, k: .9 }, bedroom: { cx: 640, cy: 300, rx: 150, ry: 95, k: .45 } };
+  let closeLampPool = null;
   const closeLamp = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeLamp' });
   if (closeLamp) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<radialGradient id="clWarm"><stop stop-color="#e8c588" stop-opacity=".48"/><stop offset="1" stop-color="#e8c588" stop-opacity="0"/></radialGradient>');
-    closeLamp.innerHTML = '<ellipse cx="669" cy="283" rx="107" ry="86" fill="url(#clWarm)"/>' +
-      '<path class="cl-flame" d="M672 276q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/>';
-    document.head.insertAdjacentHTML('beforeend', '<style>#closeLamp{transition:opacity 1.2s}#closeLamp .cl-flame{transform-box:fill-box;transform-origin:50% 100%;animation:clFlicker 2.7s ease-in-out infinite}' +
+    // 書斎の灯台 (Claude, 2026-12-16): assets/study.svg has a taller stand right of the desk (dish top 589,279); its
+    // light reaches the desk and the reader's face, so its glow is wider than the bedroom's.
+    closeLamp.innerHTML = '<g class="cl-bedroom"><ellipse cx="669" cy="283" rx="107" ry="86" fill="url(#clWarm)"/>' +
+      '<path class="cl-flame" d="M672 276q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/></g>' +
+      '<g class="cl-study"><ellipse cx="560" cy="300" rx="190" ry="120" fill="url(#clWarm)"/>' +
+      '<path class="cl-flame" d="M589 279q-7-6 2-15q4 6 3 11q-1 4-5 4Z" fill="#f6d79a" stroke="#b88956"/></g>';
+    // the night shade (#shade, multiplied) lies over everything, so the lamp's pool of light is laid over it again,
+    // screen-blended like polish.js's shoji spill: it lifts the desk, the paper and the readers' faces, not the far wall
+    closeLampPool = el('ellipse', { id: 'closeLampPool', transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, fill: 'url(#clPool)' });
+    closeLampPool.style.mixBlendMode = 'screen';
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<radialGradient id="clPool"><stop stop-color="#ffc77e" stop-opacity=".5"/><stop offset=".5" stop-color="#f2b46c" stop-opacity=".2"/><stop offset="1" stop-color="#f2b46c" stop-opacity="0"/></radialGradient>');
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeLamp,#closeLampPool{transition:opacity 1.2s}#closeLamp .cl-flame{transform-box:fill-box;transform-origin:50% 100%;animation:clFlicker 2.7s ease-in-out infinite}' +
       '@keyframes clFlicker{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.06)}70%{transform:scale(1.03,.95)}}@media (prefers-reduced-motion:reduce){#closeLamp .cl-flame{animation:none}}</style>');
   }
   // 炉の火 in the 炉端 close-up (assets/robata.svg, hearth pit x 291–509, embers at 400,369 in art coordinates): a warm
@@ -773,7 +788,13 @@
     for (const [id, e] of Object.entries(lampEls)) e.style.opacity = plan[id];
     if (closeLamp) {
       const art = placeCloseLamp();
-      closeLamp.setAttribute('opacity', art && stage.dataset.scene === 'bedroom' ? roomLamp(plan, 'bedroom') : 0);
+      const room = art && CLOSE_LAMP.includes(stage.dataset.scene) ? stage.dataset.scene : '';
+      for (const r of CLOSE_LAMP) closeLamp.querySelector('.cl-' + r).style.display = r === room ? '' : 'none';
+      closeLamp.setAttribute('opacity', room ? roomLamp(plan, room) : 0);
+      const shade = document.getElementById('shade');
+      if (shade && !closeLampPool.parentNode) shade.after(closeLampPool);
+      if (room) for (const k of ['cx', 'cy', 'rx', 'ry']) closeLampPool.setAttribute(k, LAMP_POOL[room][k]);
+      closeLampPool.setAttribute('opacity', room ? +(roomLamp(plan, room) * LAMP_POOL[room].k).toFixed(3) : 0);
       drawCloseSun(art ? stage.dataset.scene : '', g, prevKind);
       drawCloseFire(!!art && stage.dataset.scene === 'robata', g, cast, dark, prevKind);
       drawCloseShrine(!!art && stage.dataset.scene === 'shrine', g, cast, dark, prevKind);

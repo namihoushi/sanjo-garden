@@ -37,6 +37,8 @@
 <path d="M0 418H800" stroke="#2f3346" stroke-width="4"/>
 <path d="M200 300L160 450" stroke="#2f3346" stroke-width="4"/>
 <path d="M600 300L640 450" stroke="#2f3346" stroke-width="4"/>
+<!-- 灯台 (Claude, 2026-12-16): the flame and its glow are drawn live by map-light.js, only while someone reads here after dark -->
+<g id="todai"><path d="M572 342h34" stroke="#3e2f22" stroke-width="3"/><path d="M576 342l13-4l13 4" fill="none" stroke="#3e2f22" stroke-width="1.6"/><path d="M589 339v-60" stroke="#5d4129" stroke-width="3.4"/><path d="M589 339v-60" stroke="#3e2f22" stroke-width=".8"/><path d="M576 279h26l-5 10h-16Z" fill="#8a6a48" stroke="#3e2f22" stroke-width="1.6"/><path d="M587 279q2-4 4-5" fill="none" stroke="#3d3328" stroke-width="1.6" stroke-linecap="round"/></g>
 <path d="M230 360H540L546 368H224Z" fill="#7a5638" stroke="#3e2f22" stroke-width="1.6"/><path d="M224 368H546V378H224Z" fill="#5d4129" stroke="#3e2f22" stroke-width="1.4"/><path d="M238 378v18M532 378v18" stroke="#3e2f22" stroke-width="4"/>
 <path d="M262 352h86l6 8h-96Z" fill="#f2e8cf" stroke="#8c7658" stroke-width="1"/><path d="M272 356h50m-46 2h40" stroke="#5b4d3c" stroke-width=".8"/><path d="M394 349h64l6 11h-76Z" fill="#f2e8cf" stroke="#8c7658" stroke-width="1"/><rect x="478" y="350" width="34" height="9" rx="2" fill="#2d2a26" stroke="#111"/><path d="M482 352h12v5h-12Z" fill="#545049"/><path d="M366 357l22-6" stroke="#3a2f24" stroke-width="2"/>
 </svg>
