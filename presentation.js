@@ -179,6 +179,7 @@
 
   const STAND_LIFT=92;
   const LEAN_SHEAR=.2,LEAN_HEAD=22,LEAN_ANSWER=7;   // 肩を寄せる: see poseArt
+  const AWAKE_TURN=16;   // 寝物語: an awake head on the pillow turns this far toward the other (asleep: 6)
   // x is drawn front-positive and turned by f so the step goes the way each figure faces in figures.js (尊氏 left, 慧源 right)
   function lowerBody(id,walking){
     const f=id==='bro'?-1:1,L=STAND_LIFT;
@@ -419,7 +420,11 @@
   // broad sleeves, laid over the sleeper. Drawn like the figures: ink contour, 引目鉤鼻 with the eyes closed,
   // a touch of 朱 at the mouth. 尊氏 keeps a soft 揉烏帽子 on even asleep (a bare topknot was not shown, even in bed);
   // 慧源 is shaven. Far apart, the heads lie on the two 括り枕 of assets/bedroom.svg (art y 348–362, stage y −10); drawn close, each brings his own.
-  function bedding(id,x,y,tilt,near){
+  // 寝物語 (Claude, 2026-12-16): from 21:00 until the first falls asleep both are in the bedroom awake. They were drawn
+  // as the old lying figure (a brown block with the head laid on it), beside nothing. Now each lies under his own 衾 on
+  // his own 括り枕, the same as asleep, but awake: the 引目 open with a point of ink, and the head turned a little more
+  // toward the other, as for talk in the dark. Falling asleep the eyes close and the head settles; the cover stays.
+  function bedding(id,x,y,tilt,near,awake){
     const bro=id==='bro';
     const cloth=bro?'#8e4a3a':'#5f5a53', shade=bro?'#743a2e':'#4a4640', line=bro?'#b56b55':'#7c776f';
     const lining=bro?'#efe5d2':'#d9d2c2', hem=bro?'#c98f6a':'#8f897e';
@@ -441,7 +446,9 @@
         '<path d="M-13 -9Q-13 -25 0 -25Q13 -25 13 -9Q13 4 0 6Q-13 4 -13 -9Z" fill="#f4ede0" stroke-width="1.3"/>'+
         '<path d="M-13 -10q-4 2-2 7q1 2 3 1M13 -10q4 2 2 7q-1 2-3 1" fill="#f4ede0" stroke-width="1"/>'+
         hair+
-        '<path data-layer="eyes" d="M-8 -9q3 1.6 6 0M2 -9q3 1.6 6 0" fill="none" stroke-width="1.2"/>'+
+        (awake?'<g data-layer="eyes" data-open="1"><path d="M-8 -9.4q3 .5 6 0M2 -9.4q3 .5 6 0" fill="none" stroke-width="1.3"/>'+
+          '<circle cx="-4" cy="-9.2" r=".8" fill="#1f1b18" stroke="none"/><circle cx="5.5" cy="-9.2" r=".8" fill="#1f1b18" stroke="none"/></g>':
+          '<path data-layer="eyes" d="M-8 -9q3 1.6 6 0M2 -9q3 1.6 6 0" fill="none" stroke-width="1.2"/>')+
         '<path d="M1 -6q1.5 2.6-1.2 3.6" fill="none" stroke-width=".9"/>'+
         '<circle cx="0" cy="1" r="1.2" fill="#b5453a" stroke="none"/>'+
       '</g>'+
@@ -465,8 +472,8 @@
       '<path class="sanjo-curled-ear" d="M-16 1l-2-8l6 3l4-5l3 7q1 7-7 7Z" fill="#e9d8b7" stroke="#655242"/><path d="M-13 0l3 1m0 4q4 3 8 1" fill="none" stroke="#a24f3d"/>'+
       '<path d="M21 1q-2 13-18 8q-5-2 0-5" fill="none" stroke="#827054" stroke-width="3" stroke-linecap="round"/></g>';
   }
-  function companyArt(c,scene){
-    const key=JSON.stringify([scene,c]);
+  function companyArt(c,scene,awake=[]){
+    const key=JSON.stringify([scene,c,awake]);
     if(key===companionKey)return;
     companionKey=key;
     companyLayer.replaceChildren();
@@ -476,7 +483,9 @@
       const {near,bro,tada,cat}=c.sleep;
       let drawing='';
       if(bro)drawing+=bedding('bro',near?430:516,near?347:342,near?-19:-6,near);
+      else if(awake.includes('bro'))drawing+=bedding('bro',516,342,-AWAKE_TURN,false,true);
       if(tada)drawing+=bedding('tada',near?392:265,near?340:342,near?19:6,near);
+      else if(awake.includes('tada'))drawing+=bedding('tada',265,342,AWAKE_TURN,false,true);
       if(cat)drawing+=curledCat(near?412:367,near?366:392);
       companyLayer.innerHTML=drawing;
       return;
@@ -514,9 +523,14 @@
         p.x=p.id==='bro'?438:353;
       }
     }
+    const inBed=[];
     if(company?.room===scene){
       if(company.sleep){
-        for(const p of cast.people)if(company.sleep[p.id])p.visible=false;
+        // 寝物語: one who is awake in the bedroom lies under his 衾 too (drawn by companyArt), not as a figure
+        for(const p of cast.people){
+          if(!company.sleep[p.id]&&p.visible&&p.pose==='recline')inBed.push(p.id);
+          if(company.sleep[p.id]||inBed.includes(p.id))p.visible=false;
+        }
         cast.cat.visible=false;
       }else if(['lean','sleeve','play'].includes(company.kind)){
         for(const p of cast.people){
@@ -544,7 +558,7 @@
       furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
         '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
     }
-    companyArt(company,scene);
+    companyArt(company,scene,inBed);
     syncTargets(scene,s,cast);
   };
 
