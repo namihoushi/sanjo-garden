@@ -1,10 +1,12 @@
 # 运行：python3 tests/fusuma.py [输出目录]   （需要 playwright 和 chromium）
 # 直垂衾（Claude，2026-12-16）：寝所「并枕」时的被褥按绘卷里的衾重画。检查
-#   1. 每个睡着的人画一套（data-layer="fusuma"，data-who 是 bro / tada），醒着的人不画；
+#   1. 每个睡着的人画一套（data-layer="fusuma"，data-who 是 bro / tada）；醒着在寝所的人见 5；
 #   2. 分开睡时，头落在 assets/bedroom.svg 的两只括り枕上：枕的中心 x 与画上的枕（265、517.5）相差不超过 4，
 #      枕的上沿在舞台 y 338 附近（画上 348，背景图下移 10）；衾的下沿不超出上畳（舞台 y 405，误差 2）；
 #   3. 头用立绘同样的画法：有闭着的引目（data-layer="eyes"）和朱色的口；尊氏戴着揉烏帽子，慧源没有；
 #   4. 靠近睡（near）时两套都在，三只猫的时刻（three-cats）仍然成立；全程无页面报错。
+#   5. 寝物語（Claude，2026-12-16）：21 点后两人醒着在寝所时，各自也躺在自己的衾里、头在画上的枕上，引目睁开
+#      （data-open），立绘本身隐藏（不再画旧的躺姿色块）；一人睡着、一人醒着时，醒着的那套睁眼，睡着的闭眼。
 # 这里只在页面里临时替换 SanjoCompanionship.current 来固定时刻，不写存档。给了输出目录就存近景截图。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -32,17 +34,21 @@ LOOK = '''()=>{const st=document.querySelector('main > svg'),m=st.getScreenCTM()
   const L=document.getElementById('companionshipLayer'),o={moment:L.dataset.moment,art:st.querySelector('image[href^="assets/bedroom"]')?.getAttribute('y'),who:{}};
   for(const g of L.querySelectorAll('[data-layer="fusuma"]')){const kids=[...g.children];
     o.who[g.dataset.who]={pillow:box(kids[1]),all:box(g),eyes:!!g.querySelector('[data-layer="eyes"]'),
-      mouth:!!g.querySelector('circle[fill="#b5453a"]'),eboshi:!!g.querySelector('path[fill="#22201e"]')}}
+      mouth:!!g.querySelector('circle[fill="#b5453a"]'),eboshi:!!g.querySelector('path[fill="#22201e"]'),
+      open:!!g.querySelector('[data-layer="eyes"][data-open]')}}
+  o.figures=['bro','tada'].filter(id=>getComputedStyle(document.getElementById(id)).opacity!=='0');
+  o.lying=!!document.querySelector('.lying-figure');
   return o}'''
 
-async def look(b, sleep, shot=None):
+async def look(b, sleep, shot=None, at='2026-12-18T23:30:00+09:00'):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.clock.install(time='2026-12-18T23:30:00+09:00')
+    await pg.clock.install(time=at)
     await pg.goto(URL); await pg.clock.run_for(3000)
     await pg.evaluate(ENTER); await pg.evaluate(PUT, sleep)
     await pg.clock.run_for(2000); await pg.evaluate('paint()'); await pg.wait_for_timeout(500)
+    await pg.clock.run_for(2000); await pg.wait_for_timeout(300)
     i = await pg.evaluate(LOOK)
     if shot:
         os.makedirs(OUT, exist_ok=True)
@@ -66,12 +72,25 @@ async def main():
             check(f['eyes'] and f['mouth'], f'{who} 有闭着的引目和朱色的口')
         check(far['who'].get('bro', {}).get('eboshi') and not far['who'].get('tada', {}).get('eboshi'), '尊氏戴揉烏帽子，慧源没有')
         one, e2 = await look(b, {'bro': True, 'tada': False, 'cat': False, 'near': False})
-        check(sorted(one['who']) == ['bro'], f'只有尊氏睡着时只画他的衾（{sorted(one["who"])}）')
+        # 寝物語以后，醒着的慧源也躺在自己的衾里，只是睁着眼
+        check(sorted(one['who']) == ['bro', 'tada'] and not one['who']['bro']['open'] and one['who']['tada']['open'],
+              f'只有尊氏睡着时，他闭眼，慧源睁眼（{ {k: v["open"] for k, v in one["who"].items()} }）')
         near, e3 = await look(b, {'bro': True, 'tada': True, 'cat': True, 'near': True}, 'fusuma-near.png' if OUT else None)
         print('  near：', near)
         check(sorted(near['who']) == ['bro', 'tada'] and near['moment'] == 'three-cats', f'靠近睡时两套都在，three-cats（{near["moment"]}）')
         check(all(f['all']['bottom'] <= 412 for f in near['who'].values()), '靠近睡时衾也不超出上畳太多')
-        check(not (e1 or e2 or e3), f'无页面报错 {e1 + e2 + e3}')
+        check(not any(f['open'] for f in far['who'].values()), '睡着的人引目闭着')
+        awake, e4 = await look(b, {'bro': False, 'tada': False, 'cat': False, 'near': False}, 'nemonogatari.png' if OUT else None, '2026-12-18T21:30:00+09:00')
+        print('  awake：', awake)
+        check(sorted(awake['who']) == ['bro', 'tada'] and all(f['open'] for f in awake['who'].values()), '21 点后醒着时两人各躺在自己的衾里，引目睁开')
+        for who, cx in (('tada', 265), ('bro', 517.5)):
+            f = awake['who'].get(who)
+            if f: check(abs(f['pillow']['x'] - cx) <= 4, f'醒着的 {who} 也枕在画上的括り枕上（x {f["pillow"]["x"]}）')
+        check(awake['figures'] == [], f'醒着躺下时立绘隐藏，不画旧的躺姿（{awake["figures"]}）')
+        half, e5 = await look(b, {'bro': True, 'tada': False, 'cat': True, 'near': False}, None, '2026-12-18T22:00:00+09:00')
+        check(half['who'].get('bro', {}).get('open') is False and half['who'].get('tada', {}).get('open') is True,
+              f'一睡一醒：尊氏闭眼、慧源睁眼（{ {k: v["open"] for k, v in half["who"].items()} }）')
+        check(not (e1 or e2 or e3 or e4 or e5), f'无页面报错 {e1 + e2 + e3 + e4 + e5}')
         await b.close()
     print('全部通过' if not fails else f'{fails} 项不通过')
     sys.exit(1 if fails else 0)
