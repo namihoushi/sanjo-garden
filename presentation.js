@@ -415,20 +415,49 @@
   const companyLayer=make('g',{'pointer-events':'none',id:'companionshipLayer'});
   rigs.cat.actor.after(companyLayer);
   let companionKey='';
+  // 直垂衾 (Claude, 2026-12-16): the night cover of the period was a 衾 cut like a garment, with a collar (衿) and
+  // broad sleeves, laid over the sleeper. Drawn like the figures: ink contour, 引目鉤鼻 with the eyes closed,
+  // a touch of 朱 at the mouth. 尊氏 keeps a soft 揉烏帽子 on even asleep (a bare topknot was not shown, even in bed);
+  // 慧源 is shaven. Far apart, the heads lie on the two 括り枕 of assets/bedroom.svg (art y 348–362, stage y −10); drawn close, each brings his own.
   function bedding(id,x,y,tilt,near){
     const bro=id==='bro';
-    const cloth=bro?'#9c6d58':'#777b6e';
-    const cap=bro?'<path d="M-15 -11l-4 -15q8-9 19-1l7 14Z" fill="#413b32" stroke="#3b342b"/>':
-      '<path d="M-13 -13q5-13 17-8l5 6q-13-1-22 2Z" fill="#ada996"/>';
-    const fold=near?(bro?38:-38):0;
-    return '<g transform="translate('+x+' '+y+')">'+
-      '<path d="M-44 5q42-6 86 0l11 56h-106Z" fill="#bda98e" stroke="#796853"/>'+
-      '<path d="M-31-18q27-10 61-1l5 19q-33 8-68 0Z" fill="#e4d3ae" stroke="#9c886b"/>'+
-      '<path d="M'+(-39+fold*.20)+' 16q41-10 '+(76-fold*.25)+' -2l'+(8-fold*.35)+' 48h-96Z" fill="'+cloth+'" stroke="#635749" stroke-width="1.3"/>'+
-      '<path d="M-36 27q36-8 73-5m-67 18q32-4 59-2" fill="none" stroke="#e1cba2" opacity=".42"/>'+
-      '<g transform="rotate('+tilt+')"><ellipse cx="0" cy="-6" rx="15" ry="17" fill="#e3c6a0" stroke="#74604a"/>'+
-      cap+'<path d="M-8 -6q3 3 6 1m4 0q3 2 6-1" fill="none" stroke="#6d5241" stroke-width="1.3"/>'+
-      '<path d="M0-4l2 5-3 1m-2 4h4" fill="none" stroke="#a18169"/></g></g>';
+    const cloth=bro?'#8e4a3a':'#5f5a53', shade=bro?'#743a2e':'#4a4640', line=bro?'#b56b55':'#7c776f';
+    const lining=bro?'#efe5d2':'#d9d2c2', hem=bro?'#c98f6a':'#8f897e';
+    const skew=near?(bro?-12:12):0;
+    const pillow='<path d="M-35 -4h68q9 4 4 14h-76q-4-9 4-14Z" fill="#efe4cb" stroke="#8c7862" stroke-width="1.2"/>'+
+      '<path d="M-31 0h60" stroke="#c9b892" stroke-width=".9" fill="none"/>';
+    const hair=bro?
+      // 揉烏帽子: soft, black, pushed back over the crown, its tip fallen to one side
+      '<path d="M-12 -15Q-12 -29 0 -31Q13 -31 14 -16Q2 -21 -12 -15Z" fill="#22201e"/>'+
+      '<path d="M3 -30q12-6 19 3l-5 4q-5-6-13-3Z" fill="#2e2b28"/>'+
+      '<path d="M-6 -26q8-4 16-1" fill="none" stroke="#55504a" stroke-width=".9"/>'+
+      '<path d="M-13 -14q-2 6 0 10M13 -14q2 6 0 10" fill="none" stroke="#1d1b19" stroke-width="2"/>':
+      '<path d="M-12.5 -13Q-10 -26 0 -26Q10 -26 12.5 -13Q0 -19 -12.5 -13Z" fill="#b9c0c0" stroke="none" opacity=".75"/>';
+    return '<g data-layer="fusuma" data-who="'+id+'" transform="translate('+x+' '+y+')" stroke="#1f1b18" stroke-linejoin="round" stroke-linecap="round">'+
+      // しとね (a thin under-mat)
+      '<path d="M-46 6h92l11 57h-114Z" fill="#e4d8bb" stroke="#8c7862" stroke-width="1.1"/>'+
+      pillow+
+      '<g transform="rotate('+tilt+' 0 -4)">'+
+        '<path d="M-13 -9Q-13 -25 0 -25Q13 -25 13 -9Q13 4 0 6Q-13 4 -13 -9Z" fill="#f4ede0" stroke-width="1.3"/>'+
+        '<path d="M-13 -10q-4 2-2 7q1 2 3 1M13 -10q4 2 2 7q-1 2-3 1" fill="#f4ede0" stroke-width="1"/>'+
+        hair+
+        '<path data-layer="eyes" d="M-8 -9q3 1.6 6 0M2 -9q3 1.6 6 0" fill="none" stroke-width="1.2"/>'+
+        '<path d="M1 -6q1.5 2.6-1.2 3.6" fill="none" stroke-width=".9"/>'+
+        '<circle cx="0" cy="1" r="1.2" fill="#b5453a" stroke="none"/>'+
+      '</g>'+
+      '<g transform="skewX('+skew+')">'+
+        // the 衾: shoulders, broad sleeves to both sides, the body to the hem
+        '<path d="M-38 8Q-20 3 -9 6L0 16L9 6Q20 3 38 8L53 30L47 35L51 61H-51L-47 35L-53 30Z" fill="'+cloth+'" stroke-width="1.4"/>'+
+        '<path d="M-47 35L-53 30L-38 8Q-42 24 -36 36ZM47 35L53 30L38 8Q42 24 36 36Z" fill="'+shade+'" stroke-width="1.1"/>'+
+        // 衿 (collar) and the lining showing at the hem
+        '<path d="M-14 6L0 19L14 6" fill="none" stroke="'+lining+'" stroke-width="4"/>'+
+        '<path d="M-14 6L0 19L14 6" fill="none" stroke-width=".9"/>'+
+        '<path d="M-51 61H51L50.5 57H-50.5Z" fill="'+hem+'" stroke="none"/>'+
+        // the body under the cover, and the fall of the cloth
+        '<path d="M-24 27q24-6 46 0M-30 45q30-5 58 1M0 19v40" fill="none" stroke="'+line+'" stroke-width="1"/>'+
+        (bro?'<g fill="#f2ede2" stroke="#743a2e" stroke-width=".6"><circle cx="-26" cy="16" r="2.2"/><circle cx="26" cy="16" r="2.2"/></g>':
+          '<path d="M-40 52q8-3 16 0M24 52q8-3 16 0" fill="none" stroke="'+line+'" stroke-width=".9"/>')+
+      '</g></g>';
   }
   function curledCat(x,y){
     return '<g transform="translate('+x+' '+y+')"><path d="M-19 0q-6-9 5-15q21-9 34 4q7 12-7 17q-20 8-32-6Z" fill="#eee0c3" stroke="#655242" stroke-width="1.6"/>'+
@@ -446,8 +475,8 @@
     if(c.sleep){
       const {near,bro,tada,cat}=c.sleep;
       let drawing='';
-      if(bro)drawing+=bedding('bro',near?430:489,near?347:343,near?-19:-8,near);
-      if(tada)drawing+=bedding('tada',near?392:304,near?340:350,near?19:6,near);
+      if(bro)drawing+=bedding('bro',near?430:516,near?347:342,near?-19:-6,near);
+      if(tada)drawing+=bedding('tada',near?392:265,near?340:342,near?19:6,near);
       if(cat)drawing+=curledCat(near?412:367,near?366:392);
       companyLayer.innerHTML=drawing;
       return;
