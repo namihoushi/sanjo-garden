@@ -192,3 +192,15 @@ body.mountain-indoor .mountain-shell[hidden],.mountain-return[hidden]{display:no
   [data-company="play"] > .sleeve-motion{animation:sanjo-play .48s ease-in-out 3 alternate}
 }
 @keyframes sanjo-play{from{translate:0 0}to{translate:5px -4px}}
+
+/* 山居日记 */
+#daybook {color:var(--ink);letter-spacing:.025em}
+#daybook>div:first-child:not([hidden]),#daybook nav:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+#daybook select,#daybook button{font:inherit;color:inherit;font-size:13px;min-height:40px;background:transparent;border:0;padding:3px;max-width:100%}
+#daybook button:disabled{opacity:.38}
+#daybook>button{color:var(--sub);font-size:12px}
+#daybook article{border-block-start:1px solid var(--rule);padding:16px 3px 12px;background:rgba(255,252,243,.58)}
+#daybook article strong{font-weight:500;letter-spacing:.12em;color:#865533;font-size:14px}
+#daybook p{white-space:pre-line;font-size:16px;line-height:1.95;margin:.5em 0}
+#daybook details div{max-height:45vh;overflow:auto}
+#daybook details p{font-size:14px}

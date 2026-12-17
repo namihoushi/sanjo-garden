@@ -309,7 +309,6 @@
   }
 
   // Living history: additive state, advanced only by the writable leader.
-  const { projects } = SanjoLife;
   function writable(){return typeof isLeader!=='undefined' && isLeader && !readOnly && ownLease();}
   function rememberLife(h,c,line,id,done){
     h.recent.push({date:c.g.date,text:line,id,done});h.recent=h.recent.slice(-120);
@@ -341,36 +340,6 @@
     rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
     const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+30000;save();return true;
   }
-  function historyPanel(){
-    const anchor=document.getElementById('diary');if(!anchor)return;
-    let panel=document.getElementById('livingHistoryPanel');
-    if(!panel){panel=document.createElement('details');panel.id='livingHistoryPanel';const summary=document.createElement('summary');summary.textContent='山居杂记 · 自主生活';panel.append(summary,document.createElement('div'));anchor.before(panel);}
-    const h=s.livingHistory||{}, lines=[];
-    const domain=SanjoLife.depth;
-    const objects=h.depth?.items || {};
-    for (const [id,item] of Object.entries(objects)) {
-      const name={stone:'圆石',painting:'地藏画',sutra:'经卷'}[id];
-      const origin=id==='stone'?'拾于':'作于';
-      const use=id==='stone' && item.firstUse?'，后来压在慧源的书卷上':'';
-      const shared=id==='painting' && item.placed?'，后来一道挂到书斋墙上':'';
-      lines.push(name+' · '+item.date+'，'+item.author+origin+domain.places[item.source]+use+shared+'。');
-    }
-    for(const e of (h.recent||[]).slice(-10).reverse()) lines.push(e.date+' · '+e.text);
-    for(const [year,records] of Object.entries(h.depth?.years || {}).reverse()){
-      const dated=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date));
-      lines.push(year+'年山居记');
-      for (const record of dated) lines.push(record.date.slice(5)+' · '+record.text);
-    }
-    const recent=(h.recent||[]).slice(-30);
-    const simulated = h.recent?.filter(e => e.source === 'simulation' && e.slot > s.offlineLifeSince && e.slot <= s.offlineLifeUntil) || [];
-    if (simulated.length) {
-      lines.push('不在小院的这些日子');
-      for (const event of simulated.slice(-5)) lines.push(event.date+' · '+event.text);
-    }
-    if(recent.length){const first=recent[0],last=recent[recent.length-1];lines.push('近来 · '+first.date+' — '+last.date);const done=recent.filter(e=>e.done);if(done.length)lines.push('这些日子，'+done.map(e=>projects.find(p=>p.id===e.id)?.name||e.id).join('、')+'告一段落。');const shared=recent.filter(e=>!projects.some(p=>p.id===e.id) && e.participants?.length===2);if(shared.length)lines.push('还记得：'+shared[shared.length-1].text);}
-    const body=panel.lastElementChild;const value=lines.join('\n')||'尚无记录。日子会慢慢留下痕迹。';if(body.textContent!==value){body.textContent=value;body.style.whiteSpace='pre-line';}
-  }
-  setInterval(historyPanel,5000);
 
   // A real room transition can shorten an existing wait, at most once per minute.
   let lastViewedScene = null, lastArrivalBoost = -Infinity;

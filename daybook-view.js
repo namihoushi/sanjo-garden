@@ -1,0 +1,110 @@
+// Reader state belongs to this view. Browsing cannot advance the simulation.
+(()=>{
+  const box=document.getElementById('daybook');
+  window.addEventListener('load',()=>{for(const id of ['gardenGifts','cultureJournal']){const n=document.getElementById(id);if(n)document.getElementById('daybookExtras').append(n)}});
+  const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
+  const button=(label,fn)=>{const n=el('button',label);n.onclick=fn;return n};
+  const heading=el('div'), page=el('div'), nav=el('nav'), extra=el('div');
+  const month=el('select'),date=el('select'),by=el('select');
+  const option=(n,v,t)=>n.append(new Option(t,v));
+  const weather={clear:'晴',cloudy:'阴',snow:'雪',rain:'雨'};
+  const writers=SanjoDaybook.writers;
+  [month,date,by].forEach((n,i)=>n.setAttribute('aria-label',['月份','日期','作者'][i]));
+  ['兄弟合读',...writers].forEach((a,i)=>option(by,String(i),a));
+  let pages=[],index=-1,key='',legacy=null;
+  const prev=button('‹ 前一日',()=>show(index-1));
+  const next=button('后一日 ›',()=>show(index+1));
+  const latest=button('最近',()=>show(pages.length-1));
+  const bookmark=button('从上次读处',()=>{
+    try{const i=pages.findIndex(p=>p.date===localStorage.getItem('sanjo-bookmark'));show(i<0?0:i)}
+    catch{show(0)}
+  });
+  heading.append(month,date,by);
+  nav.append(prev,latest,next);
+  box.append(heading,page,nav,bookmark,extra);
+  month.onchange=()=>show(pages.findIndex(p=>p.date.startsWith(month.value)));
+  date.onchange=()=>show(+date.value);
+  by.onchange=()=>show(index);
+  function show(i){
+    index=i;
+    const p=pages[i];
+    page.replaceChildren();
+    heading.hidden=nav.hidden=bookmark.hidden=!p;
+    if(!p){
+      page.append(el('p','每晚亥时初（日本时间 21 时）收笔。往日的手记收在下方。'));
+      return;
+    }
+    const m=p.date.slice(0,7);
+    month.value=m;
+    date.replaceChildren();
+    pages.forEach((q,k)=>{if(q.date.startsWith(m))option(date,k,q.date.slice(-2)+'日 · '+weather[q.weather])});
+    date.value=String(i);
+    prev.disabled=i===0;
+    latest.disabled=next.disabled=i===pages.length-1;
+    p.notes.forEach((n,j)=>{
+      if(+by.value&&+by.value!==j+1)return;
+      const art=el('article');
+      art.append(el('strong',writers[j]+'记　·　'+n.title),el('p',n.body));
+      page.append(art);
+    });
+    if(i!==pages.length-1)bookmark.textContent='记住此页';
+    else bookmark.textContent='从上次读处';
+    bookmark.onclick=i===pages.length-1?resume:()=>{
+      try{localStorage.setItem('sanjo-bookmark',p.date);bookmark.textContent='已夹书签'}
+      catch{bookmark.textContent='书签未能保存'}
+    };
+  }
+  const resume=bookmark.onclick;
+  function section(title,lines){
+    const d=el('details');
+    d.append(el('summary',title));
+    const body=el('div');
+    d.ontoggle=()=>{
+      if(!d.open||body.childElementCount)return;
+      for(const line of lines)body.append(el('p',line));
+      if(!lines.length)body.append(el('p','尚无记录。'));
+    };
+    d.append(body);
+    extra.append(d);
+  }
+  window.renderDaybook=state=>{
+    const h=state.livingHistory||{}, items=h.depth?.items||{};
+    const revision=[state.daybook?.start,state.daybook?.last,JSON.stringify(items)].join('/');
+    if(revision!==key){
+      key=revision;
+      const follow=index===pages.length-1, old=pages[index]?.date;
+      pages=Object.values(state.daybook?.pages||{}).sort((a,b)=>a.date.localeCompare(b.date));
+      month.replaceChildren();
+      for(const m of new Set(pages.map(p=>p.date.slice(0,7))))option(month,m,m.replace('-','年')+'月');
+      show(follow?pages.length-1:Math.max(0,pages.findIndex(p=>p.date===old)));
+      const open=[...extra.children].map(d=>d.open);
+      extra.replaceChildren();
+      const dated=field=>pages.slice().reverse().flatMap(p=>p[field].length?[p.date+'　'+p[field].join('　')]:[]);
+      section('小院岁时记',dated('annals'));
+      const stories=[];
+      for(const [id,item] of Object.entries(items)){
+        const name={stone:'圆石',painting:'地藏画',sutra:'经卷'}[id];
+        if(!name)continue;
+        const use=id==='stone'&&item.firstUse?'，后来压在慧源的书卷上':id==='painting'&&item.placed?'，后来一道挂到书斋墙上':'';
+        stories.push(item.date+'　'+name+' · '+item.author+(id==='stone'?'拾于':'作于')+SanjoLife.depth.places[item.source]+use+'。');
+      }
+      for(const year of Object.values(h.depth?.years||{}).reverse())
+        for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
+      section('旧事与物语',stories);
+      section('猫咪小记',dated('cat'));
+      open.forEach((v,j)=>extra.children[j].open=v);
+    }
+    // Original story manuscripts keep their own game-day calendar.
+    const first=state.diaries?.[0];
+    if(legacy===first)return;
+    legacy=first;
+    const old=document.getElementById('diary');
+    old.replaceChildren();
+    for(const n of state.diaries||[]){
+      const article=el('article');
+      article.append(el('strong',(n.legacy?'旧日 · ':'')+'第 '+n.day+' 日 · '+n.author+'记 · '+n.title),el('p',n.body));
+      old.append(article);
+    }
+    if(!first)old.textContent='尚无旧稿。';
+  };
+})();
