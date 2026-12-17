@@ -62,6 +62,69 @@
     }
   }
 
+  // Keep the original 引目 paths. The tiny ink points disappear behind them
+  // during a blink. All movement is relative to the existing neck pose.
+  const detailStyle=document.createElement('style');
+  detailStyle.textContent=`
+    @keyframes sanjo-blink{0%,47%,51%,96%,100%{opacity:1}49%,98%{opacity:0}}
+    @keyframes sanjo-trace{0%,100%{translate:0 0}45%{translate:1px 1px}65%{translate:-1px 2px}}
+    @keyframes sanjo-stroke{0%,65%,100%{rotate:0deg}24%{rotate:3deg}40%{rotate:-2deg}}
+    @keyframes sanjo-tail{0%,74%,100%{rotate:0deg}86%{rotate:-12deg}}
+    @media (prefers-reduced-motion:no-preference){
+      .sanjo-ink{animation:sanjo-blink 10.7s linear infinite;transition:transform .26s}
+      #tada .sanjo-ink{animation-duration:13.9s;animation-delay:-2.2s}
+      [data-attention=work][data-action=read] .sanjo-ink{animation-name:sanjo-blink,sanjo-trace;animation-duration:13.9s,4.7s}
+      [data-attention=work] .brush-arm{animation:sanjo-stroke 3.6s ease-in-out infinite}
+      #bro .brush-arm{animation-duration:5.1s}
+      .sanjo-neck{transition:rotate .8s ease-in-out}
+      #cat:is([data-action=watch],[data-action=near]) .quiet-tail{animation:sanjo-tail 7.3s ease-in-out infinite;transform-origin:352px 372px}
+    }`;
+  document.head.append(detailStyle);
+  for(const id of ['tada','bro']){
+    const r=rigs[id], bro=id==='bro';
+    const head=r.native.querySelector('[data-layer=head]');
+    const robe=r.native.querySelector('[data-layer=robe]');
+    if(!head||!robe)continue;
+    // A nested pivot keeps the figure's SVG rotate(cx cy) in its original coordinates.
+    const neck=make('g');
+    neck.append(...head.childNodes);
+    head.append(neck);
+    neck.classList.add('sanjo-neck');
+    neck.style.transformOrigin=r.x+'px 274px';
+    const ink=make('g',{class:'sanjo-ink',fill:'#271e18',stroke:'none'});
+    const points=bro?[454,463]:[338,347];
+    points.forEach((x,i)=>ink.append(make('ellipse',{cx:x,cy:i?254.7:255.2,rx:1.24,ry:1.48})));
+    neck.append(ink);
+    const collar=make('path',{d:bro?'M453 289Q460 298 468 311L484 289':'M316 289Q326 301 332 310L348 289',
+      fill:'none','stroke-width':4,'stroke-linejoin':'round','pointer-events':'none'});
+    // Join chin to kosode behind the neckline, following the robe's lean.
+    robe.insertBefore(make('path',{d:bro?'M459 271H476L478 291H457Z':'M324 271H341L343 291H322Z',
+      fill:'#efdac1','stroke-width':1}),robe.firstElementChild.nextSibling);
+    robe.append(collar);
+    r.detail={ink,neck,collar};
+  }
+  for(const path of rigs.cat.native.querySelectorAll('path[d^="M352 372Q392"]'))path.classList.add('quiet-tail');
+  function express(p,peer,cat,scene,speaker){
+    const r=rigs[p.id];
+    if(!r.detail)return;
+    const {ink,neck,collar}=r.detail;
+    const season=garden().season.name;
+    const winter=season==='冬';
+    collar.setAttribute('stroke',winter?(p.id==='bro'?'#c39a65':'#8e8274'):'#e3dfc8');
+    collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
+    const look=reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
+      artwork[p.id]?.[p.pose]?.expression?'still':
+      SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+    r.actor.dataset.attention=look;
+    const up=look==='pause'||look==='listen'||look==='glance';
+    const busy=['read','paint','write'].includes(p.pose);
+    const side=p.id==='bro'?-1:1;
+    const down=look==='cat';
+    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):down?(busy?5:14):0))+'deg';
+    ink.style.display=look==='still'?'none':'';
+    ink.style.transform='translate('+(down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
+  }
+
   const symbols={
     book:'<path d="M-27 -8q13-5 27-1q14-4 27 1l-2 13q-12-4-25 0q-13-4-25 0Z" fill="#eadbb5" stroke="#71624b" stroke-width="1.2"/><path d="M0-9v14m-20-9 13-1m10 1 15 1" stroke="#847356" fill="none"/>',
     paper:'<path d="M-28 -7l49-3 8 16-49 4Z" fill="#ecdfb9" stroke="#8a775a"/><path d="M-15-2l25-2m-22 6 18-1" stroke="#9a8769"/>',
@@ -125,6 +188,8 @@
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
   stage.insertBefore(bay,furniture);
+  const desk=make('g',{id:'quietDesk','pointer-events':'none'});
+  stage.insertBefore(desk,furniture);
   // the bay's paper panels: map-light.js keeps them right on the scene art, under the shoji light and the plum shadow
   const bayPaper=make('g',{id:'studyBayPaper','pointer-events':'none'});
   stage.insertBefore(bayPaper,bay);
@@ -313,7 +378,8 @@
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
     }
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
-    else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=arm(near,-23)+prop('paper',near,-10)+prop('brush',near+3,-25);
+    else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
+      prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
     else if(p.pose==='tea')r.added.innerHTML=arm(near,-96)+prop('bowl',near,-103);
     else if(p.pose==='offer')r.added.innerHTML=arm(near*1.8,-49)+prop('bloom',near*1.8,-58);
     else if(p.pose==='pet')r.added.innerHTML=arm(near*1.85,-11);
@@ -503,6 +569,14 @@
     before();
     const scene=stage.dataset.scene || 'veranda';
     bay.style.display=bayPaper.style.display=scene==='study'?'':'none';
+    desk.style.display=scene==='study'?'':'none';
+    if(scene==='study'&&window.SanjoQuiet){
+      const detail=SanjoQuiet.detail(s.livingHistory),key=JSON.stringify(detail);
+      if(desk.dataset.key!==key){
+        desk.innerHTML=SanjoQuiet.desk(detail);
+        desk.dataset.key=key;
+      }
+    }
     if(scene==='study' && window.SanjoBay && window.SanjoMountainModel){
       const g=garden(), state=SanjoBay.arrange(SanjoMountainModel.cast(s,g),g);
       const key=JSON.stringify(state);
@@ -557,18 +631,31 @@
         }
       }
     }
+    if(calm&&!winterReading&&!s.story&&SanjoLife.visible(s))window.SanjoQuiet?.seats(cast,scene,garden(),s.livingHistory?.quiet);
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
+    if(s.away?.cat)cat.visible=false;
     if(cat.action==='near'){
-      const person=cast.people.find(p=>p.visible);
+      const friend=s.livingHistory?.quiet?.cat;
+      const person=cast.people.find(p=>p.visible&&friend?.scene===scene&&p.id===friend.id)||cast.people.find(p=>p.visible);
       if(person){cat.x=person.x+56;cat.y=person.y+14;}
-      if((company?.kind==='page' && company.room===scene) || (winterReading && calm && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
+      if((company?.kind==='page' && company.room===scene&&!friend) || (winterReading && calm && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
         const reader=cast.people.find(p=>p.visible&&p.pose==='read');
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
       }
     }
+    if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
+    const voice=manualScene?null:talker();
+    cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
-    if(scene!==lastFurniture){
+    if(scene==='bedroom'&&window.SanjoQuiet){
+      const covers=SanjoQuiet.beddingState(garden(),company,s.away).filter(c=>!inBed.includes(c.id)&&!cast.people.some(p=>p.id===c.id&&p.visible&&p.pose==='recline'));
+      const mark=scene+JSON.stringify(covers);
+      if(lastFurniture!==mark){
+        furniture.innerHTML=SanjoQuiet.covers(covers);
+        lastFurniture=mark;
+      }
+    }else if(scene!==lastFurniture){
       lastFurniture=scene;
       furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
         '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';

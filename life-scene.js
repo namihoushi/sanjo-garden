@@ -61,7 +61,7 @@
     if (scene === 'study') {
       if (t.reading || t.sutra || t.stream || t.flowers)
         drawings.push('<path d="M654 111h37v9h-37q-5 -5 0 -9Z" fill="#dfd0ac" stroke="#897052"/><path d="M657 112v7m17 -8v9" stroke="#89634d"/>');
-      if (h?.depth?.items.stone?.place==='study')
+      if (!window.SanjoQuiet && h?.depth?.items.stone?.place==='study')
         drawings.push('<path d="M320 360q6-10 16-1l-2 5h-16Z" fill="#7c8074" stroke="#5e675d"/>');
       if (h?.depth?.items.painting ? h.depth.items.painting.placed : t.jizo)
         drawings.push('<g transform="translate(386 67)" stroke="#837056"><path d="M-11 0h98m-98 132h98" stroke="#69523d" stroke-width="3"/><path d="M-8 2h92v128H-8Z" fill="#af9570"/><path d="M2 15h72v101H2Z" fill="#e4d5b2"/><ellipse cx="37" cy="45" rx="16" ry="17" fill="none" stroke="#b49b69"/><path d="M33 52q-7 -4 -5 -11q2 -8 10 -7q10 3 7 12q-1 4 -7 6q12 14 19 36q-20 12 -41 1q6 -21 17 -37Zm-5 20l19 17m-24 -9l16 -17m17 -20v46" fill="none" stroke="#68594d"/><path d="M17 97q20 -7 40 0q-18 10 -40 0Z" fill="#ac9672"/></g>');

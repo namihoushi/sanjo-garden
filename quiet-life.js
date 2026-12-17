@@ -1,0 +1,154 @@
+// Shared by the slot simulation and close-up art. Only settle() changes memory.
+(function(root){
+  'use strict';
+  const names=['尊氏','直义'];
+  const ids=['bro','tada'];
+  const work=['jizo','reading','sutra'];
+  function settle(h,g,slot,roll,entry,catAway){
+    const active=names.map(w=>h.actors[w]).map(a=>a?.status==='active'?a:null);
+    if(!active.some(Boolean))return;
+    const q=h.quiet ||= {seats:{},visits:{},papers:{}};
+    const cat=h.garden.cat;
+    const wet=['rain','snow'].includes(g.weather.kind);
+    const light=wet?'wet':g.period==='morning'?'early':'late';
+    const choices=[];
+    active.forEach((a,i)=>{
+      if(!a)return;
+      const id=ids[i];
+      // Each person keeps a separate habit for each kind of light. Count
+      // distinct days, not adjacent fifteen-minute slices of the same visit.
+      if(a.scene==='veranda'&&['look','tea','rest','birds','flowers'].includes(a.id)){
+        const seats=q.seats[id] ||= {};
+        const seat=seats[light] ||= {days:0,offset:0};
+        if(seat.date!==g.date){
+          seat.date=g.date;
+          seat.days++;
+          if(seat.days<=4){
+            const inward=i?1:-1;
+            const base=wet?16:i?(a.id==='flowers'?-23:8):(a.id==='birds'?-32:4);
+            const trial=inward*(base+Math.round(roll(slot,id+'-seat')*16)-8);
+            seat.offset=Math.round((seat.offset*(seat.days-1)+trial)/seat.days);
+          }
+        }
+      }
+      if(!catAway&&a.scene===cat.scene&&cat.action==='near'){
+        const visit=q.visits[id] ||= {days:0};
+        const affinity=Math.min(.28,visit.days*.025);
+        choices.push({id,visit,score:roll(cat.changed??slot,id+'-cat')+affinity+
+          (['reading','rest'].includes(a.id) ? .15 : 0)});
+      }
+    });
+    const pick=choices.find(c=>c.id===q.cat?.id&&q.cat.changed===cat.changed) ||
+      choices.sort((a,b)=>b.score-a.score)[0];
+    if(pick){
+      q.cat={id:pick.id,changed:cat.changed,scene:cat.scene};
+      if(pick.visit.date!==g.date){pick.visit.days++;pick.visit.date=g.date;}
+    } else delete q.cat;
+    for(const row of h.recent.slice(-12)){
+      if(row.slot!==slot||!work.includes(row.id))continue;
+      const who=row.participants[0], id=ids[names.indexOf(who)];
+      if(!id)continue;
+      // The last manuscript remains out until a different one takes its place.
+      q.papers[id]={kind:row.id,step:row.done?0:(h.active[who]?.n||1),date:row.date,done:row.done};
+    }
+    if(!active.every(a=>a?.scene==='study'&&work.includes(a.id)))return;
+    if(q.sharedDate===g.date)return;
+    q.sharedDate=g.date;
+    q.shared=(q.shared||0)+1;
+    if(q.shared===2||q.shared===5){
+      const first=q.shared===2;
+      entry(h,g,slot,{id:first?'leave-margin':'return-margin',participants:names.slice(),scene:'study',
+        text:first?'尊氏把砚往自己这边挪了挪，给直义留出展卷的地方。':'直义把纸往里收了一掌，尊氏的画笔便有了落处。'});
+      q.margin=first?'bro':'tada';
+    }
+  }
+
+  function seats(cast,scene,g,q){
+    if(scene!=='veranda'||!q)return;
+    const light=['rain','snow'].includes(g.weather.kind)?'wet':g.period==='morning'?'early':'late';
+    for(const p of cast.people){
+      const seat=q.seats[p.id]?.[light];
+      if(p.visible&&seat?.days>=2&&['sit','tea','watch'].includes(p.pose))p.x+=seat.offset;
+    }
+  }
+
+  function attention(p,peer,cat,second,speaker){
+    if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
+    const busy=['read','write','paint'].includes(p.pose);
+    if(peer?.visible&&speaker===peer.id)return 'listen';
+    const bro=p.id==='bro';
+    // Different meetings have different rhythms. A glance need not be returned.
+    const encounter=Number.isFinite(peer?.token)&&Number.isFinite(p.token)?Math.max(peer.token,p.token):0;
+    const beat=(second+encounter%29)%(67+encounter%53);
+    if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
+       &&second%(bro?13:19)<(bro?4:3))return 'cat';
+    if(peer?.visible&&((bro&&beat>=8&&beat<13)||(!bro&&beat>=(encounter%3===1?37:11)&&beat<(encounter%3===1?41:15))))return 'glance';
+    if(busy)return second%(bro?17:23)<3?'pause':'work';
+    return 'quiet';
+  }
+
+  function detail(h){
+    const q=h?.quiet, items=h?.depth?.items;
+    return {bro:q?.papers.bro,tada:q?.papers.tada,stone:items?.stone?.place==='study',
+      margin:q?.margin,hung:!!items?.painting?.placed};
+  }
+  function desk({bro,tada,stone,margin,hung}){
+    const x=margin==='bro'?16:0, y=margin==='tada'?-12:0;
+    // Low desk, rolled sheets and a hanging work board on the side of the room.
+    let out='';
+    if(tada){
+      const n=tada.done?1:Math.min(3,tada.step);
+      out+='<g data-manuscript="'+(tada.kind==='sutra'?'sutra':'reading')+'" transform="translate('+y+' -10)">';
+      for(let i=0;i<n;i++)out+='<path transform="translate('+(-3*i)+' '+(-3*i)+')" fill="#f1e2b9" stroke="#836346" d="M257 350h84l9 11h-98Z"/>';
+      out+='<g transform="translate(0 '+(-3*(n-1))+')"><path stroke="#625447" d="M272 353v5m4-6v5m5-4v4m5-5v6m15-6v5m4-5v4m4-4v5m5-4v4"/><path stroke="#b85138" stroke-width="2" d="M291 350l1 12"/></g></g>';
+    }
+    if(stone)out+='<g data-paperweight="" transform="translate('+(331+y)+' 340)"><ellipse cy="4" rx="12" ry="4" opacity=".3"/><path fill="#687572" stroke="#394547" d="M-10 2Q-9-6 1-6Q10-6 10 1Q6 7-10 2Z"/><path d="M-6-2q3-3 9-1" stroke="#cfceaa" fill="none"/></g>';
+    if(margin==='bro'){
+      // The base study artwork also contains the inkstone. Place a lacquered tray
+      // over its old footprint before moving it along the desk.
+      out+='<path d="M475 339h52l7 11h-59Z" fill="#705037" stroke="#513821"/>'+
+        '<g data-inkstone="" transform="translate(492 340)"><rect width="34" height="9" rx="2" fill="#302c29" stroke="#171617"/>'+
+        '<path d="M4 2h12v5H4Z" fill="#545049"/></g>';
+    }
+    if(bro){
+      out+='<g transform="translate('+x+' -10)"><path d="M401 355l24-4m-12 6 28-4" stroke="#5b3922" stroke-width="2.4"/><path d="M401 355l-9 4 6-5" fill="#292622"/></g>';
+      if(!bro.done||!hung){
+        const step=bro.done?4:bro.step;
+        out+='<g data-sketch="'+step+'" transform="translate(661 340) rotate(6) skewX(-12) scale(1 .72)">'+
+          '<path fill="#695137" opacity=".25" d="M-43 3h104v106H-43Z"/><path fill="#efdfb7" stroke="#93734b" d="M-48 0H54v103H-48Z"/>'+
+          '<path fill="#a47a42" stroke="#5a3923" d="M-53-3h112v7H-53Z M-53 99h112v6H-53Z"/>'+
+          '<g stroke="#54493b" stroke-linecap="round" stroke-width="1.6" fill="none"><circle cy="34" r="15"/>'+
+          '<path d="M-8 34h5m6 0h4M0 35l-1 4m-2 4h5M-12 46Q-29 61-28 88"/>'+
+          (step>=2?'<path d="M11 46Q29 52 27 88Q0 95-28 88M-4 54l-9 16 15 6 13-12"/>':'')+
+          (step>=3?'<path d="M-15 50Q-8 64 12 74L5 90M-19 61q-1 12 14 25M12 49L2 60m15 9-6 19M-24 78l7 12"/>':'')+
+          (step>=4?'<circle cy="34" r="24" stroke="#b5984b"/><rect x="34" y="77" width="10" height="12" stroke="#a54d36"/>':'')+'</g></g>';
+      }
+    }
+    return out;
+  }
+  // Use the existing independent wake decisions. Each quilt rests at the
+  // foot of its own mat for a while before it goes to the side of the room.
+  function beddingState(g,company,away){
+    if(g.minutes<300||g.minutes>=1260)return [];
+    return ids.filter(id=>!away?.[id]&&!company?.sleep?.[id]).map(id=>({
+      id,folded:g.minutes>=(id==='bro'?492:468)
+    }));
+  }
+  function covers(state){
+    return state.map(({id,folded})=>{
+      const bro=id==='bro', x=folded?(bro?687:106):(bro?516:265);
+      const color=bro?'#985744':'#595550', edge=bro?'#773526':'#35322f';
+      return '<g data-quilt="'+id+'" transform="translate('+x+' '+(folded?367:391)+')" stroke-linejoin="round" stroke="'+edge+'">'+
+        '<ellipse cy="12" rx="54" ry="8" fill="#594131" opacity=".2" stroke="none"/>'+
+        (folded?'<rect x="-46" y="-8" rx="5" width="93" height="20" fill="'+edge+'"/><path d="M-42 7H42" stroke="#ddbb83" stroke-width="3"/>':'')+
+        '<g transform="translate(0 '+(folded?-12:0)+')"><path d="M-48 7L-40-14Q-13-17 14-14L40-13L49 7Q26 13-8 9Q-44 7-48 7Z" fill="'+color+'"/>'+
+        '<path d="M-46 4Q-20 2 0 5T47 4M-41-10Q-20-12 0-9T40-10" stroke="#e2c798" fill="none" stroke-width="2"/>'+
+        '<path d="M-28-14L-32 2M12-13L16 4M30-8L32-2" fill="none"/>'+
+        (folded?'':'<path d="M-44-9L-64 1L-57 13L-29 9Z" fill="'+color+'"/>')+'</g></g>';
+    }).join('');
+  }
+
+  const api={beddingState,covers,settle,seats,attention,detail,desk};
+  if(typeof module!=='undefined')module.exports=api;
+  else root.SanjoQuiet=api;
+})(globalThis);
