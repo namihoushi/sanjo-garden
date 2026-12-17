@@ -179,6 +179,61 @@
   collection.id='gardenCollection';
   const title=document.createElement('summary');title.textContent='书匣';
   collection.append(title);main.append(collection);
+  // The drawing in the chest is a paper doll. It can observe, never dress, the actor.
+  const chest=document.createElement('details'), heading=document.createElement('summary');
+  chest.id='robeChest';
+  const note=document.createElement('p'),paper=document.createElement('iframe');
+  paper.title='尊氏试衣绘卷';
+  paper.style.cssText='display:block;width:100%;height:740px;border:0';
+  note.textContent='试搭只留在画上。院子里穿哪一身，由尊氏自己定。';
+  chest.append(heading,note);
+  collection.append(chest);
+  const brother=rigs.bro,neck=brother.detail.neck;
+  const hat=neck.querySelectorAll('[fill="#22201e"],[fill="#2e2b28"],[stroke="#55504a"]');
+  const locks=make('g'),ornament=make('g',{'stroke-width':.7});
+  neck.append(locks);
+  brother.native.querySelector('[data-layer=robe]').append(ornament);
+  const weave=make('pattern',{id:'broWeave',width:16,height:16,patternUnits:'userSpaceOnUse'});
+  stage.prepend(weave);
+  const clothStyle=document.createElement('style');
+  clothStyle.textContent=`
+    #bro [fill="#8e4a3a"]{fill:url(#broWeave)}
+    #bro [fill="#743a2e"]{fill:var(--bro-dark)}
+    #bro [stroke="#b56b55"]{stroke:var(--bro-light)}
+    #bro [stroke="#efe5d2"]{stroke:var(--bro-tie)}
+  `;
+  document.head.append(clothStyle);
+  let dressed;
+  chest.ontoggle=()=>{
+    if(chest.open&&!paper.parentNode){
+      paper.src='wardrobe.html?v=1#'+dressed;
+      chest.append(paper);
+    }
+  };
+  function dress(){
+    const look=SanjoWardrobe.current(s.livingHistory,garden());
+    heading.textContent='尊氏衣笥 · '+look.mood+' · '+look.color;
+    if(dressed===look.key)return;
+    dressed=brother.actor.dataset.outfit=look.key;
+    paper.contentWindow?.postMessage(dressed,location.origin);
+    const [,hair,motif,,token]=look.v;
+    const [cloth,dark,light]=look.palette;
+    for(const [key,value] of Object.entries({dark,light,tie:look.trim}))
+      brother.actor.style.setProperty('--bro-'+key,value);
+    const motifs=[
+      '<circle cx="8" cy="8" r="4"/><path d="M4 7h8M4 9h8"/>',
+      '<path d="M8 7C2 1 14 1 9 7C17 1 17 13 10 9C15 16 4 16 7 10C0 14 0 3 8 7Z"/>',
+      '<path d="M0 16Q8 1 16 16M0 8Q8 -7 16 8M3 16Q8 7 13 16"/>',
+      '<path d="M0 8L8 0L16 8L8 16Z"/>',
+      '<circle cx="4" cy="4" r="1"/><circle cx="12" cy="12" r="1"/>',''];
+    weave.innerHTML='<rect width="16" height="16" fill="'+cloth+'"/><g stroke="#fff1d4" opacity=".37" fill="none">'+motifs[motif]+'</g>';
+    hat.forEach(n=>n.style.display=hair?'none':'');
+    locks.innerHTML=hair?'<path fill="#292427" d="M446 250Q449 224 479 234Q495 239 489 266L484 251Q462 235 446 250Z"/>'+
+      (hair===1?'<ellipse cx="475" cy="230" rx="10" ry="6" fill="#292427"/>':
+      '<path d="M485 242Q495 258 508 305L490 295L485 273Z" fill="#292427"/>'):'';
+    ornament.innerHTML=token===1?Array.from({length:8},(_,i)=>'<circle cx="'+(492+Math.sin(i*.6)*4)+'" cy="'+(310+i*3)+'" r="2" fill="#daa056"/>').join(''):
+      token===2?'<path d="M490 320l-9 -7 6 1 1 -9 4 7 7 -4 -3 8 4 1Z" fill="#ed772e"/>':'';
+  }
   function gatherPanels(){
     for(const node of [...main.querySelectorAll(':scope > .cols, :scope > details.panel, :scope > #toolbar')])
       collection.append(node);
@@ -578,6 +633,7 @@
   const before=paint;
   paint=function(){
     before();
+    dress();
     const scene=stage.dataset.scene || 'veranda';
     bay.style.display=bayPaper.style.display=scene==='study'?'':'none';
     desk.style.display=scene==='study'?'':'none';
