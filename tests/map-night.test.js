@@ -550,4 +550,19 @@ console.log('近景の松の雪（溪边、松径前景的松和山居图的松�
   }
 }
 
+console.log('月白・雪明かりは人に被らない（月白、雪光不叠在人物和前景松上）');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const { TSUKI } = require('../map-light.js');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(JSON.stringify(TSUKI.hito) === JSON.stringify(['tada', 'bro', 'cat']), '挖掉的人物：尊氏、直义、猫');
+  ok(/<mask id="ctHito"[^']*<rect width="800" height="450" fill="#fff"\/>'/.test(src) && /'<g filter="url\(#ctKuro\)">' \+ TSUKI\.hito\.map\(id => `<use href="#\$\{id\}"\/>`\)/.test(src),
+    'ctHito：整幅白，减去人物本身的剪影（实时 <use>，ctKuro 涂黑）');
+  ok(/<filter id="ctKuro"><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"\/>/.test(src), 'ctKuro：颜色变黑，只留透明度（不在场的人透明度 0，不挖洞）');
+  ok(/closeMoonPool\.innerHTML = '<g mask="url\(#ctHito\)"><rect [^']*fill="url\(#ctWash\)"\/><\/g>'/.test(src), '月白层套 ctHito');
+  ok(/closeYukiPool\.innerHTML = '<g mask="url\(#ctHito\)"><rect [^']*fill="url\(#cyWash\)"\/><\/g>'/.test(src), '雪光层套 ctHito');
+  ok(/<mask id="csTsukiNiwa-\$\{room\}"[\s\S]{0,200}a\.matsu\.map\(t => `<use href="#csMatsuK" transform="\$\{t\}"\/>`\)/.test(src), '溪边、松径的月白遮罩挖掉前景松（csMatsuK）');
+  ok(/else if \(YAMA_ART\[scene\]\) closeMoonPool\.setAttribute\('mask', `url\(#csTsukiNiwa-\$\{scene\}\)`\)/.test(src), '溪边、松径用 csTsukiNiwa，廊下仍是 csGarden');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);
