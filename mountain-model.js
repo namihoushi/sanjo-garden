@@ -24,7 +24,7 @@
     shrine:[junction,ridge,sites.pines.via,sites.pines.at,sites.shrine.via,sites.shrine.at],
     road:[junction,[801,555],[862,540],bridge,[1030,551],sites.road.via,sites.road.at]
   };
-  const actions={reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
+  const actions={breakfast:['sit','用朝膳'],supper:['sit','用夕膳'],nap:['sit','午睡'],airing:['sit','晾书'],reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
     flowers:['flowers','看花'],birds:['watch','观鸟'],stones:['gather','拾石'],stream:['watch','察看溪水'],
     listen:['watch','听水'],look:['flowers','赏庭'],tea:['tea','饮茶'],rest:['sit','闲坐'],
     'pine-watch':['walk','沿松径行走'],hearth:['sit','围炉'],incense:['sit','焚香']};

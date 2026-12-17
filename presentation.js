@@ -66,6 +66,11 @@
   // during a blink. All movement is relative to the existing neck pose.
   const detailStyle=document.createElement('style');
   detailStyle.textContent=`
+    @keyframes sanjo-meal{0%,60%,100%{translate:0 4px}24%,38%{translate:0 -22px;rotate:3deg}}
+    @media(prefers-reduced-motion:no-preference){
+      .meal-hand{animation:sanjo-meal 8s ease-in-out infinite}
+      #tada .meal-hand{animation-duration:10.7s;animation-delay:-4s}
+    }
     @keyframes sanjo-blink{0%,47%,51%,96%,100%{opacity:1}49%,98%{opacity:0}}
     @keyframes sanjo-trace{0%,100%{translate:0 0}45%{translate:1px 1px}65%{translate:-1px 2px}}
     @keyframes sanjo-stroke{0%,65%,100%{rotate:0deg}24%{rotate:3deg}40%{rotate:-2deg}}
@@ -112,7 +117,7 @@
     const winter=season==='冬';
     collar.setAttribute('stroke',winter?(p.id==='bro'?'#c39a65':'#8e8274'):'#e3dfc8');
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
-    const look=reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
+    const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
       SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
@@ -184,6 +189,8 @@
 
   const hit=make('g',{id:'objectTargets'});
   stage.append(hit);
+  const dailyProps=make('g',{id:'dailyProps','pointer-events':'none'});
+  rigs.cat.actor.before(dailyProps);
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
@@ -326,7 +333,7 @@
       else node.removeAttribute('transform');
     }
     if(head){
-      const tilt=leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
+      const tilt=p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -344,7 +351,7 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play'].includes(p.company)&&p.companyBy===id;
-    const reach=tug||['read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const reach=tug||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
@@ -380,6 +387,10 @@
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
       prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
+    else if(p.pose==='eat'){
+      r.added.innerHTML='<g class="meal-hand" style="transform-origin:'+near+'px -62px">'+arm(near,-74)+
+        '<g transform="translate('+near+' -74) scale('+facing+' 1)" stroke="#663a20" stroke-width="2.2" stroke-linecap="round"><path d="M-14 7L19-14M-12 10L20-11"/></g></g>';
+    }
     else if(p.pose==='tea')r.added.innerHTML=arm(near,-96)+prop('bowl',near,-103);
     else if(p.pose==='offer')r.added.innerHTML=arm(near*1.8,-49)+prop('bloom',near*1.8,-58);
     else if(p.pose==='pet')r.added.innerHTML=arm(near*1.85,-11);
@@ -645,6 +656,13 @@
       }
     }
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
+    const daily=scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'';
+    if(dailyProps.lastMarkup!==daily){
+      dailyProps.innerHTML=daily;
+      dailyProps.lastMarkup=daily;
+    }
+    furniture.style.display=daily&&scene==='veranda'?'none':'';
+    if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);

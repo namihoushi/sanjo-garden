@@ -1,10 +1,14 @@
 // One page per JST evening. Prose never feeds back into world facts.
 (function(root){
 'use strict';
+  const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
 const writers=['尊氏','直义'];
 // A heading travels with its observation. Only observations available to this
 // writer can enter the day's selection. Separate arrays keep voices distinct.
 const leaves={
+ breakfast:['朝膳/捧起饭碗，忽然想起梦里也在用饭。倒吃了两顿。|一箸/早起第一口饭，嚼得慢，竟有栗子的甜味。|白气/热汤的白气往脸上扑，眼前的小院便起了雾。','第一口/早膳时先饮汤，才知道自己已渴了好一会儿。|汤碗/碗口薄，汤沿着碗边先凉。先从这里喝。|箸/晨起手指还僵，拿起箸来才灵便。'],
+ supper:['夕膳/饭将尽时，那一点锅底香才肯出来。|漆碗/碗里的天光一晃，竟让我一口喝了。|余香/饭后嘴里还有点甜，且不急着喝茶。','膳后/用饭时想通一件事。待放下箸，觉得还有两处不妥。|末箸/留到最后的一口，往往是最先看中的。|空碗/食毕见碗底细纹，原来漆下的木理依然看得出。'],
+ nap:['午梦/梦见有人在远处叫我。睁开眼，原来头还枕在自己的肩上。|一盹/闭眼只想歇一歇。梦里倒走了许多路。|醒来/睡醒的那一刻，竟忘了今日是今日。','昼寝/本来只想闭目片刻。既已睡着，片刻之说便无从考证。|梦中/梦里有一段极通顺的文章，醒来只记得末尾一个也字。|短眠/廊下午睡，醒来心中所思，仍是睡前那一句。'],
  tea:[
  '盏底/喜欢茶将尽时的颜色。端起来浅，放下去又深了。|烫/两手捧茶，左右手竟有一个先嫌烫。|水纹/一口茶下去，碗里还晃着好几圈。|青/若拿茶色去画山，远山须多添几勺水。|白气/吹开茶烟，恰好给鼻子留一条路。|两手/一碗茶，手暖得比肚子早。|余味/咽下去略等一等，还有一口甜的。|圆/茶面上那一圈亮边，缺处正在我嘴边。',
  '次第/茶凉了些，反而尝得出苦尽处的甘味。|斟酌/注茶将满便须两手。少注一指，省事许多。|持盏/茶盏转了半周，才觉手指总在同一处落下。|一口/喝茶时想到一个极好的譬喻。茶尽，譬喻亦尽。|水痕/盏内茶痕有浅深。若果真能据此数出喝了几口，倒也有趣。|等/候茶稍凉的工夫，正好把一件事从头想过。|茶色/茶的浓淡，单凭颜色竟不大判得准。|习惯/饮茶先闻香。今日才留意到自己有这一步。'],
@@ -111,6 +115,10 @@ const after={
 };
 // Essays about remembered events are only eligible for the actual participant.
 const essays={
+ 'mountain-chestnuts':['栗子/山下捎来的栗子，直义把大的分给我，自己拿小的。趁他低头，我换了回来。\n\n小的甜。','栗/大小两枚，拣大的给兄上。低头去取箸，眼角瞥见一只手，极快。\n\n兄上果然换了。'],
+ 'quiet-tada':['一声/直义坐着睡着了。我把手往袖里一藏，连衣裳也不许它响。\n\n末了却是我自己打了一个喷嚏。',null],
+ 'quiet-bro':[null,'轻放/兄上在廊下睡去。才知平日随手放下一件东西，竟有这样大的声音。\n\n下回垫一方布。'],
+ 'dry-scrolls':[null,'散潮/连阴以后，卷边摸起来有些软。今日见晴，趁廊下有风，把书摊开。\n\n一页一页翻过去，竟又把原先略过的几行读完了。'],
  'leave-margin':['一掌/我的砚往旁边一挪，直义的纸便能舒舒服服铺平了。\n\n砚底下露出一小方干净的木头，颜色比四周浅。想来它在这里坐得比我还久。','案上/卷子展到一半，正要折回去看，兄上把砚移了。恰好空出一掌。\n\n他仍旧低头画他的。'],
  'return-margin':['宽处/画到边上，手肘底下忽然宽了。直义把纸收了过去。\n\n看来这一掌宽的地方，是我两个轮流借用的。','余地/前回兄上移砚，今日我把纸收进来一掌。笔尖用不了多少地方，执笔的手却要转得开。'],
  'stone-paper':[null,'不动/纸角屡屡卷起，便借了兄上从溪边拾回的圆石。稍稍移近些，压住了字，移远些，纸又从底下溜出来。\n\n说也奇怪，溪里那么大的水推着它走了不知多少年，如今到了我的案上，偏偏用得着它不肯动这一点。'],
@@ -132,7 +140,7 @@ function collect(h,g,draft,slot){
     const a=h.actors[who], seen=draft.seen[i];
     if(a?.status==='active'){
       seen[a.id]??=g.minutes;
-      if(cat.scene===a.scene && cats.includes(cat.action))seen[cat.action]??=g.minutes;
+      if(a.id!=='nap'&&cat.scene===a.scene && cats.includes(cat.action))seen[cat.action]??=g.minutes;
     }
     for(let k=h.recent.length-1;k>=0&&h.recent[k].slot===slot;k--){
       const e=h.recent[k];
@@ -231,7 +239,7 @@ function finish(book,draft,h){
     else if(e.done||['seedling','save-seed','flower','fruit','shoot','notice-plant','notice-bird','compare-water','path-meeting'].includes(e.id))annals.push(e.text);
     recent.add(e.text);
   }
-  book.pages[draft.date]={date:draft.date,weather:draft.weather,notes,annals:annals.slice(0,3),cat:cat.slice(0,1)};
+  book.pages[draft.date]={date:draft.date,weather:draft.weather,home:Daily.leaf(h,draft.date),notes,annals:annals.slice(0,3),cat:cat.slice(0,1)};
   book.last=draft.date;
 }
 function observe(state,h,g,slot){

@@ -52,6 +52,18 @@ async def main():
         if OUT:
             os.makedirs(OUT,exist_ok=True)
             await box.screenshot(path=os.path.join(OUT,'phone.png'))
+        recap=box.locator('#absenceSummary')
+        assert '60篇手记' in await recap.inner_text()
+        await recap.locator('button').click()
+        assert await box.locator('select').nth(1).input_value()=='1'
+        album=box.locator('details').filter(has_text='尊氏画册')
+        await album.locator('summary').click()
+        assert await album.locator('svg').is_visible()
+        if OUT:
+            await album.screenshot(path=os.path.join(OUT,'album.png'))
+        date=await album.locator('option:checked').inner_text()
+        await album.locator('button').click()
+        assert int(await box.locator('select').nth(1).input_value())==int(date[-2:])-1
         await a.close()
         await f.wait_for_function('isLeader')
         await f.reload()
