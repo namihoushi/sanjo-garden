@@ -62,5 +62,9 @@ ok(jibutsu(0, []).flame === 1 && jibutsu(1, []).flame === 1, '常灯明昼夜都
 ok(jibutsu(1, []).glow > jibutsu(0, []).glow && jibutsu(0, []).glow > 0, '天黑后灯光更明显，白天只是小小的火');
 ok(jibutsu(0, cast).smoke === 1 && jibutsu(0, []).smoke === 0, '有人在时香炉里才有烟');
 ok(jibutsu(0, [{ zone: 'shrine', pose: 'sleep' }]).smoke === 0, '睡着的人不算在焚香');
+// 常灯明の灯影（2026-12-17）：夜色之上另加的灯影，白天没有，天黑后 .6，不随有没有人改变（灯昼夜都点着）
+ok(jibutsu(0, cast).pool === 0 && jibutsu(0, []).pool === 0, '白天常灯明不另加夜色上的灯影');
+ok(jibutsu(1, []).pool === .6 && jibutsu(1, cast).pool === .6, '夜里灯影 .6，有没有人都一样');
+ok(jibutsu(.5, []).pool === .3, '黄昏按天色渐亮（.5 → .3）');
 ok(lampPlan(1, [], true).shrine > 0 && lampPlan(1, cast, false).shrine === lampPlan(1, [], true).shrine, '山居图上小佛堂的常灯明和近景一致：夜里总亮着');
 console.log(`shrine: ${n} 项全部通过`);
