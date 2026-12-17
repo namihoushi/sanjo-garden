@@ -17,6 +17,7 @@
     shrine:{name:'小佛堂',bro:[574,374,.75],tada:[228,376,.75],cat:[690,412,.58]}
   };
   const activities={
+    breakfast:'eat',supper:'eat',nap:'doze',airing:'air',
     reading:'read',sutra:'write',jizo:'paint',flowers:'flowers',birds:'watch',stones:'gather',
     stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','pine-watch':'walk',hearth:'sit',incense:'sit'
   };
@@ -29,7 +30,7 @@
     stream:{sougyoku:[396,318,148,72]}
   };
   const labels={cat:'猫',tea:'茶具',scroll:'书卷',flowers:'庭前花木',shoji:'明障子',lamp:'灯火',hanging:'地藏挂轴',gift:'廊下的赠物',irori:'地炉',pot:'吊锅',lattice:'连子窗',zushi:'厨子与地藏',tomyo:'常灯明',koro:'香炉',kyozukue:'经案',sougyoku:'漱玉'};
-  const poses=['stand','walk','sit','recline','read','write','paint','tea','flowers','watch','gather','turn','talk','offer','pet'];
+  const poses=['eat','doze','air','stand','walk','sit','recline','read','write','paint','tea','flowers','watch','gather','turn','talk','offer','pet'];
 
   function layout(scene,state,{browse=false,speaker=null,cue=null}={}){
     const space=spaces[scene] || spaces.veranda;

@@ -53,6 +53,7 @@
       Object.assign(cat,{scene,action,changed:slot});
       if (action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;
+        if(h.household)h.household.catSpot=scene;
         d.catSpots[scene] = (d.catSpots[scene] || 0)+1;
         if (d.catSpots[scene]===5) entry(h,g,slot,{id:'cat-home',text:'猫这几日总选'+places[scene]+'睡午觉。'});
       }

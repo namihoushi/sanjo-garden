@@ -3,6 +3,7 @@
   'use strict';
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
+  const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
   const Quiet=typeof module!=='undefined'?require('./quiet-life.js'):root.SanjoQuiet;
   const Daybook=typeof module!=="undefined" ? require("./daybook.js") : root.SanjoDaybook;
   const SLOT = 900000;
@@ -20,6 +21,7 @@
   const people = ['尊氏', '直义'];
   const subjects = { flowers:'plant', birds:'bird', reading:'scroll', sutra:'ink', jizo:'ink', stones:'water', stream:'water' };
   const ordinary = {
+    ...Daily.activities,
     rest:{id:'rest',scene:'veranda',name:'在廊下歇息'},
     tea:{id:'tea',scene:'veranda',name:'沏茶'},
     listen:{id:'listen',scene:'stream',name:'听水'},
@@ -124,8 +126,12 @@
       // 小佛堂: the walk up is long, so it is a short and occasional visit, most often in the morning (朝の勤め)
       const shrineVisit = p.id==='incense' ? (g.period==='morning' ? SHRINE_MORNING : SHRINE_DAY) : 0;
       const plum = who==='直义' && h.culture?.plum?.stage==='bloom' && ['reading','sutra','look'].includes(p.id) ? .14 : 0;
-      const score = random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
-        (context ? .23 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
+      // A seasonal interest should not displace every other project for months.
+      const interest=p.who?random(h.ecologyDay,who+p.id+'-inclination')*.32:0;
+      const indoors=p.scene==='study'?(wet?.18:.10):0;
+      const freshStart=p.who&&h.completed[p.id]&&Date.parse(g.date)-Date.parse(h.completed[p.id])<4*864e5?-.24:0;
+      const score = interest + indoors + freshStart + random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
+        (context ? .12 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;
   }
@@ -187,7 +193,7 @@
       const {from,to,id,scene} = h.invitation;
       const recipient = actors[to];
       const sender = actors[from];
-      const accepted = sender?.id === id && recipient?.status !== 'active' &&
+      const accepted = !Daily.next(h,from,g) && !Daily.next(h,to,g) && sender?.id === id && recipient?.status !== 'active' &&
         !(wet && ['stream','pines'].includes(scene)) && random(slot,to+'reply') < 0.72;
       h.invitation = null;
       h.response = {slot,from:to,to:from,accepted};
@@ -209,6 +215,11 @@
     }
     for (const who of people) {
       if (actors[who]?.status === 'active') continue;
+      const due=Daily.next(h,who,g);
+      if(due){
+        actors[who]=Daily.start(h,who,due,g,slot);
+        continue;
+      }
       const previous = actors[who];
       const pausedProject = h.worked[who]!==g.date && previous?.status === 'interrupted' && h.active[who]?.id === previous.id &&
         !(wet && ['stream','pines'].includes(previous.scene));
@@ -232,8 +243,9 @@
         actors[who].intent = 'invite';
       }
     }
+    if(people.some(w=>actors[w]?.id==="nap"))return;
     Depth.observe(h,g,slot,day,random,entry);
-    Culture.daylight(h,g,day,slot,entry,random);
+    if(!people.some(w=>actors[w]?.intent==="routine"))Culture.daylight(h,g,day,slot,entry,random);
     if (h.pathMeeting!==g.date && people.every(who=>actors[who].scene==='pines') &&
         Math.abs(actors[people[0]].since-actors[people[1]].since)===1) {
       h.pathMeeting=g.date;
@@ -257,7 +269,10 @@
     // Limit catch-up work for abandoned saves. The wall clock still advances to today.
     for (let slot = Math.max(h.cursor+1,last-370*96+1); slot <= last; slot++) {
       const g = env(slot * SLOT);
-      tick(h,g,slot,blocked(g,slot * SLOT));
+      const busy=blocked(g,slot*SLOT);
+      Daily.begin(h,g,Math.floor((slot*SLOT+JST)/DAY),slot,random,busy);
+      tick(h,g,slot,busy);
+      Daily.record(h,g,slot,entry,busy);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(state.daybook)Daybook?.observe(state,h,g,slot);
       h.cursor = slot;

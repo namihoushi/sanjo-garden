@@ -21,7 +21,16 @@
   });
   heading.append(month,date,by);
   nav.append(prev,latest,next);
-  box.append(heading,page,nav,bookmark,extra);
+  const recap=el('details');
+  recap.id='absenceSummary';
+  const summary=el('summary','小院近况'),copy=el('p');
+  const firstMissed=button('从第一篇读起',()=>{
+    by.value='0';
+    show(pages.findIndex(p=>p.date>=recap.dataset.from));
+  });
+  recap.append(summary,copy,firstMissed);
+  recap.hidden=true;
+  box.append(recap,heading,page,nav,bookmark,extra);
   month.onchange=()=>show(pages.findIndex(p=>p.date.startsWith(month.value)));
   date.onchange=()=>show(+date.value);
   by.onchange=()=>show(index);
@@ -67,13 +76,47 @@
     d.append(body);
     extra.append(d);
   }
+  function album(art){
+    const d=el('details'),list=pages.filter(p=>art?p.home?.art:Number.isInteger(p.home?.note));
+    d.append(el('summary',art?'尊氏画册 · 地藏小像':'直义读书札记'));
+    extra.append(d);
+    if(!list.length){d.append(el('p',art?'待下一幅收笔。':'待下一卷读完。'));return}
+    const select=el('select'),content=el('div');
+    select.setAttribute('aria-label',art?'画作日期':'读毕日期');
+    list.reverse().forEach((p,i)=>option(select,i,p.date));
+    const draw=()=>{
+      const p=list[+select.value],a=p.home.art;
+      content.replaceChildren();
+      if(art){
+        const picture=el('div');
+        picture.innerHTML=SanjoEveryday.painting(a);
+        content.append(el('strong',SanjoEveryday.studies[a.motif]||'小像'),picture);
+      }else{
+        const n=SanjoEveryday.notes[p.home.note];
+        if(n)content.append(el('strong',n[0]),el('p',n[1]));
+      }
+      content.append(button('看当日手记',()=>{
+        by.value='0';show(pages.indexOf(p));box.scrollIntoView({block:'start'});
+      }));
+    };
+    select.onchange=draw;
+    d.append(select,content);
+    draw();
+  }
   window.renderDaybook=state=>{
     const h=state.livingHistory||{}, items=h.depth?.items||{};
-    const revision=[state.daybook?.start,state.daybook?.last,JSON.stringify(items)].join('/');
+    const revision=[state.daybook?.start,state.daybook?.last,JSON.stringify(items),state.returnRange?.until].join('/');
     if(revision!==key){
       key=revision;
       const follow=index===pages.length-1, old=pages[index]?.date;
       pages=Object.values(state.daybook?.pages||{}).sort((a,b)=>a.date.localeCompare(b.date));
+      const range=state.returnRange, text=SanjoEveryday.recap(pages,range);
+      recap.hidden=!text;
+      if(text){
+        if(recap.dataset.from!==range.from)recap.open=true;
+        recap.dataset.from=range.from;
+        copy.textContent=text;
+      }
       month.replaceChildren();
       for(const m of new Set(pages.map(p=>p.date.slice(0,7))))option(month,m,m.replace('-','年')+'月');
       show(follow?pages.length-1:Math.max(0,pages.findIndex(p=>p.date===old)));
@@ -92,6 +135,7 @@
         for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
       section('旧事与物语',stories);
       section('猫咪小记',dated('cat'));
+      album(true);album(false);
       open.forEach((v,j)=>extra.children[j].open=v);
     }
     // Original story manuscripts keep their own game-day calendar.

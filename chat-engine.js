@@ -65,7 +65,7 @@
   }
   function together(scene) {
     const actors = s.livingHistory?.actors;
-    return !SanjoLife.visible(s) || Object.values(actors).every(actor => actor.scene === scene);
+    return !SanjoLife.visible(s) || Object.values(actors).every(actor => actor.scene === scene && actor.id!=='nap');
   }
   function ctx() {
     const g = garden(), l = g.lunar || {}, st = document.querySelector('main > svg');
