@@ -303,7 +303,7 @@
   // where it comes only through paper and lattice, by TSUKI.room — and out of doors a pale 月白 wash is laid over the
   // shade on the ground. Cloud, rain, snow and a new moon leave the night as it was. lift: shade taken off; wash: the
   // wash layer's opacity. Nothing by day.
-  const TSUKI = { out: .1, room: .04, wash: .55, outdoor: ['veranda', 'stream', 'pines'] };
+  const TSUKI = { out: .1, room: .04, wash: .55, outdoor: ['veranda', 'stream', 'pines'], hito: ['tada', 'bro', 'cat'] };
   function tsukiakari(g, scene, dark) {
     if (!g || !scene || g.weather.kind !== 'clear') return { lift: 0, wash: 0 };
     const k = moonlight(g) * clamp(dark), out = TSUKI.outdoor.includes(scene);
@@ -590,8 +590,20 @@
   if (stage) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<linearGradient id="ctWash" x2="0" y2="1"><stop offset=".25" stop-color="#b9c6da" stop-opacity="0"/><stop offset=".6" stop-color="#b9c6da" stop-opacity=".45"/><stop offset="1" stop-color="#c8d2e0" stop-opacity=".6"/></linearGradient>');
+    // 月白・雪明かりは人に被らない (Claude, 2026-12-17): both washes are screened over the night shade, and the shade lies
+    // over the people too, so at a bright full moon the wash laid a milky veil on the brothers and the cat (a black robe
+    // went grey, the faces chalky) and on the foreground pine trunks. ctHito: everything white less the actors' own
+    // silhouettes (live <use> of #tada, #bro, #cat, blackened by ctKuro; an actor away at opacity 0 leaves no hole), so
+    // the people keep only the shade's own lift (tsukiakari().lift); csTsukiNiwa-*: the open stream and path less the
+    // pines in front (the art's #matsu), like the snow masks.
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<filter id="ctKuro"><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter>' +
+      '<mask id="ctHito" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><rect width="800" height="450" fill="#fff"/>' +
+      '<g filter="url(#ctKuro)">' + TSUKI.hito.map(id => `<use href="#${id}"/>`).join('') + '</g></mask>' +
+      Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csTsukiNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450">` +
+        '<rect width="800" height="450" fill="#fff"/><g transform="translate(0 -10)">' + a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join(''));
     closeMoonPool = el('g', { id: 'closeMoonPool', 'pointer-events': 'none', opacity: 0 });
-    closeMoonPool.innerHTML = '<rect x="0" y="0" width="800" height="450" fill="url(#ctWash)"/>';
+    closeMoonPool.innerHTML = '<g mask="url(#ctHito)"><rect x="0" y="0" width="800" height="450" fill="url(#ctWash)"/></g>';
     closeMoonPool.style.mixBlendMode = 'screen';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeMoonPool{transition:opacity 2s}</style>');
   }
@@ -600,7 +612,8 @@
     if (shade && t.lift) shade.setAttribute('opacity', Math.max(0, (parseFloat(shade.getAttribute('opacity')) || 0) - t.lift).toFixed(3));
     if (!closeMoonPool) return;
     if (shade && !closeMoonPool.parentNode) shade.after(closeMoonPool);
-    if (scene === 'veranda') closeMoonPool.setAttribute('mask', 'url(#csGarden)'); else closeMoonPool.removeAttribute('mask');
+    if (scene === 'veranda') closeMoonPool.setAttribute('mask', 'url(#csGarden)');
+    else if (YAMA_ART[scene]) closeMoonPool.setAttribute('mask', `url(#csTsukiNiwa-${scene})`); else closeMoonPool.removeAttribute('mask');
     closeMoonPool.setAttribute('opacity', t.wash);
   }
   // 雪明かり in the close-ups: a pale wash over the night shade on the lying snow (see yukiakari); masked like the snow
@@ -610,7 +623,7 @@
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<linearGradient id="cyWash" x2="0" y2="1"><stop offset=".3" stop-color="#d4dce8" stop-opacity=".5"/><stop offset="1" stop-color="#e6ebf2"/></linearGradient>');
     closeYukiPool = el('g', { id: 'closeYukiPool', 'pointer-events': 'none', opacity: 0 });
-    closeYukiPool.innerHTML = '<rect x="0" y="150" width="800" height="300" fill="url(#cyWash)"/>';
+    closeYukiPool.innerHTML = '<g mask="url(#ctHito)"><rect x="0" y="150" width="800" height="300" fill="url(#cyWash)"/></g>';
     closeYukiPool.style.mixBlendMode = 'screen';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeYukiPool{transition:opacity 2s}</style>');
   }
