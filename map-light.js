@@ -49,6 +49,21 @@
     return { k, lit: +lit.toFixed(3), line: +line.toFixed(3), near: +Math.min(SHOJI.depth, SHOJI.sill / tanP).toFixed(3),
       far: +Math.min(SHOJI.depth, line / tanP).toFixed(3), slant: +Math.tan(off).toFixed(3) };
   }
+  // 障子を開けて (Claude, 2026-12-17): when study-bay.js slides the left panel open (the gap, window x 0–GAP), the sun no
+  // longer comes through paper there. Below the blind (簾) it is the full sun: a sharp-edged patch on the tatami, brighter
+  // than the paper's glow beside it. What passes the blind lands deeper in, dimmed and striped by the slats. Same profile
+  // angle as shojiSun; the blind's hem (bay frame top + drop, stage px) is turned into a height on the wall in metres.
+  const SUKIMA = { gap: 118, top: 26, bottom: 255, floor: 290, sudare: .3 };
+  function sukima(g, bay) {
+    const sh = shojiSun(g), none = { k: 0, near: 0, clear: 0, far: 0, slant: 0, hem: SHOJI.top };
+    if (!bay || !bay.open || !sh.k) return none;
+    const off = (g.sun.az - 180) * Math.PI / 180, tanP = Math.tan(g.sun.alt * Math.PI / 180) / Math.cos(off);
+    const px = (SUKIMA.floor - SUKIMA.bottom) / SHOJI.sill;
+    const hem = Math.max(SHOJI.sill, SHOJI.sill + (SUKIMA.bottom - (SUKIMA.top + (bay.drop || 0))) / px);
+    const clear = Math.min(SHOJI.depth, Math.min(sh.line, hem) / tanP);
+    return { k: sh.k, near: sh.near, clear: +Math.max(sh.near, clear).toFixed(3), far: +Math.max(sh.near, clear, sh.far).toFixed(3),
+      slant: sh.slant, hem: +hem.toFixed(3) };
+  }
   // 縁側の日だまり: the veranda close-up looks out over the south garden, its far edge (y 320 in veranda.svg) the outer
   // edge of the boards. The eave stands about 2.4 m above the boards and reaches 0.6 m past that edge; the veranda is
   // half a ken (0.9 m) deep. The eave's shadow falls `eave / tanP − over` in from the outer edge, so the low winter sun
@@ -361,7 +376,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -650,6 +665,8 @@
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<filter id="csSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>' +
       '<filter id="csEdge" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="0 4"/></filter>' +
+      '<filter id="csSharp" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
+      '<pattern id="csSudare" width="8" height="4" patternUnits="userSpaceOnUse"><rect width="8" height="2.2" fill="#fff0c4"/></pattern>' +
       '<filter id="csBand" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="2 5"/></filter>' +
       // the veranda boards of assets/veranda.svg (art at y -10): light stays on the boards, never on the garden
       '<clipPath id="csBoards"><path d="M0 310H470L540 440H0Z"/></clipPath>' +
@@ -682,6 +699,7 @@
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
       '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>' +
+      '<path class="cs-sudare" fill="url(#csSudare)" filter="url(#csSharp)"/><path class="cs-sukima" fill="#fff0c4" filter="url(#csSharp)"/>' +
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
       '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
       '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)"/></g>' +
@@ -703,6 +721,8 @@
       '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-floor').style.mixBlendMode = 'screen';
+    closeSun.querySelector('.cs-sukima').style.mixBlendMode = 'screen';
+    closeSun.querySelector('.cs-sudare').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-band').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-post').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-teri').style.mixBlendMode = 'screen';
@@ -788,9 +808,20 @@
     // light travels away from the sun: an afternoon (western) sun throws the patch to the left
     const at = d => [w.floor + d * fy, -d * sh.slant * px];
     const [yn, sn] = at(sh.near), [yf, sf] = at(sh.far);
-    closeSun.querySelector('.cs-floor').setAttribute('d', `M${(w.x0 + sn).toFixed(1)} ${yn.toFixed(1)}H${(w.x1 + sn).toFixed(1)}` +
-      `L${(w.x1 + sf).toFixed(1)} ${yf.toFixed(1)}H${(w.x0 + sf).toFixed(1)}Z`);
+    // the study's slid-open panel (study-bay.js): direct sun through the gap, the paper's glow only from the closed part
+    let bay = null; try { bay = room === 'study' && JSON.parse(stage.querySelector('#studyBay')?.dataset.state || 'null'); } catch (e) { }
+    const sk = sukima(g, bay), gx = sk.k ? SUKIMA.gap : 0;
+    const quad = (x0, x1, [ya, sa], [yb, sb]) => `M${(x0 + sa).toFixed(1)} ${ya.toFixed(1)}H${(x1 + sa).toFixed(1)}` +
+      `L${(x1 + sb).toFixed(1)} ${yb.toFixed(1)}H${(x0 + sb).toFixed(1)}Z`;
+    closeSun.querySelector('.cs-floor').setAttribute('d', quad(w.x0 + gx, w.x1, [yn, sn], [yf, sf]));
     closeSun.querySelector('.cs-floor').setAttribute('opacity', (.55 * sh.lit).toFixed(3));
+    const sukimaEl = closeSun.querySelector('.cs-sukima'), sudareEl = closeSun.querySelector('.cs-sudare');
+    for (const [n, a, b, op] of [[sukimaEl, sk.near, sk.clear, .7], [sudareEl, sk.clear, sk.far, .7 * SUKIMA.sudare]]) {
+      const on = sk.k && b > a + .01;
+      n.setAttribute('d', on ? quad(w.x0, w.x0 + SUKIMA.gap, at(a), at(b)) : '');
+      n.setAttribute('opacity', on ? op : 0);
+    }
+    sukimaEl.setAttribute('fill', iro.floor); stage.querySelector('#csSudare rect')?.setAttribute('fill', iro.floor);
     closeSun.setAttribute('opacity', sh.k);
   }
   function placeCloseLamp() { // right above the scene art, under the people
