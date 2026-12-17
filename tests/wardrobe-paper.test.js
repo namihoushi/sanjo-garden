@@ -19,4 +19,15 @@ assert.deepEqual(pal.map(r=>r.map(x=>'#'+x)),game);
 assert.deepEqual(trim.map(x=>'#'+x),trims);
 // 4. 不再有 Q 版脸（腮红椭圆、大笑嘴）
 assert.ok(!/f29671|f6ab87/.test(paper));
+// 5. 冠发三档都是帽子（Claude, 2026-12-17）：不露顶；画法由 wardrobe.js 的 cap() 统一给出
+const Wm=require('../wardrobe.js');
+assert.equal(Wm.cap(0),'');
+assert.match(Wm.cap(1),/data-cap="momi"/);
+assert.match(Wm.cap(2),/data-cap="yo"/);
+assert.ok(paper.includes("['折乌帽子','揉乌帽子','夜帽']"));
+assert.ok(!/束发|散发|头发/.test(paper));
+assert.ok(paper.includes('src="wardrobe.js?v=')&&paper.includes('SanjoWardrobe.cap(h)'));
+assert.ok(pres.includes('SanjoWardrobe.cap(hair)'));
+const wv=index.match(/wardrobe\.js\?v=\d+/)[0];
+assert.ok(paper.includes('src="'+wv+'"')&&sw.includes("'"+wv+"'"),'wardrobe.html 与 index、sw 用同一版 wardrobe.js');
 console.log('wardrobe paper ok');

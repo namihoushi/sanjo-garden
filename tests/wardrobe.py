@@ -39,11 +39,14 @@ async def main():
         await pg.evaluate("s.livingHistory.outfit={date:garden().date,mood:'沉静',v:[1,1,2,1,1]};paint()")
         await scene('pine','tea','reading')
         assert await pg.get_attribute('#bro','data-outfit')=='11211'
+        assert await pg.locator('#bro [data-cap="momi"]').count()==1  # 揉烏帽子，不露顶
         await pg.set_viewport_size({'width':390,'height':844})
         await pg.evaluate("document.querySelector('#gardenCollection').open=document.querySelector('#robeChest').open=true")
         frame=pg.frame_locator('#robeChest iframe')
         pg.set_default_timeout(8000)
         assert '松青' in await frame.locator('#status').inner_text()
+        assert '揉乌帽子' in await frame.locator('#status').inner_text()
+        assert await frame.locator('#locks [data-cap="momi"]').count()==1
         if OUT:
             await pg.locator('#robeChest iframe').screenshot(path=os.path.join(OUT,'chest.png'))
         await frame.locator('#looks button').last.click()

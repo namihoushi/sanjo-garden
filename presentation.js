@@ -206,7 +206,7 @@
   let dressed;
   chest.ontoggle=()=>{
     if(chest.open&&!paper.parentNode){
-      paper.src='wardrobe.html?v=2#'+dressed;
+      paper.src='wardrobe.html?v=3#'+dressed;
       chest.append(paper);
     }
   };
@@ -228,9 +228,7 @@
       '<circle cx="4" cy="4" r="1"/><circle cx="12" cy="12" r="1"/>',''];
     weave.innerHTML='<rect width="16" height="16" fill="'+cloth+'"/><g stroke="#fff1d4" opacity=".37" fill="none">'+motifs[motif]+'</g>';
     hat.forEach(n=>n.style.display=hair?'none':'');
-    locks.innerHTML=hair?'<path fill="#292427" d="M446 250Q449 224 479 234Q495 239 489 266L484 251Q462 235 446 250Z"/>'+
-      (hair===1?'<ellipse cx="475" cy="230" rx="10" ry="6" fill="#292427"/>':
-      '<path d="M485 242Q495 258 508 305L490 295L485 273Z" fill="#292427"/>'):'';
+    locks.innerHTML=SanjoWardrobe.cap(hair);
     ornament.innerHTML=token===1?Array.from({length:8},(_,i)=>'<circle cx="'+(492+Math.sin(i*.6)*4)+'" cy="'+(310+i*3)+'" r="2" fill="#daa056"/>').join(''):
       token===2?'<path d="M490 320l-9 -7 6 1 1 -9 4 7 7 -4 -3 8 4 1Z" fill="#ed772e"/>':'';
   }
