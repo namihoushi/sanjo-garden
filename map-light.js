@@ -273,7 +273,11 @@
   // rises from the 香炉 only while someone is there awake to have lit it.
   function jibutsu(dark, cast) {
     const here = (cast || []).some(p => p.zone === 'shrine' && !p.away && p.pose !== 'sleep');
-    return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0 };
+    // 常灯明の灯影 (Claude, 2026-12-17): the glow above lies under the night shade (#shade, multiplied), so after dark the
+    // hall went flat and the two flames themselves turned a dull brown. `pool` is a second glow laid over the shade,
+    // screen-blended (as the study lamp and the hearth), and the flames are drawn again on top of it at full colour.
+    // Two small oil lamps, not a fire: a soft light on the 地蔵, the stands and the mats, and nothing in daylight.
+    return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0, pool: +(.6 * clamp(dark)).toFixed(3) };
   }
   // 山の端 (Claude): in the close-ups the sun and moon were placed on a flat horizon line (index.html skyPos) that lies
   // well above the drawn ridge, so on the veranda a winter sun at 0° already hung as a whole orange disc over the hills
@@ -508,6 +512,7 @@
   // 障子越しの日月 (書斎・寝所): through the paper the disc is a soft blot of light, not a crisp edge
   if (stage) (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
     `<filter id="${OBORO.id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${OBORO.blur}"/></filter>`);
+  let closeShrinePool = null;
   const closeShrine = stage && el('g', { transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0, id: 'closeShrine' });
   if (closeShrine) {
     const gaps = [[63, 33], [101, 33], [139, 33], [177, 33], [215, 32]];
@@ -521,20 +526,32 @@
       flame(262) + flame(538) +
       '<path class="cs-smoke" d="M400 302q-5-14 2-26q7-12-1-26q-7-14 3-30q6-10 2-22" fill="none" stroke="#e9e4da" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>';
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.mixBlendMode = 'screen';
-    document.head.insertAdjacentHTML('beforeend', '<style>#closeShrine{transition:opacity 1.5s}#closeShrine .cs-flame{transform-box:fill-box;transform-origin:50% 100%;animation:csFlicker 3.1s ease-in-out infinite}' +
+    // over the night shade (see jibutsu().pool): a pool round each lamp, a fainter one on the 地蔵, the flames on top
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<radialGradient id="csPool"><stop stop-color="#ffcf86" stop-opacity=".7"/><stop offset=".35" stop-color="#f0b468" stop-opacity=".28"/><stop offset="1" stop-color="#f0b468" stop-opacity="0"/></radialGradient>');
+    closeShrinePool = el('g', { id: 'closeShrinePool', transform: 'translate(0 -10)', 'pointer-events': 'none', opacity: 0 });
+    closeShrinePool.innerHTML = '<g class="csp-light"><ellipse cx="262" cy="200" rx="120" ry="130" fill="url(#csPool)"/><ellipse cx="538" cy="200" rx="120" ry="130" fill="url(#csPool)"/>' +
+      '<ellipse cx="400" cy="190" rx="90" ry="110" fill="url(#csPool)" opacity=".55"/></g>' + flame(262) + flame(538);
+    closeShrinePool.querySelector('.csp-light').style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeShrine,#closeShrinePool{transition:opacity 1.5s}#closeShrine .cs-flame,#closeShrinePool .cs-flame{transform-box:fill-box;transform-origin:50% 100%;animation:csFlicker 3.1s ease-in-out infinite}' +
       '#closeShrine .cs-smoke{animation:csSmoke 6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}' +
       '@keyframes csFlicker{0%,100%{transform:scale(1,1)}40%{transform:scale(.95,1.07)}75%{transform:scale(1.03,.95)}}' +
       '@keyframes csSmoke{0%,100%{transform:skewX(0)}50%{transform:skewX(4deg)}}' +
-      '@media (prefers-reduced-motion:reduce){#closeShrine .cs-flame,#closeShrine .cs-smoke{animation:none}}</style>');
+      '@media (prefers-reduced-motion:reduce){#closeShrine .cs-flame,#closeShrinePool .cs-flame,#closeShrine .cs-smoke{animation:none}}</style>');
   }
   function drawCloseShrine(on, g, cast, dark, prev) {
     if (!closeShrine) return;
-    if (!on) { closeShrine.setAttribute('opacity', 0); return; }
+    if (!on) { closeShrine.setAttribute('opacity', 0); if (closeShrinePool) closeShrinePool.setAttribute('opacity', 0); return; }
     const yk = yuki(g, prev);
     closeShrine.querySelector('.cs-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
     const j = jibutsu(dark, cast);
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.opacity = j.glow;
     closeShrine.querySelector('.cs-smoke').style.display = j.smoke ? '' : 'none';
+    if (closeShrinePool) {
+      const shade = document.getElementById('shade');
+      if (shade && !closeShrinePool.parentNode) shade.after(closeShrinePool);
+      closeShrinePool.setAttribute('opacity', j.pool);
+    }
     closeShrine.setAttribute('opacity', 1);
   }
   function drawCloseFire(on, g, cast, dark, prev) {

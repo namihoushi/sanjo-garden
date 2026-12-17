@@ -1,10 +1,11 @@
-# 运行：python3 tests/robata-scene.py [输出目录]   （需要 playwright 和 chromium）
+# 运行：python3 tests/shrine-scene.py [输出目录]   （需要 playwright 和 chromium）
 # 小佛堂（Claude，2026-12-13）：在正式页里
 #   1. 山居图上点小佛堂能「进入小佛堂」，近景背景是 assets/shrine.svg；
 #   2. 两人在小佛堂焚香时，近景里两人都在，常灯明有火苗，香炉有烟；格子窗里能看到雨雪（clip 在窗内）；
 #   3. 夜里没人时常灯明照样亮着（灯光比白天明显），但没有香烟；
+#      常灯明の灯影（2026-12-17）：夜里另有一层 #closeShrinePool 叠在夜色（#shade）之上，screen 混合，强度 .6，两盏火苗也画在上面；白天没有；
 #   4. 回到山居图正常；全程没有页面报错。
-# 给了输出目录就把每个时刻的近景截图存下来（看图检查用）。只读：每次全新的浏览器上下文，不保留存档。
+# 给了输出目录就把每个时刻的近景截图存下来（含去掉灯影的 -before 对照图，看图检查用）。只读：每次全新的浏览器上下文，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
 
@@ -36,7 +37,10 @@ LOOK = '''()=>{const st=document.querySelector('main > svg'),bg=[...st.querySele
     on:f&&+f.getAttribute('opacity'),flames:f?f.querySelectorAll('.cs-flame').length:0,smoke:d('.cs-smoke'),
     glow:f&&+f.querySelector('.cs-glow').style.opacity,fire:+(document.getElementById('closeFire')?.getAttribute('opacity')||0),
     win:w&&[w.getAttribute('x'),w.getAttribute('y'),w.getAttribute('width'),w.getAttribute('height')].join(),
-    snowClip:document.getElementById('snow')?.getAttribute('clip-path')||'',kind:garden().weather.kind}}'''
+    snowClip:document.getElementById('snow')?.getAttribute('clip-path')||'',kind:garden().weather.kind,
+    pool:(()=>{const P=document.getElementById('closeShrinePool'),sh=document.getElementById('shade'),k=[...st.children];
+      return P?{k:+P.getAttribute('opacity'),over:!!sh&&k.indexOf(P)>k.indexOf(sh),blend:P.querySelector('.csp-light').style.mixBlendMode,
+        flames:P.querySelectorAll('.cs-flame').length,shade:sh?+sh.getAttribute('opacity'):-1}:null})()}}'''
 
 async def visit(b, when, sit, name):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
@@ -51,6 +55,9 @@ async def visit(b, when, sit, name):
     if OUT:
         os.makedirs(OUT, exist_ok=True)
         await (await pg.query_selector('main > svg')).screenshot(path=os.path.join(OUT, f'shrine-{name}.png'))
+        # 对照图：去掉夜色之上的灯影（常灯明の灯影 以前的样子）
+        await pg.evaluate("()=>{const P=document.getElementById('closeShrinePool');if(P){P.style.transition='none';P.setAttribute('opacity',0)}}")
+        await (await pg.query_selector('main > svg')).screenshot(path=os.path.join(OUT, f'shrine-{name}-before.png'))
     await pg.click('.mountain-return button')
     back = await pg.evaluate('!SanjoMountain.indoor() && !document.querySelector(".mountain-shell").hidden')
     await ctx.close()
@@ -65,6 +72,7 @@ async def main():
         check(i['bro'] and i['tada'], '两人都在近景里')
         check(i['on'] == 1 and i['flames'] == 2 and i['smoke'], '常灯明两盏都有火苗，香炉有烟')
         check(i['fire'] == 0, '炉端的火不会出现在小佛堂')
+        check(i['pool'] and i['pool']['k'] == 0, '白天不另加夜色上的灯影（%s）' % i['pool'])
         check(i['win'] == '60,62,190,150', '雨雪只落在格子窗里')
         check(back, '「返回山居全图」正常')
         check(not errs, '无页面报错 ' + str(errs))
@@ -78,6 +86,9 @@ async def main():
         check(not i['bro'] and not i['tada'] and i['flames'] == 2 and i['on'] == 1, '夜里没人：常灯明照样亮着')
         check(not i['smoke'], '没人时没有香烟')
         check(i['glow'] > day_glow, '夜里灯光比白天明显（%s > %s）' % (i['glow'], day_glow))
+        pl = i['pool'] or {}
+        check(pl.get('shade', 0) > .2 and pl.get('over') and pl.get('blend') == 'screen', '灯影叠在夜色之上，screen 混合（%s）' % pl)
+        check(abs(pl.get('k', 0) - .6) < .01 and pl.get('flames') == 2, '夜里灯影 .6，两盏火苗画在夜色之上（%s）' % pl.get('k'))
         check(not errs, '无页面报错 ' + str(errs))
         await b.close()
     print('全部通过' if not fails else f'{fails} 项未通过')
