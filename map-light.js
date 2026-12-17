@@ -238,6 +238,9 @@
   // the stones) takes the same low-sun wash as the map and the veranda garden (irihi). The stream itself only a third:
   // deep 群青 multiplied by the full orange would turn to mud, and water keeps more of the sky's own colour.
   const NIWA_WATER = .3;
+  // 近景の松の雪 (Claude, 2026-12-17): the pines in front of the stream and on the path carry the same snow as the map's
+  // (matsu: on a bit after the ground, off a bit sooner in sun), at the map's strength. Under the night shade like the art.
+  const MATSU_YUKI = .92;
   function tooyama(g) {
     if (!g || g.weather.kind !== 'clear') return { op: 0, color: TOOYAMA.pm[0] };
     const alt = g.sun.alt, am = g.minutes < 720, [warm, kure] = TOOYAMA[am ? 'am' : 'pm'];
@@ -358,7 +361,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -689,6 +692,10 @@
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-tooyama-${room}" mask="url(#csYama-${room})" opacity="0"><rect x="0" y="0" width="800" height="320" fill="#e6ae94"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
+      // 近景の松の雪: the map's pine caps (PINE_TOP, the crown's own highlight line) on the pines in front of the stream and
+      // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
+      Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-matsuyuki-${room}" opacity="0" fill="none" stroke="#ece8de" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -10)">` +
+        a.matsu.map(t => `<path transform="${t} translate(0 -2.2)" d="${PINE_TOP}"/>`).join('') + '</g>').join('') +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -765,7 +772,9 @@
       akEl.setAttribute('opacity', ir.op); akEl.firstChild.setAttribute('fill', ir.color);
       const yk = yukiakari(g, prev, room, 0).ground;
       closeSun.querySelector('.cs-yuki-' + room).setAttribute('opacity', yk);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk ? 1 : 0); return;
+      const mk = +(MATSU_YUKI * matsu(g, prev)).toFixed(3);
+      closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk ? 1 : 0); return;
     }
     if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
@@ -826,7 +835,7 @@
     frostLayer.setAttribute('opacity', Math.max(frost(g, prevKind), yuki(g, prevKind).lying).toFixed(3));
     roofSnow(yane(g, prevKind));
     const mk = matsu(g, prevKind);
-    pineSnow.setAttribute('opacity', (.92 * mk).toFixed(3));
+    pineSnow.setAttribute('opacity', (MATSU_YUKI * mk).toFixed(3));
     pineSnow.style.display = mk > 0 ? '' : 'none';
     glints.setAttribute('opacity', (dark * ml * .8).toFixed(3));
     // sun

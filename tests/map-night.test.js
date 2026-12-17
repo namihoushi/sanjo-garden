@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -517,6 +517,18 @@ console.log('雪の水辺・松径と雪明かり（溪边、松径地面积雪�
   const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
   ok(/csYukiNiwa-\$\{room\}[\s\S]{0,260}a\.water \? `<path fill="#000"/.test(src), '溪边积雪的遮罩把水面挖掉');
   ok(/shade\.after\(closeYukiPool\)/.test(src) && /closeYukiPool\.style\.mixBlendMode = 'screen'/.test(src), '雪光叠在夜色之上（screen）');
+}
+
+console.log('近景の松の雪（溪边、松径前景的松和山居图的松一样积雪）');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/cs-matsuyuki-\$\{room\}[\s\S]{0,260}a\.matsu\.map\(t => `<path transform="\$\{t\} translate\(0 -2\.2\)" d="\$\{PINE_TOP\}"/.test(src), '每棵前景松都用山居图同一条树冠上沿（PINE_TOP），按素材的 transform 摆放');
+  ok(/MATSU_YUKI \* matsu\(g, prev\)/.test(src) && /pineSnow\.setAttribute\('opacity', \(MATSU_YUKI \* mk\)/.test(src), '近景和山居图共用 matsu() 和同一强度 ' + MATSU_YUKI);
+  for (const room of Object.keys(YAMA_ART)) {
+    const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
+    ok(svg.includes(`<path d="${PINE_TOP}"`), room + '.svg 的松冠高光线和 PINE_TOP 一致（雪盖在它上面）');
+  }
 }
 
 console.log(`map-night: ${checks} 项全部通过`);

@@ -308,8 +308,9 @@ async def main():
                 check(rn['akaneHere'] == 0, f'{name}近景冬至正午地面不变（{rn["akaneHere"]}）')
         # 雪の水辺・松径と雪明かり（Claude，2026-12-17）：溪边、松径的地面也积雪（水面不白）；雪夜户外近景的积雪叠一层雪光，在夜色之上
         YK = """(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), sh = document.getElementById('shade'), cs = document.getElementById('closeSun'),
-          kids = [...st.children], p = document.getElementById('closeYukiPool'), sc = st.dataset.scene, l = cs && cs.querySelector('.cs-yuki-' + sc);
-          return { scene: sc, ground: l && l.style.display !== 'none' ? +l.getAttribute('opacity') * +cs.getAttribute('opacity') : 0, glow: p ? +p.getAttribute('opacity') : -1,
+          kids = [...st.children], p = document.getElementById('closeYukiPool'), sc = st.dataset.scene, l = cs && cs.querySelector('.cs-yuki-' + sc), m = cs && cs.querySelector('.cs-matsuyuki-' + sc);
+          return { scene: sc, ground: l && l.style.display !== 'none' ? +l.getAttribute('opacity') * +cs.getAttribute('opacity') : 0,
+            matsu: m && m.style.display !== 'none' ? +m.getAttribute('opacity') * +cs.getAttribute('opacity') : 0, caps: m ? m.children.length : 0, glow: p ? +p.getAttribute('opacity') : -1,
             mask: p && p.getAttribute('mask'), over: !!p && !!sh && kids.indexOf(p) > kids.indexOf(sh), shade: sh ? +sh.getAttribute('opacity') : -1 }; }"""
         sd = await pg.evaluate(FIND, ['2027-01-01', 'snow', 0]); yd = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 0]); cd = await pg.evaluate(FIND, ['2026-12-18', 'clear', 0])
         if sd is not None and yd is not None and cd is not None:
@@ -329,6 +330,9 @@ async def main():
                 check(a['scene'] == room and a['ground'] > .5 and a['glow'] == 0, f'{name}：雪后晴朝地面积雪（{a["ground"]:.2f}），白天没有雪光')
                 check(n['glow'] > .05 and n['over'] and n['mask'] == f'url(#csYukiNiwa-{room})', f'{name}：雪夜积雪上有雪光，叠在夜色之上（{n["glow"]:.2f}）')
                 check(c['ground'] == 0 and c['glow'] == 0, f'{name}：没下雪的晴天没有积雪层')
+                # 近景の松の雪（Claude，2026-12-17）：前景的松和山居图的松一样积雪，雪后晴天比地面先化
+                check(a['matsu'] > .5 and a['caps'] == {'stream': 1, 'pines': 4}[room], f'{name}：雪后晴朝前景的 {a["caps"]} 棵松上有雪（{a["matsu"]:.2f}）')
+                check(n['matsu'] > .5 and c['matsu'] == 0, f'{name}：雪夜松上仍有雪（{n["matsu"]:.2f}），没下雪的晴天没有')
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
             v = await pg.evaluate(YK, sd + 22 * 3600e3)
             check(v['glow'] > .05 and v['mask'] == 'url(#csGarden)' and v['ground'] == 0, f'廊下：雪夜院子上有雪光，只落在庭中（{v["glow"]:.2f}）')
