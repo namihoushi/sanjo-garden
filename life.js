@@ -3,6 +3,7 @@
   'use strict';
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
+  const Daybook=typeof module!=="undefined" ? require("./daybook.js") : root.SanjoDaybook;
   const SLOT = 900000;
   const DAY = 86400000;
   const JST = 9 * 3600000;
@@ -256,6 +257,7 @@
     for (let slot = Math.max(h.cursor+1,last-370*96+1); slot <= last; slot++) {
       const g = env(slot * SLOT);
       tick(h,g,slot,blocked(g,slot * SLOT));
+      if(state.daybook)Daybook?.observe(state,h,g,slot);
       h.cursor = slot;
     }
   }
