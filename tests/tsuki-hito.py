@@ -44,7 +44,8 @@ async def main():
         await pg.goto(URL); await pg.clock.run_for(3000)
         await pg.evaluate("()=>{ if (window.SanjoMountain && SanjoMountain.indoor()) document.querySelector('.mountain-return button')?.click(); }")
         await pg.evaluate(ENTER)
-        await pg.add_style_tag(content='#closeYukiPool,#closeMoonPool{transition:none!important}#tada,#bro{transition:none!important;opacity:1!important}.breath{animation:none!important}')
+        # #closeSun（积雪层所在）也去掉 2 秒渐变：雪夜积雪层更白之后，渐变中途截图会把雪光的差抵消
+        await pg.add_style_tag(content='#closeYukiPool,#closeMoonPool,#closeSun{transition:none!important}#tada,#bro{transition:none!important;opacity:1!important}.breath{animation:none!important}')
         full, snow = await pg.evaluate(FIND, ['full']), await pg.evaluate(FIND, ['snow'])
         check(full is not None and snow is not None, '找到望夜和雪夜')
         for kind, ms, pool, rooms in [('望夜', full, 'closeMoonPool', ['stream', 'pines', 'veranda']), ('雪夜', snow, 'closeYukiPool', ['stream', 'pines', 'veranda'])]:

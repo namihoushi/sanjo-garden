@@ -135,8 +135,12 @@
   // back up under the eave onto the boards; at night the snow itself glows (雪明かり), faintly even with no moon, more
   // under a bright one. lying: how white the ground is; garden: the white of the garden as seen now; boards: light the
   // snow throws onto the veranda. A grey veil must never sit over it (see kumori); frost needs a bare ground, so none.
+  // shiro (雪の夜の地面, Claude 2026-12-17): how white the ground itself is — lying snow, a little less under a grey sky —
+  // whatever the light. The close-ups paint the snow with this under their night shade (#shade, multiplied), which already
+  // does the dark; painting it with garden (which also falls with the light) darkened it twice, so on a snowy night the
+  // stream and the path were barely whiter than bare grass, and at dusk (sun −2°) the white vanished for a moment.
   function yuki(g, prev) {
-    const none = { lying: 0, garden: 0, boards: 0 }, kind = g && g.weather.kind;
+    const none = { lying: 0, garden: 0, boards: 0, shiro: 0 }, kind = g && g.weather.kind;
     if (!g || kind === 'rain') return none;
     const h = g.minutes / 60;
     let lying = 0;
@@ -146,7 +150,7 @@
     const day = clamp((g.sun.alt + 2) / 12), dark = clamp((-g.sun.alt - 2) / 8);
     const night = kind === 'clear' ? .35 + .65 * moonlight(g) : .35;
     const garden = Math.max(lying * day * (kind === 'clear' ? 1 : .7), lying * dark * night);
-    return { lying: +lying.toFixed(3), garden: +garden.toFixed(3), boards: +(lying * day * (kind === 'clear' ? 1 : .6)).toFixed(3) };
+    return { lying: +lying.toFixed(3), garden: +garden.toFixed(3), boards: +(lying * day * (kind === 'clear' ? 1 : .6)).toFixed(3), shiro: +(lying * (kind === 'clear' ? 1 : .7)).toFixed(3) };
   }
   // 雪の屋根: how white the roofs are. Snow settles on a cold roof a little before the ground whitens and, in sun, slides
   // and melts off the dark boards a little sooner; under cloud it lingers with the ground. Nothing without lying snow.
@@ -312,7 +316,7 @@
   // 雪の水辺・松径と雪明かり (Claude, 2026-12-17): the stream and pine-path close-ups had no lying snow at all (only the
   // veranda garden whitened), and in every outdoor close-up the snow was pressed under the night shade (#shade, multiplied)
   // like bare ground. ground: the white laid on the ground of the stream and the path under the shade — the veranda's own
-  // .55 × yuki().garden; the stream water and the pines in front stay as they are. glow: a pale wash over the shade on the
+  // .55 × yuki().shiro; the stream water and the pines in front stay as they are. glow: a pale wash over the shade on the
   // snow out of doors after dark, by lying snow × dark, a little even with no moon, more under a bright clear one (the
   // map's 雪明かり). Rooms none; nothing without lying snow; rain melts it (yuki gives none).
   const YUKI_AKARI = { ground: .55, glow: .34, outdoor: ['veranda', 'stream', 'pines'] };
@@ -322,7 +326,7 @@
     const y = yuki(g, prev);
     if (!y.lying) return none;
     const night = g.weather.kind === 'clear' ? .35 + .65 * moonlight(g) : .35;
-    return { ground: scene === 'veranda' ? 0 : +(YUKI_AKARI.ground * y.garden).toFixed(3), glow: +(YUKI_AKARI.glow * y.lying * clamp(dark) * night).toFixed(3) };
+    return { ground: scene === 'veranda' ? 0 : +(YUKI_AKARI.ground * y.shiro).toFixed(3), glow: +(YUKI_AKARI.glow * y.lying * clamp(dark) * night).toFixed(3) };
   }
   // 山の端 (Claude): in the close-ups the sun and moon were placed on a flat horizon line (index.html skyPos) that lies
   // well above the drawn ridge, so on the veranda a winter sun at 0° already hung as a whole orange disc over the hills
@@ -765,7 +769,7 @@
     const sh = engawaSun(g), tk = teriKaeshi(g), km = kumori(g), yk = yuki(g, prev);
     closeSun.querySelector('.cs-teri').setAttribute('opacity', (.3 * tk.glare).toFixed(3));
     closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull * (1 - yk.lying)).toFixed(3)); // never grey the snow
-    closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.garden).toFixed(3));
+    closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.shiro).toFixed(3)); // under the night shade: see yuki shiro
     closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
     closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
     // 入り日の庭 (Claude): the garden seen past the boards takes the same low-sun wash as the map (irihi), so a winter
@@ -780,7 +784,7 @@
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.garden || yk.boards || ir.op || ty.op ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.shiro || yk.boards || ir.op || ty.op ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);

@@ -538,6 +538,29 @@ console.log('雪の水辺・松径と雪明かり（溪边、松径地面积雪�
   ok(/shade\.after\(closeYukiPool\)/.test(src) && /closeYukiPool\.style\.mixBlendMode = 'screen'/.test(src), '雪光叠在夜色之上（screen）');
 }
 
+console.log('雪の夜の地面（近景积雪的白不随天色再暗一次，夜色交给 #shade）');
+{
+  const { yuki, yukiakari } = require('../map-light.js');
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const S = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  // 下雪当天：14 时、日落前后（太阳约 −2°）、22 时，地面的白一样，夜色由近景的 #shade 负责
+  const noon = yuki(w(S(14), 'snow'), 'snow'), night = yuki(w(S(22), 'snow'), 'snow');
+  ok(noon.shiro === .7 && night.shiro === noon.shiro, '下雪的日子：地面的白（shiro）白天、夜里都是 ' + noon.shiro);
+  let lo = 1, at = '';
+  for (let mi = 16 * 60; mi <= 19 * 60; mi += 5) { const y = yuki(w(S(0, mi), 'snow'), 'snow'); if (y.shiro < lo) { lo = y.shiro; at = mi; } }
+  ok(lo === .7, '黄昏前后（16–19 时，每 5 分钟）积雪的白不会中途消失（最低 ' + lo + (at ? ' @' + at : '') + '）');
+  ok(yukiakari(w(S(22), 'snow'), 'snow', 'stream', 1).ground === yukiakari(w(S(14), 'snow'), 'snow', 'stream', 0).ground, '溪边、松径的积雪层夜里与白天相同（以前夜里只剩 .35 倍）');
+  ok(yuki(w(S(9), 'clear'), 'snow').shiro === 1 && yuki(w(S(23), 'clear'), 'snow').shiro === 0, '雪后放晴：上午全白，夜里化完');
+  ok(yuki(w(S(22), 'rain'), 'snow').shiro === 0, '雨：没有');
+  for (let d = 0; d < 120; d += 3) for (const h of [0, 6, 12, 17, 18, 21]) for (const k of ['clear', 'cloudy', 'snow']) for (const pv of ['clear', 'snow']) {
+    const r = yuki(w(JST(2026, 12, 1, h) + d * 864e5, k), pv);
+    assert.ok(r.shiro >= 0 && r.shiro <= r.lying && (r.lying > 0 || r.shiro === 0));
+  }
+  ok(true, '冬天各时刻：shiro 不超过积雪，没有积雪就为 0');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/\.cs-yuki'\)\.setAttribute\('opacity', \(\.55 \* yk\.shiro\)/.test(src), '廊下的庭雪也用 shiro');
+}
+
 console.log('近景の松の雪（溪边、松径前景的松和山居图的松一样积雪）');
 {
   const fs = require('node:fs'), path = require('node:path');
