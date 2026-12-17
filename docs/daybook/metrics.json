@@ -1,0 +1,114 @@
+{
+  "elapsedMs": 3968,
+  "bookBytes": 155926,
+  "saveBytes": 301721,
+  "entries": 730,
+  "duplicates": 0,
+  "similar": 0,
+  "repeat": 0,
+  "titles": 0,
+  "min": 12,
+  "max": 92,
+  "mean": 34.75479452054795,
+  "threads": 35,
+  "topics": {
+    "stones": 55,
+    "flowers": 65,
+    "birds": 62,
+    "stream": 41,
+    "stone-paper": 1,
+    "sutra": 25,
+    "jizo": 55,
+    "listen-together": 19,
+    "tea": 122,
+    "pine-watch-together": 18,
+    "reading": 34,
+    "tea-together": 20,
+    "listen": 92,
+    "incense-together": 17,
+    "hearth": 23,
+    "show-painting": 2,
+    "stretch": 37,
+    "pine-watch": 93,
+    "rest": 109,
+    "sleep": 55,
+    "look": 111,
+    "near": 36,
+    "watch": 38,
+    "incense": 91,
+    "hang-painting": 2,
+    "rain": 25,
+    "clear": 24,
+    "snow": 1,
+    "cloudy": 23,
+    "cat-watch": 10,
+    "reading-question": 1,
+    "save-seed": 1
+  },
+  "headings": [
+    [
+      "守静",
+      9
+    ],
+    [
+      "羽",
+      8
+    ],
+    [
+      "借枕",
+      7
+    ],
+    [
+      "一念",
+      7
+    ],
+    [
+      "猫枕",
+      7
+    ]
+  ],
+  "openings": [
+    [
+      "焚香时想",
+      12
+    ],
+    [
+      "与兄上同",
+      10
+    ],
+    [
+      "看猫安睡",
+      9
+    ],
+    [
+      "一只小鸟",
+      8
+    ],
+    [
+      "自己的胳",
+      7
+    ]
+  ],
+  "paragraphs": [
+    [
+      "与兄上同饮。碗放在一处，听得出两声轻重。",
+      10
+    ],
+    [
+      "和直义各饮一盏。茶烟升上去，倒合成一处。",
+      10
+    ],
+    [
+      "两个脑袋凑在溪边，任水说话。",
+      10
+    ],
+    [
+      "猫睡圆了，头尾接缝处还露出一只耳朵。",
+      10
+    ],
+    [
+      "循猫的目光看去，所得未必与猫相同。",
+      10
+    ]
+  ]
+}
