@@ -182,6 +182,7 @@ async def main():
             wet: cs ? +cs.querySelector('.cs-wet').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             yuki: cs ? +cs.querySelector('.cs-yuki').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             ref: cs ? +cs.querySelector('.cs-yukiref').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+            shade: +(document.getElementById('shade')?.getAttribute('opacity') || 0), yglow: +(document.getElementById('closeYukiPool')?.getAttribute('opacity') || 0),
             akane: cs && cs.querySelector('.cs-akane') ? +cs.querySelector('.cs-akane').getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
             tooyamaHere: cs && cs.querySelector('.cs-tooyama-' + st.dataset.scene) ? +cs.querySelector('.cs-tooyama-' + st.dataset.scene).getAttribute('opacity') * +cs.getAttribute('opacity')
               * (cs.querySelector('.cs-tooyama-' + st.dataset.scene).style.display === 'none' ? 0 : 1) : -1,
@@ -278,7 +279,9 @@ async def main():
                 einfo[lab] = r; eshots.append((lab, r, src))
                 print(f'  {lab}: {r["date"]} {r["weather"]} 日{r["sunAlt"]:.0f}° 积雪 {r["yuki"]:.3f} 雪的反光 {r["ref"]:.3f} 灰幕 {r["dull"]:.3f} 日だまり {r["k"]}')
             sn, ya, yn = einfo['雪 12时'], einfo['雪の翌朝 09时'], einfo['雪夜 22时']
-            check(ya['yuki'] > sn['yuki'] > yn['yuki'] > 0, '院子积雪：雪后晴朝最白 > 雪天正午 > 雪夜（雪明かり）')
+            # 雪の夜の地面（2026-12-17）：积雪层只表示地面有多白，夜里不再另降一次；夜色由 #shade 压，雪光（closeYukiPool）叠在上面
+            check(ya['yuki'] > sn['yuki'] == yn['yuki'] > 0, '院子积雪：雪后晴朝最白 > 雪天正午 = 雪夜（地面的白不随天色再降）')
+            check(yn['shade'] > .3 and sn['shade'] == 0 and yn['yglow'] > 0, f'雪夜：夜色由 #shade 压（{yn["shade"]}），上面有雪明かり（{yn["yglow"]}）')
             check(ya['ref'] > sn['ref'] > 0 and yn['ref'] == 0, '白天雪把光反到廊下，夜里没有')
             check(sn['dull'] == 0 and ya['dull'] == 0, '积雪的院子不压灰幕')
             y16 = einfo['雪の翌日 16:40']
