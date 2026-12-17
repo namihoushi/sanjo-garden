@@ -469,4 +469,28 @@ console.log('障子越しの日月：书斋、寝所的障子上，日月是晕�
   ok(/for \(const d of \[stageSun, stageMoon\]\)/.test(src) && /d\.removeAttribute\('filter'\)/.test(src), '日、月都接上；离开书斋、寝所时取消柔化');
 }
 
+console.log('近景の月明かり（晴夜按月光减轻近景夜色，户外加一层月白）');
+{
+  const { tsukiakari, TSUKI } = require('../map-light.js');
+  const ml = moonlight(full);
+  let t = tsukiakari(full, 'veranda', 1);
+  ok(t.lift > .08 && t.lift <= TSUKI.out && t.wash > .45, '望夜月高，廊下：夜色减 ' + t.lift + '，月白 ' + t.wash);
+  for (const sc of ['stream', 'pines']) ok(tsukiakari(full, sc, 1).wash > 0, sc + ' 也是户外，有月白');
+  for (const sc of ['study', 'bedroom', 'robata', 'shrine']) {
+    t = tsukiakari(full, sc, 1);
+    ok(t.wash === 0 && t.lift > 0 && t.lift <= TSUKI.room, sc + ' 在屋里：只减一点夜色（' + t.lift + '），没有月白');
+  }
+  ok(tsukiakari(dark, 'veranda', 1).lift === 0 && tsukiakari(dark, 'veranda', 1).wash === 0, '朔前月在地平线下：不变');
+  const half_ = tsukiakari(half, 'veranda', 1).lift;
+  ok(half_ < tsukiakari(full, 'veranda', 1).lift * .4, '上弦的月光远弱于望：' + half_);
+  for (const kind of ['cloudy', 'rain', 'snow']) {
+    t = tsukiakari({ ...full, weather: { kind } }, 'veranda', 1);
+    ok(t.lift === 0 && t.wash === 0, kind + ' 夜：保持原来的夜色');
+  }
+  ok(tsukiakari(full, 'veranda', 0).lift === 0, '白天（dark 0）不起作用');
+  ok(tsukiakari(full, '', 1).lift === 0, '没有打开近景（山居图）时不起作用');
+  ok(Math.abs(tsukiakari(full, 'veranda', 1).lift - TSUKI.out * ml) < .002, '按 moonlight() 成比例');
+  ok(.48 - TSUKI.out >= .35, '最亮的月夜夜色仍有 ' + (.48 - TSUKI.out).toFixed(2) + '：仍是夜');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);

@@ -363,11 +363,12 @@ async def main():
           over = id => { const n = document.getElementById(id); return !n || !sh || kids.indexOf(n) > kids.indexOf(sh) };
           return { date: g.date, scene: st.dataset.scene, moonAlt: g.moon.alt, illum: g.moon.illum, shade: sh ? +sh.getAttribute('opacity') : -1,
             bg: !!st.querySelector('image[href^="assets/"]'), lamp: op('closeLampPool'), fire: op('closeFirePool'), jomyo: op('closeShrinePool'),
-            over: ['closeLampPool', 'closeFirePool', 'closeShrinePool'].every(over) }; }'''
+            tsuki: op('closeMoonPool'), over: ['closeLampPool', 'closeFirePool', 'closeShrinePool', 'closeMoonPool'].every(over) }; }'''
         yshots = []
-        await pg.add_style_tag(content='#closeLamp,#closeLampPool,#closeFirePool,#closeShrinePool,#shade{transition:none!important}')
-        for season, start in [('冬至', '2026-12-18'), ('夏至', '2027-06-18')]:
-            d0 = await pg.evaluate(FIND, [start, 'clear', 21])
+        await pg.add_style_tag(content='#closeLamp,#closeLampPool,#closeFirePool,#closeShrinePool,#closeMoonPool,#shade{transition:none!important}')
+        # 近景の月明かり（Claude，2026-12-17）：另加冬季晴天的望夜、朔夜两行，户外近景望夜应比朔夜亮、多一层月白。
+        for season, start, kind in [('冬至', '2026-12-18', 'clear'), ('夏至', '2027-06-18', 'clear'), ('冬望', '2026-12-18', 'full'), ('冬朔', '2026-12-18', 'new')]:
+            d0 = await pg.evaluate(FIND, [start, kind, 21])
             check(d0 is not None, f'找到{season}前后的晴夜')
             if d0 is None: continue
             for sc in ['veranda', 'study', 'stream', 'pines', 'bedroom', 'robata', 'shrine']:
@@ -383,7 +384,7 @@ async def main():
                 await pg.locator('main > svg').screenshot(path=noonp)
                 r['noon'] = await pg.evaluate(LUMA, 'data:image/png;base64,' + base64.b64encode(open(noonp, 'rb').read()).decode())
                 yshots.append((f'{season} {sc}', r, src))
-                print(f'  {season} {sc}：{r["date"]} 夜色 {r["shade"]:.2f} 灯 {r["lamp"]:.2f} 炉 {r["fire"]:.2f} 常灯明 {r["jomyo"]:.2f} 亮度 {r["luma"]:.3f}（正午 {r["noon"]:.3f}）')
+                print(f'  {season} {sc}：{r["date"]} 夜色 {r["shade"]:.2f} 灯 {r["lamp"]:.2f} 炉 {r["fire"]:.2f} 常灯明 {r["jomyo"]:.2f} 月白 {r["tsuki"]:.2f} 亮度 {r["luma"]:.3f}（正午 {r["noon"]:.3f}）')
                 check(r['scene'] == sc and r['bg'], f'{season} {sc}：近景和背景图都在')
                 check(r['shade'] > .2 and r['luma'] < r['noon'] * .85, f'{season} {sc}：夜里比正午暗（夜色 {r["shade"]:.2f}，亮度 {r["luma"]:.3f} / 正午 {r["noon"]:.3f}）')
                 check(r['over'], f'{season} {sc}：灯光层叠在夜色之上')
@@ -392,13 +393,24 @@ async def main():
                 check(byname['shrine']['jomyo'] > .3, f'{season} 小佛堂的常灯明亮着（{byname["shrine"]["jomyo"]:.2f}）')
             if 'veranda' in byname:
                 check(byname['veranda']['lamp'] <= 0 and byname['veranda']['fire'] <= 0, f'{season} 廊下没有室内灯光')
+            for sc, r in byname.items():
+                if sc not in ('veranda', 'stream', 'pines'): check(r['tsuki'] <= 0, f'{season} {sc}：屋里没有月白')
+        rows = {}
+        for lab, r, _ in yshots: rows.setdefault(lab.split(' ')[0], {})[lab.split(' ')[1]] = r
+        if '冬望' in rows and '冬朔' in rows:
+            for sc in ['veranda', 'stream', 'pines']:
+                m, n = rows['冬望'].get(sc), rows['冬朔'].get(sc)
+                if not (m and n): continue
+                check(m['tsuki'] > .3 and n['tsuki'] <= 0, f'{sc}：望夜有月白（{m["tsuki"]:.2f}），朔夜没有')
+                check(m['shade'] < n['shade'] and m['luma'] > n['luma'], f'{sc}：望夜比朔夜亮（夜色 {m["shade"]:.2f}/{n["shade"]:.2f}，亮度 {m["luma"]:.3f}/{n["luma"]:.3f}）')
+                check(n['shade'] >= .47, f'{sc}：朔夜夜色保持 {n["shade"]:.2f}')
         await pg.evaluate("SanjoPresentation.openScene('veranda')")
         if yshots:
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 夜色 {r["shade"]:.2f} · 亮度 {r["luma"]:.3f}'
                             + (f' · 灯 {r["lamp"]:.2f}' if r['lamp'] > 0 else '') + (f' · 炉 {r["fire"]:.2f}' if r['fire'] > 0 else '')
-                            + (f' · 常灯明 {r["jomyo"]:.2f}' if r['jomyo'] > 0 else '') + f' · 正午 {r["noon"]:.3f} · 月 {r["moonAlt"]:.0f}°/{r["illum"]:.2f}'
+                            + (f' · 常灯明 {r["jomyo"]:.2f}' if r['jomyo'] > 0 else '') + (f' · 月白 {r["tsuki"]:.2f}' if r['tsuki'] > 0 else '') + f' · 正午 {r["noon"]:.3f} · 月 {r["moonAlt"]:.0f}°/{r["illum"]:.2f}'
                             + '</figcaption></figure>' for lab, r, src in yshots)
-            await sheet.set_viewport_size({'width': 2100, 'height': 600})
+            await sheet.set_viewport_size({'width': 2100, 'height': 1100})
             await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
                                     'grid-template-columns:repeat(7,1fr);gap:8px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
                                     'figcaption{padding:3px 2px}</style>' + cells)

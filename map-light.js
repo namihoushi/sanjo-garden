@@ -279,6 +279,18 @@
     // Two small oil lamps, not a fire: a soft light on the 地蔵, the stands and the mats, and nothing in daylight.
     return { flame: 1, glow: +(.3 + .7 * clamp(dark)).toFixed(3), smoke: here ? 1 : 0, pool: +(.6 * clamp(dark)).toFixed(3) };
   }
+  // 近景の月明かり (Claude, 2026-12-17): the close-ups' night shade (#shade, env.js light.shade) goes by the sun alone, so
+  // a high full moon and a moonless night looked the same. On a clear night with the moon up (moonlight(): illum² and
+  // height), the shade is lifted a little — out of doors (veranda, stream, pine path) by up to TSUKI.out, in the rooms,
+  // where it comes only through paper and lattice, by TSUKI.room — and out of doors a pale 月白 wash is laid over the
+  // shade on the ground. Cloud, rain, snow and a new moon leave the night as it was. lift: shade taken off; wash: the
+  // wash layer's opacity. Nothing by day.
+  const TSUKI = { out: .1, room: .04, wash: .55, outdoor: ['veranda', 'stream', 'pines'] };
+  function tsukiakari(g, scene, dark) {
+    if (!g || !scene || g.weather.kind !== 'clear') return { lift: 0, wash: 0 };
+    const k = moonlight(g) * clamp(dark), out = TSUKI.outdoor.includes(scene);
+    return { lift: +((out ? TSUKI.out : TSUKI.room) * k).toFixed(3), wash: +(out ? TSUKI.wash * k : 0).toFixed(3) };
+  }
   // 山の端 (Claude): in the close-ups the sun and moon were placed on a flat horizon line (index.html skyPos) that lies
   // well above the drawn ridge, so on the veranda a winter sun at 0° already hung as a whole orange disc over the hills
   // while the map (sunUp from 2°) still had none. The disc now rises out of the far range itself: it sits wholly behind
@@ -331,7 +343,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -538,6 +550,25 @@
       '@keyframes csFlicker{0%,100%{transform:scale(1,1)}40%{transform:scale(.95,1.07)}75%{transform:scale(1.03,.95)}}' +
       '@keyframes csSmoke{0%,100%{transform:skewX(0)}50%{transform:skewX(4deg)}}' +
       '@media (prefers-reduced-motion:reduce){#closeShrine .cs-flame,#closeShrinePool .cs-flame,#closeShrine .cs-smoke{animation:none}}</style>');
+  }
+  // 近景の月明かり: a cool pale wash over the night shade on the ground out of doors (see tsukiakari); on the veranda only
+  // on the open garden (csGarden: not the boards under the eave, the shoji or the post)
+  let closeMoonPool = null;
+  if (stage) {
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<linearGradient id="ctWash" x2="0" y2="1"><stop offset=".25" stop-color="#b9c6da" stop-opacity="0"/><stop offset=".6" stop-color="#b9c6da" stop-opacity=".45"/><stop offset="1" stop-color="#c8d2e0" stop-opacity=".6"/></linearGradient>');
+    closeMoonPool = el('g', { id: 'closeMoonPool', 'pointer-events': 'none', opacity: 0 });
+    closeMoonPool.innerHTML = '<rect x="0" y="0" width="800" height="450" fill="url(#ctWash)"/>';
+    closeMoonPool.style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeMoonPool{transition:opacity 2s}</style>');
+  }
+  function drawCloseMoon(scene, g, dark) {
+    const t = tsukiakari(g, scene, dark), shade = document.getElementById('shade');
+    if (shade && t.lift) shade.setAttribute('opacity', Math.max(0, (parseFloat(shade.getAttribute('opacity')) || 0) - t.lift).toFixed(3));
+    if (!closeMoonPool) return;
+    if (shade && !closeMoonPool.parentNode) shade.after(closeMoonPool);
+    if (scene === 'veranda') closeMoonPool.setAttribute('mask', 'url(#csGarden)'); else closeMoonPool.removeAttribute('mask');
+    closeMoonPool.setAttribute('opacity', t.wash);
   }
   function drawCloseShrine(on, g, cast, dark, prev) {
     if (!closeShrine) return;
@@ -840,6 +871,7 @@
       drawCloseSun(art ? stage.dataset.scene : '', g, prevKind);
       drawCloseFire(!!art && stage.dataset.scene === 'robata', g, cast, dark, prevKind);
       drawCloseShrine(!!art && stage.dataset.scene === 'shrine', g, cast, dark, prevKind);
+      drawCloseMoon(art ? stage.dataset.scene : '', g, dark);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
