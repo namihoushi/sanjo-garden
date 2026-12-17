@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {arrange}=require('../study-bay');
+const bro={id:'bro',zone:'study',pose:'paint'};
+const tada={id:'tada',zone:'study',pose:'write'};
+const at=(people,alt=40,kind='clear')=>arrange(people,{sun:{alt},weather:{kind}});
+assert.deepEqual(at([bro]),{open:true,drop:66,papers:false});
+assert.deepEqual(at([tada]),{open:true,drop:135,papers:true});
+assert.equal(at([bro,tada],10).drop,19);
+assert.equal(at([bro,tada],40,'cloudy').drop,19);
+for(const kind of ['rain','snow'])assert.equal(at([tada],30,kind).open,false);
+assert.equal(at([bro],-5).open,false);
+assert.deepEqual(at([{...tada,away:true}]),at([]));
