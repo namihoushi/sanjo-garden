@@ -1,6 +1,6 @@
 # 运行：python3 tests/light-review.py   （需要 playwright 和 chromium）
 # 山居图光影回归（Claude）：把 garden() 固定到一组时刻，截下 #mountainView，合成一张对照表
-#   tests/light-review/sheet.jpg、廊下近景 tests/light-review/engawa.jpg（单张在 tests/light-review/*.png，不入库）
+#   tests/light-review/sheet.jpg、廊下近景 tests/light-review/engawa.jpg、近景の夜 tests/light-review/yoru.jpg（单张在 tests/light-review/*.png，不入库）
 # 同时检查光影层没有被地图改动盖掉：天空条、#mountainLight、日月、灯、雨雪仍在且随时间变化。
 # 只读：不写存档（每次都是全新的浏览器上下文，结束即丢弃）。
 import asyncio, base64, functools, http.server, os, sys, threading
@@ -355,6 +355,56 @@ async def main():
             await sheet.wait_for_timeout(300)
             await sheet.screenshot(path=os.path.join(OUT, 'engawa.jpg'), full_page=True, type='jpeg', quality=72)
             print('对照表：tests/light-review/engawa.jpg')
+        # 近景の夜（Claude，2026-12-17）：七个近景 × 冬至前后／夏至前后晴夜 21 时，另存一张 yoru.jpg，改室内灯光时并排对比。
+        #   兄弟俩在不在画面里不另行安排；只检查各近景夜里都比同一天正午暗，灯光层（若有）叠在夜色之上，并且背景图仍在。
+        print('近景の夜')
+        NIGHT = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), sh = document.getElementById('shade'),
+          kids = [...st.children], g = garden(), op = id => { const n = document.getElementById(id); return n ? +n.getAttribute('opacity') : -1 },
+          over = id => { const n = document.getElementById(id); return !n || !sh || kids.indexOf(n) > kids.indexOf(sh) };
+          return { date: g.date, scene: st.dataset.scene, moonAlt: g.moon.alt, illum: g.moon.illum, shade: sh ? +sh.getAttribute('opacity') : -1,
+            bg: !!st.querySelector('image[href^="assets/"]'), lamp: op('closeLampPool'), fire: op('closeFirePool'), jomyo: op('closeShrinePool'),
+            over: ['closeLampPool', 'closeFirePool', 'closeShrinePool'].every(over) }; }'''
+        yshots = []
+        await pg.add_style_tag(content='#closeLamp,#closeLampPool,#closeFirePool,#closeShrinePool,#shade{transition:none!important}')
+        for season, start in [('冬至', '2026-12-18'), ('夏至', '2027-06-18')]:
+            d0 = await pg.evaluate(FIND, [start, 'clear', 21])
+            check(d0 is not None, f'找到{season}前后的晴夜')
+            if d0 is None: continue
+            for sc in ['veranda', 'study', 'stream', 'pines', 'bedroom', 'robata', 'shrine']:
+                await pg.evaluate('(sc)=>SanjoPresentation.openScene(sc)', sc)
+                r = await pg.evaluate(NIGHT, d0)
+                await pg.wait_for_timeout(60)
+                path = os.path.join(OUT, f'yoru-{season}-{sc}.png')
+                await pg.locator('main > svg').screenshot(path=path)
+                src = 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+                r['luma'] = await pg.evaluate(LUMA, src)
+                await pg.evaluate(NIGHT, d0 - 9 * 3600e3); await pg.wait_for_timeout(60)   # 同一天正午，作亮度基准
+                noonp = os.path.join(OUT, f'yoru-{season}-{sc}-noon.png')
+                await pg.locator('main > svg').screenshot(path=noonp)
+                r['noon'] = await pg.evaluate(LUMA, 'data:image/png;base64,' + base64.b64encode(open(noonp, 'rb').read()).decode())
+                yshots.append((f'{season} {sc}', r, src))
+                print(f'  {season} {sc}：{r["date"]} 夜色 {r["shade"]:.2f} 灯 {r["lamp"]:.2f} 炉 {r["fire"]:.2f} 常灯明 {r["jomyo"]:.2f} 亮度 {r["luma"]:.3f}（正午 {r["noon"]:.3f}）')
+                check(r['scene'] == sc and r['bg'], f'{season} {sc}：近景和背景图都在')
+                check(r['shade'] > .2 and r['luma'] < r['noon'] * .85, f'{season} {sc}：夜里比正午暗（夜色 {r["shade"]:.2f}，亮度 {r["luma"]:.3f} / 正午 {r["noon"]:.3f}）')
+                check(r['over'], f'{season} {sc}：灯光层叠在夜色之上')
+            byname = {lab.split(' ')[1]: r for lab, r, _ in yshots if lab.startswith(season)}
+            if 'shrine' in byname:
+                check(byname['shrine']['jomyo'] > .3, f'{season} 小佛堂的常灯明亮着（{byname["shrine"]["jomyo"]:.2f}）')
+            if 'veranda' in byname:
+                check(byname['veranda']['lamp'] <= 0 and byname['veranda']['fire'] <= 0, f'{season} 廊下没有室内灯光')
+        await pg.evaluate("SanjoPresentation.openScene('veranda')")
+        if yshots:
+            cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 夜色 {r["shade"]:.2f} · 亮度 {r["luma"]:.3f}'
+                            + (f' · 灯 {r["lamp"]:.2f}' if r['lamp'] > 0 else '') + (f' · 炉 {r["fire"]:.2f}' if r['fire'] > 0 else '')
+                            + (f' · 常灯明 {r["jomyo"]:.2f}' if r['jomyo'] > 0 else '') + f' · 正午 {r["noon"]:.3f} · 月 {r["moonAlt"]:.0f}°/{r["illum"]:.2f}'
+                            + '</figcaption></figure>' for lab, r, src in yshots)
+            await sheet.set_viewport_size({'width': 2100, 'height': 600})
+            await sheet.set_content('<style>body{margin:0;padding:12px;background:#eee9dd;font:13px serif;color:#514b40;display:grid;'
+                                    'grid-template-columns:repeat(7,1fr);gap:8px}figure{margin:0}img{width:100%;display:block;border-radius:6px}'
+                                    'figcaption{padding:3px 2px}</style>' + cells)
+            await sheet.wait_for_timeout(300)
+            await sheet.screenshot(path=os.path.join(OUT, 'yoru.jpg'), full_page=True, type='jpeg', quality=72)
+            print('对照表：tests/light-review/yoru.jpg')
         check(not errs, f'页面无报错 {errs[:3]}')
         await b.close()
 
