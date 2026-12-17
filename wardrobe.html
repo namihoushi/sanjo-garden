@@ -47,9 +47,9 @@
 <g fill="url(#wGold)" stroke="#b08a3c" stroke-width=".8"><path d="M-10 486H250Q274 486 274 502Q274 518 250 518H-10Z"/><path d="M480 494H810V530H504Q480 530 480 512Q480 494 504 494Z"/></g>
 <g fill="#b08a3c" opacity=".6"><circle cx="40" cy="30" r="1.1"/><circle cx="120" cy="40" r="1.1"/><circle cx="210" cy="28" r="1.1"/><circle cx="260" cy="46" r="1.1"/><circle cx="300" cy="78" r="1.1"/><circle cx="380" cy="86" r="1.1"/><circle cx="470" cy="74" r="1.1"/><circle cx="610" cy="30" r="1.1"/><circle cx="700" cy="24" r="1.1"/><circle cx="760" cy="38" r="1.1"/><circle cx="30" cy="500" r="1.1"/><circle cx="110" cy="508" r="1.1"/><circle cx="200" cy="496" r="1.1"/><circle cx="540" cy="510" r="1.1"/><circle cx="640" cy="504" r="1.1"/><circle cx="740" cy="514" r="1.1"/></g>
 </svg></section><p id="line"></p><div id="looks"></div><nav></nav><div id="grid"></div><footer><button id="save">收藏此身</button><button id="back">取出收藏</button><button id="pic">存为图片</button></footer><p id="status" role="status"></p></main>
-<script src="figures.js?v=27"></script>
+<script src="figures.js?v=27"></script><script src="wardrobe.js?v=2"></script>
 <script>
-const $=s=>document.querySelector(s),names=['衣色','冠发','衣纹','襟带','小物'],opts=[['丹枫','松青','藤紫','月白','鸦青','桃染'],['乌帽子','束发','散发'],['二引两','梅花','青海波','菱格','雪点','素衣'],['金茶','浅葱','绯红'],['无饰','念珠','红叶']],
+const $=s=>document.querySelector(s),names=['衣色','冠发','衣纹','襟带','小物'],opts=[['丹枫','松青','藤紫','月白','鸦青','桃染'],['折乌帽子','揉乌帽子','夜帽'],['二引两','梅花','青海波','菱格','雪点','素衣'],['金茶','浅葱','绯红'],['无饰','念珠','红叶']],
 // 和 wardrobe.js 的 palette／trims 同值（衣、暗、明），画上和院子里是同一身。
 pal=[['984735','72372b','c27050'],['39665b','274a43','759a7c'],['765b7d','543c5c','a389a7'],['d1ddda','9aaeb1','82969b'],['343e59','212940','667493'],['cc7b79','a2555c','f2ad94']],
 trim=['ecd098','96d2cc','d95446'],sets={'秋日抄经':[0,0,0,0,0],'松下听雨':[1,1,2,1,1],'月下闲居':[3,2,3,2,0],'春山赏花':[5,1,1,0,2]};
@@ -80,12 +80,10 @@ shade.forEach(n=>n.setAttribute('fill','#'+dark));
 seam.forEach(n=>n.setAttribute('stroke','#'+light));
 ties.forEach(n=>n.setAttribute('stroke','#'+trim[t]));
 hat.forEach(n=>n.style.display=h?'none':'');
-locks.innerHTML=h?'<path fill="#292427" stroke="#1f1b18" stroke-width=".8" d="M446 250Q449 224 479 234Q495 239 489 266L484 251Q462 235 446 250Z"/>'+
- (h===1?'<ellipse cx="475" cy="230" rx="10" ry="6" fill="#292427" stroke="#1f1b18" stroke-width=".8"/><path d="M466 233l18-2" stroke="#'+trim[t]+'" stroke-width="1.6"/>':
- '<path d="M485 242Q495 258 508 305L490 295L485 273Z" fill="#292427" stroke="#1f1b18" stroke-width=".8"/>'):'';
+locks.innerHTML=SanjoWardrobe.cap(h);
 ornament.innerHTML=a===1?Array.from({length:8},(_,i)=>'<circle cx="'+(492+Math.sin(i*.6)*4).toFixed(1)+'" cy="'+(310+i*3)+'" r="2" fill="#daa056" stroke="#5b3b2c"/>').join(''):
  a===2?'<path d="M490 320l-9 -7 6 1 1 -9 4 7 7 -4 -3 8 4 1Z" fill="#ed772e" stroke="#93301d"/>':'';
-$('#line').textContent='慧源　「'+(a===2?'兄长，叶子倒是挑得好。':h===2?'头发，头发要扫到墨了。':c===3?'穿这身还敢靠近砚台？':m===1?'花都开到袖子上去了。':a===1?'数完这串珠子，我就抄完了。':'兄长，今日已经换过几身了？')+'」';
+$('#line').textContent='慧源　「'+(a===2?'兄长，叶子倒是挑得好。':h===2?'帽尖，帽尖要扫到墨了。':c===3?'穿这身还敢靠近砚台？':m===1?'花都开到袖子上去了。':a===1?'数完这串珠子，我就抄完了。':'兄长，今日已经换过几身了？')+'」';
 $('#looks').replaceChildren(...Object.entries(sets).map(([n,x])=>btn(n,()=>{v=x.slice();draw()},String(x)===String(v))));
 $('nav').replaceChildren(...names.map((n,i)=>btn(n,()=>{tab=i;draw()},tab===i)));
 $('#grid').replaceChildren(...opts[tab].map((n,i)=>{let b=btn(n,()=>{v[tab]=i;draw()},v[tab]===i);if(tab===0||tab===3)b.insertAdjacentHTML('afterbegin','<i style="--c:#'+(tab?trim[i]:pal[i][0])+'"></i>');return b}));
