@@ -125,6 +125,9 @@
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
   stage.insertBefore(bay,furniture);
+  // the bay's paper panels: map-light.js keeps them right on the scene art, under the shoji light and the plum shadow
+  const bayPaper=make('g',{id:'studyBayPaper','pointer-events':'none'});
+  stage.insertBefore(bayPaper,bay);
   let inspected=null, manualScene='', watching=false;
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
@@ -499,12 +502,13 @@
   paint=function(){
     before();
     const scene=stage.dataset.scene || 'veranda';
-    bay.style.display=scene==='study'?'':'none';
+    bay.style.display=bayPaper.style.display=scene==='study'?'':'none';
     if(scene==='study' && window.SanjoBay && window.SanjoMountainModel){
       const g=garden(), state=SanjoBay.arrange(SanjoMountainModel.cast(s,g),g);
       const key=JSON.stringify(state);
       if(bay.dataset.state!==key){
         bay.innerHTML=SanjoBay.render(state);
+        if(SanjoBay.paper)bayPaper.innerHTML=SanjoBay.paper(state);
         bay.dataset.state=key;
       }
     }

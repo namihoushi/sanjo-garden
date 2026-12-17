@@ -32,15 +32,39 @@
       <path stroke="#daa75c" d="M0 1h95"/></g>
       <path fill="#c59852" d="M42 8h10v10H42Z M1 23h5v8H1Z M88 23h5v8h-5Z"/></g>`;
   }
+  // The paper and the view are two layers (Claude, 2026-12-17). paper() sits right on the scene art, under
+  // map-light.js's 障子の日差し and tenni-ume.js's plum shadow, so the sun and the shadow land on the closed panels as they
+  // did on study.svg's own shoji. render() sits over the light: the garden only where a panel has slid away, then the
+  // blind, the frame, the shelf and the box. Both in stage coordinates; the window is study.svg's (WIN.study).
+  const GAP=118;
+  function paper({open}){
+    return `<g transform="translate(50 26)">${panel(130)}${panel(open?GAP:0)}</g>`;
+  }
+  // the view through the gap, in the やまと絵 manner of stream.svg: 群青-grey far hills, a gold すやり霞, 緑青 ground,
+  // a pine with needle-hatched crowns
+  function niwa(){
+    const band=(x,y,w,r)=>`M${x+r} ${y}H${x+w-r}a${r} ${r} 0 0 1 0 ${2*r}H${x+r}a${r} ${r} 0 0 1 0 ${-2*r}Z`;
+    const kasumi=band(-30,92,150,11)+band(30,150,120,9);
+    const crown='M-30-52q12-11 21-8q10-3 18 4q-6 6-19 6q-10 3-20-2Zm10-14q9-10 20-10q14-3 22 6q-8 8-25 7q-11 1-17-3ZM0-48q13-10 26-9q9 0 17 6q-11 8-25 6q-11 1-18-3Z';
+    return `<defs><linearGradient id="sbKin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
+      <pattern id="sbSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
+      <pattern id="sbHari" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 4l3-3m1 3l3-3" stroke="#203a30" stroke-width=".8" opacity=".45"/></pattern>
+      <clipPath id="sbGap"><rect width="${GAP}" height="229"/></clipPath></defs>
+      <g clip-path="url(#sbGap)">
+      <rect width="${GAP}" height="229" fill="#ece6cf"/>
+      <path d="M0 118Q40 62 80 100T160 84V229H0Z" fill="#9db1aa"/><path d="M0 118Q40 62 80 100T160 84" fill="none" stroke="#6f8790" stroke-width="1.4"/>
+      <path d="${kasumi}" fill="url(#sbKin)" stroke="#b8954a" stroke-width="2"/><path d="${kasumi}" fill="url(#sbSuna)"/>
+      <path d="M0 178Q50 146 160 170V229H0Z" fill="#a9bd86"/><path d="M0 178Q50 146 160 170" fill="none" stroke="#4f6a48" stroke-width="1.8"/>
+      <path d="M0 178Q50 146 160 170" fill="none" stroke="#24402f" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 22" transform="translate(0 5)" opacity=".7"/>
+      <g transform="translate(46 229) scale(1.45)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 0Q-10-20-3-40q3-11 1-24m0 27q11-12 25-17m-27 17q-9-11-22-15" fill="none" stroke="#3e2f24" stroke-width="5"/>
+        <path d="M0 0Q-10-20-3-40q3-11 1-24m0 27q11-12 25-17m-27 17q-9-11-22-15" fill="none" stroke="#8a5d3e" stroke-width="3"/>
+        <g transform="translate(0 -14)"><path d="${crown}" fill="#2f5a47" stroke="#1f3a2f" stroke-width="1.3"/><path d="${crown}" fill="url(#sbHari)"/>
+        <path d="M-26-54q11-5 19-3m-8-10q12-6 27-5M8-50q13-5 26-3" stroke="#7d9775" stroke-width="1.5" fill="none"/></g></g></g>`;
+  }
   function render({open,drop,papers}){
     return `<g transform="translate(50 26)">
-      <rect width="260" height="229" fill="#e7e4c9"/>
-      <path fill="#98af9b" d="M0 121Q39 65 73 94T153 90V229H0Z"/>
-      <path fill="#718e79" d="M0 158Q63 100 145 140V229H0Z"/>
-      <path fill="#b1b58a" d="M0 190Q70 159 145 175V229H0Z"/>
-      <path stroke="#574335" stroke-width="6" fill="none" d="M14 229Q49 183 39 139T84 49M42 153L83 108L122 99"/>
-      ${[[73,55],[43,78],[98,98],[16,135],[67,123]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path fill="#405f52" d="M-15 4q-2-12 9-12q11-19 22-3q17-2 17 13Z"/><path fill="#768c61" d="M-13 0Q1-23 26-5Z"/></g>`).join('')}
-      ${panel(130)}${panel(open?118:0)}${blind(drop)}
+      ${open?niwa():''}${blind(drop)}
       <rect width="260" height="229" fill="none" stroke="#513927" stroke-width="6"/></g>
       <g stroke="#503523" stroke-width="2" fill="#855738">
         <rect x="553" y="89" width="232" height="90" fill="#dbc9a4" stroke="none"/>
@@ -50,9 +74,9 @@
         <path fill="#4b706c" d="M715 124q-13-9 0-21v-7h13v7q13 12 0 21Z"/>
         <path fill="#917554" d="M651 124l-5-13h27l-5 13Z"/>
       </g>
-      ${chest(45,336,papers)}`;
+      <g transform="translate(52 349) scale(.62)">${chest(0,0,papers)}</g>`;
   }
-  const api={arrange,render,panel,blind,chest};
+  const api={arrange,render,paper,niwa,panel,blind,chest,GAP};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoBay=api;
 })(globalThis);
