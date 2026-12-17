@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -99,6 +99,25 @@ console.log('5. 障子上的日光（深檐：冬天照进屋里深处，夏天�
     assert.ok(r.near <= r.far && r.far <= SHOJI.depth && r.k >= 0 && r.k <= 1);
   }
   ok(winter > 5 * summer, '全年正午：11–1 月的光斑深度合计是 5–7 月的 5 倍以上（' + winter.toFixed(0) + ' / ' + summer.toFixed(0) + '）');
+}
+
+console.log('5b. 障子を開けて：书斋拉开的那一扇，日光直接照进来（study-bay.js 的缺口与簾）');
+{
+  const bay = require('../study-bay.js');
+  ok(SUKIMA.gap === bay.GAP, '缺口宽度与 study-bay.js 一致（' + SUKIMA.gap + '）');
+  const w = clear(JST(2026, 12, 21, 12)), sh = shojiSun(w);
+  ok(sukima(w, { open: false, drop: 19 }).k === 0 && sukima(w, null).k === 0, '关着的障子：没有直射');
+  const hi = sukima(w, { open: true, drop: 19 }), mid = sukima(w, { open: true, drop: 66 }), lo = sukima(w, { open: true, drop: 135 });
+  ok(hi.k === sh.k && hi.near === sh.near && hi.far === sh.far, '直射光斑与纸上光同一个剖面角（近 ' + hi.near + ' / 远 ' + hi.far + ' m）');
+  ok(hi.hem > mid.hem && mid.hem > lo.hem && lo.hem > SHOJI.sill, '簾放得越低，簾脚越低（' + [hi.hem, mid.hem, lo.hem].join(' / ') + ' m）');
+  ok(lo.clear < mid.clear && mid.clear <= hi.clear && lo.near < lo.clear, '簾放低：清亮的直射光斑变浅（' + [hi.clear, mid.clear, lo.clear].join(' / ') + ' m）');
+  ok(lo.far === sh.far, '簾后的光（簾の影）仍落到原来的最深处');
+  ok(sukima(clear(JST(2026, 6, 21, 12)), { open: true, drop: 19 }).k === 0, '夏至正午：开着也照不进来（深檐）');
+  ok(sukima({ ...w, weather: { kind: 'cloudy' } }, { open: true, drop: 19 }).k === 0, '阴天：没有直射');
+  for (let d = 0; d < 365; d += 7) for (const h of [9, 12, 15]) for (const drop of [19, 66, 135]) {
+    const g = clear(JST(2026, 1, 1, h) + d * 864e5), r = sukima(g, { open: true, drop });
+    assert.ok(r.near <= r.clear && r.clear <= r.far && r.far <= SHOJI.depth);
+  }
 }
 
 console.log('6. 月白（つきしろ）：十九夜，月出之前东边的天先亮起来');
