@@ -26,10 +26,13 @@
   // fresh topic is used, the longest-unsaid old topic may come back after REPRISE (people do talk
   // about the same things twice in a day). saidAt lives in memory only, never in the save.
   const GAP = [25, 80], SPARSE_GAP = [90, 180], FEW = 8, REPRISE = 90 * 60e3, saidAt = {};
+  // Give the opening hour room to breathe even when the brothers begin together at a meal.
+  const openedAt = Date.now();
   function gap() {
     const c = ctx(), fresh = window.SanjoChatTopics ? SanjoChatTopics.filter(t => fits(t, c)).length : 0;
     const [a, b] = fresh < FEW ? SPARSE_GAP : GAP;
-    return (a + Math.random() * (b - a)) * 1000;
+    const opening = Date.now() - openedAt < 60 * 60e3;
+    return (a + Math.random() * (b - a)) * 1000 * (opening ? 1.5 : 1);
   }
   function reprise(c) {
     const old = SanjoChatTopics.filter(t => fits(t, c, true) && Date.now() - (saidAt[t.id] || 0) > REPRISE)
