@@ -24,6 +24,11 @@ async def visit(b, t, scene, setup):
     await pg.clock.run_for(2000); await pg.evaluate('paint()')
     await pg.wait_for_timeout(1400)
     info = await pg.evaluate("JSON.parse(document.querySelector('#studyBay').dataset.state)")
+    # 障子 under the light (Claude, 2026-12-17): art, bay paper, shoji sun, plum shadow ... bay view over them
+    order = await pg.evaluate('''()=>{const k=[...document.querySelector('main > svg').children],i=id=>k.findIndex(n=>n.id===id),
+      art=k.findIndex(n=>n.tagName==='image'&&(n.getAttribute('href')||'').startsWith('assets/'));
+      return [art,i('studyBayPaper'),i('closeSun'),i('closeTenniUme'),i('studyBay')]}''')
+    assert order[1] == order[0] + 1 and order[2] == order[1] + 1 and order[3] > order[2] and order[4] > order[3], order
     if OUT:
         os.makedirs(OUT, exist_ok=True)
         await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'bay-{t[8:10]}-{setup}.png'))

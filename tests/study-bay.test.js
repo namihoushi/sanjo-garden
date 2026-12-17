@@ -10,3 +10,12 @@ assert.equal(at([bro,tada],40,'cloudy').drop,19);
 for(const kind of ['rain','snow'])assert.equal(at([tada],30,kind).open,false);
 assert.equal(at([bro],-5).open,false);
 assert.deepEqual(at([{...tada,away:true}]),at([]));
+// 障子 under the light (Claude, 2026-12-17): the paper panels are their own layer, the view only fills the slid-open gap
+const bay=require('../study-bay');
+const opened=bay.render({open:true,drop:19,papers:true}), shut=bay.render({open:false,drop:19,papers:false});
+assert.ok(!opened.includes('#f5e9c8')&&!shut.includes('#f5e9c8'),'no paper in the layer over the light');
+assert.ok(opened.includes('sbGap')&&opened.includes(`width="${bay.GAP}"`),'the garden only in the gap');
+assert.ok(!shut.includes('sbGap')&&!shut.includes('#9db1aa'),'no garden behind closed shoji');
+assert.ok(bay.paper({open:true}).includes(`translate(${bay.GAP} 0)`)&&bay.paper({open:false}).includes('translate(0 0)'));
+assert.equal((bay.paper({open:true}).match(/#f5e9c8/g)||[]).length,2);
+assert.ok(opened.includes('scale(.62)'),'a 文箱 the size of a letter box');

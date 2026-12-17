@@ -795,7 +795,11 @@
   }
   function placeCloseLamp() { // right above the scene art, under the people
     const art = [...stage.querySelectorAll(':scope > image')].find(i => (i.getAttribute('href') || '').startsWith('assets/'));
-    if (art && art.nextSibling !== closeSun) art.after(closeSun);
+    // the study bay's paper panels (study-bay.js, 2026-12-17) go right on the art, so the shoji light falls on them
+    const bayPaper = art && stage.querySelector(':scope > #studyBayPaper');
+    if (bayPaper && art.nextSibling !== bayPaper) art.after(bayPaper);
+    const under = bayPaper || art;
+    if (art && under.nextSibling !== closeSun) under.after(closeSun);
     if (art && closeSun.nextSibling !== closeLamp) closeSun.after(closeLamp);
     if (art && closeFire && closeLamp.nextSibling !== closeFire) closeLamp.after(closeFire);
     if (art && closeShrine && closeFire && closeFire.nextSibling !== closeShrine) closeFire.after(closeShrine);
