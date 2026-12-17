@@ -62,7 +62,7 @@ function receive(code){
 }
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent)receive(e.data)});
 $('#today').onclick=()=>{v=live.slice();draw()};
-try{saved=JSON.parse(localStorage.sanjoRobe1)}catch{}
+try{const candidate=JSON.parse(localStorage.sanjoRobe1);if(Array.isArray(candidate)&&candidate.length===opts.length&&candidate.every((x,i)=>Number.isInteger(x)&&x>=0&&x<opts[i].length))saved=candidate.slice()}catch{}
 function btn(n,f,on){let b=document.createElement('button');b.textContent=n;b.onclick=f;b.setAttribute('aria-pressed',on);return b}
 // 画是 figures.js 的正式人物放大，衣笥只换衣色、纹样、冠发、襟带和小物（同 presentation.js 的 dress()）。
 const svgNS='http://www.w3.org/2000/svg',bro=$('#bro'),weave=$('#broWeave'),locks=$('#locks');
