@@ -493,4 +493,30 @@ console.log('近景の月明かり（晴夜按月光减轻近景夜色，户外�
   ok(.48 - TSUKI.out >= .35, '最亮的月夜夜色仍有 ' + (.48 - TSUKI.out).toFixed(2) + '：仍是夜');
 }
 
+console.log('雪の水辺・松径と雪明かり（溪边、松径地面积雪；户外近景夜里积雪叠一层雪光）');
+{
+  const { yukiakari, YUKI_AKARI } = require('../map-light.js');
+  const fs = require('node:fs'), path = require('node:path');
+  const day = { ...full, minutes: 9 * 60, sun: { alt: 20 }, moon: { ...full.moon, alt: -10 } };
+  const night = { ...full, minutes: 5 * 60 }, dark_ = { ...dark, minutes: 5 * 60 }; // 望夜月高／月在地平线下；雪后的夜里（翌日 10 时前积雪未化）
+  let y = yukiakari(day, 'snow', 'stream', 0);
+  ok(y.ground > .5 && y.glow === 0, '雪后晴朝，溪边地面积雪 ' + y.ground + '，白天没有雪光');
+  ok(yukiakari(day, 'snow', 'pines', 0).ground === y.ground, '松径同样');
+  ok(yukiakari(day, 'snow', 'veranda', 0).ground === 0, '廊下的积雪仍由 cs-yuki 负责（不重复）');
+  ok(yukiakari(day, 'clear', 'stream', 0).ground === 0 && yukiakari(day, 'clear', 'stream', 0).glow === 0, '没下过雪：没有积雪');
+  const moonlit = yukiakari(night, 'snow', 'veranda', 1).glow, kurai = yukiakari(dark_, 'snow', 'veranda', 1).glow;
+  ok(moonlit > kurai && kurai > 0, '雪夜：月下雪光 ' + moonlit + ' 比无月 ' + kurai + ' 亮，无月也有一点');
+  ok(moonlit <= YUKI_AKARI.glow, '雪光不超过 ' + YUKI_AKARI.glow);
+  const falling = yukiakari({ ...dark_, weather: { kind: 'snow' } }, 'snow', 'pines', 1).glow;
+  ok(falling > 0 && falling <= kurai + .001, '下雪的夜里也有淡淡雪明かり：' + falling);
+  ok(yukiakari({ ...night, weather: { kind: 'rain' } }, 'snow', 'stream', 1).glow === 0, '雨夜：雪化了，没有雪光');
+  for (const sc of ['study', 'bedroom', 'robata', 'shrine', '']) {
+    const r = yukiakari(night, 'snow', sc, 1);
+    ok(r.ground === 0 && r.glow === 0, (sc || '山居图') + '：没有');
+  }
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/csYukiNiwa-\$\{room\}[\s\S]{0,260}a\.water \? `<path fill="#000"/.test(src), '溪边积雪的遮罩把水面挖掉');
+  ok(/shade\.after\(closeYukiPool\)/.test(src) && /closeYukiPool\.style\.mixBlendMode = 'screen'/.test(src), '雪光叠在夜色之上（screen）');
+}
+
 console.log(`map-night: ${checks} 项全部通过`);
