@@ -291,6 +291,21 @@
     const k = moonlight(g) * clamp(dark), out = TSUKI.outdoor.includes(scene);
     return { lift: +((out ? TSUKI.out : TSUKI.room) * k).toFixed(3), wash: +(out ? TSUKI.wash * k : 0).toFixed(3) };
   }
+  // 雪の水辺・松径と雪明かり (Claude, 2026-12-17): the stream and pine-path close-ups had no lying snow at all (only the
+  // veranda garden whitened), and in every outdoor close-up the snow was pressed under the night shade (#shade, multiplied)
+  // like bare ground. ground: the white laid on the ground of the stream and the path under the shade — the veranda's own
+  // .55 × yuki().garden; the stream water and the pines in front stay as they are. glow: a pale wash over the shade on the
+  // snow out of doors after dark, by lying snow × dark, a little even with no moon, more under a bright clear one (the
+  // map's 雪明かり). Rooms none; nothing without lying snow; rain melts it (yuki gives none).
+  const YUKI_AKARI = { ground: .55, glow: .34, outdoor: ['veranda', 'stream', 'pines'] };
+  function yukiakari(g, prev, scene, dark) {
+    const none = { ground: 0, glow: 0 };
+    if (!g || !YUKI_AKARI.outdoor.includes(scene)) return none;
+    const y = yuki(g, prev);
+    if (!y.lying) return none;
+    const night = g.weather.kind === 'clear' ? .35 + .65 * moonlight(g) : .35;
+    return { ground: scene === 'veranda' ? 0 : +(YUKI_AKARI.ground * y.garden).toFixed(3), glow: +(YUKI_AKARI.glow * y.lying * clamp(dark) * night).toFixed(3) };
+  }
   // 山の端 (Claude): in the close-ups the sun and moon were placed on a flat horizon line (index.html skyPos) that lies
   // well above the drawn ridge, so on the veranda a winter sun at 0° already hung as a whole orange disc over the hills
   // while the map (sunUp from 2°) still had none. The disc now rises out of the far range itself: it sits wholly behind
@@ -343,7 +358,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -570,6 +585,24 @@
     if (scene === 'veranda') closeMoonPool.setAttribute('mask', 'url(#csGarden)'); else closeMoonPool.removeAttribute('mask');
     closeMoonPool.setAttribute('opacity', t.wash);
   }
+  // 雪明かり in the close-ups: a pale wash over the night shade on the lying snow (see yukiakari); masked like the snow
+  // itself — the veranda's open garden (csGarden), the ground of the stream and the path (csYukiNiwa-*)
+  let closeYukiPool = null;
+  if (stage) {
+    (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+      '<linearGradient id="cyWash" x2="0" y2="1"><stop offset=".3" stop-color="#d4dce8" stop-opacity=".5"/><stop offset="1" stop-color="#e6ebf2"/></linearGradient>');
+    closeYukiPool = el('g', { id: 'closeYukiPool', 'pointer-events': 'none', opacity: 0 });
+    closeYukiPool.innerHTML = '<rect x="0" y="150" width="800" height="300" fill="url(#cyWash)"/>';
+    closeYukiPool.style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeYukiPool{transition:opacity 2s}</style>');
+  }
+  function drawCloseYuki(scene, g, prev, dark) {
+    if (!closeYukiPool) return;
+    const y = yukiakari(g, prev, scene, dark), shade = document.getElementById('shade');
+    if (shade && !closeYukiPool.parentNode) shade.after(closeYukiPool);
+    if (y.glow) closeYukiPool.setAttribute('mask', scene === 'veranda' ? 'url(#csGarden)' : `url(#csYukiNiwa-${scene})`);
+    closeYukiPool.setAttribute('opacity', y.glow);
+  }
   function drawCloseShrine(on, g, cast, dark, prev) {
     if (!closeShrine) return;
     if (!on) { closeShrine.setAttribute('opacity', 0); if (closeShrinePool) closeShrinePool.setAttribute('opacity', 0); return; }
@@ -635,6 +668,9 @@
         `<path fill="#fff" d="${a.far}"/>` + (a.mid ? `<path fill="#808080" d="${a.mid}"/>` : '') +
         `<path fill="#000" stroke="#000" stroke-width="3" d="${a.kasumi}"/><path fill="#000" stroke="#000" stroke-width="3" d="${a.ground}"/>` +
         a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
+      // 雪 on the ground of the stream and the pine path: the ground white, the water and the pines in front of it black
+      Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csYukiNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
+        `<path fill="#fff" d="${a.ground}"/>` + (a.water ? `<path fill="#000" d="${a.water}"/>` : '') + a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
       // 入り日 on the ground of the stream and the pine path: ground and its pines full, the water a third (NIWA_WATER)
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
@@ -652,6 +688,7 @@
       '<g class="cs-engawa cs-tooyama" mask="url(#csYama)" opacity="0"><rect x="0" y="40" width="800" height="260" fill="#e6ae94"/></g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-tooyama-${room}" mask="url(#csYama-${room})" opacity="0"><rect x="0" y="0" width="800" height="320" fill="#e6ae94"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
+      Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -726,7 +763,9 @@
       tyEl.setAttribute('opacity', ty.op); tyEl.firstChild.setAttribute('fill', ty.color);
       const ir = irihi(g), akEl = closeSun.querySelector('.cs-akane-' + room);
       akEl.setAttribute('opacity', ir.op); akEl.firstChild.setAttribute('fill', ir.color);
-      closeSun.setAttribute('opacity', ty.op || ir.op ? 1 : 0); return;
+      const yk = yukiakari(g, prev, room, 0).ground;
+      closeSun.querySelector('.cs-yuki-' + room).setAttribute('opacity', yk);
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk ? 1 : 0); return;
     }
     if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
@@ -872,6 +911,7 @@
       drawCloseFire(!!art && stage.dataset.scene === 'robata', g, cast, dark, prevKind);
       drawCloseShrine(!!art && stage.dataset.scene === 'shrine', g, cast, dark, prevKind);
       drawCloseMoon(art ? stage.dataset.scene : '', g, dark);
+      drawCloseYuki(art ? stage.dataset.scene : '', g, prevKind, dark);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);

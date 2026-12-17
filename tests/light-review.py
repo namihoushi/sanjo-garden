@@ -306,6 +306,37 @@ async def main():
                 print(f'  {name} 15:45: 日{ri["sunAlt"]:.1f}° 地面入り日 {ri["akaneHere"]} 正午 {rn["akaneHere"]} 16:40 {r["akaneHere"]}')
                 check(ri['scene'] == room and ri['akaneHere'] > .07 and not ri['shown'], f'{name}近景冬至 15:45 地面泛起入り日色（{ri["akaneHere"]}）')
                 check(rn['akaneHere'] == 0, f'{name}近景冬至正午地面不变（{rn["akaneHere"]}）')
+        # 雪の水辺・松径と雪明かり（Claude，2026-12-17）：溪边、松径的地面也积雪（水面不白）；雪夜户外近景的积雪叠一层雪光，在夜色之上
+        YK = """(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), sh = document.getElementById('shade'), cs = document.getElementById('closeSun'),
+          kids = [...st.children], p = document.getElementById('closeYukiPool'), sc = st.dataset.scene, l = cs && cs.querySelector('.cs-yuki-' + sc);
+          return { scene: sc, ground: l && l.style.display !== 'none' ? +l.getAttribute('opacity') * +cs.getAttribute('opacity') : 0, glow: p ? +p.getAttribute('opacity') : -1,
+            mask: p && p.getAttribute('mask'), over: !!p && !!sh && kids.indexOf(p) > kids.indexOf(sh), shade: sh ? +sh.getAttribute('opacity') : -1 }; }"""
+        sd = await pg.evaluate(FIND, ['2027-01-01', 'snow', 0]); yd = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 0]); cd = await pg.evaluate(FIND, ['2026-12-18', 'clear', 0])
+        if sd is not None and yd is not None and cd is not None:
+            await pg.add_style_tag(content='#closeYukiPool{transition:none!important}')
+            for room, name in [('stream', '溪边'), ('pines', '松径')]:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                a = await pg.evaluate(YK, yd + 9 * 3600e3)
+                path = os.path.join(OUT, f'{room}-yuki.png'); await pg.locator('main > svg').screenshot(path=path)
+                eshots.append((f'{name} 雪の翌朝 09时', {**a, 'date': '', 'sunAlt': 0, 'sunAz': 0, 'k': 0, 'teri': 0, 'cool': 0, 'dull': 0, 'wet': 0, 'yuki': a['ground'], 'ref': 0, 'akane': 0},
+                               'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()))
+                n = await pg.evaluate(YK, sd + 22 * 3600e3)
+                path = os.path.join(OUT, f'{room}-yukiyo.png'); await pg.locator('main > svg').screenshot(path=path)
+                eshots.append((f'{name} 雪夜 22时 雪明かり {n["glow"]:.2f}', {**n, 'date': '', 'sunAlt': 0, 'sunAz': 0, 'k': 0, 'teri': 0, 'cool': 0, 'dull': 0, 'wet': 0, 'yuki': n['ground'], 'ref': 0, 'akane': 0},
+                               'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()))
+                c = await pg.evaluate(YK, cd + 12 * 3600e3)
+                print(f'  {name}：雪の翌朝 积雪 {a["ground"]:.3f}；雪夜 积雪 {n["ground"]:.3f} 雪光 {n["glow"]:.3f} {n["mask"]}；晴天正午 {c["ground"]} / {c["glow"]}')
+                check(a['scene'] == room and a['ground'] > .5 and a['glow'] == 0, f'{name}：雪后晴朝地面积雪（{a["ground"]:.2f}），白天没有雪光')
+                check(n['glow'] > .05 and n['over'] and n['mask'] == f'url(#csYukiNiwa-{room})', f'{name}：雪夜积雪上有雪光，叠在夜色之上（{n["glow"]:.2f}）')
+                check(c['ground'] == 0 and c['glow'] == 0, f'{name}：没下雪的晴天没有积雪层')
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
+            v = await pg.evaluate(YK, sd + 22 * 3600e3)
+            check(v['glow'] > .05 and v['mask'] == 'url(#csGarden)' and v['ground'] == 0, f'廊下：雪夜院子上有雪光，只落在庭中（{v["glow"]:.2f}）')
+            for room in ['study', 'robata']:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                r = await pg.evaluate(YK, sd + 22 * 3600e3)
+                check(r['glow'] <= 0, f'{room}：屋里没有雪光')
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
         # 窓の山の端（炉端、小佛堂）：十五夜的月从窗里的远山后升起——1° 藏在山后，3° 露顶，12° 整个在山上；日月都剪在山脊上方
         full = await pg.evaluate(FIND, ['2026-12-01', 'full', 0])
         if full is not None:
