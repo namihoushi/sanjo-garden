@@ -148,4 +148,6 @@ window.SanjoChatTopics = [
   {"id":"gpt-study-different-reading","opener":"直義","when":{"scenes":["study"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上と私とでは、同じ書でも心に残るところが違いますね。","zh":"兄长与我即便读同一本书，记在心里的地方也不一样呢。"},{"who":"B","ja":"だからお前の話を聞くのが面白い。","zh":"所以听你讲才有意思啊。"},{"who":"A","ja":"では、もう一箇所だけ。","zh":"那么，再讲一处吧。"}]},
   {"id":"gpt-study-margin-dispute","opener":"直義","when":{"scenes":["study"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、この余白は残しておいてください。","zh":"兄长，请把这处留白留下。"},{"who":"B","ja":"小さな鳥を一羽描こうと思うたのだが。","zh":"我本想画一只小鸟来着。"},{"who":"A","ja":"では、別の紙を持って参りましょう。","zh":"那么，我另取一张纸来吧。"},{"who":"B","ja":"うむ。二羽にするか。","zh":"嗯。那就画两只吧。"}]},
   {"id":"gpt-veranda-cat-no-obligation","opener":"尊氏","when":{"scenes":["veranda"],"needs":"cat-here"},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、猫があちらを向いておる。","zh":"直义，猫朝着那边呢。"},{"who":"B","ja":"見たいものがあるのでしょう。","zh":"大概有它想看的东西吧。"},{"who":"A","ja":"うむ。わしも庭を見よう。","zh":"嗯。我也看看庭院吧。"}]},
-];
+  {"id":"gpt-study-inkstone-ripple","opener":"尊氏","when":{"scenes":["study"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、墨を磨る音はよいな。","zh":"直义，磨墨的声音真好听。"},{"who":"B","ja":"兄上もお磨りになりますか。","zh":"兄长也来磨一会儿吗？"},{"who":"A","ja":"うむ。今日はわしが磨ろう。","zh":"嗯，今天我来磨吧。"}]},
+  {"id":"gpt-stream-water-moon","opener":"直義","when":{"scenes":["stream"],"periods":["night"],"needs":"moonUp"},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、水にも月がございます。","zh":"兄长，水里也有月亮。"},{"who":"B","ja":"こちらの月は忙しそうじゃな。","zh":"这边的月亮倒是忙得很啊。"},{"who":"A","ja":"流れても、なくなりませぬね。","zh":"随水流去，却也不会消失呢。"}]},
+]; 
