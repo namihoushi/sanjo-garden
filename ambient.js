@@ -339,11 +339,28 @@
     const t0 = ctx.currentTime + 0.05;
     for (const p of plan) pop(t0 + p.at, p.f, p.vol);
   }
+  // A short pair of filtered strokes, using the existing ambience switch.
+  let lastPaper=0;
+  function paperSound(){
+    const now=Date.now();
+    if(!on||document.hidden||!ctx||ctx.state!=='running'||now-Math.max(lastPaper,started)<18000||
+       window.SanjoMountain?.indoor()!=='study'||document.querySelector('main > svg')?.dataset.scene!=='study')return;
+    const actor=document.querySelector('#bro[data-attention="work"],#tada[data-attention="work"]');
+    if(!actor||actor.style.opacity!=='1'||Math.random()>.36)return;
+    const reading=actor.dataset.action==='read', t=ctx.currentTime+.02;
+    const out=ctx.createGain();
+    out.gain.value=reading?.035:.026;
+    out.connect(master);
+    burst(out,t,'bandpass',reading?1800:3200,.65,reading?.38:.16,.8);
+    burst(out,t+(reading?.21:.24),'bandpass',reading?950:2500,.8,.24,.6);
+    lastPaper=now;
+    setTimeout(()=>out.disconnect(),1100);
+  }
   function update() {
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeHaze(); }
+    if (on) { paperSound(); maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeHaze(); }
   }
   function start() {
     if (!on) return;

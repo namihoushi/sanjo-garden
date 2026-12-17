@@ -111,6 +111,8 @@ const after={
 };
 // Essays about remembered events are only eligible for the actual participant.
 const essays={
+ 'leave-margin':['一掌/我的砚往旁边一挪，直义的纸便能舒舒服服铺平了。\n\n砚底下露出一小方干净的木头，颜色比四周浅。想来它在这里坐得比我还久。','案上/卷子展到一半，正要折回去看，兄上把砚移了。恰好空出一掌。\n\n他仍旧低头画他的。'],
+ 'return-margin':['宽处/画到边上，手肘底下忽然宽了。直义把纸收了过去。\n\n看来这一掌宽的地方，是我两个轮流借用的。','余地/前回兄上移砚，今日我把纸收进来一掌。笔尖用不了多少地方，执笔的手却要转得开。'],
  'stone-paper':[null,'不动/纸角屡屡卷起，便借了兄上从溪边拾回的圆石。稍稍移近些，压住了字，移远些，纸又从底下溜出来。\n\n说也奇怪，溪里那么大的水推着它走了不知多少年，如今到了我的案上，偏偏用得着它不肯动这一点。'],
  'reading-question':[null,'书外/读到一半，忽然想起溪边那块低石。有时在，有时却像凭空消失了。\n\n若问一向住在岸上的人，想必立刻便能答我。可我自己也去过那里。往后每次只消多看一眼，如实记下。\n\n书暂且合上。这一处，书里查不出。'],
  'hang-painting':['借宿/地藏挂起来了。我站远些看，直义往旁边移了移。位置一换，连眼神都跟着变。\n\n从前在纸上，想把他安顿在哪里都成。如今进了屋，倒觉得是我们两个来借宿。\n\n这样也好。','高低/今日与兄上挂画。先是站着比量，后来想到平日进了书斋多半坐着，眼睛所在便低了许多。\n\n一幅画有合宜的高低，原来还须问一句，是给谁、在何处看的。'],
@@ -188,14 +190,14 @@ function write(book,draft,i,other){
     return {title,body,topics:[task.id],step:task.step};
   }
   const lead=choices.find(c=>!c.cooling&&!c.named&&c.title!==other?.title)||choices.find(c=>!c.cooling)||choices[0];
-  const priorTexts=recent.filter(p=>p.notes[i].body.includes(lead.line)).map(p=>grams(p.notes[i].body));
+  const priorTexts=recent.map(p=>grams(p.notes[i].body));
   const note=(body,topics)=>({title:lead.title,body,topics});
   const short=draw(seed+'brief')<.22;
   if(short&&!pages.some(p=>p.notes[i].body.includes(lead.line)))return note(lead.line,[lead.id]);
   const endings=after[lead.id]?.[i]?.split('|')||[];
   for(const end of endings){
     const body=lead.line+'\n'+end;
-    if(!bodies.has(body)&&!recent.some(p=>p.notes[i].body.includes(lead.line))&&!recent.slice(0,35).some(p=>p.notes[i].body.includes(end)))
+    if(!bodies.has(body)&&!similar(body,priorTexts)&&!recent.some(p=>p.notes[i].body.includes(lead.line))&&!recent.slice(0,35).some(p=>p.notes[i].body.includes(end)))
       return note(body,[lead.id]);
   }
   // Pick a second, separately witnessed moment. Don't combine a solo activity
@@ -207,7 +209,7 @@ function write(book,draft,i,other){
     if(!similar(body,priorTexts)&&!bodies.has(body)&&!bodies.has(b.line+'\n\n'+lead.line))return note(body,[lead.id,b.id]);
   }
   // A whole day can be occupied by a scripted scene. Don't invent an outing.
-  if(!bodies.has(lead.line)&&!similar(lead.line,priorTexts))return note(lead.line,[lead.id]);
+  if(!bodies.has(lead.line))return note(lead.line,[lead.id]);
   const prior=pages.filter(p=>p.notes[i].body.includes(lead.line)).at(-1);
   // Dates in the marginal cross-reference distinguish recurring observations.
   const gap=Math.round((Date.parse(date)-Date.parse(prior.date))/day);
