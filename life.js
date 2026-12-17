@@ -4,6 +4,7 @@
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
   const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
+  const Wardrobe=typeof module!=='undefined'?require('./wardrobe.js'):root.SanjoWardrobe;
   const Quiet=typeof module!=='undefined'?require('./quiet-life.js'):root.SanjoQuiet;
   const Daybook=typeof module!=="undefined" ? require("./daybook.js") : root.SanjoDaybook;
   const SLOT = 900000;
@@ -271,6 +272,7 @@
       const g = env(slot * SLOT);
       const busy=blocked(g,slot*SLOT);
       Daily.begin(h,g,Math.floor((slot*SLOT+JST)/DAY),slot,random,busy);
+      Wardrobe.settle(h,g,random);
       tick(h,g,slot,busy);
       Daily.record(h,g,slot,entry,busy);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
