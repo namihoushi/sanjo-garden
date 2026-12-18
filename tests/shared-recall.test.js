@@ -19,8 +19,8 @@ function recall(state, scene, recent) {
 }
 
 const stories = [['stream-stone', 'stream'], ['sleeve-leaf', 'veranda'],
-  ['cat-water', 'veranda'], ['stream-listen', 'stream']];
-const openers = {'sleeve-leaf': '尊氏', 'cat-water': '尊氏', 'stream-listen': '直義'};
+  ['cat-water', 'veranda'], ['stream-listen', 'stream'], ['ink-island', 'study']];
+const openers = {'sleeve-leaf': '尊氏', 'cat-water': '尊氏', 'stream-listen': '直義', 'ink-island': '直義'};
 for (const [event, scene] of stories) {
   const row = {id: event, date: day(-2)};
   const t = recall({}, scene, [row]);
@@ -32,6 +32,12 @@ for (const [event, scene] of stories) {
   assert.equal(recall({}, scene === 'stream' ? 'veranda' : 'stream', [row]), null, event + ' other scene');
 }
 
+// The invented island is only remembered after the corresponding shared event.
+assert.equal(recall({}, 'study', []), null);
+assert.equal(recall({}, 'study', [{id:'brush-care', date:day(-2)}]), null);
+assert.equal(recall({chatSeen:{'shared-recall-ink-island':day(-1)}}, 'study', [{id:'ink-island',date:day(-2)}]), null);
+assert.equal(recall({}, 'study', [{id:'ink-island',date:day(0)}]), null);
+assert.equal(recall({}, 'study', [{id:'ink-island',date:day(-8)}]), null);
 const stone = n => ({id: 'stream-stone', date: day(n)});
 // Age window: today / tomorrow excluded, 1–7 days back included, 8 and 40 excluded.
 for (const [n, ok] of [[1, false], [0, false], [-1, true], [-7, true], [-8, false], [-40, false]])
