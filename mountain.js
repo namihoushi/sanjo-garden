@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const D=window.SanjoDango;
   const M=window.SanjoMountainModel;
   const main=document.querySelector('main');
   const oldStage=main.querySelector(':scope > svg');
@@ -129,7 +130,7 @@
   backButton.type='button';
   backButton.textContent='返回山居全图';
   const roomLabel=document.createElement('span');
-  backBar.append(backButton,roomLabel);
+  backBar.append(backButton,roomLabel,D.toggleButton());
   oldStage.before(backBar);
   let roomEntry=null;
   function closeRoom(){
@@ -220,6 +221,7 @@
     const b=document.createElement('button');b.type='button';b.textContent=content;b.title=label;
     b.setAttribute('aria-label',label);b.addEventListener('click',fn);toolbar.append(b);return b;
   };
+  toolbar.append(D.toggleButton());
   control('缩小','−',()=>zoom(1.26));control('放大','+',()=>zoom(.8));control('山居全图','全景',reset);
   control('纯观赏','◫',()=>{document.body.classList.toggle('map-watch');status.hidden=true;});
   wrap.append(toolbar);
@@ -319,12 +321,17 @@
     return feet+mantle+face+hair+(props[p.pose]||'');
   }
   function drawPose(a,p,pose){
-    const key=pose+':'+(p.id==='bro'?SanjoWardrobe.current(s.livingHistory,garden()).key:'')+':'+(variants[p.id]?.version||0);
+    const detail=D.on&&pose==='sit'?({'午睡':'doze','晾书':'air','用朝膳':'eat','用夕膳':'eat','焚香':'pray'}[p.action]||pose):pose;
+    const key=detail+':'+D.on+':'+p.zone+':'+pose+':'+(p.id==='bro'?SanjoWardrobe.current(s.livingHistory,garden()).key:'')+':'+(variants[p.id]?.version||0);
     if(a.key===key)return;
     a.key=key;
     const set=variants[p.id]?.poses?.[pose];
     a.art.replaceChildren();
-    if(set)for(const asset of set)
+    if(D.on){
+      const action=p.zone==='shrine'&&detail==='sit'?'pray':detail;
+      const dir=pose==='walk'||p.id==='tada'?1:-1;
+      a.art.innerHTML='<g transform="scale(.37)">'+D.person(p.id,action,SanjoWardrobe.current(s.livingHistory,garden()),dir)+'</g>';
+    }else if(set)for(const asset of set)
       a.art.append(svg('image',{href:asset.src,x:asset.x,y:asset.y,width:asset.w,height:asset.h}));
     else a.art.innerHTML=portrait({...p,pose});
   }
@@ -387,10 +394,12 @@
       if(route.length && !reduce.matches && !document.hidden)walkActor(a,p,route);
       else standActor(a,p);
     }else if(!a.frame)standActor(a,p);
+    else drawPose(a,p,'walk');
   }
 
   const cat=svg('g',{'aria-hidden':'true'});
   cat.innerHTML='<path d="M-6 0q-11 5-9-3m6 4q-5-9 1-12l-1-4l4 2l4-3l1 4q11-1 10 9q-4 6-16 4Z" fill="#edddba" stroke="#5e4e3c" stroke-width="1.1"/><path d="M2-8q7-3 9 4l-5 2Z" fill="#674f43"/><path d="M-8-4q4 2 7-1" fill="none" stroke="#a6503a"/>';
+  const inkCat=cat.innerHTML;
   actors.append(cat);
   const catHit=target(hit,'cat','猫',614,506,14);
   function landscape(s,g){
@@ -432,6 +441,11 @@
     const [x,y]=M.sites[zone].at;
     const offset=company?.sleep?.near&&company.sleep.cat?2:c?.action==='pounce'?30:22;
     const catY=y+(company?.sleep?.near&&company.sleep.cat?14:23);
+    const catKey=D.on+':'+c?.action;
+    if(cat.dataset.style!==catKey){
+      cat.dataset.style=catKey;
+      cat.innerHTML=D.on?'<g transform="scale(.35)">'+D.cat(c?.action||'sleep')+'</g>':inkCat;
+    }
     cat.setAttribute('transform','translate('+(x+offset)+' '+catY+')'+(c?.action==='stretch'?' scale(1.18 .9)':''));
     catHit.setAttribute('cx',x+offset);catHit.setAttribute('cy',catY-5);
     catHit.style.display=s.away?.cat?'none':'';
