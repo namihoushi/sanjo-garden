@@ -19,8 +19,8 @@ function recall(state, scene, recent) {
 }
 
 const stories = [['stream-stone', 'stream'], ['sleeve-leaf', 'veranda'],
-  ['cat-water', 'veranda'], ['stream-listen', 'stream'], ['ink-island', 'study']];
-const openers = {'sleeve-leaf': '尊氏', 'cat-water': '尊氏', 'stream-listen': '直義', 'ink-island': '直義'};
+  ['cat-water', 'veranda'], ['stream-listen', 'stream'], ['ink-island', 'study'], ['two-brush-bird', 'study']];
+const openers = {'sleeve-leaf': '尊氏', 'cat-water': '尊氏', 'stream-listen': '直義', 'ink-island': '直義', 'two-brush-bird': '尊氏'};
 for (const [event, scene] of stories) {
   const row = {id: event, date: day(-2)};
   const t = recall({}, scene, [row]);
@@ -57,4 +57,37 @@ assert.equal(recall(seen(-2), 'stream', [stone(-6), stone(-1)]), null);
 // Old saves without chatSeen / recent compose without throwing.
 recall({}, 'stream', undefined);
 recall({chatSeen: undefined}, 'veranda', []);
+// Both brushes must really be in use in the study; this is not an extension
+// of the formal Jizo painting or sutra manuscript, and never the second event.
+function birdMoment(bro, tada, scene='study', second=false) {
+  const h = {habits:{}, jokes:{}, traces:{}, recent:second?[{id:'brush-care',date:TODAY}]:[], years:{},
+    sharedDate:second?TODAY:null, actors:{'尊氏':bro,'直义':tada}};
+  const before = JSON.stringify(h.actors), win = {}, box = {textContent:''}, memory = [];
+  let saves = 0;
+  const source = src.replace('window.SanjoChat = { poke', 'window.SanjoChat = { sharedMoment, poke');
+  const math = Object.create(Math); math.random = () => 0;
+  vm.runInNewContext(source,{window:win,garden(){},setInterval(){},setTimeout(){},s:{},
+    Math:math,document:{getElementById(){return {nextElementSibling:box}}},
+    SanjoMemory:{record(...args){memory.push(args)}},save(){saves++}});
+  win.SanjoChat.sharedMoment({scene,g:{date:TODAY,season:{name:'春'}},life:h},h);
+  assert.equal(JSON.stringify(h.actors), before);
+  return {h,box,memory,saves};
+}
+const painter = {scene:'study',id:'jizo'}, scribe = {scene:'study',id:'sutra'};
+const bird = birdMoment(painter,scribe);
+assert.equal(bird.h.recent[0].id,'two-brush-bird');
+assert.equal(bird.h.habits['two-brush-bird'],1);
+assert.equal(bird.h.years['2027']['春']['two-brush-bird'],1);
+assert.equal(bird.memory[0][2].event,'two-brush-bird');
+assert.ok(bird.box.textContent.includes('山飞起来了'));
+assert.equal(bird.saves,1);
+for (const [bro,tada,scene,second] of [
+  [painter,{scene:'study',id:'reading'}],[{scene:'study',id:'rest'},scribe],
+  [painter,{...scribe,scene:'veranda'}],[undefined,scribe],[painter,undefined],
+  [painter,scribe,'stream'],[painter,scribe,'study',true]
+]) assert.ok(!birdMoment(bro,tada,scene,second).h.recent.some(e=>e.id==='two-brush-bird'));
+assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(0)}]),null);
+assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(-8)}]),null);
+assert.equal(recall({chatSeen:{'shared-recall-two-brush-bird':day(-2)}},'study',[{id:'two-brush-bird',date:day(-3)}]),null);
+assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(-1)}]).beats[0].evidence,day(-1));
 console.log('shared-recall ok');

@@ -282,6 +282,14 @@
     '<path d="M9.4 4.6q.8-2 4.2-1.9q2.4 0 3.4.8q2.2-.2 2.4 1.2q.1 1-1.8 1.3q-1.4.2-2-.4q-1 .9-3.4.8q-3.2-.1-2.8-1.8Z" fill="#26221f" opacity=".9"/>'+
     '<path d="M12.4 3.6q1.6-.6 3.2-.3" stroke="#57514a" stroke-width=".5" fill="none" stroke-linecap="round"/>'+
     '<ellipse cx="21.6" cy="6.4" rx=".9" ry=".45" fill="#26221f" opacity=".8"/><ellipse cx="6.2" cy="6.8" rx=".6" ry=".3" fill="#26221f" opacity=".6"/></g>';
+  // 二筆の鳥: the same spare-paper spot, a mountain arc turned into a bird by two brushes.
+  const twoBrushBird='<g transform="translate(446 368)" data-two-brush-bird="1">'+
+    '<path d="M-2 9.6h34" stroke="#5b4630" stroke-width="1" opacity=".22"/>'+
+    '<path d="M1 0h25l4.6 9H-2.6Z" fill="#f4ead0" stroke="#a08560" stroke-width=".7" stroke-linejoin="round"/>'+
+    '<path d="M2.2 .9h22.6" stroke="#fffaf0" stroke-width=".6" opacity=".7"/>'+
+    '<path d="M5 7Q12 -1 20 5" fill="none" stroke="#34302b" stroke-width=".85" stroke-linecap="round"/>'+
+    '<path d="M20 5l3.6 1.1-3.4 .8" fill="none" stroke="#51463c" stroke-width=".55" stroke-linejoin="round"/>'+
+    '<circle cx="18.8" cy="4.7" r=".55" fill="#302b26"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
@@ -812,7 +820,8 @@
       streamStone.innerHTML=stone;
       streamStone.lastMarkup=stone;
     }
-    const sheet=scene==='study'&&!!s.livingHistory?.recent?.some(e=>e.id==='ink-island'&&e.date===garden().date)?sumiShima:'';
+    const sheet=scene!=='study'?'':s.livingHistory?.recent?.some(e=>e.id==='two-brush-bird'&&e.date===garden().date)?twoBrushBird:
+      s.livingHistory?.recent?.some(e=>e.id==='ink-island'&&e.date===garden().date)?sumiShima:'';
     if(inkIsland.lastMarkup!==sheet){
       inkIsland.innerHTML=sheet;
       inkIsland.lastMarkup=sheet;
