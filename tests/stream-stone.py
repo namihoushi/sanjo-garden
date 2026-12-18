@@ -3,7 +3,8 @@
 # （尊氏问像不像一尾鱼，直义看过又放回水边）。
 #   1. 没有记录、只有前一天的记录、或只有 quiet-water 的记录时，不画；
 #   2. 当天有 stream-stone 记录时画一枚，兄弟在不在溪边都一样（石头留在水边）；
-#   3. 换到廊下就不画；不新增 localStorage 键；全程无页面报错。
+#   3. 换到廊下就不画；不新增 localStorage 键；全程无页面报错；
+#   4. 天气（2026-12-18）：扁石的湿光、霜、薄雪和漱玉同一套（SanjoSougyoku.now()）：晴天都没有，雨天湿，雪后早晨顶上有雪。
 # 给了输出目录就把溪边近景截图存下来（看图检查用）。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -58,7 +59,31 @@ async def main():
         await pg.clock.run_for(2000)
         keys1 = await pg.evaluate('Object.keys(localStorage).sort()')
         check(set(keys1) <= set(keys0) | {k for k in keys1 if k.startswith('sanjo')}, '不新增存档键')
+        tenki = '''(()=>{const hs=document.querySelector('#streamStone [data-hiraishi]'),st=SanjoSougyoku.now(),o=k=>+hs.querySelector('.hs-'+k).getAttribute('opacity');
+          return {kind:garden().weather.kind,nure:o('nure'),shimo:o('shimo'),yuki:o('yuki'),st}})()'''
+        same = lambda t: all(abs(t[k] - t['st'][k]) < 1e-3 for k in ('nure', 'shimo', 'yuki'))
+        await n('stream', [['stream-stone', 'today']])
+        t = await pg.evaluate(tenki)
+        print('  12-18 14:00：', t)
+        check(same(t), '扁石的湿光、霜、雪和漱玉一致（%s）' % t['kind'])
         check(not errs, '无页面报错' + (('：' + errs[0]) if errs else ''))
+        for when, name in [('2026-12-24T11:00:00+09:00', 'rain'), ('2027-02-02T08:30:00+09:00', 'snow')]:
+            ctx = await b.new_context(viewport={'width': 950, 'height': 1040}, service_workers='block')
+            q = await ctx.new_page(); e2 = []
+            q.on('pageerror', lambda e: e2.append(str(e)))
+            await q.clock.install(time=when); await q.goto(URL); await q.clock.run_for(3000)
+            await q.evaluate(ENTER)
+            await q.evaluate(SET, ['stream', [['stream-stone', 'today']], 'stream']); await q.clock.run_for(2000); await q.evaluate('paint()')
+            t = await q.evaluate(tenki)
+            print(f'  {when}：', t)
+            check(same(t), f'{name}：扁石的湿光、霜、雪和漱玉一致（天气 {t["kind"]}）')
+            if name == 'rain': check(t['kind'] != 'rain' or t['nure'] == 1, '雨天扁石湿')
+            if name == 'snow': check(t['kind'] == 'rain' or t['yuki'] > 0, '雪后早晨扁石顶上有雪（%s）' % t['yuki'])
+            check(not e2, f'{name}：无页面报错' + (('：' + e2[0]) if e2 else ''))
+            if OUT:
+                await q.wait_for_timeout(2500)
+                await q.locator('main > svg').screenshot(path=os.path.join(OUT, f'stream-stone-{name}.png'))
+            await ctx.close()
         await b.close()
 asyncio.run(main())
 print('stream-stone: ' + ('全部通过' if not fails else f'{fails} 项未通过'))
