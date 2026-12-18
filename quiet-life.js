@@ -130,6 +130,13 @@
       const phase=(second+p.token%17+(bro?0:9))%59;
       if(phase>=20&&phase<26)return 'cat';
     }
+    // A sleeping cat can draw a quiet look without being woken or followed.
+    // Use the observer's own activity token, even when the other person is away.
+    if(!speaker&&cat.visible&&cat.action==='sleep'&&Math.abs(cat.x-p.x)<82&&
+       (busy||['sit','watch'].includes(p.pose))&&Number.isSafeInteger(p.token)&&p.token>0&&p.token%7===0){
+      const phase=(second+p.token%19+(bro?0:11))%71;
+      if(phase>=34&&phase<38)return 'cat';
+    }
     if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
        &&second%(bro?13:19)<(bro?4:3))return 'cat';
     // A rare shared glance while both remain absorbed in their own work.
