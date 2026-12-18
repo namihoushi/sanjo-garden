@@ -146,3 +146,25 @@ console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
  const independent=make();independent.quiet.paperNotice=g.date;assert.equal(run(independent).length,1);
  const legacy=make();delete legacy.quiet;assert.equal(run(legacy).length,0);
 }
+
+{
+ // A sleeping cat is observed briefly, without moving it or requiring a companion.
+ const bro={id:'bro',visible:true,x:440,pose:'paint',token:14};
+ const tada={id:'tada',visible:true,x:290,pose:'watch',token:14};
+ const cat={visible:true,x:390,action:'sleep'};
+ const absent={...tada,visible:false};
+ const before=JSON.stringify({bro,tada,cat});
+ for(let second=20;second<24;second++)assert.equal(Q.attention(bro,absent,cat,second),'cat');
+ assert.notEqual(Q.attention(bro,absent,cat,19),'cat');
+ assert.notEqual(Q.attention(bro,absent,cat,24),'cat');
+ assert.equal(Q.attention({...bro,pose:'sit'},absent,cat,20),'cat');
+ assert.equal(Q.attention(tada,{...bro,visible:false},{...cat,x:340},9),'cat');
+ assert.notEqual(Q.attention(tada,bro,cat,20),'cat');
+ for(const change of [{visible:false},{x:522},{action:'walk'}])
+   assert.notEqual(Q.attention(bro,absent,{...cat,...change},20),'cat');
+ for(const change of [{token:13},{token:'study'},{pose:'tea'},{company:'lean'},{visible:false}])
+   assert.notEqual(Q.attention({...bro,...change},absent,cat,20),'cat');
+ assert.notEqual(Q.attention(bro,absent,cat,20,'bro'),'cat');
+ assert.equal(Q.attention(bro,tada,cat,20,'tada'),'listen');
+ assert.equal(JSON.stringify({bro,tada,cat}),before);
+}
