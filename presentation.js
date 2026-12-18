@@ -253,6 +253,15 @@
     '<ellipse rx="11.5" ry="3.2" fill="#d39a6b" stroke="#7d5236" stroke-width=".8"/>'+
     '<ellipse cy=".4" rx="9" ry="2.2" fill="#9fbcb8"/>'+
     '<path d="M-5 -.3q3-1 6-.6" fill="none" stroke="#eef4ee" stroke-width=".8" stroke-linecap="round" opacity=".85"/></g>';
+  // 溪の石（stream-stone）：その日の小景のあと、直義が水辺に戻した扁たい石を一つ。尊氏が「魚に似ている」と言った細長い形。漱玉とは別、汀の手前。
+  const streamStone=make('g',{id:'streamStone','pointer-events':'none'});
+  rigs.cat.actor.before(streamStone);
+  const hiraishi='<g transform="translate(372 379) rotate(-4) scale(1.25)" data-hiraishi="1">'+
+    '<ellipse cx="1" cy="3.2" rx="16" ry="2.4" fill="#2f3b44" opacity=".22"/>'+
+    '<path d="M-14 .2q3-5 12.5-5.4q8.6-.2 13.4 2.6q3 1.6 4 2.8q-1 1.2-4 2.4q-5 2.4-13.6 2.4q-9-.2-12.3-2.4q-1.2-.8 0-2.4Z" fill="#7f8f95" stroke="#4b5a62" stroke-width=".8"/>'+
+    '<path d="M-13.6 1.6q3.6 1.6 11.8 1.8q8.8 0 13.6-2.2q2.6-1 4.1-1.2q-1 1.2-4 2.4q-5 2.4-13.6 2.4q-9-.2-12.3-2.4Z" fill="#56656c" opacity=".75"/>'+
+    '<path d="M-7 -2.6q5-1.6 11-1.2" fill="none" stroke="#dfe7e6" stroke-width=".8" stroke-linecap="round" opacity=".7"/>'+
+    '<path d="M-20 4.6q3-1.2 6 0M15 4.2q3-1 6 0" fill="none" stroke="#e8f0ee" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
@@ -729,6 +738,11 @@
     if(catWater.lastMarkup!==water){
       catWater.innerHTML=water;
       catWater.lastMarkup=water;
+    }
+    const stone=scene==='stream'&&!!s.livingHistory?.recent?.some(e=>e.id==='stream-stone'&&e.date===garden().date)?hiraishi:'';
+    if(streamStone.lastMarkup!==stone){
+      streamStone.innerHTML=stone;
+      streamStone.lastMarkup=stone;
     }
     if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
