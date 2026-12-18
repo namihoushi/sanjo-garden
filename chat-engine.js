@@ -230,6 +230,10 @@
   // Recall only a dated, previously played scene; the object need not still be there.
   function sharedMemoryTopic(c,rng=Math.random) {
     const stories = [
+      {event:'two-brush-bird',scene:'study',opener:'尊氏',lines:[
+        ['この前の鳥は、山にするつもりで描いたのだぞ。','前些日子那只鸟，我原本是打算画成山的。'],
+        ['嘴を一つ添えただけで、山でなくなりましたね。','只添了一张嘴，便不是山了呢。'],
+        ['うむ。紙の上では山も飛べるのだな。','嗯。在纸上，山也能飞啊。']]},
       {event:'ink-island',scene:'study',opener:'直義',lines:[
         ['兄上、先日の島には、船を描かずにおかれましたね。','兄长，前些日子那座岛上，您没画船呢。'],
         ['海も描いておらぬぞ。','我连海也没画啊。'],
@@ -378,6 +382,7 @@
       {id:'sleeve-leaf',scene:'veranda',text:'尊氏见弟弟袖上沾了一片叶子，伸手替他拂去。直义低头看看，又替哥哥理了理翻起的袖缘。'},
       {id:'cat-water',scene:'veranda',catHere:true,text:(h.habits['cat-water']||0)>0?'尊氏先把茶碗往里挪了挪，给猫的小水碗让出位置。直义盛了清水，仍由猫自行来去。':'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
       {id:'cat-nap-quiet',scene:'veranda',catAsleep:true,text:'尊氏正要唤弟弟，直义指了指睡着的猫。尊氏便凑近一些，放轻了声音。'},
+      {id:'two-brush-bird',scene:'study',twoPens:true,text:'尊氏在闲纸上画了一道弧，说是山。直义在弧的一端添了个尖嘴。尊氏又点上一只眼睛，笑道：「山飞起来了。」两人将闲纸搁在案前晾墨。'},
       {id:'ink-island',scene:'study',drawing:true,text:'尊氏在一张闲纸上点了一团墨，说像一座岛。直义问船从何处靠岸。尊氏看看那片空白，笑道：「连海都没有呢。」两人笑了一阵。'},
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
@@ -394,7 +399,7 @@
       {id:'bird-nest',scene:'veranda',nest:true,text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.drawing||c.life?.actors?.['尊氏']?.id==='jizo')&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.catAsleep||fits({id:e.id,when:{needs:'cat-asleep'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.twoPens||(['尊氏','直义'].every(who=>c.life?.actors?.[who]?.scene==='study')&&c.life.actors['尊氏'].id==='jizo'&&c.life.actors['直义'].id==='sutra'))&&(!e.drawing||c.life?.actors?.['尊氏']?.id==='jizo')&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.catAsleep||fits({id:e.id,when:{needs:'cat-asleep'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
     const ordinary=new Set(['tea-care','brush-care','quiet-water','stream-listen','winter-sun','learn-rest','cat-water','cat-nap-quiet','sleeve-leaf']);
     const today=h.recent.filter(r=>r.date===c.g.date&&events.some(e=>e.id===r.id));
     const eligible=h.sharedDate===c.g.date ? (today.length===1 ? pool.filter(e=>ordinary.has(e.id)&&e.id!==today[0].id) : []) : pool;
