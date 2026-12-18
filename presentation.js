@@ -242,6 +242,8 @@
 
   const hit=make('g',{id:'objectTargets'});
   stage.append(hit);
+  const panels=make('g',{id:'roomPrint',transform:'translate(0 -10)','pointer-events':'none'});
+  stage.querySelector('image[y="-10"]').after(panels);
   const dailyProps=make('g',{id:'dailyProps','pointer-events':'none'});
   rigs.cat.actor.before(dailyProps);
   // 猫の水（cat-water）：その日の小景のあと、廊の縁に素焼きの土器（かわらけ）一つ。三つの茶碗（third-bowl）とは形も場所も別。
@@ -777,6 +779,11 @@
     }
     if(scene==='study'&&SanjoLife.visible(s))SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
+    const light=garden(),printKey=[scene,light.period,light.weather.kind].join('/');
+    if(panels.dataset.key!==printKey){
+      panels.innerHTML=SanjoRooms.paint(scene,light);
+      panels.dataset.key=printKey;
+    }
     const daily=SanjoInner.props(s.livingHistory,scene)+(scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'');
     if(dailyProps.lastMarkup!==daily){
       dailyProps.innerHTML=daily;
