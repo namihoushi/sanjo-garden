@@ -74,6 +74,7 @@
         <path fill="#4b706c" d="M715 124q-13-9 0-21v-7h13v7q13 12 0 21Z"/>
         <path fill="#917554" d="M651 124l-5-13h27l-5 13Z"/>
       </g>
+      ${root.SanjoRooms?.shelf()||''}
       <g transform="translate(52 349) scale(.62)">${chest(0,0,papers)}</g>`;
   }
   const api={arrange,render,paper,niwa,panel,blind,chest,GAP};
