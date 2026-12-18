@@ -777,7 +777,7 @@
     }
     if(scene==='study'&&SanjoLife.visible(s))SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
-    const daily=scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'';
+    const daily=SanjoInner.props(s.livingHistory,scene)+(scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'');
     if(dailyProps.lastMarkup!==daily){
       dailyProps.innerHTML=daily;
       dailyProps.lastMarkup=daily;
