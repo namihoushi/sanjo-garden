@@ -91,3 +91,29 @@ assert.deepEqual(Q.beddingState({minutes:1260},null,{}),[]);
  assert.equal(Q.attention(tada,alone,{...near,visible:false},60),'work');
 }
 console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
+
+{
+ // The open scroll is a visible trace, not knowledge of the reader's thoughts.
+ const g={date:'2027-03-06',weather:{kind:'clear'},period:'noon'};
+ const make=()=>({actors:{尊氏:{status:'active',scene:'study',id:'jizo'},
+   直义:{status:'active',scene:'veranda',id:'rest'}},
+   garden:{cat:{scene:'stream',action:'sleep'}},active:{},recent:[
+     {id:'reading',date:g.date,slot:9,participants:['直义'],done:false}],
+   quiet:{seats:{},visits:{},papers:{tada:{kind:'reading',date:g.date,step:2,done:false}}}});
+ const run=(h,slot=10)=>{const rows=[];Q.settle(h,g,slot,()=>.5,(_h,_g,_s,e)=>rows.push(e),false);return rows;};
+ const h=make(), before=JSON.stringify(h.quiet.papers);
+ const events=run(h);assert.equal(events.length,1);
+ assert.equal(events[0].id,'open-scroll');assert.deepEqual(events[0].participants,['尊氏']);
+ assert.equal(events[0].scene,'study');assert.equal(JSON.stringify(h.quiet.papers),before);
+ assert.equal(run(h,11).length,0);
+ for(const change of [h=>h.actors.直义.scene='study',h=>delete h.actors.直义,
+   h=>h.actors.直义.status='interrupted',h=>h.actors.尊氏.scene='veranda',
+   h=>h.actors.尊氏.id='rest',h=>h.quiet.papers.tada.done=true,
+   h=>h.quiet.papers.tada.kind='sutra',h=>h.quiet.papers.tada.date='2027-03-05',
+   h=>h.recent=[],h=>h.recent[0].slot=10,h=>h.recent[0].done=true,
+   h=>h.recent[0].participants=['尊氏'],h=>h.quiet.paperNotice='2027-03-01']){
+   const h=make();change(h);assert.equal(run(h).filter(e=>e.id==='open-scroll').length,0);
+ }
+ const fresh=make();fresh.quiet.paperNotice='2027-02-27';assert.equal(run(fresh).length,1);
+ const legacy=make();delete legacy.quiet;assert.equal(run(legacy).length,0);
+}
