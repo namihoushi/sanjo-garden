@@ -98,6 +98,14 @@
     // Different meetings have different rhythms. A glance need not be returned.
     const encounter=Number.isFinite(peer?.token)&&Number.isFinite(p.token)?Math.max(peer.token,p.token):0;
     const beat=(second+encounter%29)%(67+encounter%53);
+    // A cat that chooses to sit nearby sometimes earns a longer, private pause.
+    // Its companion need not look up: use the worker's own activity token.
+    // 'cat' also suspends the existing brush/read animation; no new activity or memory.
+    if(busy&&!speaker&&cat.visible&&cat.action==='near'&&Math.abs(cat.x-p.x)<72&&
+       Number.isSafeInteger(p.token)&&p.token>0&&p.token%5===0){
+      const phase=(second+p.token%17+(bro?0:9))%59;
+      if(phase>=20&&phase<26)return 'cat';
+    }
     if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
        &&second%(bro?13:19)<(bro?4:3))return 'cat';
     // A rare shared glance while both remain absorbed in their own work.
