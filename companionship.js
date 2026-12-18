@@ -54,8 +54,17 @@
     }
     return {room,kind,by,cat:joins};
   }
+  // Derive a brief smile from the same reciprocal encounter; never persist it.
+  function afterPlay(s,g){
+    if(!Number.isFinite(g.minutes)||g.minutes%15<1||g.minutes%15>=3||
+       s.livingHistory?.invitation||!['morning','noon','afternoon'].includes(g.period))return false;
+    const start=g.minutes-g.minutes%15;
+    const first=current(s,{...g,minutes:start});
+    const reply=current(s,{...g,minutes:start+1});
+    return first?.kind==='play'&&reply?.kind==='play'&&first.by!==reply.by;
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
-  const api={current,townNews};
+  const api={current,townNews,afterPlay};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);

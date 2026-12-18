@@ -84,3 +84,31 @@ console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and
   assert.equal(JSON.stringify(s),before);
   console.log('Play samples:',{plays,replies,quietEnds,lean,sleeve});
 }
+
+{
+  const actors={'尊氏':{id:'look',status:'active',scene:'veranda'},
+    '直义':{id:'rest',status:'active',scene:'veranda'}};
+  const s={livingHistory:{seed:'sleeve-play',actors}};
+  let smiled=0,unanswered=0;
+  for(let i=0;i<720;i++){
+    const date=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+    const g={date,period:'noon',minutes:720};
+    const first=C.current(s,g),reply=C.current(s,{...g,minutes:721});
+    const yes=first?.kind==='play'&&reply?.kind==='play';
+    assert.equal(C.afterPlay(s,g),false);
+    assert.equal(C.afterPlay(s,{...g,minutes:721}),yes);
+    assert.equal(C.afterPlay(s,{...g,minutes:722}),yes);
+    assert.equal(C.afterPlay(s,{...g,minutes:723}),false);
+    if(first?.kind==='play'&&!yes)unanswered++;
+    if(!yes)continue;
+    smiled++;
+    const at={...g,minutes:722};
+    assert.equal(C.current(s,at),null);
+    assert.equal(C.afterPlay({...s,story:true},at),false);
+    assert.equal(C.afterPlay({...s,away:{bro:true}},at),false);
+    assert.equal(C.afterPlay({...s,livingHistory:{...s.livingHistory,invitation:{}}},at),false);
+    assert.equal(C.afterPlay({...s,livingHistory:{...s.livingHistory,actors:{...actors,'直义':{...actors['直义'],id:'reading'}}}},at),false);
+  }
+  assert.ok(smiled>0&&unanswered>0);
+  console.log('Smile beats:',{smiled,unanswered});
+}

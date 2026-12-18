@@ -106,13 +106,18 @@
     robe.insertBefore(make('path',{d:bro?'M459 271H476L478 291H457Z':'M324 271H341L343 291H322Z',
       fill:'#efdac1','stroke-width':1}),robe.firstElementChild.nextSibling);
     robe.append(collar);
-    r.detail={ink,neck,collar};
+    const mouth=neck.querySelector('circle[fill="#b5453a"]');
+    const smile=make('path',{d:bro?'M451 267q4 4 9 0':'M342 267q4 3 8 -1',
+      fill:'none',stroke:'#a04d42','stroke-width':1.1,'stroke-linecap':'round','data-play-smile':id});
+    smile.style.display='none';
+    neck.append(smile);
+    r.detail={ink,neck,collar,mouth,smile};
   }
   for(const path of rigs.cat.native.querySelectorAll('path[d^="M352 372Q392"]'))path.classList.add('quiet-tail');
   function express(p,peer,cat,scene,speaker){
     const r=rigs[p.id];
     if(!r.detail)return;
-    const {ink,neck,collar}=r.detail;
+    const {ink,neck,collar,mouth,smile}=r.detail;
     const season=garden().season.name;
     const winter=season==='冬';
     collar.setAttribute('stroke',winter?(p.id==='bro'?'#c39a65':'#8e8274'):'#e3dfc8');
@@ -126,7 +131,10 @@
     const side=p.id==='bro'?-1:1;
     const down=look==='cat';
     neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):down?(busy?5:14):0))+'deg';
-    ink.style.display=look==='still'?'none':'';
+    ink.style.display=look==='still'||p.amused?'none':'';
+    const show=!!p.amused&&!artwork[p.id]?.[p.pose]?.expression;
+    smile.style.display=show?'':'none';
+    if(mouth)mouth.style.display=show?'none':'';
     ink.style.transform='translate('+(down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
   }
 
@@ -517,7 +525,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -531,7 +539,7 @@
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused);
     if(p.company==='lean'&&mode)
       r.doll.setAttribute('transform','scale(.88)');
     else r.doll.removeAttribute('transform');
@@ -786,6 +794,10 @@
         p.companyBy='bro';
       }
     }
+    const smileBeat=scene==='veranda'&&!winterReading&&SanjoLife.visible(s)&&
+      cast.people.length===2&&cast.people.every(p=>p.visible)&&
+      !talker()&&window.SanjoCompanionship.afterPlay(s,garden());
+    if(smileBeat)for(const p of cast.people)p.amused=true;
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
     if(s.away?.cat)cat.visible=false;
@@ -831,7 +843,7 @@
     const voice=manualScene?null:talker();
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
-    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading &&
+    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);
