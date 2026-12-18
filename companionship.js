@@ -63,8 +63,22 @@
     const reply=current(s,{...g,minutes:start+1});
     return first?.kind==='play'&&reply?.kind==='play'&&first.by!==reply.by;
   }
+  // The cat has its own choice: only a real nearby cat may bat at the air
+  // after a playful encounter. This is a visual beat, not a new activity.
+  function catPaw(s,g){
+    if(!Number.isFinite(g.minutes)||g.minutes%15!==3||
+       !['morning','noon','afternoon'].includes(g.period)||
+       s.story||s.storyCaption||s.away?.cat||s.livingHistory?.invitation)return false;
+    const cat=s.livingHistory?.garden?.cat;
+    if(cat?.scene!=='veranda'||cat.action!=='near')return false;
+    const first=current(s,{...g,minutes:g.minutes-3});
+    const now=current(s,g);
+    if(first?.kind!=='play'||now?.kind!=='nearby')return false;
+    const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
+    return roll(key+'cat-paw')<.55;
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
-  const api={current,townNews,afterPlay};
+  const api={current,townNews,afterPlay,catPaw};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
