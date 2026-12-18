@@ -112,3 +112,34 @@ console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and
   assert.ok(smiled>0&&unanswered>0);
   console.log('Smile beats:',{smiled,unanswered});
 }
+
+{
+  const actors={'尊氏':{id:'look',status:'active',scene:'veranda'},
+    '直义':{id:'rest',status:'active',scene:'veranda'}};
+  const s={livingHistory:{seed:'sleeve-play',actors,garden:{cat:{scene:'veranda',action:'near'}}}};
+  const before=JSON.stringify(s);
+  let paws=0,quiet=0;
+  for(let i=0;i<720;i++){
+    const date=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+    const g={date,period:'noon',minutes:720};
+    const at=n=>({...g,minutes:g.minutes+n});
+    const paw=C.catPaw(s,at(3));
+    for(const n of [0,1,2,4,5,14])assert.equal(C.catPaw(s,at(n)),false);
+    if(C.current(s,g)?.kind!=='play'){assert.equal(paw,false);continue;}
+    if(!paw){quiet++;continue;}
+    paws++;
+    assert.equal(C.catPaw(s,at(3)),true);
+    assert.equal(C.current(s,at(3)).kind,'nearby');
+    assert.equal(C.catPaw({...s,away:{cat:true}},at(3)),false);
+    assert.equal(C.catPaw({...s,away:{bro:true}},at(3)),false);
+    assert.equal(C.catPaw({...s,story:true},at(3)),false);
+    assert.equal(C.catPaw({...s,storyCaption:'story'},at(3)),false);
+    assert.equal(C.catPaw({...s,livingHistory:{...s.livingHistory,invitation:{}}},at(3)),false);
+    for(const cat of [{scene:'veranda',action:'sleep'},{scene:'study',action:'near'},undefined]){
+      assert.equal(C.catPaw({...s,livingHistory:{...s.livingHistory,garden:{cat}}},at(3)),false);
+    }
+  }
+  assert.ok(paws>0&&quiet>0);
+  assert.equal(JSON.stringify(s),before);
+  console.log('Independent cat paw samples:',{paws,quiet});
+}

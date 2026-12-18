@@ -549,6 +549,7 @@
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
       r.body.setAttribute('transform',p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':'');
+      r.added.innerHTML=p.pose==='paw'?'<g data-cat-paw="" pointer-events="none"><path d="M-13 -9Q-29 -10 -44 -23Q-51 -25 -53 -19Q-48 -8 -23 0Z" fill="#fff5df" stroke="#8b745a" stroke-width="1.5"/></g>':'';
     }else poseArt(r,p,id);
     if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
         (r.last.x!==p.x || r.last.y!==p.y || p.pose==='walk' && r.last.token!==p.token)){
@@ -592,7 +593,7 @@
   }
   function catNote(){
     const action=rigs.cat.last?.pose;
-    return ({sleep:'猫把尾巴拢在身旁，正睡得安稳。',watch:'猫伏着，听廊外的动静。',stretch:'猫把前爪往前伸了伸。',pounce:'猫正留意脚边的落叶。',near:'猫挨着人坐了一会儿。'})[action] || '白底黑褐斑的猫系着红首綱。';
+    return ({sleep:'猫把尾巴拢在身旁，正睡得安稳。',watch:'猫伏着，听廊外的动静。',stretch:'猫把前爪往前伸了伸。',pounce:'猫正留意脚边的落叶。',near:'猫挨着人坐了一会儿。',paw:'猫自己伸出前爪，拨了拨身边的空气。'})[action] || '白底黑褐斑的猫系着红首綱。';
   }
 
   function syncTargets(scene,state,cast){
@@ -846,8 +847,11 @@
     if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
-    move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
-    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat &&
+    const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
+      cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
+      window.SanjoCompanionship.catPaw(s,light);
+    move(rigs.cat,{...cat,pose:pawBeat?'paw':cat.action||'sleep',toward:1},scene);
+    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);

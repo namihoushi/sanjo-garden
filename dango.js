@@ -73,7 +73,10 @@
       path('M-39 -21L-41 -46L-27 -35L-10 -36L2 -46L1 -24C8 2 -46 2 -39 -21','#fff8e5')+
       path('M-38 -41L-23 -33L-35 -24Z','#d78336',0)+
       (shut?path('M-33 -21q4 4 8 0M-16 -21q4 4 8 0'):oval(-29,-21,2,3,ink)+oval(-12,-21,2,3,ink))+
-      path('M-23 -16l3 2 3 -2')),'scale(1.16)');
+      path('M-23 -16l3 2 3 -2')+
+      (pose==='paw'?group('data-cat-paw="" class="dg-paw"',
+        path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
+      ),'scale(1.16)');
   }
   function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
