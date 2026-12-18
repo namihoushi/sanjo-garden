@@ -54,7 +54,7 @@
   const smile='<path d="M419 191Q444 200 474 179Q455 226 419 191" fill="#993932" stroke="#402d2a" stroke-width="3"/><path d="M426 194Q447 199 466 186" fill="none" stroke="#fff6db" stroke-width="5"/>';
   function head(b,h,closed,quiet){
     let face=b?bro:tada;
-    if(b&&h)face=face.replace(hat,h===1?oval(478,76,24,16,ink):'');
+    if(b&&h)face=face.replace(hat,group('transform="translate(477 116) scale(3.95 2.45) translate(-467 -248)"',SanjoWardrobe.cap(h)));
     if(closed)face=face.replace(b?broEyes:tadaEyes,b?path('M399 160q14 12 30 0M461 155q22 12 44 -4','none',4):path('M268 183q17 12 34 0M355 175q14 10 30 -3','none',4));
     else face=face.replace(b?broEyes:tadaEyes,group('class="dg-blink"',b?broEyes:tadaEyes));
     if(b&&(quiet||closed))face=face.replace(smile,path('M430 197q12 3 23 -2','none',3));
@@ -96,7 +96,6 @@
     body+=sleeve+path('M41 -50Q66 -19 35 -13L10 -17L15 -36Q32 -30 28 -47',cloth);
     if(walk)body+=group('class="dg-step"',path('M-44 -49Q-67 -15 -44 -13L-29 -19L-28 -44',cloth));
     const face=group(`transform="translate(${moment==='lean'?3:0} -80) rotate(${moment==='lean'?12:pen||book?6:0}) scale(${b?-1:1} 1)"`,head(b,h,rest||pray,pen||book));
-    if(b&&h===2)body=path('M-43 -144Q-46 -79 -62 -62Q-35 -56 -23 -82Z',ink)+body;
     body+=group('class="'+(rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     if(book||pen)body+=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
     if(pose==='paint')body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);

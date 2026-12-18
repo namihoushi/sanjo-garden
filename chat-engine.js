@@ -26,10 +26,13 @@
   // fresh topic is used, the longest-unsaid old topic may come back after REPRISE (people do talk
   // about the same things twice in a day). saidAt lives in memory only, never in the save.
   const GAP = [25, 80], SPARSE_GAP = [90, 180], FEW = 8, REPRISE = 90 * 60e3, saidAt = {};
+  // Give the opening hour room to breathe even when the brothers begin together at a meal.
+  const openedAt = Date.now();
   function gap() {
     const c = ctx(), fresh = window.SanjoChatTopics ? SanjoChatTopics.filter(t => fits(t, c)).length : 0;
     const [a, b] = fresh < FEW ? SPARSE_GAP : GAP;
-    return (a + Math.random() * (b - a)) * 1000;
+    const opening = Date.now() - openedAt < 60 * 60e3;
+    return (a + Math.random() * (b - a)) * 1000 * (opening ? 1.5 : 1);
   }
   function reprise(c) {
     const old = SanjoChatTopics.filter(t => fits(t, c, true) && Date.now() - (saidAt[t.id] || 0) > REPRISE)
@@ -317,11 +320,14 @@
     bucket[id]=(bucket[id]||0)+1;
   }
   function sharedMoment(c,h){
-    if(h.sharedDate===c.g.date)return false;
+    // Legacy sharedDate remains the first-event marker; a second small scene is optional.
     const events=[
       {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
+      {id:'cat-water',scene:'veranda',catHere:true,text:'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
+      {id:'stream-stone',scene:'stream',text:'尊氏拾起一枚扁石，问弟弟像不像一尾鱼。直义翻过石头看了看，又将它放回水边。'},
+      {id:'stream-listen',scene:'stream',text:'直义听见水声忽然变了，示意哥哥静听。尊氏听了一阵，指给弟弟看一片被水推着打转的落叶。'},
       {id:'winter-sun',scene:'veranda',winterSun:true,text:'直义把书挪到日照处，尊氏也移近了一些。两人各自读书。'},
       {id:'horse-joke',scene:'study',text:'尊氏画了一匹马。直义端详片刻，说更像驴。尊氏笑了。'},
       {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
@@ -333,9 +339,12 @@
       {id:'bird-nest',scene:'veranda',nest:true,text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
-    if(!pool.length)return false;
-    const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
+    const ordinary=new Set(['tea-care','brush-care','quiet-water','stream-listen','winter-sun','learn-rest']);
+    const today=h.recent.filter(r=>r.date===c.g.date&&events.some(e=>e.id===r.id));
+    const eligible=h.sharedDate===c.g.date ? (today.length===1 ? pool.filter(e=>ordinary.has(e.id)&&e.id!==today[0].id) : []) : pool;
+    if(!eligible.length)return false;
+    const e=pick(eligible.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
     h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
     rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
     const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+30000;save();return true;

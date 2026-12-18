@@ -301,7 +301,11 @@
       '<path d="M-8 '+(head+12)+'q11 7 16 28m-21 9q12 2 25 0" fill="none" stroke="'+palette[1]+'" stroke-width="2.2"/>';
     const face='<path d="M-9 '+(head-9)+'q8-8 17 0l-1 10q-6 7-13 2Z" fill="#e6c49a" stroke="#4d4034" stroke-width="1.4"/>'+
       '<path d="M-4 '+(head-2)+'h3m4 1h2" stroke="#755847" stroke-width="1.05"/>';
-    const hair=p.id==='bro'?look.v[1]?'<g transform="translate(0 '+head+')" fill="#302927"><path d="M-10 -4Q-10 -18 2 -15Q12 -15 9 -2L8 '+(look.v[1]===2?15:0)+'L5 -7Q0 -12 -10 -4"/>'+(look.v[1]===1?'<circle cy="-16" r="4"/>':'')+'</g>':'<path d="M-10 '+(head-6)+'l-1-11l9-7l8 2l4 14l-12-1Z" fill="#383b35" stroke="#33372f" stroke-width="1.2"/>':
+    const hair=p.id==='bro'?look.v[1]?'<g transform="translate(0 '+head+')" fill="#383b35" stroke="#33372f" stroke-width="1.2" stroke-linejoin="round">'+(look.v[1]===1?
+      // 揉烏帽子: low and round, the tip fallen behind
+      '<path d="M-10 -5Q-11 -20 -1 -22Q9 -22 10 -4Q0 -8 -10 -5Z"/><path d="M0 -21q11-6 14 4l-3 2q-3-5-9-4Z"/>':
+      // 夜帽: pushed back off the brow, loose strands at the temple
+      '<path d="M-6 -5Q-7 -15 2 -16Q11 -16 10 -3Q2 -7 -6 -5Z"/><path d="M8 -13q7 3 5 12l-3-1Z"/><path d="M-10 -4q0-3 4-2M9 -3q1 4 0 7" fill="none" stroke-width=".9"/>')+'</g>':'<path d="M-10 '+(head-6)+'l-1-11l9-7l8 2l4 14l-12-1Z" fill="#383b35" stroke="#33372f" stroke-width="1.2"/>':
       '<path d="M-9 '+(head-8)+'q6-9 15-3l3 5q-13-3-18 1Z" fill="#b3b09b"/>';
     const props={
       read:'<path d="M-13-23q7-3 13 2q6-5 13-1l-2 7q-7-2-11 2q-7-3-11-2Z" fill="#eddeb7" stroke="#76664d"/>',

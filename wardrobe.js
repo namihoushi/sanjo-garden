@@ -43,7 +43,25 @@
     else if(v[1]===2&&a?.scene!=='veranda')v[1]=1;
     return {v,mood:o.mood,key:v.join(''),palette:palette[v[0]],trim:trims[v[3]],color:colors[v[0]]};
   }
-  const api={settle,current};
+  // 冠（Claude, 2026-12-17）: v[1] is always a cap, never a bare topknot — in the emaki even sleepers keep their 烏帽子,
+  // and only the disgraced or mad go 露頂. 0 折烏帽子 is the one drawn in figures.js; 1 揉烏帽子 is soft, its tip
+  // fallen to the back; 2 夜帽 is the same soft cap pushed back off the brow, a few loose strands at the 鬢.
+  // Drawn in figures.js's coordinates for 尊氏's head (facing left, brow at x≈445–489, y≈248), for the close view
+  // and the 试衣绘卷 alike. The fills are not the 折烏帽子's, so the code that hides that hat leaves these alone.
+  function cap(n){
+    if(n===1)return '<g data-cap="momi" stroke="#1f1b18" stroke-width="1.1" stroke-linejoin="round">'+
+      '<path d="M445 249Q441 229 453 219Q467 209 482 213Q495 219 490 247Q468 240 445 249Z" fill="#232120"/>'+
+      '<path d="M473 213Q491 203 502 214Q509 224 504 237Q499 226 489 221Z" fill="#2f2c29"/>'+
+      '<path d="M452 236q16-5 33-3M461 220q10-5 19-1" fill="none" stroke="#57524b" stroke-width=".9"/></g>';
+    if(n===2)return '<g data-cap="yo" stroke="#1f1b18" stroke-width="1.1" stroke-linejoin="round">'+
+      '<path d="M446 250Q446 240 455 241Q457 245 452 247Z" fill="#1d1b19" stroke-width=".8"/>'+
+      '<path d="M453 244Q451 226 464 219Q478 213 489 219Q497 229 490 247Q472 238 453 244Z" fill="#232120"/>'+
+      '<path d="M485 218Q501 215 507 229Q509 243 501 253Q499 237 489 229Z" fill="#2f2c29"/>'+
+      '<path d="M459 234q14-5 29-2" fill="none" stroke="#57524b" stroke-width=".9"/>'+
+      '<path d="M479 246q-3 9-1 17M483 247q1 8 4 14M449 247q-3 5-2 10" fill="none" stroke="#1d1b19" stroke-width=".8"/></g>';
+    return '';
+  }
+  const api={settle,current,cap};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoWardrobe=api;
 })(globalThis);
