@@ -117,6 +117,18 @@ const after={
 };
 // Essays about remembered events are only eligible for the actual participant.
 const essays={
+ 'sleeve-6':['半尺/只差半尺，偏偏看不见下文。','一卷/兄上若要读，尽可自己展开。今日我只想独看。'],
+ 'sleeve-7':['饼屑/他盯着我的嘴角。我竟还伸手去擦。','空碟/留到末了的一块，原来是替兄上留的。'],
+ 'sleeve-8':['失算/才低下头，便给他摸了一把。弟弟也学坏了。','回礼/兄上愣了许久。原来这样有趣。'],
+ 'sleeve-9':['空处/我端着茶，正不知坐到哪里好。他把书箱挪开了。','两盏/兄上坐得那么远，叫我如何取茶。只得把书箱移开。'],
+ 'sleeve-10':['使者/猫一句也没说，事情却办得极好。','传话/猫方才还在我膝上。想过来的明明另有其人。'],
+ 'sleeve-11':['雨脚/只牵了一下他的衣袖。他便陪我听完了这一阵雨。','衣袖/袖子并未被扯住。是我自己想再坐一会儿。'],
+ 'sleeve-12':['旧碗/一早看见那只碗在他身边，便知道可以过去了。','晨茶/昨日话说得短了些。今早先替兄上温了碗。'],
+ 'sleeve-13':['柳叶/替他添了一根头发。他竟收下了。','书签/柳叶尚可标记卷次。下回请直接递到手中。'],
+ 'sleeve-14':['学舌/连他停顿的地方都学像了。他只翻了一页。','下文/兄上已会替我训诫他自己。倒省了许多话。'],
+ 'sleeve-15':['梦中/梦里有人说要把点心吃完。自然该醒了。','验方/叫兄上三声不应。说到点心，半声便够。'],
+ 'sleeve-16':['失席/猫端坐其上，弟弟又替它作主。我只好坐在旁边。','先来/坐垫自有先来后到。猫亦如此。'],
+
  ...Keepsakes.essays,
  // Solo witnesses: the absent brother cannot inherit this observation.
  'open-scroll':['卷边/直义不在书斋，卷子还摊着。我在自己的纸上继续落笔。\n\n看那卷子的样子，倒像屋里还坐着半个直义。',null],
@@ -250,7 +262,7 @@ function finish(book,draft,h){
     if(!e.text||recent.has(e.text))continue;
     if(e.id==='round-paw')cat.unshift(e.text);
     else if(['cat-home','cat-watch','town-two-cats','cat-cord','cat-recall'].includes(e.id))cat.push(e.text);
-    else if(Object.hasOwn(Keepsakes.essays,e.id))annals.unshift(e.text);
+    else if(e.id.startsWith('sleeve-')||Object.hasOwn(Keepsakes.essays,e.id))annals.unshift(e.text);
     else if(e.done||['seedling','save-seed','flower','fruit','shoot','notice-plant','notice-bird','compare-water','path-meeting'].includes(e.id))annals.push(e.text);
     recent.add(e.text);
   }

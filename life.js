@@ -163,6 +163,43 @@
     }
   }
 
+  // One optional memory, measured in simulation slots even during catch-up.
+  function mischief(h,g,slot,catAway){
+    const old=h.banter;
+    if(old?.pending && slot-old.slot>192)old.pending=false;
+    if(h.invitation||!people.every(w=>{
+      const a=h.actors[w];
+      return a?.status==='active'&&a.scene==='veranda'&&['rest','look','tea'].includes(a.id);
+    }))return;
+    const roll=k=>random(slot,h.inner.seed+'袖'+k);
+    const tired=people.some(w=>h.household.persons[w].effort>=h.household.persons[w].restThreshold);
+    const mood=Inner.social(h,'直义');
+    const cat=!catAway&&h.garden.cat.scene==='veranda'&&h.garden.cat.action==='near';
+    let act;
+    if(h.banter?.pending){
+      if(slot-old.slot<3||tired||mood<-.32)return;
+      act=g.weather.kind==='rain'?11:cat?10:g.period==='morning'&&old.date!==g.date?12:9;
+    }else{
+      if(tired||mood<-.22||slot-(old?.slot??-Infinity)<288||roll('缘')>.31)return;
+      const options=[6,7,13,14,15];
+      if(mood>-.14)options.push(8,8,8);
+      if(cat)options.push(16);
+      const pool=options.filter(n=>n!==h.lastTease);
+      act=pool[Math.floor(roll('戏')*pool.length)];
+      h.lastTease=act;
+    }
+    const pending=[6,7,13,14].includes(act);
+    h.banter={act,date:g.date,slot,pending};
+    const text=[
+      '尊氏探头偷看，直义把书卷挪开了半尺。','碟里最后一块饼不见了。直义看了看兄长的嘴角。',
+      '尊氏凑过来，倒被直义摸了摸头。','尊氏送来两盏茶。直义把书箱挪开，让出身边的位置。',
+      '尊氏托猫传话。直义听完，连人带猫都留了下来。','雨落在檐头，尊氏轻轻牵住了直义的袖口。两人坐下听雨。',
+      '直义把兄长惯用的茶碗摆在身边，等他来坐。','尊氏把柳叶搁在直义头顶。直义将它夹进书里。',
+      '尊氏学直义说话，直义只翻了一页书。','尊氏装睡，听到点心二字便睁了眼。',
+      '尊氏要找坐垫，直义指了指坐得端端正正的猫。'
+    ][act-6];
+    entry(h,g,slot,{id:'sleeve-'+act,text,participants:people,scene:'veranda'});
+  }
   function tick(h, g, slot, blocked) {
     const day = Math.floor((slot * SLOT + JST) / DAY);
     if (h.ecologyDay !== day) {
@@ -241,7 +278,7 @@
       actors[who] = {id:p.id,scene:Culture.relocate(h,p,who,g),attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
-      if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
+      if (!(h.banter?.pending && slot-h.banter.slot<3) && !h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
         h.invitation = {from:who,to,id:p.id,scene:p.scene,slot};
         actors[who].intent = 'invite';
       }
@@ -281,6 +318,7 @@
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
+        mischief(h,g,slot,!!state.away?.cat);
         Inner.settle(h,g,slot,random,!!state.away?.cat);
       }
       if(state.daybook)Daybook?.observe(state,h,g,slot);
