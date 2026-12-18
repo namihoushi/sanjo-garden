@@ -323,6 +323,7 @@
     // Legacy sharedDate remains the first-event marker; a second small scene is optional.
     const events=[
       {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
+      {id:'sleeve-leaf',scene:'veranda',text:'尊氏见弟弟袖上沾了一片叶子，伸手替他拂去。直义低头看看，又替哥哥理了理翻起的袖缘。'},
       {id:'cat-water',scene:'veranda',catHere:true,text:'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
