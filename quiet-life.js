@@ -51,6 +51,19 @@
       // The last manuscript remains out until a different one takes its place.
       q.papers[id]={kind:row.id,step:row.done?0:(h.active[who]?.n||1),date:row.date,done:row.done};
     }
+    // A manuscript can remain visible after its reader leaves. Only the
+    // person actually in the study observes it, never the text or private notes.
+    const [bro,tada]=active;
+    const paper=q.papers.tada;
+    if(bro?.scene==='study'&&bro.id==='jizo'&&tada&&tada.scene!=='study'&&
+       paper?.kind==='reading'&&!paper.done&&paper.date===g.date&&
+       (!q.paperNotice||Date.parse(g.date)-Date.parse(q.paperNotice)>=7*864e5)&&
+       h.recent.some(row=>row.id==='reading'&&row.date===g.date&&row.slot<slot&&
+         !row.done&&row.participants?.includes(names[1]))){
+      q.paperNotice=g.date;
+      entry(h,g,slot,{id:'open-scroll',participants:[names[0]],scene:'study',
+        text:'尊氏见弟弟的书卷还摊着，便在自己的纸上继续落笔，没有动那卷书。'});
+    }
     if(!active.every(a=>a?.scene==='study'&&work.includes(a.id)))return;
     if(q.sharedDate===g.date)return;
     q.sharedDate=g.date;
