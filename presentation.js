@@ -489,14 +489,30 @@
     if(spec?.body)r.hem.replaceChildren();
   }
 
+  const D=window.SanjoDango;
   function move(r,p,scene){
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,artwork[r.actor.id]?.revision].join(':');
     const id=r.actor.id;
+    const mode=D.on;
+    const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
     if(key===r.last?.key)return;
     r.animation?.cancel();
+    r.body.style.display=mode?'none':'';
+    if(!r.doll){
+      r.doll=make('g');
+      r.ground.append(r.doll);
+    }
+    const pose=scene==='shrine'&&p.pose==='sit'?'pray':
+      p.companyBy===id&&['play','sleeve'].includes(p.company)?p.company:p.pose;
+    r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
+      D.person(id,pose,look,p.toward,p.company,p.outdoor);
+    if(p.company==='lean'&&mode)
+      r.doll.setAttribute('transform','scale(.88)');
+    else r.doll.removeAttribute('transform');
+    if(id==='cat')r.doll.setAttribute('transform',p.pose==='stretch'?'scale(1.1 .86)':p.pose==='pounce'?'rotate(-7)':'');
     const ground='translate('+p.x+' '+p.y+') scale('+p.scale+')';
     r.ground.setAttribute('transform',ground);
     r.actor.dataset.action=p.pose;
@@ -632,7 +648,7 @@
       '<path d="M21 1q-2 13-18 8q-5-2 0-5" fill="none" stroke="#827054" stroke-width="3" stroke-linecap="round"/></g>';
   }
   function companyArt(c,scene,awake=[]){
-    const key=JSON.stringify([scene,c,awake]);
+    const key=JSON.stringify([scene,c,awake,D.on]);
     if(key===companionKey)return;
     companionKey=key;
     companyLayer.replaceChildren();
@@ -647,6 +663,17 @@
       else if(awake.includes('tada'))drawing+=bedding('tada',265,342,AWAKE_TURN,false,true);
       if(cat)drawing+=curledCat(near?412:367,near?366:392);
       companyLayer.innerHTML=drawing;
+      if(D.on){
+        for(const bed of companyLayer.querySelectorAll('[data-layer=fusuma]')){
+          const face=bed.querySelector('g');
+          const open=!!face.querySelector('[data-open]');
+          face.innerHTML='<g transform="translate(0 4) scale(.38)" stroke="#402d2a">'+D.head(bed.dataset.who==='bro',2,!open,true)+'</g>';
+        }
+        if(cat){
+          const curled=companyLayer.querySelector('.sanjo-curled-ear')?.parentNode;
+          if(curled)curled.innerHTML='<g transform="scale(.43)">'+D.cat('sleep')+'</g>';
+        }
+      }
       return;
     }
     // sleeve / play: the reaching arm is drawn on the figure itself (poseArt, 袖を引く)
