@@ -1,0 +1,100 @@
+// Original small-scale interior paintings. Coordinates are relative to the
+// 800 x 450 scene print. Never move the lamps, sleepers, actors or camera here.
+(function(root){
+  'use strict';
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const use=(id,x,y,s=1)=>`<use href="#rs-${id}" transform="translate(${x} ${y}) scale(${s})"/>`;
+  const band=(x,y,w,h=10)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rs-brocade)" stroke="#523d2e"/>`;
+  const defs=`<defs>
+    <pattern id="rs-brocade" width="20" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#253e3e" d="M0 0H20V10H0Z"/>
+      <path fill="none" stroke="#c6a565" stroke-width=".8" d="M0 1H20M0 9H20M0 5l5-4 5 4-5 4ZM10 5l5-4 5 4-5 4Z"/>
+      <circle cx="5" cy="5" r="1.6" fill="#e8cd92"/><circle cx="15" cy="5" r="1.6" fill="#b06342"/>
+    </pattern>
+    <linearGradient id="rs-silk" x2=".15" y2="1"><stop stop-color="#caac6a"/><stop offset=".46" stop-color="#efdb9f"/><stop offset="1" stop-color="#c5ac74"/></linearGradient>
+    <linearGradient id="rs-jade" x2="0" y2="1"><stop stop-color="#27636a"/><stop offset=".53" stop-color="#448779"/><stop offset="1" stop-color="#93925c"/></linearGradient>
+    <pattern id="rs-reed" width="14" height="5" patternUnits="userSpaceOnUse">
+      <rect width="14" height="5" fill="#908249"/><path d="M0 1H14M0 3H14" stroke="#cbab6b"/><path d="M4 0V5" stroke="#474e39"/>
+    </pattern>
+    <pattern id="rs-fleck" width="67" height="49" patternUnits="userSpaceOnUse">
+      <path stroke="#fff1b6" stroke-width="1.6" d="M3 6h3m15 18h5m-14 9h2m32-21h1m9 25h4M32 30h1"/>
+      <path stroke="#775231" opacity=".45" d="M11 44l7-1M47 25h3M20 9h4M34 39h6"/>
+    </pattern>
+    <g id="rs-spray">
+      <path fill="#234f44" stroke="#233f39" d="M-31 1Q-30-5-23-4Q-22-11-14-8Q-10-15-3-11Q3-17 10-9Q19-12 21-6Q32-6 31 1Q19 7 10 4Q4 10-5 5Q-20 9-31 1Z"/>
+      <path fill="#658259" d="M-26-2Q-23-7-15-5Q-9-13-2-8Q4-14 9-6Q19-10 25-2Q10-6 6 0Q-9-5-13-1Z"/>
+      <path stroke="#baa764" stroke-width=".8" fill="none" d="M-22-3l5 5v-6m5 5 4-7m1-2 5 6 1-6m3 6 4-6m2 6 6 4v-6m3 6 5-5"/>
+    </g>
+    <g id="rs-pine">
+      <path fill="#825638" stroke="#48362a" stroke-width="1.6" d="M-16 2Q-5-4-4-20L-17-51L-11-77L-22-103L-8-90L-6-114L-4-87L18-98L-6-80L-9-55Q5-74 38-71L13-66L-6-49L1-24L9-45L26-48L12-41L3-16L4-3L15 3L0 0Z"/>
+      <path d="M-12-50l-20-10-16-20m20 20-10-4-20 3M2-25l-3 14M-11-56l3-17m-6 14 2-9" fill="none" stroke="#4d3b2b" stroke-width="2"/>
+      ${use('spray',-47,-78,.74)}${use('spray',-55,-60,.58)}${use('spray',23,-97,.73)}${use('spray',-12,-111)}${use('spray',36,-72,1.12)}${use('spray',28,-48,.64)}
+    </g>
+    <g id="rs-flower">
+      ${repeat(9,i=>`<ellipse transform="rotate(${40*i})" cy="-5" rx="2.4" ry="5" fill="#efe5c3" stroke="#966d42" stroke-width=".55"/>`)}
+      <circle r="3" fill="#c48339"/>
+    </g>
+    <g id="rs-vase">
+      <path stroke="#416040" stroke-width="2" fill="none" d="M0 0Q8-38-18-57M0 0Q-4-32 24-43M1-12Q6-43 4-61"/>
+      <path fill="#426751" d="M1-14Q-21-16-24-37Q-10-36 1-14M2-18Q14-35 31-24Q19-14 2-18M-5-39Q-29-34-31-45Q-14-51-5-39M6-36Q17-56 21-52Q23-39 6-36"/>
+      ${use('flower',-16,-55)}${use('flower',5,-61,.8)}${use('flower',25,-43,.9)}
+      <path fill="#558580" stroke="#463f31" stroke-width="1.5" d="M-9-6H9L6 2C25 11 12 29 8 29H-8C-12 29-25 11-6 2Z"/>
+      <path fill="none" stroke="#c6d2ad" stroke-width="2" d="M-6-3H6M-10 10Q-15 16-8 23M-9 26H9"/>
+    </g>
+  </defs>`;
+  function blind(x,y,w,h){
+    return `<g transform="translate(${x} ${y})"><path d="M0 0H${w}V${h}H0Z" fill="url(#rs-reed)" opacity=".9"/>
+      ${band(0,h-10,w)}${[0,w-9].map(u=>`<rect x="${u}" width="9" height="${h}" fill="#334d42"/>`).join('')}
+      ${[19,w-19].map(u=>`<path transform="translate(${u} ${h})" fill="#994930" stroke="#6e3b2d" d="M0-6q-7 7 0 10l-4 18h8L0 4q7-3 0-10Z"/>`).join('')}</g>`;
+  }
+  function screen(x,y,w,h,night){
+    const fold=w/6;
+    return `<g transform="translate(${x} ${y})">
+      <rect width="${w}" height="${h}" fill="url(#rs-silk)" stroke="#523b2b" stroke-width="5"/>
+      <g transform="scale(${w/252} ${h/174})">
+        <circle cx="${night?177:58}" cy="41" r="21" transform="${night?'':'translate(0 22) scale(1 .48)'}" fill="${night?'#faf0cb':'#b96341'}"/>
+        <path d="M0 85Q31 61 59 74T134 65Q175 35 213 70L252 51V118H0Z" fill="#799488"/>
+        <path d="M0 96L29 83L54 88L93 61L103 39L122 34L134 61L154 68L176 95L217 83L252 90V132H0Z" fill="url(#rs-jade)"/>
+        <path d="M53 94L99 61L106 43L112 42L102 79L78 88L69 107M119 38L129 66L151 72L171 98L137 87L121 74Z" fill="#ba9759"/>
+        <path d="M0 120Q88 99 163 124T252 107V174H0Z" fill="#789e93"/>
+        <path fill="none" stroke="#f1deaf" stroke-width="2" d="M115 66q5 18-1 30t-3 22m7-50q4 25-3 39m-14 14h28m-54 6h47m14 5h24m-4 10h54M11 41h66m-43 4h65m58 18h85"/>
+        <path fill="#a39659" d="M0 123Q48 108 80 134L140 149L76 155L0 152ZM252 130Q185 145 124 165L108 174H252Z"/>
+        ${use('pine',57,136,night?.79:.61)}${use('pine',197,155,night?.53:.79)}
+        <path stroke="#433e32" fill="none" stroke-width="1.7" d="M134 34q6-3 10 2q2-6 9-7m-13 17q5-4 9 0q2-5 6-6"/>
+      </g>
+      <rect width="${w}" height="${h}" fill="url(#rs-fleck)" opacity=".46"/>
+      ${repeat(6,i=>`<rect x="${i*fold}" width="${fold}" height="${h}" fill="#482d20" fill-opacity="${i%2?.12:0}" stroke="#5b4530" stroke-width="1.4"/>`)}
+      ${band(0,0,w)}${band(0,h-10,w)}
+    </g>`;
+  }
+  function paint(scene,g){
+    const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
+    let art='';
+    switch(scene){
+      case 'study':
+        art=screen(354,55,169,235,false)+use('vase',740,138,.74)+
+          band(0,295,800)+band(0,411,800)+
+          '<path d="M217 372H549L564 384H208Z" fill="#64492d" opacity=".17"/>';
+        break;
+      case 'bedroom':
+        art=screen(369,114,256,175,true)+blind(53,41,222,rest?169:55)+band(0,401,800)+
+          '<path d="M658 113h103v4H658zM707 38v78h3V38" fill="#735237"/><path d="M665 112H749L752 166Q747 176 729 170L731 226Q706 233 682 226L687 170Q660 174 664 159Z" fill="#4b6262" stroke="#363e36" stroke-width="2"/><path d="M687 114l23 40 17-40m-43 102q24 5 45 0M710 154l-13 65m-4-77-6 27m40-30 2 31M667 119v42m79-42v46" stroke="#dabf84" stroke-width="3" fill="none"/>';
+        break;
+      case 'shrine':
+        art=blind(59,66,193,36)+band(298,55,204)+use('vase',306,249,.82)+use('vase',493,249,.82)+
+          [292,508].map(x=>`<g transform="translate(${x} 55)"><path d="M-11 0H11V91L0 80-11 91Z" fill="#904433" stroke="#56442b"/>${repeat(3,i=>use('flower',0,15+i*25,.72))}</g>`).join('')+
+          '<path d="M298 261h204v9H298Z" fill="#863f2c"/>'+band(303,270,194);
+        break;
+      case 'robata':
+        art=blind(60,66,191,rain?87:42)+band(564,59,202)+
+          repeat(3,i=>`<g transform="translate(${313+28*i} 56)"><path d="M0 0v62m-7-8h14" stroke="#65492e" stroke-width="2"/>${repeat(4,j=>`<path transform="translate(${j%2?5:-5} ${60+j*13})" d="M-7 0q7-5 14 0q4 13-7 14Q-10 13-7 0" fill="#b05a2c" stroke="#75432b"/>`)}</g>`);
+        break;
+      case 'veranda':
+        art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
+        break;
+      default:return '';
+    }
+    return defs+art;
+  }
+  root.SanjoRooms={paint};
+})(globalThis);
