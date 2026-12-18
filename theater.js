@@ -72,7 +72,7 @@
     return wrap(feet+group(`transform="translate(0 ${standing?-28:0})"`,body),`scale(${dir} 1)`);
   }
 
-const titles=['只许一下','乌帽子歪了','春 · 摘梅','夏 · 分风','秋 · 一叶','冬 · 听书']
+const titles=['只许一下','乌帽子歪了','春 · 摘梅','夏 · 分风','秋 · 一叶','冬 · 听书','偷看半卷','最后一块','反摸脑袋','两盏茶','猫使者','雨中牵袖','晨茶','柳叶簪','学舌','装睡','先来后到']
 const cloth=[['#905470','#63364e'],['#41685c','#27493e'],['#aa523d','#713629'],['#49557b','#333c5e']]
 function create(root,act=0,outfit=null){
 const caption={};
@@ -87,6 +87,8 @@ for(const id of ['little','big']){
 el('kitten').innerHTML=cat(act===5?'sleep':'sit')
 function frame(t,no=false,scene=act){
  act=scene
+ if(act===8&&el('heads').previousElementSibling!==el('sleeves'))el('heads').before(el('sleeves'))
+ else if(act!==8&&el('heads').previousElementSibling===el('sleeves'))el('heads').after(el('sleeves'))
  const spring=act===2,fan=act===3,leaf=act===4,sleep=act===5;
  const ease=(a,b)=>{let x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)}
  const span=(a,b,c,d)=>ease(a,b)-ease(c,d)
@@ -139,6 +141,59 @@ function frame(t,no=false,scene=act){
   swap(0,t<3?4:t<5?0:1);swap(1,lean>.4?6:1)
   el('line').textContent=t<3?'尊氏　「再读一行给我听……」':t<6?'直义　「这一行已经读了三遍。」':'猫也来听第四遍。'
  }
+ if(act>=6){
+  const beat=span(1.2,2.8,5,6.7),answer=span(3.4,4.6,7.4,8.7)
+  const lean=act===6?beat*19:act===8?beat*21:act===15?20*(1-answer):0
+  const shy=[9,10,11,12].includes(act)
+  const gap=shy?48*(1-answer)*move:0
+  const shift=act===6?-28*answer:0
+  tr('little',`translate(${151+shift} 222)`)
+  tr('littleFace',`translate(${151+shift} 222) rotate(${-10*answer} 0 -80)`)
+  tr('big',`translate(${b+gap} 222)`)
+  tr('bigFace',`translate(${b+gap-lean} ${222+lean}) rotate(${-lean} 0 -80) scale(-1 1)`)
+  sleeves.length=hands.length=0
+  swap(0,t<3?4:t<5?0:shy||act===8||act===15?1:2)
+  swap(1,act===15&&t<4?6:t<3?shy?3:7:t<5?2:shy?0:3)
+  const beats=[
+   ['尊氏　「后来呢？」','直义把书移开了半尺。','尊氏　「……我等你读完。」'],
+   ['还剩最后一块。','直义　「兄上。」','直义　「嘴角。另一边。」'],
+   ['尊氏　「让我看看……」','直义先伸了手。','直义　「原来这样有趣。」'],
+   ['尊氏　「茶搁在这里？」','直义把书箱往旁边挪了挪。','直义　「坐过来些。」'],
+   ['尊氏　「它说它想你了。」','直义　「方才它一直在我这里。」','直义　「兄上也坐吧。」'],
+   ['檐下的雨，落得正密。','尊氏牵了一下他的袖子。','直义没有走。'],
+   ['清早，直义取出了那只旧碗。','直义　「兄上，茶要凉了。」','尊氏　「这就来。」'],
+   ['尊氏　「今日添一根。」','直义　「……兄上。」','柳叶成了书签。'],
+   ['尊氏　「兄上，须得静心。」','尊氏　「像不像你？」','直义翻了一页。'],
+   ['直义　「兄上？兄上？」','直义　「那点心便由我……」','尊氏　「醒了！」'],
+   ['尊氏　「我的坐垫呢？」','直义往旁边一指。','直义　「它先来的。」']
+  ]
+  el('line').textContent=beats[act-6][t<3?0:t<5?1:2]
+  if(act===8||act===11||act===16){
+   const p=act===8?span(1.6,2.8,4.4,5.5):answer
+   const left=act===16
+   arm(left?117:185,172,left?120-40*p:198+(act===8?44:34)*p,198-(act===8?139:20)*p,p*.24,left?-1:1,'#40424e')
+  }
+  if(act===7||act===15){
+   extra.push(oval(237,232,28,7,'#8db1a5'))
+   const eat=act===7?ease(1.5,2.8):0
+   if(eat<1)extra.push(oval(237,225-eat*97,14,8,'#d2994a'))
+   if(eat===1)extra.push(oval(b-15,129,3,3,'#db9945',1))
+  }
+  if(act===9||act===12){
+   for(const x of [185,245]){
+    const u=x+(act===9?50:-30)*(1-ease(.5,3))
+    extra.push(pose(u,224,0,path('M-15 0Q-12 23 11 13L16 0Z',x===185?'#89b6a8':'#a94e35')+oval(0,0,15,4,'#ac9246')+path('M0-6q-7-6 0-13','none',1)))
+   }
+   if(act===9)extra.push(pose(202-100*answer,197-46*answer,0,path('M-24 0H24V20H-24Z','#86412c')+path('M-25 0H25V6H-25Z','#b86440')))
+  }
+  if(act===13){
+   const pick=ease(4.1,5.7)
+   const x=165+16*pick,y=48+146*pick
+   if(t<4)arm(b-35,170,b-16-78*beat,195-147*beat,beat,1,look.palette[0])
+   if(t>2.6)extra.push(pose(x,y,18+60*pick,path('M-20 0Q-1-16 21 0Q0 6-20 0','#85a260')))
+  }
+  if(act===14)extra.push(pose(151,202,-80*span(4,5,5,6),path('M0 0L44-11V13L0 16Z',white)))
+ }
  el('extra').innerHTML=extra.join('')
 
  el('sleeves').innerHTML=sleeves.join('')
@@ -149,6 +204,11 @@ function frame(t,no=false,scene=act){
  if(act>1){el('imitate').innerHTML=''
   const p=sleep?ease(1.2,4.6):fan?span(2,4,6,8):leaf?span(3,4,5,7):span(4,5,7,8)
   tr('kitten',`translate(${69+(sleep?135:14)*p} ${229+13*p-5*Math.abs(Math.sin(p*12))}) scale(-.82 ${.82+.02*Math.sin(t*4)})`)
+ }
+ if(act===16)el('weather').innerHTML=oval(69,235,46,10,'#be8b69')
+ if(act===10||act===16){
+  const x=act===10?280-76*ease(1,5):69
+  tr('kitten',`translate(${x} 238) scale(-.82 .82)`)
  }
  tr('joy',`translate(203 ${56-21*nod}) scale(${nod*.63})`)
  if(act<2)el('line').textContent=t<1.4?'尊氏　「直义，在看什么？」':t<2.5?'直义　「兄上……？」':t<4.55?'直义　「只许摸一下。」':no?(t<6?'直义　「那么，失礼了。」':'尊氏　「哎！我的乌帽子！」'):(t<5.4?'直义　「方才分明是两下。」':'直义　「……你也要摸？」')
@@ -187,10 +247,10 @@ const {frame:draw,look,el}=create(document)
 const paper=el('paper'),original=paper.innerHTML
 let act=0,pos=0,last=0,running=true,bag=[]
 function setup(){
- look.palette=cloth[el('color').selectedIndex-1]||cloth[[0,2,0,1,2,3][act]]
+ look.palette=cloth[el('color').selectedIndex-1]||cloth[[0,2,0,1,2,3][act]??act%4]
  el('big').innerHTML=person('bro','sit',look,-1)
  el('big').querySelector('.dg-breath').remove()
- const season=Math.max(0,act-2)
+ const season=act===11?1:act>5?0:Math.max(0,act-2)
  paper.innerHTML=original
  if(season){
  const colors=[[],['#ebf2da','#ffdf90','#88b69a','#477f69','#d4bb88'],['#fce6bf','#f8bd72','#d49a54','#98523a','#dcb581'],['#e8edf1','#fff7d5','#b4c4cc','#7d9495','#edece6']][season]
@@ -208,6 +268,11 @@ function setup(){
 }
 function paintAt(t){
  pos=t;draw(t,act===1,act);el('seek').value=t
+ if(act===16)return
+ if(act===11){
+  el('weather').innerHTML=Array.from({length:42},(_,i)=>path(`M${i*39%408} ${(i*47+t*95)%205}l-4 10`,'none',.65)).join('')
+  return
+ }
  el('weather').innerHTML=Array.from({length:act===5?32:7},(_,i)=>{
  const x=(47+i*91+13*Math.sin(t+i))%400,y=(i*67+t*(12+i%4))%270
  return act===5?oval(x,y,1.6,1.6,'white',0):group(`transform="translate(${x} ${y}) rotate(${t*62+i*8})"`,path('M0 0Q-6-4 0-9Q6-4 0 0',act===4?'#c8592d':act===3?'#60936a':'#f1b1a0',0))
@@ -243,8 +308,12 @@ const flowers='<defs><g id="dgPetal"><path d="M0 0Q-18-17-5-23L0-20L5-23Q18-17 0
 // A visual aside only. Never move an actor, advance the clock or write a diary.
 function choose(h,g){
  const a=h?.actors?.['尊氏'],b=h?.actors?.['直义']
- const available=p=>p?.status==='active'&&p.scene==='veranda'&&['rest','look','reading'].includes(p.id)
+ const memory=h?.banter
+ const current=memory&&memory.slot===h.cursor&&memory.date===g.date
+ if(memory?.pending&&!current&&h.cursor-memory.slot<=192)return -1
+ const available=p=>p?.status==='active'&&p.scene==='veranda'&&(['rest','look','reading'].includes(p.id)||(current&&p.id==='tea'))
  if(!available(a)||!available(b)||h.invitation||!['morning','noon','afternoon'].includes(g.period))return -1
+ if(current)return memory.act
  const key=Math.max(a.since,b.since)
  if(!Number.isInteger(key))return -1
  const season=g.season.name, dry=!['rain','snow'].includes(g.weather.kind)
@@ -259,14 +328,14 @@ function choose(h,g){
 function mount(box,stage,rigs){
  const shelf=document.createElement('details'),label=document.createElement('summary')
  shelf.id='dangoTheater'
- label.textContent='团子小剧场 · 四季六幕'
+ label.textContent='团子小剧场 · 四季与和好'
  const note=document.createElement('p')
  note.textContent='这里可以点播和试衣。院里的人照常过自己的日子。'
  const frame=document.createElement('iframe')
  frame.title='团子小剧场'
  frame.style.cssText='display:block;width:100%;height:min(850px,80vh);border:0'
  const link=document.createElement('a')
- link.href='theater.html?v=1';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
+ link.href='theater.html?v=2';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
  shelf.append(label,note,link);box.append(shelf)
  box.addEventListener("toggle",()=>{if(!box.open)shelf.open=false})
  shelf.ontoggle=()=>{
@@ -291,9 +360,9 @@ function mount(box,stage,rigs){
  }
  return (allowed,h,g,catHere)=>{
   const id=allowed?choose(h,g):-1
-  const key=id<0?null:g.date+'/'+Math.max(h.actors['尊氏'].since,h.actors['直义'].since)
+  const key=id<0?null:g.date+'/'+id+'/'+(id>=6?h.cursor:Math.max(h.actors['尊氏'].since,h.actors['直义'].since))
   if(active&&(key!==active.key||active.cat!==catHere||document.hidden))stop()
-  if(!key||active||seen===key||document.hidden)return
+  if(([10,16].includes(id)&&!catHere)||!key||active||seen===key||document.hidden)return
   seen=key
   const hidden=[rigs.bro.doll,rigs.tada.doll]
   if(catHere)hidden.push(rigs.cat.doll)
