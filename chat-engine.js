@@ -327,6 +327,7 @@
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
       {id:'stream-stone',scene:'stream',text:'尊氏拾起一枚扁石，问弟弟像不像一尾鱼。直义翻过石头看了看，又将它放回水边。'},
+      {id:'stream-listen',scene:'stream',text:'直义听见水声忽然变了，示意哥哥静听。尊氏听了一阵，指给弟弟看一片被水推着打转的落叶。'},
       {id:'winter-sun',scene:'veranda',winterSun:true,text:'直义把书挪到日照处，尊氏也移近了一些。两人各自读书。'},
       {id:'horse-joke',scene:'study',text:'尊氏画了一匹马。直义端详片刻，说更像驴。尊氏笑了。'},
       {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
