@@ -40,3 +40,47 @@ assert.equal(C.current(reading,day).kind,'page');
 actors['直义'].scene='study';
 assert.equal(C.current(reading,day),null);
 console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and their limits passed.');
+
+{
+  // A playful tug lasts one minute; a reply is optional and has its own initiator.
+  // Exercise actual dates rather than inventing random results.
+  const actors={'尊氏':{id:'look',status:'active',scene:'veranda'},
+    '直义':{id:'rest',status:'active',scene:'veranda'}};
+  const s={livingHistory:{seed:'sleeve-play',actors}};
+  const before=JSON.stringify(s), firstBy=new Set(), repliedBy=new Set();
+  let replies=0, quietEnds=0, plays=0, lean=0, sleeve=0;
+  for(let i=0;i<720;i++){
+    const date=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+    const g={date,period:'noon',minutes:720};
+    const first=C.current(s,g);
+    const at=n=>C.current(s,{...g,minutes:g.minutes+n});
+    if(first?.kind==='lean'||first?.kind==='sleeve'){
+      if(first.kind==='lean')lean++;else sleeve++;
+      assert.deepEqual(at(5),first);
+      assert.equal(at(6),null);
+    }
+    if(first?.kind!=='play')continue;
+    plays++; firstBy.add(first.by);
+    assert.deepEqual(at(0),first);
+    const reply=at(1);
+    if(reply){
+      replies++;repliedBy.add(reply.by);
+      assert.equal(reply.kind,'play');
+      assert.equal(reply.by,first.by==='bro'?'tada':'bro');
+      assert.deepEqual(at(1),reply);
+    }else quietEnds++;
+    for(let n=2;n<15;n++)assert.equal(at(n),null);
+    const catState={livingHistory:{...s.livingHistory,garden:{cat:{scene:'veranda',action:'near'}}}};
+    assert.deepEqual(C.current(catState,{...g,minutes:722}),{room:'veranda',kind:'nearby',cat:true});
+    assert.equal(C.current({...s,away:{tada:true}},g),null);
+    assert.equal(C.current({...s,storyCaption:'story'},g),null);
+    const occupied={livingHistory:{...s.livingHistory,actors:{...actors,'直义':{...actors['直义'],id:'reading'}}}};
+    assert.equal(C.current(occupied,g),null);
+    const gone={livingHistory:{...s.livingHistory,actors:{...actors,'直义':{...actors['直义'],scene:'study'}}}};
+    assert.equal(C.current(gone,g),null);
+  }
+  assert.ok(plays>0&&replies>0&&quietEnds>0&&lean>0&&sleeve>0);
+  assert.equal(firstBy.size,2);assert.equal(repliedBy.size,2);
+  assert.equal(JSON.stringify(s),before);
+  console.log('Play samples:',{plays,replies,quietEnds,lean,sleeve});
+}

@@ -39,7 +39,20 @@
     const key=seed+g.date+':'+bucket;
     if(roll(key+'bro')>.24 || roll(key+'tada')>.34)return joins?{room,kind:'nearby',cat:true}:null;
     const kind=['lean','sleeve','play'][Math.floor(roll(key+'kind')*3)];
-    return {room,kind,by:roll(key+'who')<.5?'bro':'tada',cat:joins};
+    const by=roll(key+'who')<.5?'bro':'tada';
+    if(kind==='play'){
+      // A little tease is an exchange, not a six-minute held pose.
+      // The other brother can answer in kind, or simply go back to resting.
+      // Both beats are derived from the same encounter, not a new random draw
+      // per frame, and do not change either actor's activity or memory.
+      const minute=minutes%15;
+      if(minute<1)return {room,kind,by,cat:joins};
+      const other=by==='bro'?'tada':'bro';
+      if(minute<2&&roll(key+'reply-'+other)<(other==='bro'?.68:.58))
+        return {room,kind,by:other,cat:joins};
+      return joins?{room,kind:'nearby',cat:true}:null;
+    }
+    return {room,kind,by,cat:joins};
   }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   const api={current,townNews};
