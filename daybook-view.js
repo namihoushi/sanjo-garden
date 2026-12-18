@@ -76,18 +76,25 @@
     d.append(body);
     extra.append(d);
   }
-  function album(art,extraWork=false){
-    const d=el('details'),list=pages.filter(p=>extraWork?(art?p.home?.sketch:Number.isInteger(p.home?.inquiry)):art?p.home?.art:Number.isInteger(p.home?.note));
-    d.append(el('summary',extraWork?(art?'尊氏随笔 · 余纸小像':'慧源重读 · 一字三记'):art?'尊氏画册 · 地藏小像':'直义读书札记'));
+  function album(art,extraWork=false,field=false){
+    const d=el('details'),list=pages.filter(p=>field?p.home?.[art?'landscape':'banks']:extraWork?(art?p.home?.sketch:Number.isInteger(p.home?.inquiry)):art?p.home?.art:Number.isInteger(p.home?.note));
+    d.append(el('summary',field?(art?'尊氏 · 写生小册':'直义 · 溪边对读'):extraWork?(art?'尊氏随笔 · 余纸小像':'慧源重读 · 一字三记'):art?'尊氏画册 · 地藏小像':'直义读书札记'));
     extra.append(d);
     if(!list.length){d.append(el('p',extraWork?'待下一页。':art?'待下一幅收笔。':'待下一卷读完。'));return}
     const select=el('select'),content=el('div');
-    select.setAttribute('aria-label',extraWork?(art?'小像日期':'重读日期'):art?'画作日期':'读毕日期');
+    select.setAttribute('aria-label',field?(art?'写生日期':'对读日期'):extraWork?(art?'小像日期':'重读日期'):art?'画作日期':'读毕日期');
     list.reverse().forEach((p,i)=>option(select,i,p.date));
     const draw=()=>{
       const p=list[+select.value],a=p.home.art;
       content.replaceChildren();
-      if(art){
+      if(field&&art){
+        const work=p.home.landscape,picture=el('div');
+        picture.innerHTML=SanjoInner.painting(work);
+        content.append(el('p',work.date+(work.scene==='pines'?' 松径':' 溪畔')+'所见'+(work.cat?' · 作画时猫也在书斋':'')),picture);
+      }else if(field){
+        for(const visit of p.home.banks)content.append(el('p',visit.date+(visit.high?' 水高，石没。':' 水浅，石出。')));
+        content.append(el('strong',p.home.banks[1].high?'重读时想起涨水前的石头。':'退水以后，才看清那一处。'));
+      }else if(art){
         const picture=el('div');
         picture.innerHTML=extraWork?SanjoKeepsakes.sketch(p.home.sketch):SanjoEveryday.painting(a);
         content.append(el('strong',extraWork?(p.home.sketch==='cat'?'一团':'眉间'):SanjoEveryday.studies[a.motif]||'小像'),picture);
@@ -139,7 +146,7 @@
         for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
       section('旧事与物语',stories);
       section('猫咪小记',dated('cat'));
-      album(true);album(false);album(true,true);album(false,true);
+      album(true);album(false);album(true,true);album(false,true);album(true,false,true);album(false,false,true);
       open.forEach((v,j)=>extra.children[j].open=v);
     }
     // Original story manuscripts keep their own game-day calendar.

@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
   const Keepsakes=typeof module!=='undefined'?require('./keepsakes.js'):root.SanjoKeepsakes;
+  const Inner=typeof module!=='undefined'?require('./inner-life.js'):root.SanjoInner;
   const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
 const writers=['尊氏','直义'];
 // A heading travels with its observation. Only observations available to this
@@ -167,7 +168,10 @@ function write(book,draft,i,other){
   const seed=date+writers[i], pages=Object.values(book.pages);
   const recent=pages.slice(-90).reverse();
   const bodies=new Set(pages.map(p=>p.notes[i].body));
-  for(const id of Object.keys(seen[i])){
+  // A shared desk milestone takes precedence over the same day's stone movement.
+  const subjects=Object.keys(seen[i]);
+  if(subjects.includes('slide-round'))subjects.push(...subjects.splice(subjects.indexOf('slide-round'),1));
+  for(const id of subjects){
     const essay=essays[id]?.[i];
     if(!essay)continue;
     const [title,body]=essay.split('/');
@@ -201,6 +205,9 @@ function write(book,draft,i,other){
   }
   const lead=choices.find(c=>!c.cooling&&!c.named&&c.title!==other?.title)||choices.find(c=>!c.cooling)||choices[0];
   const priorTexts=recent.map(p=>grams(p.notes[i].body));
+  const moment=draft.inner?.[writers[i]];
+  if(moment&&moment.title!==other?.title&&!bodies.has(moment.body)&&!similar(moment.body,priorTexts)&&
+    !recent.slice(0,30).some(p=>p.notes.some(n=>n.title===moment.title)))return moment;
   const note=(body,topics)=>({title:lead.title,body,topics});
   const short=draw(seed+'brief')<.22;
   if(short&&!pages.some(p=>p.notes[i].body.includes(lead.line)))return note(lead.line,[lead.id]);
@@ -230,6 +237,7 @@ function write(book,draft,i,other){
 function finish(book,draft,h){
   if(book.pages[draft.date])return;
   progress(book,draft,h);
+  if(h.inner?.date===draft.date)draft.inner=h.inner.notes;
   const one=write(book,draft,0);
   const notes=[one,write(book,draft,1,one)];
   const events=h.recent.filter(e=>e.date===draft.date);
@@ -246,6 +254,7 @@ function finish(book,draft,h){
   book.pages[draft.date]={date:draft.date,weather:draft.weather,home:Daily.leaf(h,draft.date),notes,annals:annals.slice(0,3),cat:cat.slice(0,1)};
   if(h.household?.date===draft.date){
     const {sketch,inquiry}=h.household, home=book.pages[draft.date].home;
+    for(const key of ['landscape','banks'])if(h.household[key])home[key]=h.household[key];
     if(sketch)home.sketch=sketch;
     if(Number.isInteger(inquiry))home.inquiry=inquiry;
   }

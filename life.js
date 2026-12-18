@@ -4,6 +4,7 @@
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
   const Keepsakes=typeof module!=='undefined'?require('./keepsakes.js'):root.SanjoKeepsakes;
+  const Inner=typeof module!=='undefined'?require('./inner-life.js'):root.SanjoInner;
   const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
   const Wardrobe=typeof module!=='undefined'?require('./wardrobe.js'):root.SanjoWardrobe;
   const Quiet=typeof module!=='undefined'?require('./quiet-life.js'):root.SanjoQuiet;
@@ -132,7 +133,7 @@
       const interest=p.who?random(h.ecologyDay,who+p.id+'-inclination')*.32:0;
       const indoors=p.scene==='study'?(wet?.18:.10):0;
       const freshStart=p.who&&h.completed[p.id]&&Date.parse(g.date)-Date.parse(h.completed[p.id])<4*864e5?-.24:0;
-      const score = interest + indoors + freshStart + random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
+      const score = Inner.bias(h,who,p) + interest + indoors + freshStart + random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
         (context ? .12 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;
@@ -196,7 +197,7 @@
       const recipient = actors[to];
       const sender = actors[from];
       const accepted = !Daily.next(h,from,g) && !Daily.next(h,to,g) && sender?.id === id && recipient?.status !== 'active' &&
-        !(wet && ['stream','pines'].includes(scene)) && random(slot,to+'reply') < 0.72;
+        !(wet && ['stream','pines'].includes(scene)) && random(slot,to+'reply') < 0.72+Inner.social(h,to)*.2;
       h.invitation = null;
       h.response = {slot,from:to,to:from,accepted};
       if (accepted) {
@@ -240,7 +241,7 @@
       actors[who] = {id:p.id,scene:Culture.relocate(h,p,who,g),attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
-      if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38) {
+      if (!h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
         h.invitation = {from:who,to,id:p.id,scene:p.scene,slot};
         actors[who].intent = 'invite';
       }
@@ -273,12 +274,15 @@
       const g = env(slot * SLOT);
       const busy=blocked(g,slot*SLOT);
       Daily.begin(h,g,Math.floor((slot*SLOT+JST)/DAY),slot,random,busy);
+      Inner.begin(h,g,slot,random);
       Wardrobe.settle(h,g,random);
       tick(h,g,slot,busy);
       Daily.record(h,g,slot,entry,busy);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
-      if(!busy&&['morning','noon','afternoon'].includes(g.period))
+      if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
+        Inner.settle(h,g,slot,random,!!state.away?.cat);
+      }
       if(state.daybook)Daybook?.observe(state,h,g,slot);
       h.cursor = slot;
     }
