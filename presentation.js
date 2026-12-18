@@ -779,6 +779,10 @@
         for(const p of cast.people){
           if(!p.visible)continue;
           p.x=p.id==='bro'?438:353;
+          // 'look' is drawn as stepping down into the garden (flowers: standing, garden y, facing the camellia).
+          // In a shared moment he sits back down beside his brother on the boards (Claude, 2026-12-18; before this
+          // he stood at the garden's y in front of the seated 慧源).
+          if(p.outdoor){p.y=p.id==='bro'?376:375;p.outdoor=false;p.toward=p.id==='bro'?-1:1;}
           p.company=company.kind;
           p.companyBy=company.by;
           p.pose=company.kind==='lean'?'sit':'turn';
