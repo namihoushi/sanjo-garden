@@ -70,6 +70,23 @@
       const seat=q.seats[p.id]?.[light];
       if(p.visible&&seat?.days>=2&&['sit','tea','watch'].includes(p.pose))p.x+=seat.offset;
     }
+    // Occasionally settle a little closer to the sleeping cat between them.
+    // The existing room renderer supplies actual visible actors; never change their
+    // activities, the cat's position, or a scripted companionship pose.
+    const [bro,tada]=['bro','tada'].map(id=>cast.people.find(p=>p.id===id));
+    const cat=cast.cat;
+    if(!cat?.visible||cat.action!=='sleep'||!Number.isFinite(cat.x)||
+       ![bro,tada].every(p=>p?.visible&&!p.company&&['sit','watch'].includes(p.pose)&&Number.isSafeInteger(p.token)&&Number.isFinite(p.x)))return;
+    if(!(tada.x<cat.x&&cat.x<bro.x)||bro.x-tada.x<126)return;
+    const meeting=Math.max(bro.token,tada.token);
+    if(meeting%3!==0)return;
+    // Alternate who shifts first; leave room for the cat and keep both seat anchors.
+    const first=meeting%2===0?bro:tada;
+    const second=first===bro?tada:bro;
+    for(const [p,step] of [[first,12],[second,6]]){
+      const distance=Math.abs(cat.x-p.x);
+      p.x+=Math.sign(cat.x-p.x)*Math.max(0,Math.min(step,distance-60));
+    }
   }
 
   function attention(p,peer,cat,second,speaker){
