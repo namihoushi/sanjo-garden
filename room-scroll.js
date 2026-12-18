@@ -49,10 +49,11 @@
   }
   function screen(x,y,w,h,night){
     const fold=w/6;
+    // The central bay belongs to the two alternate Jizo scrolls.
     return `<g transform="translate(${x} ${y})">
-      <rect width="${w}" height="${h}" fill="url(#rs-silk)" stroke="#523b2b" stroke-width="5"/>
+      <rect data-landscape="" width="${w}" height="${h}" fill="url(#rs-silk)" stroke="#523b2b" stroke-width="5"/>
       <g transform="scale(${w/252} ${h/174})">
-        <circle cx="${night?177:58}" cy="41" r="21" transform="${night?'':'translate(0 22) scale(1 .48)'}" fill="${night?'#faf0cb':'#b96341'}"/>
+        <circle cx="${night?177:58}" cy="41" r="21" transform="${night?'':'translate(0 -22) scale(1 1.55)'}" fill="${night?'#faf0cb':'#b96341'}"/>
         <path d="M0 85Q31 61 59 74T134 65Q175 35 213 70L252 51V118H0Z" fill="#799488"/>
         <path d="M0 96L29 83L54 88L93 61L103 39L122 34L134 61L154 68L176 95L217 83L252 90V132H0Z" fill="url(#rs-jade)"/>
         <path d="M53 94L99 61L106 43L112 42L102 79L78 88L69 107M119 38L129 66L151 72L171 98L137 87L121 74Z" fill="#ba9759"/>
@@ -72,7 +73,7 @@
     let art='';
     switch(scene){
       case 'study':
-        art=screen(354,55,169,235,false)+use('vase',740,138,.74)+
+        art=
           band(0,295,800)+band(0,411,800)+
           '<path d="M217 372H549L564 384H208Z" fill="#64492d" opacity=".17"/>';
         break;
@@ -96,5 +97,5 @@
     }
     return defs+art;
   }
-  root.SanjoRooms={paint};
+  root.SanjoRooms={paint,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
 })(globalThis);

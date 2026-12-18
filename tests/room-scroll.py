@@ -23,6 +23,14 @@ async def main():
         await pg.clock.run_for(2400)
         await pg.evaluate(ENTER)
         if OUT: os.makedirs(OUT,exist_ok=True)
+        async def separate():
+            assert await pg.evaluate('''()=>{
+              const art=document.querySelector('main > svg [data-landscape]').getBoundingClientRect();
+              const idol=document.querySelector('#jizo').getBoundingClientRect();
+              const svg=document.querySelector('main > svg');
+              const edge=new DOMPoint(484,0).matrixTransform(svg.getScreenCTM());
+              return art.width>0 && art.left>edge.x && art.left>idol.right;
+            }''')
         for scene in ['study','bedroom','shrine','robata','veranda']:
             await pg.evaluate("""name=>{
               s.away={};s.story=null;s.storyCaption='';
@@ -32,10 +40,12 @@ async def main():
             }""",scene)
             await pg.wait_for_timeout(1350)
             assert (await pg.locator('#roomPrint').get_attribute('data-key')).startswith(scene+'/') and not errors,errors
+            if scene=='study': await separate()
             if OUT: await pg.locator('main > svg').screenshot(path=os.path.join(OUT,scene+'.png'),timeout=5000)
         await pg.set_viewport_size({'width':390,'height':844})
         await pg.evaluate("SanjoPresentation.openScene('study');paint()")
         await pg.wait_for_timeout(1400)
+        await separate()
         if OUT: await pg.locator('main > svg').screenshot(path=os.path.join(OUT,'phone.png'))
         assert not errors,errors
         await b.close()
