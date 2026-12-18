@@ -65,4 +65,29 @@ assert.deepEqual(Q.beddingState({minutes:1260},null,{}),[]);
  assert.equal(look('bro',8,24,{}, {},undefined,{visible:true,x:420,action:'near'}),'cat');
  assert.notEqual(look('bro',9,24),'glance');
 }
+{
+ // A nearby cat can interrupt just one person's work, without moving anyone.
+ const p={id:'bro',visible:true,x:437,pose:'paint',token:10};
+ const peer={id:'tada',visible:true,x:281,pose:'read',token:11};
+ const cat={visible:true,x:493,action:'near'};
+ for(let second=10;second<16;second++)
+   assert.equal(Q.attention(p,peer,cat,second),'cat');
+ assert.notEqual(Q.attention(p,peer,cat,9),'cat');
+ assert.notEqual(Q.attention(p,peer,cat,17),'cat');
+ assert.notEqual(Q.attention(peer,p,cat,11),'cat');
+ for(const change of [{visible:false},{action:'sleep'},{x:600}])
+   assert.notEqual(Q.attention(p,peer,{...cat,...change},11),'cat');
+ assert.notEqual(Q.attention({...p,token:11},peer,cat,11),'cat');
+ assert.notEqual(Q.attention({...p,token:'study'},peer,cat,11),'cat');
+ assert.equal(Q.attention(p,peer,cat,11,'tada'),'listen');
+ assert.equal(Q.attention({...p,company:'lean'},peer,cat,11),'still');
+ // Tadayoshi has his own rhythm; absence of his brother is no obstacle.
+ const tada={...peer,token:15};
+ const alone={...p,visible:false};
+ const near={...cat,x:337};
+ for(let second=55;second<61;second++)
+   assert.equal(Q.attention(tada,alone,near,second),'cat');
+ assert.notEqual(Q.attention(tada,alone,near,54),'cat');
+ assert.equal(Q.attention(tada,alone,{...near,visible:false},60),'work');
+}
 console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
