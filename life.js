@@ -3,6 +3,7 @@
   'use strict';
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
+  const Keepsakes=typeof module!=='undefined'?require('./keepsakes.js'):root.SanjoKeepsakes;
   const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
   const Wardrobe=typeof module!=='undefined'?require('./wardrobe.js'):root.SanjoWardrobe;
   const Quiet=typeof module!=='undefined'?require('./quiet-life.js'):root.SanjoQuiet;
@@ -276,6 +277,8 @@
       tick(h,g,slot,busy);
       Daily.record(h,g,slot,entry,busy);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
+      if(!busy&&['morning','noon','afternoon'].includes(g.period))
+        Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
       if(state.daybook)Daybook?.observe(state,h,g,slot);
       h.cursor = slot;
     }

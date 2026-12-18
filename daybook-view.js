@@ -76,23 +76,23 @@
     d.append(body);
     extra.append(d);
   }
-  function album(art){
-    const d=el('details'),list=pages.filter(p=>art?p.home?.art:Number.isInteger(p.home?.note));
-    d.append(el('summary',art?'尊氏画册 · 地藏小像':'直义读书札记'));
+  function album(art,extraWork=false){
+    const d=el('details'),list=pages.filter(p=>extraWork?(art?p.home?.sketch:Number.isInteger(p.home?.inquiry)):art?p.home?.art:Number.isInteger(p.home?.note));
+    d.append(el('summary',extraWork?(art?'尊氏随笔 · 余纸小像':'慧源重读 · 一字三记'):art?'尊氏画册 · 地藏小像':'直义读书札记'));
     extra.append(d);
-    if(!list.length){d.append(el('p',art?'待下一幅收笔。':'待下一卷读完。'));return}
+    if(!list.length){d.append(el('p',extraWork?'待下一页。':art?'待下一幅收笔。':'待下一卷读完。'));return}
     const select=el('select'),content=el('div');
-    select.setAttribute('aria-label',art?'画作日期':'读毕日期');
+    select.setAttribute('aria-label',extraWork?(art?'小像日期':'重读日期'):art?'画作日期':'读毕日期');
     list.reverse().forEach((p,i)=>option(select,i,p.date));
     const draw=()=>{
       const p=list[+select.value],a=p.home.art;
       content.replaceChildren();
       if(art){
         const picture=el('div');
-        picture.innerHTML=SanjoEveryday.painting(a);
-        content.append(el('strong',SanjoEveryday.studies[a.motif]||'小像'),picture);
+        picture.innerHTML=extraWork?SanjoKeepsakes.sketch(p.home.sketch):SanjoEveryday.painting(a);
+        content.append(el('strong',extraWork?(p.home.sketch==='cat'?'一团':'眉间'):SanjoEveryday.studies[a.motif]||'小像'),picture);
       }else{
-        const n=SanjoEveryday.notes[p.home.note];
+        const n=extraWork?SanjoKeepsakes.notes[p.home.inquiry]:SanjoEveryday.notes[p.home.note];
         if(n)content.append(el('strong',n[0]),el('p',n[1]));
       }
       content.append(button('看当日手记',()=>{
@@ -131,11 +131,15 @@
         const use=id==='stone'&&item.firstUse?'，后来压在慧源的书卷上':id==='painting'&&item.placed?'，后来一道挂到书斋墙上':'';
         stories.push(item.date+'　'+name+' · '+item.author+(id==='stone'?'拾于':'作于')+SanjoLife.depth.places[item.source]+use+'。');
       }
+      const stone=items.stone;
+      if(stone?.fell)stories.push(stone.fell+'　猫把圆石拨到了书案脚下。');
+      if(stone?.found)stories.push(stone.found+'　尊氏拾回，搁在笔架旁。');
+      if(stone?.returned)stories.push(stone.returned+'　圆石回到慧源的卷角。');
       for(const year of Object.values(h.depth?.years||{}).reverse())
         for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
       section('旧事与物语',stories);
       section('猫咪小记',dated('cat'));
-      album(true);album(false);
+      album(true);album(false);album(true,true);album(false,true);
       open.forEach((v,j)=>extra.children[j].open=v);
     }
     // Original story manuscripts keep their own game-day calendar.

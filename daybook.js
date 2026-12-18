@@ -1,6 +1,7 @@
 // One page per JST evening. Prose never feeds back into world facts.
 (function(root){
 'use strict';
+  const Keepsakes=typeof module!=='undefined'?require('./keepsakes.js'):root.SanjoKeepsakes;
   const Daily=typeof module!=='undefined'?require('./everyday.js'):root.SanjoEveryday;
 const writers=['尊氏','直义'];
 // A heading travels with its observation. Only observations available to this
@@ -115,6 +116,7 @@ const after={
 };
 // Essays about remembered events are only eligible for the actual participant.
 const essays={
+ ...Keepsakes.essays,
  'mountain-chestnuts':['栗子/山下捎来的栗子，直义把大的分给我，自己拿小的。趁他低头，我换了回来。\n\n小的甜。','栗/大小两枚，拣大的给兄上。低头去取箸，眼角瞥见一只手，极快。\n\n兄上果然换了。'],
  'quiet-tada':['一声/直义坐着睡着了。我把手往袖里一藏，连衣裳也不许它响。\n\n末了却是我自己打了一个喷嚏。',null],
  'quiet-bro':[null,'轻放/兄上在廊下睡去。才知平日随手放下一件东西，竟有这样大的声音。\n\n下回垫一方布。'],
@@ -235,11 +237,18 @@ function finish(book,draft,h){
   const recent=new Set(Object.values(book.pages).slice(-30).flatMap(p=>[...p.annals,...p.cat]));
   for(const e of events){
     if(!e.text||recent.has(e.text))continue;
-    if(['cat-home','cat-watch','town-two-cats','cat-cord','cat-recall'].includes(e.id))cat.push(e.text);
+    if(e.id==='round-paw')cat.unshift(e.text);
+    else if(['cat-home','cat-watch','town-two-cats','cat-cord','cat-recall'].includes(e.id))cat.push(e.text);
+    else if(Object.hasOwn(Keepsakes.essays,e.id))annals.unshift(e.text);
     else if(e.done||['seedling','save-seed','flower','fruit','shoot','notice-plant','notice-bird','compare-water','path-meeting'].includes(e.id))annals.push(e.text);
     recent.add(e.text);
   }
   book.pages[draft.date]={date:draft.date,weather:draft.weather,home:Daily.leaf(h,draft.date),notes,annals:annals.slice(0,3),cat:cat.slice(0,1)};
+  if(h.household?.date===draft.date){
+    const {sketch,inquiry}=h.household, home=book.pages[draft.date].home;
+    if(sketch)home.sketch=sketch;
+    if(Number.isInteger(inquiry))home.inquiry=inquiry;
+  }
   book.last=draft.date;
 }
 function observe(state,h,g,slot){

@@ -145,7 +145,7 @@
     const d = h.depth;
     const stone = d.items.stone;
     const reader = h.actors['直义'];
-    if (stone && slot>stone.slot && reader.scene==='study' && ['reading','sutra'].includes(reader.id) && stone.useDate!==g.date) {
+    if (stone && !['floor','brush'].includes(stone.position) && slot>stone.slot && reader.scene==='study' && ['reading','sutra'].includes(reader.id) && stone.useDate!==g.date) {
       stone.useDate = g.date;
       const use=stone.uses['直义'] ||= {count:0,first:g.date};
       use.count++;use.last=g.date;
