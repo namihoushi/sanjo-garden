@@ -78,7 +78,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -103,7 +103,7 @@
     const sleeve=path('M-40 -52Q-70 -16 -38 -13L-10 -18L-14 -36Q-32 -30 -26 -46',cloth);
     body+=sleeve+path('M41 -50Q66 -19 35 -13L10 -17L15 -36Q32 -30 28 -47',cloth);
     if(walk)body+=group('class="dg-step"',path('M-44 -49Q-67 -15 -44 -13L-29 -19L-28 -44',cloth));
-    const face=group(`transform="translate(${moment==='lean'?3:0} -80) rotate(${moment==='lean'?12:pen||book?6:0}) scale(${b?-1:1} 1)"`,head(b,h,rest||pray,pen||book,amused));
+    const face=group(`${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${moment==='lean'?12:catWatch?10*dir:pen||book?6:0}) scale(${b?-1:1} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
     body+=group('class="'+(rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     if(book||pen)body+=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
     if(pose==='paint')body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);

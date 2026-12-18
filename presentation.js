@@ -124,7 +124,7 @@
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
     const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
-      SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+      p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
@@ -525,7 +525,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -539,7 +539,7 @@
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch);
     if(p.company==='lean'&&mode)
       r.doll.setAttribute('transform','scale(.88)');
     else r.doll.removeAttribute('transform');
@@ -803,7 +803,6 @@
       cast.people.length===2&&cast.people.every(p=>p.visible)&&
       !talker()&&window.SanjoCompanionship.afterPlay(s,garden());
     if(smileBeat)for(const p of cast.people)p.amused=true;
-    for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
     if(s.away?.cat)cat.visible=false;
     if(cat.action==='near'){
@@ -846,10 +845,18 @@
     }
     if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
-    cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
       window.SanjoCompanionship.catPaw(s,light);
+    // Only a visibly drawn paw beat can prompt this optional response.
+    const observer=pawBeat&&!reduced.matches?
+      window.SanjoCompanionship.catObserver(s,light,cast.people,cat):null;
+    for(const p of cast.people){
+      p.catWatch=p.id===observer&&!artwork[p.id]?.[p.pose]?.expression;
+      move(rigs[p.id],p,scene);
+    }
+    const seenCat=pawBeat?{...cat,action:'paw'}:cat;
+    cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:pawBeat?'paw':cat.action||'sleep',toward:1},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
