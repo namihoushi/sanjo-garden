@@ -64,6 +64,17 @@
       entry(h,g,slot,{id:'open-scroll',participants:[names[0]],scene:'study',
         text:'尊氏见弟弟的书卷还摊着，便在自己的纸上继续落笔，没有动那卷书。'});
     }
+    // The unfinished painting is likewise visible, without revealing its maker's thoughts.
+    const sketch=q.papers.bro;
+    if(tada?.scene==='study'&&tada.id==='reading'&&bro&&bro.scene!=='study'&&
+       sketch?.kind==='jizo'&&!sketch.done&&sketch.date===g.date&&
+       (!q.sketchNotice||Date.parse(g.date)-Date.parse(q.sketchNotice)>=7*864e5)&&
+       h.recent.some(row=>row.id==='jizo'&&row.date===g.date&&row.slot<slot&&
+         !row.done&&row.participants?.includes(names[0]))){
+      q.sketchNotice=g.date;
+      entry(h,g,slot,{id:'unfinished-jizo',participants:[names[1]],scene:'study',
+        text:'直义见画板上的地藏尚未画完，便只在自己的案前展卷。'});
+    }
     if(!active.every(a=>a?.scene==='study'&&work.includes(a.id)))return;
     if(q.sharedDate===g.date)return;
     q.sharedDate=g.date;
