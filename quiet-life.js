@@ -91,7 +91,8 @@
 
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
-    const busy=['read','write','paint'].includes(p.pose);
+    const workPoses=['read','write','paint'];
+    const busy=workPoses.includes(p.pose);
     if(peer?.visible&&speaker===peer.id)return 'listen';
     const bro=p.id==='bro';
     // Different meetings have different rhythms. A glance need not be returned.
@@ -99,6 +100,14 @@
     const beat=(second+encounter%29)%(67+encounter%53);
     if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
        &&second%(bro?13:19)<(bro?4:3))return 'cat';
+    // A rare shared glance while both remain absorbed in their own work.
+    // One looks up first; the other may meet that gaze, then both return to work.
+    if(busy&&!speaker&&peer?.visible&&!peer.company&&workPoses.includes(peer.pose)&&
+       Number.isSafeInteger(p.token)&&Number.isSafeInteger(peer.token)&&encounter>0&&encounter%4===0){
+      const firstBro=encounter%8===0;
+      const start=bro===firstBro?24:26;
+      if(beat>=start&&beat<start+4)return 'glance';
+    }
     if(peer?.visible&&((bro&&beat>=8&&beat<13)||(!bro&&beat>=(encounter%3===1?37:11)&&beat<(encounter%3===1?41:15))))return 'glance';
     if(busy)return second%(bro?17:23)<3?'pause':'work';
     return 'quiet';
