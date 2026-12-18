@@ -236,15 +236,32 @@
         ['ふふ。石は逃げませぬが。','呵呵。不过石头可不会逃走。']]},
       {event:'sleeve-leaf',scene:'veranda',opener:'尊氏',lines:[
         ['この前はお互いの袖ばかり見ておったな。','前些日子，我们净顾着看彼此的衣袖了。'],
-        ['兄上の袖も、随分と折れておりました。','兄长的衣袖当时也翻起来好大一截。'],
-        ['うむ。お前が直してくれたな。','嗯，是你替我理好的。']]}
+        ['兄上の袖口も折れておりました。','兄长的袖口当时也翻起来了。'],
+        ['うむ。お前が直してくれたな。','嗯，是你替我理好的。']]},
+      {event:'cat-water',scene:'veranda',opener:'尊氏',lines:[
+        ['この前は、猫にも碗が一つあったな。','前些日子，猫也有自己的一只碗呢。'],
+        ['ええ。茶と水は別にしておきませぬと。','是啊。茶和清水总得分开放才好。'],
+        ['あやつは喉が渇いたら、自分で来るからの。','那小家伙渴了，自会过来的。']]},
+      {event:'stream-listen',scene:'stream',opener:'直義',lines:[
+        ['兄上、先日は葉がくるくると回っておりましたね。','兄长，前些日子那片叶子一直在打转呢。'],
+        ['ああ。水が筆を持てば、あんな輪を描くかの。','是啊。若水也有笔，大概会画出那样的圈吧。'],
+        ['ふふ。紙には留まりませぬね。','呵呵。却留不到纸上呢。']]}
     ];
     const history = c.life?.recent;
     if (!Array.isArray(history)) return null;
-    const available = stories.filter(story=>story.scene===c.scene).map(story=>({
-      story, row:history.findLast(row=>row?.id===story.event &&
-        typeof row.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date<c.g.date)
-    })).filter(entry=>entry.row);
+    // A recent incident can be recalled once; later occurrences may become new memories.
+    // chatSeen already persists the day a topic starts, so old saves need no migration.
+    const today = Date.parse(c.g.date);
+    const available = stories.filter(story=>story.scene===c.scene).map(story=>{
+      const seen = (s.chatSeen || {})['shared-recall-'+story.event];
+      const row = history.findLast(row=>{
+        if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
+        const played = Date.parse(row.date), age = (today-played)/864e5;
+        return age>=1 && age<=7 && new Date(played).toISOString().slice(0,10)===row.date &&
+          (!seen || row.date>seen);
+      });
+      return {story,row};
+    }).filter(entry=>entry.row);
     const choices=available.map(({story,row})=>({
       id:'shared-recall-'+story.event, opener:story.opener, scene:story.scene,
       cooldownDays:3, when:{scenes:[story.scene]},
