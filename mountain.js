@@ -20,8 +20,9 @@
   wrap.append(makimono);
   oldStage.after(wrap);
   map.innerHTML=[
-    '<image width="1400" height="860" href="assets/mountain-print.svg?v=26" pointer-events="none"/>',
+    '<image width="1400" height="860" href="assets/mountain-print.svg?v=27" pointer-events="none"/>',
     '<defs><pattern id="mapMat" width="17" height="9" patternUnits="userSpaceOnUse"><path d="M0 1H17M0 6H17" stroke="#75624c" opacity=".22" stroke-width=".6"/></pattern></defs>',
+    '<g id="blueHills" pointer-events="none"></g>',
     '<path d="M346 500L631 344L807 450L594 584Z" fill="#9a8c65" opacity=".48"/>',
     '<path d="M375 467L590 337L781 438L566 564Z" fill="#d0ba8d" stroke="#75644e" stroke-width="2"/>',
     '<path d="M377 466l189 98v15L377 482Zm189 98l214-126v15L566 579Z" fill="#a49165" stroke="#75644e" stroke-width="1.5"/>',
@@ -44,6 +45,12 @@
       '<path d="'+side+'" fill="#c1ab82" stroke="#5d4f3b" stroke-width="2"/>'+
       '<path d="M0-31l'+w+' '+(-w*.53)+'m0 0l'+d+' '+(d*.52)+'" fill="none" stroke="#a88964" stroke-width="1.8"/>'+
       Array.from({length:6},(_,i)=>'<path d="M'+w/6*i+' '+(-w/6*i*.53)+'v-62" stroke="#886e50" stroke-width="1.6"/>').join('')+
+      // Reed blinds in the back bay, and edging on the movable sleeping mat.
+      '<g transform="translate('+w+' '+(-w*.53-61)+') matrix(1 .52 0 1 0 0)">'+
+      '<rect width="'+d+'" height="37" fill="#737950" stroke="#454638" stroke-width="2"/>'+
+      Array.from({length:10},(_,i)=>'<path d="M1 '+(3*i+3)+'h'+(d-2)+'" stroke="#c6aa6a" stroke-width="1"/>').join('')+
+      '<path d="M5 0v37M'+(d-6)+' 0v37" stroke="#334b43" stroke-width="3"/><path d="M0 38h'+d+'" stroke="#523f31" stroke-width="3"/></g>'+
+      (['bedroom','study'].includes(id)?'<path d="M12 0l98-52 56 29-98 52Z" fill="#97a57b" stroke="#344c44" stroke-width="3"/><path d="M12 0l98-52m-42 81 98-52" stroke="#ecd39b" stroke-dasharray="2 4" fill="none"/>':'')+
       contents+'</g>');
     const front='M-12 -54Q'+Math.round(w*.37)+' -101 '+(w+1)+' '+(-w*.53-64)+
       'L'+(w+d+15)+' '+(-w*.53+d*.52-55)+'Q'+Math.round(w*.72+d*.74)+' '+(-w*.30+d*.44-62)+' '+(d+7)+' '+(d*.52-49)+'Z';
@@ -411,6 +418,7 @@
     const key=[c?.plum?.stage,g.weather.kind,g.season?.name,g.period,m?.gifts?.length,m?.current?.effect,m?.current?.until>Date.now()].join(':');
     if(key===stamp)return;
     stamp=key;
+    map.querySelector('#blueHills').innerHTML=SanjoHills.paint(g);
     const flowers=c?.plum?.stage==='bloom' || c?.plum?.stage==='fall';
     const branch='<path d="M680 503q-5-24 2-49m-1 23-20-18m19 25 19-25m-17 9 14-21m-31 16-12-5" fill="none" stroke="#6a5543" stroke-width="3.5" stroke-linecap="round"/>';
     const petals=flowers?[[682,453],[659,461],[698,456],[700,443],[672,471],[657,455],[685,467]].map(([x,y])=>
