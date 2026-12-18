@@ -244,6 +244,15 @@
   stage.append(hit);
   const dailyProps=make('g',{id:'dailyProps','pointer-events':'none'});
   rigs.cat.actor.before(dailyProps);
+  // 猫の水（cat-water）：その日の小景のあと、廊の縁に素焼きの土器（かわらけ）一つ。三つの茶碗（third-bowl）とは形も場所も別。
+  const catWater=make('g',{id:'catWater','pointer-events':'none'});
+  rigs.cat.actor.before(catWater);
+  const kawarake='<g transform="translate(509 409)" data-kawarake="1">'+
+    '<ellipse cx="1" cy="5" rx="14" ry="2.6" fill="#443d31" opacity=".2"/>'+
+    '<path d="M-11 0q1 6 4 6.5h14q3-.5 4-6.5Z" fill="#c4875a" stroke="#7d5236" stroke-width=".8"/>'+
+    '<ellipse rx="11.5" ry="3.2" fill="#d39a6b" stroke="#7d5236" stroke-width=".8"/>'+
+    '<ellipse cy=".4" rx="9" ry="2.2" fill="#9fbcb8"/>'+
+    '<path d="M-5 -.3q3-1 6-.6" fill="none" stroke="#eef4ee" stroke-width=".8" stroke-linecap="round" opacity=".85"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
@@ -716,6 +725,11 @@
       dailyProps.lastMarkup=daily;
     }
     furniture.style.display=daily&&scene==='veranda'?'none':'';
+    const water=scene==='veranda'&&!!s.livingHistory?.recent?.some(e=>e.id==='cat-water'&&e.date===garden().date)?kawarake:'';
+    if(catWater.lastMarkup!==water){
+      catWater.innerHTML=water;
+      catWater.lastMarkup=water;
+    }
     if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
