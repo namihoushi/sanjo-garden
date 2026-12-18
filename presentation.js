@@ -427,7 +427,7 @@
     // 袖を引く (Claude, 2026-12-14): in the 廊下's 「拉袖子」「逗弄」 moments the one who reaches (companionship's `by`) does it
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
-    const tug=['sleeve','play'].includes(p.company)&&p.companyBy===id;
+    const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
     const reach=tug||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
@@ -458,7 +458,7 @@
     const prop=(name,x,y)=>'<g transform="translate('+x+' '+y+')">'+symbols[name]+'</g>';
     if(tug)r.added.dataset.company=p.company;else delete r.added.dataset.company;
     if(tug){
-      const sx=id==='bro'?380:411,sy=343;
+      const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
     }
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
@@ -506,7 +506,7 @@
       r.ground.append(r.doll);
     }
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
-      p.companyBy===id&&['play','sleeve'].includes(p.company)?p.company:p.pose;
+      p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
       D.person(id,pose,look,p.toward,p.company,p.outdoor);
     if(p.company==='lean'&&mode)
@@ -687,9 +687,15 @@
     bay.style.display=bayPaper.style.display=scene==='study'?'':'none';
     desk.style.display=scene==='study'?'':'none';
     if(scene==='study'&&window.SanjoQuiet){
-      const detail=SanjoQuiet.detail(s.livingHistory),key=JSON.stringify(detail);
+      const detail=SanjoQuiet.detail(s.livingHistory);
+      detail.slide=detail.slide&&!s.story&&SanjoLife.visible(s);
+      const key=JSON.stringify(detail);
       if(desk.dataset.key!==key){
         desk.innerHTML=SanjoQuiet.desk(detail);
+        if(detail.slide&&!reduced.matches){
+          desk.querySelector('[data-paperweight]')?.animate([{translate:'76px 16px'},{translate:'0px 0px'}],{duration:1700,easing:'ease-out'});
+          desk.querySelector('[data-manuscript]')?.animate([{translate:'-36px 0px'},{translate:'0px 0px'}],{duration:1250});
+        }
         desk.dataset.key=key;
       }
     }
@@ -748,6 +754,15 @@
       }
     }
     if(calm&&!winterReading&&!s.story&&SanjoLife.visible(s))window.SanjoQuiet?.seats(cast,scene,garden(),s.livingHistory?.quiet);
+    const story=s.livingHistory;
+    if(scene==='study'&&story?.keepsakes?.slide!=null&&story.keepsakes.slide===story.cursor&&
+       !s.story&&SanjoLife.visible(s)&&cast.people.every(p=>p.visible&&!p.company)){
+      for(const p of cast.people){
+        p.x=p.id==='bro'?421:310;
+        p.company='pass-stone';
+        p.companyBy='bro';
+      }
+    }
     for(const p of cast.people)move(rigs[p.id],p,scene);
     const {cat}=cast;
     if(s.away?.cat)cat.visible=false;
@@ -760,6 +775,7 @@
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
       }
     }
+    if(scene==='study'&&SanjoLife.visible(s))SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
     const daily=scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'';
     if(dailyProps.lastMarkup!==daily){

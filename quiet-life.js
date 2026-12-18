@@ -89,20 +89,23 @@
 
   function detail(h){
     const q=h?.quiet, items=h?.depth?.items;
-    return {bro:q?.papers.bro,tada:q?.papers.tada,stone:items?.stone?.place==='study',
+    const position=items?.stone?.position;
+    return {position,slide:h?.keepsakes?.slide!=null&&h.keepsakes.slide===h.cursor,bro:q?.papers.bro,tada:q?.papers.tada,stone:items?.stone?.place==='study',
       margin:q?.margin,hung:!!items?.painting?.placed};
   }
-  function desk({bro,tada,stone,margin,hung}){
-    const x=margin==='bro'?16:0, y=margin==='tada'?-12:0;
+  function desk({bro,tada,stone,margin,hung,position,slide}){
+    const x=margin==='bro'?16:0, y=slide?36:margin==='tada'?-12:0;
     // Low desk, rolled sheets and a hanging work board on the side of the room.
     let out='';
+    const dy=position==='paper'?3:-10;
     if(tada){
       const n=tada.done?1:Math.min(3,tada.step);
-      out+='<g data-manuscript="'+(tada.kind==='sutra'?'sutra':'reading')+'" transform="translate('+y+' -10)">';
+      out+='<g data-manuscript="'+(tada.kind==='sutra'?'sutra':'reading')+'" transform="translate('+y+' '+dy+')">';
       for(let i=0;i<n;i++)out+='<path transform="translate('+(-3*i)+' '+(-3*i)+')" fill="#f1e2b9" stroke="#836346" d="M257 350h84l9 11h-98Z"/>';
       out+='<g transform="translate(0 '+(-3*(n-1))+')"><path stroke="#625447" d="M272 353v5m4-6v5m5-4v4m5-5v6m15-6v5m4-5v4m4-4v5m5-4v4"/><path stroke="#b85138" stroke-width="2" d="M291 350l1 12"/></g></g>';
     }
-    if(stone)out+='<g data-paperweight="" transform="translate('+(331+y)+' 340)"><ellipse cy="4" rx="12" ry="4" opacity=".3"/><path fill="#687572" stroke="#394547" d="M-10 2Q-9-6 1-6Q10-6 10 1Q6 7-10 2Z"/><path d="M-6-2q3-3 9-1" stroke="#cfceaa" fill="none"/></g>';
+    const spot=position==='floor'?'238 390':position==='brush'?'443 356':(331+y)+' '+(350+dy);
+    if(stone)out+='<g data-paperweight="" transform="translate('+spot+')"><ellipse cy="4" rx="12" ry="4" opacity=".3"/><path fill="#687572" stroke="#394547" d="M-10 2Q-9-6 1-6Q10-6 10 1Q6 7-10 2Z"/><path d="M-6-2q3-3 9-1" stroke="#cfceaa" fill="none"/></g>';
     if(margin==='bro'){
       // The base study artwork also contains the inkstone. Place a lacquered tray
       // over its old footprint before moving it along the desk.
