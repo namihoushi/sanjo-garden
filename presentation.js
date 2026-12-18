@@ -270,6 +270,18 @@
     '<path d="M-8 -3.2q6-1.8 13-1" fill="none" stroke="#f6f8f6" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></g>'+
     '<rect class="hs-shimo" x="-16" y="-7" width="34" height="6" fill="url(#sgShimo)" clip-path="url(#hsStone)" opacity="0"/>'+
     '<path class="hs-yuki" d="M-13.2 -.2q3-4.8 11.6-5.2q8.4-.2 13 2.4q2.6 1.4 3.6 2.4q-3.4-1-6.4-.4q-3.6-1.6-7.6-.2q-4.6-1.2-8 .2q-3.4-.6-6.2.8Z" fill="#f6f7f8" stroke="#aebccb" stroke-width=".5" opacity="0"/></g>';
+  // 墨の島（ink-island，Claude 2026-12-18）：その日の小景のあと、文机の前、尊氏の膝先の畳に閑紙（すさび紙）が一枚、墨を乾かすように置いてある。
+  // 墨を一つ落としただけの「島」：にじみの淡墨の量と、濃墨の芯、飛び点二つ。舟も海も描かない（「海もない」が笑いの種）。
+  const inkIsland=make('g',{id:'inkIsland','pointer-events':'none'});
+  rigs.cat.actor.before(inkIsland);
+  const sumiShima='<g transform="translate(446 368)" data-sumi-shima="1">'+
+    '<path d="M-2 9.6h34" stroke="#5b4630" stroke-width="1" opacity=".22"/>'+
+    '<path d="M1 0h25l4.6 9H-2.6Z" fill="#f4ead0" stroke="#a08560" stroke-width=".7" stroke-linejoin="round"/>'+
+    '<path d="M2.2 .9h22.6" stroke="#fffaf0" stroke-width=".6" opacity=".7"/>'+
+    '<path d="M8 4.6q1.2-2.6 5.6-2.6q5.2-.2 6.8 1.8q1.6 2-1 3.4q-3.4 1.6-8 1q-4.4-.6-3.4-3.6Z" fill="#6d6863" opacity=".38"/>'+
+    '<path d="M9.4 4.6q.8-2 4.2-1.9q2.4 0 3.4.8q2.2-.2 2.4 1.2q.1 1-1.8 1.3q-1.4.2-2-.4q-1 .9-3.4.8q-3.2-.1-2.8-1.8Z" fill="#26221f" opacity=".9"/>'+
+    '<path d="M12.4 3.6q1.6-.6 3.2-.3" stroke="#57514a" stroke-width=".5" fill="none" stroke-linecap="round"/>'+
+    '<ellipse cx="21.6" cy="6.4" rx=".9" ry=".45" fill="#26221f" opacity=".8"/><ellipse cx="6.2" cy="6.8" rx=".6" ry=".3" fill="#26221f" opacity=".6"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
@@ -799,6 +811,11 @@
     if(streamStone.lastMarkup!==stone){
       streamStone.innerHTML=stone;
       streamStone.lastMarkup=stone;
+    }
+    const sheet=scene==='study'&&!!s.livingHistory?.recent?.some(e=>e.id==='ink-island'&&e.date===garden().date)?sumiShima:'';
+    if(inkIsland.lastMarkup!==sheet){
+      inkIsland.innerHTML=sheet;
+      inkIsland.lastMarkup=sheet;
     }
     if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
