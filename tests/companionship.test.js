@@ -143,3 +143,28 @@ console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and
   assert.equal(JSON.stringify(s),before);
   console.log('Independent cat paw samples:',{paws,quiet});
 }
+
+{
+  const actors={'尊氏':{id:'rest',status:'active',scene:'veranda'},'直义':{id:'rest',status:'active',scene:'veranda'}};
+  const s={livingHistory:{seed:'sleeve-play',actors,garden:{cat:{scene:'veranda',action:'near'}}}};
+  const bro={id:'bro',visible:true,pose:'sit',x:438,y:376},tada={id:'tada',visible:true,pose:'sit',x:353,y:375};
+  const people=[bro,tada],cat={visible:true,action:'near',x:494,y:390},before=JSON.stringify({s,people,cat});
+  let b=0,t=0,ignored=0;
+  for(let i=0;i<720;i++){
+    const date=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+    const g={date,period:'noon',minutes:723},otherCat={...cat,x:409};
+    const a=C.catObserver(s,g,people,cat),other=C.catObserver(s,g,people,otherCat);
+    assert.ok(a===null||a==='bro');assert.ok(other===null||other==='tada');
+    if(!C.catPaw(s,g)){assert.equal(a,null);assert.equal(other,null);continue;}
+    if(a)b++;else ignored++;if(other)t++;
+    assert.equal(C.catObserver(s,g,people,cat),a);
+    assert.equal(C.catObserver(s,g,[...people].reverse(),cat),a);
+    assert.equal(C.catObserver(s,{...g,minutes:724},people,cat),null);
+    for(const c of [{visible:false},{action:'sleep'},{x:600},{y:450}])assert.equal(C.catObserver(s,g,people,{...cat,...c}),null);
+    for(const p of [{visible:false},{outdoor:true},{company:'lean'},{pose:'read'},{pose:'doze'}])assert.equal(C.catObserver(s,g,[{...bro,...p},tada],cat),null);
+    assert.equal(C.catObserver({...s,story:true},g,people,cat),null);
+    assert.equal(C.catObserver({...s,away:{cat:true}},g,people,cat),null);
+  }
+  assert.ok(b>0&&t>0&&ignored>0);assert.equal(JSON.stringify({s,people,cat}),before);
+  console.log('Cat observer samples:',{bro:b,tada:t,ignored});
+}

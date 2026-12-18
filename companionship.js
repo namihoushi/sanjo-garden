@@ -78,7 +78,18 @@
     return roll(key+'cat-paw')<.55;
   }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
-  const api={current,townNews,afterPlay,catPaw};
+  // The nearest seated companion may notice the cat, or leave it to play.
+  function catObserver(s,g,people,cat){
+    if(!cat?.visible||cat.action!=='near'||!catPaw(s,g))return null;
+    const near=people.filter(p=>p.visible&&!p.outdoor&&!p.company&&
+      ['sit','watch','tea'].includes(p.pose)&&['bro','tada'].includes(p.id)&&
+      cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)
+      .sort((a,b)=>Math.abs(cat.x-a.x)-Math.abs(cat.x-b.x)||a.id.localeCompare(b.id))[0];
+    if(!near)return null;
+    const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
+    return roll(key+'cat-observer-'+near.id)<(near.id==='bro'?.7:.5)?near.id:null;
+  }
+  const api={current,townNews,afterPlay,catPaw,catObserver};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
