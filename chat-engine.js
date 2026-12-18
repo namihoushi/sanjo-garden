@@ -320,7 +320,7 @@
     bucket[id]=(bucket[id]||0)+1;
   }
   function sharedMoment(c,h){
-    if(h.sharedDate===c.g.date)return false;
+    // Legacy sharedDate remains the first-event marker; a second small scene is optional.
     const events=[
       {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
       {id:'cat-water',scene:'veranda',catHere:true,text:'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
@@ -340,8 +340,11 @@
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
     const pool=events.filter(e=>e.scene===c.scene&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
-    if(!pool.length)return false;
-    const e=pick(pool.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
+    const ordinary=new Set(['tea-care','brush-care','quiet-water','stream-listen','winter-sun','learn-rest']);
+    const today=h.recent.filter(r=>r.date===c.g.date&&events.some(e=>e.id===r.id));
+    const eligible=h.sharedDate===c.g.date ? (today.length===1 ? pool.filter(e=>ordinary.has(e.id)&&e.id!==today[0].id) : []) : pool;
+    if(!eligible.length)return false;
+    const e=pick(eligible.map(e=>({...e,weight:1+Math.min(2,(h.habits[e.id]||0)/4)})));
     h.sharedDate=c.g.date;h.habits[e.id]=(h.habits[e.id]||0)+1;if(e.id==='horse-joke'||e.id==='cat-cord')h.jokes[e.id]=c.g.date;
     rememberLife(h,c,e.text,e.id,false);SanjoMemory.record('shared-life',e.text,{event:e.id});
     const b=box();b.textContent=e.text;setTimeout(()=>{if(b.textContent===e.text)b.textContent='';},12000);nextAt=Date.now()+30000;save();return true;
