@@ -25,4 +25,20 @@ assert.equal(Q.attention({...p,company:'lean'},peer,cat,11),'still');
 assert.deepEqual(Q.beddingState({minutes:490},null,{}),[{id:'bro',folded:false},{id:'tada',folded:true}]);
 assert.deepEqual(Q.beddingState({minutes:400},{sleep:{bro:true}},{tada:true}),[]);
 assert.deepEqual(Q.beddingState({minutes:1260},null,{}),[]);
+{
+
+ // Two seated brothers may make small independent adjustments toward a sleeping cat.
+ const seatCast=(token=12)=>({people:[{id:'bro',visible:true,pose:'sit',token,x:440},{id:'tada',visible:true,pose:'watch',token,x:291}],cat:{visible:true,action:'sleep',x:366}});
+ const seatG={weather:{kind:'clear'},period:'noon'};
+ const seated=cast=>{Q.seats(cast,'veranda',seatG,{seats:{}});return cast;};
+ assert.deepEqual(seated(seatCast()).people.map(p=>p.x),[428,297]);
+ assert.deepEqual(seated(seatCast(15)).people.map(p=>p.x),[434,303]);
+ assert.deepEqual(seated(seatCast(13)),seatCast(13));
+ for(const change of [c=>c.cat.action='near',c=>c.cat.visible=false,c=>c.people[0].visible=false,c=>c.people[1].company='lean',c=>c.people[0].pose='read',c=>c.people[1].pose='talk',c=>c.cat.x=500]){
+   const cast=seatCast();change(cast);const before=JSON.stringify(cast);
+   assert.equal(JSON.stringify(seated(cast)),before);
+ }
+ const close=seatCast();close.people[0].x=427;
+ assert.equal(seated(close).people[0].x,426);
+}
 console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
