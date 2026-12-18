@@ -261,7 +261,13 @@
     '<path d="M-14 .2q3-5 12.5-5.4q8.6-.2 13.4 2.6q3 1.6 4 2.8q-1 1.2-4 2.4q-5 2.4-13.6 2.4q-9-.2-12.3-2.4q-1.2-.8 0-2.4Z" fill="#7f8f95" stroke="#4b5a62" stroke-width=".8"/>'+
     '<path d="M-13.6 1.6q3.6 1.6 11.8 1.8q8.8 0 13.6-2.2q2.6-1 4.1-1.2q-1 1.2-4 2.4q-5 2.4-13.6 2.4q-9-.2-12.3-2.4Z" fill="#56656c" opacity=".75"/>'+
     '<path d="M-7 -2.6q5-1.6 11-1.2" fill="none" stroke="#dfe7e6" stroke-width=".8" stroke-linecap="round" opacity=".7"/>'+
-    '<path d="M-20 4.6q3-1.2 6 0M15 4.2q3-1 6 0" fill="none" stroke="#e8f0ee" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g>';
+    '<path d="M-20 4.6q3-1.2 6 0M15 4.2q3-1 6 0" fill="none" stroke="#e8f0ee" stroke-width=".7" stroke-linecap="round" opacity=".6"/>'+
+    // 天気（Claude 2026-12-18）：和漱玉同一套——雨天和雨后清晨湿而发亮、霜晨一层白点、积雪时顶上一道薄雪；opacity 由 sougyoku.js 每次 paint 设
+    '<clipPath id="hsStone"><path d="M-14 .2q3-5 12.5-5.4q8.6-.2 13.4 2.6q3 1.6 4 2.8q-1 1.2-4 2.4q-5 2.4-13.6 2.4q-9-.2-12.3-2.4q-1.2-.8 0-2.4Z"/></clipPath>'+
+    '<g class="hs-nure" clip-path="url(#hsStone)" opacity="0"><rect x="-16" y="-7" width="34" height="14" fill="#33414c" opacity=".34"/>'+
+    '<path d="M-8 -3.2q6-1.8 13-1" fill="none" stroke="#f6f8f6" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></g>'+
+    '<rect class="hs-shimo" x="-16" y="-7" width="34" height="6" fill="url(#sgShimo)" clip-path="url(#hsStone)" opacity="0"/>'+
+    '<path class="hs-yuki" d="M-13.2 -.2q3-4.8 11.6-5.2q8.4-.2 13 2.4q2.6 1.4 3.6 2.4q-3.4-1-6.4-.4q-3.6-1.6-7.6-.2q-4.6-1.2-8 .2q-3.4-.6-6.2.8Z" fill="#f6f7f8" stroke="#aebccb" stroke-width=".5" opacity="0"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});

@@ -127,6 +127,9 @@
     last = st;
     draw(C, st, 1);
     draw(Mp, st, .45);
+    // 溪の石 (presentation.js #streamStone, only on the day of the stream-stone scene): the same rain, frost and snow
+    const hs = stage.querySelector('#streamStone [data-hiraishi]');
+    if (hs) for (const [k, v] of [['nure', st.nure], ['shimo', st.shimo], ['yuki', st.yuki]]) hs.querySelector('.hs-' + k)?.setAttribute('opacity', v.toFixed(3));
     const on = place() && stage.dataset.scene === 'stream';
     close.setAttribute('opacity', on ? 1 : 0);
   };
