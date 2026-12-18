@@ -27,7 +27,17 @@
     if(here&&cat.action==='sleep'&&cat.changed!==k.nap?.since){
       const sun=g.weather.kind==='clear'&&g.season.name!=='夏';
       const byReader=at(t)&&!at(b)||at(t)&&at(b)&&(h.quiet?.visits?.tada?.days||0)>(h.quiet?.visits?.bro?.days||0);
-      k.nap={since:cat.changed,spot:sun?'sun':byReader?'reader':at(b)?'painter':'shade'};
+      let spot=sun?'sun':byReader?'reader':at(b)?'painter':'shade';
+      // A familiar working companion can be an alternative to the sun patch.
+      // Choose only at the start of a nap, from actual work and prior visit days.
+      // Most naps keep the old choice; never follow a person who moves away.
+      const familiar=[];
+      if(read&&(h.quiet?.visits?.tada?.days||0)>=2)familiar.push('reader');
+      if(art&&(h.quiet?.visits?.bro?.days||0)>=2)familiar.push('painter');
+      if(Number.isSafeInteger(cat.changed)&&cat.changed>=0&&cat.changed%3===0&&familiar.length){
+        spot=familiar[Math.floor(cat.changed/3)%familiar.length];
+      }
+      k.nap={since:cat.changed,spot};
     }
     const log=(id,text,participants=[])=>entry(h,g,slot,{id,text,participants,scene:'study'});
     const today=h.household;
