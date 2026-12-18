@@ -372,7 +372,8 @@
     const events=[
       {id:'tea-care',scene:'veranda',text:'直义给哥哥沏茶，自己也倒了一杯。'},
       {id:'sleeve-leaf',scene:'veranda',text:'尊氏见弟弟袖上沾了一片叶子，伸手替他拂去。直义低头看看，又替哥哥理了理翻起的袖缘。'},
-      {id:'cat-water',scene:'veranda',catHere:true,text:'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
+      {id:'cat-water',scene:'veranda',catHere:true,text:(h.habits['cat-water']||0)>0?'尊氏先把茶碗往里挪了挪，给猫的小水碗让出位置。直义盛了清水，仍由猫自行来去。':'直义在廊边另放了一只盛清水的小碗。尊氏把自己的茶碗往里挪了挪，任猫自行来去。'},
+      {id:'cat-nap-quiet',scene:'veranda',catAsleep:true,text:'尊氏正要唤弟弟，直义指了指睡着的猫。尊氏便凑近一些，放轻了声音。'},
       {id:'brush-care',scene:'study',text:'直义替哥哥磨墨，尊氏随后自己洗净了笔。'},
       {id:'quiet-water',scene:'stream',text:'兄弟在溪边坐了一会儿，听水声。'},
       {id:'stream-stone',scene:'stream',text:'尊氏拾起一枚扁石，问弟弟像不像一尾鱼。直义翻过石头看了看，又将它放回水边。'},
@@ -388,8 +389,8 @@
       {id:'bird-nest',scene:'veranda',nest:true,text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
     ];
-    const pool=events.filter(e=>e.scene===c.scene&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
-    const ordinary=new Set(['tea-care','brush-care','quiet-water','stream-listen','winter-sun','learn-rest']);
+    const pool=events.filter(e=>e.scene===c.scene&&(!e.catHere||fits({id:e.id,when:{needs:'cat-here'}},c,true))&&(!e.catAsleep||fits({id:e.id,when:{needs:'cat-asleep'}},c,true))&&(!e.winterSun||(c.g.season.name==='冬'&&c.g.weather.kind==='clear'&&['morning','noon','afternoon'].includes(c.g.period)))&&(!e.nest||h.garden?.bird.stage==='building')&&(!e.needs||(h.jokes[e.needs]&&h.jokes[e.needs]<c.g.date))&&(!e.habit||(h.habits[e.habit]||0)>=2)&&(!e.trace||h.traces[e.trace])&&(!['horse-joke','cat-cord'].includes(e.id)||!h.jokes[e.id]));
+    const ordinary=new Set(['tea-care','brush-care','quiet-water','stream-listen','winter-sun','learn-rest','cat-water','cat-nap-quiet','sleeve-leaf']);
     const today=h.recent.filter(r=>r.date===c.g.date&&events.some(e=>e.id===r.id));
     const eligible=h.sharedDate===c.g.date ? (today.length===1 ? pool.filter(e=>ordinary.has(e.id)&&e.id!==today[0].id) : []) : pool;
     if(!eligible.length)return false;
