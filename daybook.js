@@ -118,6 +118,9 @@ const after={
 // Essays about remembered events are only eligible for the actual participant.
 const essays={
  ...Keepsakes.essays,
+ // Solo witnesses: the absent brother cannot inherit this observation.
+ 'open-scroll':['卷边/直义不在书斋，卷子还摊着。我在自己的纸上继续落笔。\n\n看那卷子的样子，倒像屋里还坐着半个直义。',null],
+ 'unfinished-jizo':[null,'未收笔/兄上不在书斋，画板上的地藏尚未画完。我只在自己的案前展卷。\n\n未完之处，且留待执笔之人。'],
  'mountain-chestnuts':['栗子/山下捎来的栗子，直义把大的分给我，自己拿小的。趁他低头，我换了回来。\n\n小的甜。','栗/大小两枚，拣大的给兄上。低头去取箸，眼角瞥见一只手，极快。\n\n兄上果然换了。'],
  'quiet-tada':['一声/直义坐着睡着了。我把手往袖里一藏，连衣裳也不许它响。\n\n末了却是我自己打了一个喷嚏。',null],
  'quiet-bro':[null,'轻放/兄上在廊下睡去。才知平日随手放下一件东西，竟有这样大的声音。\n\n下回垫一方布。'],

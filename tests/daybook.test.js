@@ -1,6 +1,47 @@
 // node tests/daybook.test.js [report-directory]
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const D=require('../daybook'),L=require('../life'),E=require('../env');
+
+// A visible trace belongs to its witness, not to its absent maker.
+{
+  const date='2027-01-01', slot=100;
+  const initial=()=>({daybook:{start:date,last:'',pages:{}}});
+  const history=recent=>({garden:{cat:{scene:'veranda',action:'sleep'}},actors:{},recent});
+  const event=(id,who,n=slot)=>({id,participants:[who],date,slot:n,scene:'study'});
+  const page=(state,rows,day=date,n=slot)=>{
+    D.observe(state,history(rows),{date:day,weather:{kind:'clear'},minutes:1260},n);
+    return state.daybook.pages[day];
+  };
+  const scroll=event('open-scroll','尊氏'), sketch=event('unfinished-jizo','直义');
+  const state=initial(), h=history([scroll,sketch]);
+  const before=JSON.stringify(h);
+  D.observe(state,h,{date,weather:{kind:'clear'},minutes:1250},slot);
+  assert.deepEqual(state.daybook.draft.seen,[{'open-scroll':1250},{'unfinished-jizo':1250}]);
+  assert.equal(JSON.stringify(h),before);
+  const p=page(state,[],date,slot+1);
+  assert.deepEqual(p.notes[0].topics,['open-scroll']);
+  assert.deepEqual(p.notes[1].topics,['unfinished-jizo']);
+  assert.ok(p.notes[0].body.includes('半个直义'));
+  assert.ok(p.notes[1].body.includes('留待执笔之人'));
+  assert.ok(!p.annals.length);
+  const frozen=JSON.stringify(state);
+  page(state,[scroll,sketch]);
+  assert.equal(JSON.stringify(state),frozen);
+  const none=page(initial(),[]);
+  assert.ok(none.notes.every(n=>!n.topics.includes('open-scroll')&&!n.topics.includes('unfinished-jizo')));
+  const wrong=page(initial(),[event('open-scroll','直义'),event('unfinished-jizo','尊氏')]);
+  assert.ok(wrong.notes.every(n=>!n.topics.includes('open-scroll')&&!n.topics.includes('unfinished-jizo')));
+  const stale=page(initial(),[event('open-scroll','尊氏',slot-1)]);
+  assert.ok(stale.notes.every(n=>!n.topics.includes('open-scroll')));
+  const single=page(initial(),[scroll]);
+  assert.deepEqual(single.notes[0].topics,['open-scroll']);
+  assert.ok(!single.notes[1].topics.includes('open-scroll'));
+  const restored=JSON.parse(JSON.stringify(state)), next='2027-01-08';
+  const repeated=page(restored,[{...scroll,date:next,slot:slot+7},{...sketch,date:next,slot:slot+7}],next,slot+7);
+  assert.ok(repeated.notes.every(n=>!n.topics.includes('open-scroll')&&!n.topics.includes('unfinished-jizo')));
+  assert.deepEqual(restored.daybook.pages[date],p);
+}
+
 const day=86400000,t=Date.parse('2027-01-01T00:00:00+09:00');
 const old={diaries:[{author:'直义',body:'旧稿',day:4}]};
 const fresh=()=>{const s=structuredClone(old);D.enable(s,t,E.at);return s};
