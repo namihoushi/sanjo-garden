@@ -226,9 +226,40 @@
     return null;
   }
 
+  // Shared moments are public to both brothers, unlike either person's private notes.
+  // Recall only a dated, previously played scene; the object need not still be there.
+  function sharedMemoryTopic(c,rng=Math.random) {
+    const stories = [
+      {event:'stream-stone',scene:'stream',opener:'直義',lines:[
+        ['兄上、先日の石は魚に似ておりましたね。','兄长，前些日子那枚石头还真有些像鱼呢。'],
+        ['裏返せば、魚も腹を見せるからの。','翻过来，鱼也会露出肚皮嘛。'],
+        ['ふふ。石は逃げませぬが。','呵呵。不过石头可不会逃走。']]},
+      {event:'sleeve-leaf',scene:'veranda',opener:'尊氏',lines:[
+        ['この前はお互いの袖ばかり見ておったな。','前些日子，我们净顾着看彼此的衣袖了。'],
+        ['兄上の袖も、随分と折れておりました。','兄长的衣袖当时也翻起来好大一截。'],
+        ['うむ。お前が直してくれたな。','嗯，是你替我理好的。']]}
+    ];
+    const history = c.life?.recent;
+    if (!Array.isArray(history)) return null;
+    const available = stories.filter(story=>story.scene===c.scene).map(story=>({
+      story, row:history.findLast(row=>row?.id===story.event &&
+        typeof row.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date<c.g.date)
+    })).filter(entry=>entry.row);
+    const choices=available.map(({story,row})=>({
+      id:'shared-recall-'+story.event, opener:story.opener, scene:story.scene,
+      cooldownDays:3, when:{scenes:[story.scene]},
+      beats:story.lines.map(([ja,zh],i)=>({who:i%2?'B':'A',ja,zh,
+        act:i===0?'recall':'respond',status:i===0?'witnessed':'response',
+        evidence:row.date,replyTo:i?i-1:null}))
+    })).filter(topic=>fits(topic,c));
+    return choices.length ? choices[Math.min(choices.length-1,Math.floor(rng()*choices.length))] : null;
+  }
+
   function compose(c,rng=Math.random) {
     const culture=culturalTopic(c);
     if(culture && rng()<.3) return culture;
+    const shared=sharedMemoryTopic(c,rng);
+    if(shared && rng()<.35) return shared;
     const memory = c.life?.milestones?.findLast(e=>e.fact==='cat-leaf' && e.date<c.g.date &&
       ['尊氏','直义'].every(who=>e.participants.includes(who)));
     const options = topics.filter(t=>t.scenes.includes(c.scene) && (!t.when || t.when(c)));
