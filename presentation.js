@@ -289,7 +289,7 @@
     '<path d="M2.2 .9h22.6" stroke="#fffaf0" stroke-width=".6" opacity=".7"/>'+
     '<path d="M5 7Q12 -1 20 5" fill="none" stroke="#34302b" stroke-width=".85" stroke-linecap="round"/>'+
     '<path d="M20 5l3.6 1.1-3.4 .8" fill="none" stroke="#51463c" stroke-width=".55" stroke-linejoin="round"/>'+
-    '<circle cx="18.8" cy="4.7" r=".55" fill="#302b26"/></g>';
+    '<circle cx="18.3" cy="5.5" r=".62" fill="#302b26"/></g>';
   const furniture=make('g',{id:'stageFurniture','pointer-events':'none'});
   stage.insertBefore(furniture,rigs.tada.actor);
   const bay=make('g',{id:'studyBay','pointer-events':'none'});
