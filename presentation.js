@@ -188,6 +188,7 @@
   note.textContent='试搭只留在画上。院子里穿哪一身，由尊氏自己定。';
   chest.append(heading,note);
   collection.append(chest);
+  const theater=SanjoTheater.mount(collection,stage,rigs);
   const brother=rigs.bro,neck=brother.detail.neck;
   const hat=neck.querySelectorAll('[fill="#22201e"],[fill="#2e2b28"],[stroke="#55504a"]');
   const locks=make('g'),ornament=make('g',{'stroke-width':.7});
@@ -830,6 +831,10 @@
     const voice=manualScene?null:talker();
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],cat,scene,voice));
     move(rigs.cat,{...cat,pose:cat.action||'sleep',toward:1},scene);
+    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading &&
+      !voice && SanjoLife.visible(s) && cast.people.length===2 &&
+      cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
+      story,light,cat.visible);
     if(scene==='bedroom'&&window.SanjoQuiet){
       const covers=SanjoQuiet.beddingState(garden(),company,s.away).filter(c=>!inBed.includes(c.id)&&!cast.people.some(p=>p.id===c.id&&p.visible&&p.pose==='recline'));
       const mark=scene+JSON.stringify(covers);
