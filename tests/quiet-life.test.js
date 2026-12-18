@@ -41,4 +41,28 @@ assert.deepEqual(Q.beddingState({minutes:1260},null,{}),[]);
  const close=seatCast();close.people[0].x=427;
  assert.equal(seated(close).people[0].x,426);
 }
+{
+ // Independent work sometimes includes a brief exchanged glance, not a new activity.
+ const cat={visible:false,x:0};
+ const person=(id,token)=>({id,token,visible:true,pose:id==='bro'?'paint':'read',x:id==='bro'?440:290});
+ const look=(id,token,beat,own={},other={},speaker,kitty=cat)=>{
+   const peer=id==='bro'?'tada':'bro';
+   return Q.attention({...person(id,token),...own},{...person(peer,token),...other},kitty,
+     beat-token%29+67+token%53,speaker);
+ };
+ for(const [token,first,second] of [[8,'bro','tada'],[12,'tada','bro']]){
+   assert.equal(look(first,token,24),'glance');
+   assert.equal(look(second,token,26),'glance');
+   assert.equal(look(first,token,26),'glance');
+   assert.equal(look(second,token,29),'glance');
+   assert.notEqual(look(first,token,31),'glance');
+   assert.notEqual(look(second,token,31),'glance');
+ }
+ for(const [own,other,speaker] of [[{},{visible:false}],[{},{pose:'walk'}],[{},{company:'lean'}],[{company:'lean'},{}],[{token:undefined},{}],[{},{},'bro']]){
+   assert.notEqual(look('bro',8,24,own,other,speaker),'glance');
+ }
+ assert.equal(look('bro',8,24,{}, {},'tada'),'listen');
+ assert.equal(look('bro',8,24,{}, {},undefined,{visible:true,x:420,action:'near'}),'cat');
+ assert.notEqual(look('bro',9,24),'glance');
+}
 console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
