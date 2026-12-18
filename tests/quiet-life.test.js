@@ -117,3 +117,32 @@ console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
  const fresh=make();fresh.quiet.paperNotice='2027-02-27';assert.equal(run(fresh).length,1);
  const legacy=make();delete legacy.quiet;assert.equal(run(legacy).length,0);
 }
+
+{
+ // An unfinished painting is visible to its observer, not a shared private memory.
+ const g={date:'2027-03-06',weather:{kind:'clear'},period:'noon'};
+ const make=()=>({actors:{尊氏:{status:'active',scene:'veranda',id:'rest'},
+   直义:{status:'active',scene:'study',id:'reading'}},
+   garden:{cat:{scene:'stream',action:'sleep'}},active:{},recent:[
+     {id:'jizo',date:g.date,slot:9,participants:['尊氏'],done:false}],
+   quiet:{seats:{},visits:{},papers:{bro:{kind:'jizo',date:g.date,step:2,done:false}}}});
+ const run=(h,slot=10)=>{const rows=[];Q.settle(h,g,slot,()=>.5,(_h,_g,_s,e)=>rows.push(e),false);return rows;};
+ const h=make(), before=JSON.stringify(h.quiet.papers), actors=JSON.stringify(h.actors);
+ const events=run(h);assert.equal(events.length,1);
+ assert.equal(events[0].id,'unfinished-jizo');assert.deepEqual(events[0].participants,['直义']);
+ assert.equal(events[0].scene,'study');assert.equal(JSON.stringify(h.quiet.papers),before);
+ assert.equal(JSON.stringify(h.actors),actors);
+ assert.equal(h.quiet.sketchNotice,g.date);assert.equal(run(h,11).length,0);
+ assert.ok(Q.desk(Q.detail(h)).includes('data-sketch="2"'));
+ for(const change of [h=>h.actors.尊氏.scene='study',h=>delete h.actors.尊氏,
+   h=>h.actors.尊氏.status='interrupted',h=>h.actors.直义.scene='veranda',
+   h=>h.actors.直义.id='rest',h=>h.quiet.papers.bro.done=true,
+   h=>h.quiet.papers.bro.kind='reading',h=>h.quiet.papers.bro.date='2027-03-05',
+   h=>h.recent=[],h=>h.recent[0].slot=10,h=>h.recent[0].done=true,
+   h=>h.recent[0].participants=['直义'],h=>h.quiet.sketchNotice='2027-03-01']){
+   const h=make();change(h);assert.equal(run(h).filter(e=>e.id==='unfinished-jizo').length,0);
+ }
+ const fresh=make();fresh.quiet.sketchNotice='2027-02-27';assert.equal(run(fresh).length,1);
+ const independent=make();independent.quiet.paperNotice=g.date;assert.equal(run(independent).length,1);
+ const legacy=make();delete legacy.quiet;assert.equal(run(legacy).length,0);
+}
