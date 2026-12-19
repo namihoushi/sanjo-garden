@@ -13,6 +13,9 @@ const fits=win.SanjoChat.fits;
 const date='2026-12-18';
 const ctx=(scene,weather='clear',period='noon',cat=false)=>({scene,g:{date,weather:{kind:weather},period,season:{name:'冬'}},life:{garden:{cat:cat?{scene,action:cat==='sleep'?'sleep':'near'}:null}}});
 const cases=[
+ ['gpt-cat-curled-tail','直義',ctx('veranda','clear','noon','sleep'),[ctx('veranda'),ctx('veranda','clear','noon',true),ctx('veranda','clear','night','sleep'),ctx('stream','clear','noon','sleep')]],
+ ['gpt-cat-sleeping-quiet','尊氏',ctx('study','clear','noon','sleep'),[ctx('study'),ctx('study','clear','noon',true),ctx('robata','clear','night','sleep'),ctx('stream','clear','noon','sleep')]],
+ ['gpt-ink-cap-study','直義',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
  ['gpt-portrait-no-sitting','尊氏',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
  ['gpt-bird-in-flight','直義',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
  ['gpt-picture-back','直義',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
@@ -37,4 +40,6 @@ for(const [id,opener,yes,no] of cases){
  delete s.chatSeen[id];
 }
 assert.ok(fits(all.find(t=>t.id==='gpt-cat-dream-guess'),ctx('veranda','clear','noon','sleep')));
+assert.ok(fits(all.find(t=>t.id==='gpt-cat-curled-tail'),ctx('robata','clear','noon','sleep')));
+assert.ok(fits(all.find(t=>t.id==='gpt-cat-sleeping-quiet'),ctx('robata','clear','noon','sleep')));
 console.log('small talk ok');

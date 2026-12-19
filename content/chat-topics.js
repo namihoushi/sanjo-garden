@@ -158,21 +158,21 @@ window.SanjoChatTopics = [
   {id:'shuseki-leisure',title:'退隐之后',opener:'直義',when:{scenes:['veranda','stream'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
     {who:'A',ja:'天意殿は、隠居をお望みでしたね。',zh:'天意殿曾说，想早些退隐。'},
     {who:'B',ja:'うむ。',zh:'嗯。'},
-    {who:'A',ja:'花札の次は庭の普請。隠居なさっても、休めましょうか。',zh:'才添了花札，又要修庭院。退隐之后，果真能歇得下来么？'},
+    {who:'A',ja:'絵の次は庭の普請。隠居なさっても、休めましょうか。',zh:'才添了画，又要修庭院。退隐之后，果真能歇得下来么？'},
     {who:'B',ja:'わしも暇ができれば絵を描くぞ。',zh:'我得了闲，也要拿起画笔呀。'},
     {who:'A',ja:'……筆を置く時も、ご自分でお決めになれる。',zh:'……何时搁笔，也由自己做主。'}
   ]},
   {id:'shuseki-robes',title:'天意之财用',opener:'直義',when:{scenes:['study','veranda'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
     {who:'A',ja:'一つ、倹約できそうなものがございます。',zh:'有一项开支，或可稍加节省。'},
     {who:'B',ja:'何じゃ。',zh:'哪一项？'},
-    {who:'A',ja:'兄上のご衣裳にございます。',zh:'兄上的衣装。'},
+    {who:'A',ja:'兄上のご衣裳にございます。',zh:'兄长的衣装。'},
     {who:'B',ja:'それはまず、漱玉殿に伺わねば。',zh:'此事恐怕须先问过漱玉殿。'},
     {who:'A',ja:'なぜです。',zh:'为何？'},
     {who:'B',ja:'わしが着替えるのを、楽しみにしておられる。たぶんな。',zh:'她喜欢看我换新衣裳。……大概。'}
   ]},
   {id:'shuseki-works',title:'建设部奏状',opener:'尊氏',when:{scenes:['study','veranda'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
     {who:'A',ja:'直義、普請の報告に、何と書こう。',zh:'直义，建设部的奏状怎么写？'},
-    {who:'B',ja:'花札、六十枚。猫の寝所は……数え切れませぬ。',zh:'花札六十枚。猫的卧处……不胜枚举。'},
+    {who:'B',ja:'絵が幾枚か。猫の寝所は……数え切れませぬ。',zh:'画若干幅。猫的卧处……不胜枚举。'},
     {who:'A',ja:'お前の頭を撫でた数は、わしが書こう。',zh:'至于摸了你几次脑袋，由我来写。'},
     {who:'B',ja:'……なぜそれが普請のうちに入るのです。',zh:'……末项何故亦在营造之列？'}
   ]},
@@ -182,7 +182,10 @@ window.SanjoChatTopics = [
     {who:'A',ja:'二枚ともか。',zh:'两幅都要？'},
     {who:'B',ja:'一枚に選ぶのは、私どもの役目ではございますまい。',zh:'何必由我们替她挑掉一幅。'}
   ]},
-  {"id":"gpt-portrait-no-sitting","opener":"尊氏","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、お前の絵を描いてみたいのだが。","zh":"直义，我想试着画画你。"},{"who":"B","ja":"じっと座っておるのは御免です。","zh":"要我一动不动地坐着，那可不成。"},{"who":"A","ja":"では、顔を思い浮かべて描こう。","zh":"那就凭记忆画你的脸吧。"},{"who":"B","ja":"似ておるかどうかは、拝見してから。","zh":"像不像，且等我看过再说。"}]},
+  {"id":"gpt-portrait-no-sitting","opener":"尊氏","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、お前の絵を描いてみたいのだが。","zh":"直义，我想试着画画你。"},{"who":"B","ja":"じっと座ってはおれませぬ。","zh":"要我一动不动地坐着，那可不成。"},{"who":"A","ja":"では、顔を思い浮かべて描こう。","zh":"那就凭记忆画你的脸吧。"},{"who":"B","ja":"似ておるかどうかは、拝見してから。","zh":"像不像，且等我看过再说。"}]},
   {"id":"gpt-bird-in-flight","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、飛んでおる鳥の翼は、どう描けばよいのでしょう。","zh":"兄长，飞鸟的翅膀，该如何下笔呢？"},{"who":"B","ja":"枝に止まるのを待ってはどうじゃ。","zh":"等它停在枝头上如何？"},{"who":"A","ja":"それでは、飛んでおるところが描けませぬ。","zh":"那样便画不出它飞翔的样子了。"},{"who":"B","ja":"もっともじゃ。では、わしも考えよう。","zh":"也是。那我也想想。"}]},
-  {"id":"gpt-picture-back","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、絵の裏に何か書いてもよいものでしょうか。","zh":"兄长，画的背面可以写些什么吗？"},{"who":"B","ja":"誰にも見せぬ歌など、よいかもしれぬ。","zh":"写首不给任何人看的歌，倒也不错。"},{"who":"A","ja":"では、兄上にもお見せしませぬよ。","zh":"那么，连兄长也不给看哦。"},{"who":"B","ja":"うむ。表の絵だけ見せてもらおうか。","zh":"嗯，那就让我看看正面的画吧。"}]},
+  {"id":"gpt-picture-back","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、絵の裏に何か書いてもよいものでしょうか。","zh":"兄长，画的背面可以写些什么吗？"},{"who":"B","ja":"誰にも見せぬ歌など、よいかもしれぬ。","zh":"写首不给任何人看的歌，倒也不错。"},{"who":"A","ja":"では、兄上にもお見せいたしませぬ。","zh":"那么，连兄长也不给看哦。"},{"who":"B","ja":"うむ。表の絵だけ見せてもらおうか。","zh":"嗯，那就让我看看正面的画吧。"}]},
+  {"id":"gpt-cat-curled-tail","opener":"直義","when":{"scenes":["study","veranda","robata"],"periods":["morning","noon","afternoon"],"needs":"cat-asleep"},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、猫はよくあれほど小さくなれるものですね。","zh":"兄长，猫竟能将自己蜷得那样小。"},{"who":"B","ja":"お前も寒い晩には丸うなっておるぞ。","zh":"寒冷的夜里，你也会缩成一团啊。"},{"who":"A","ja":"……私には尾がございませぬ。","zh":"……我可没有尾巴。"},{"who":"B","ja":"では、衾が尾の代わりじゃな。","zh":"那便拿衾当尾巴吧。"}]},
+  {"id":"gpt-cat-sleeping-quiet","opener":"尊氏","when":{"scenes":["study","robata"],"periods":["morning","noon","afternoon"],"needs":"cat-asleep"},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、声を落とそうか。","zh":"直义，咱们说话轻些吧。"},{"who":"B","ja":"はい。聞こえるほどで結構です。","zh":"好。能听见就够了。"},{"who":"A","ja":"……わしの声は聞こえるか。","zh":"……听得见我的声音吗？"},{"who":"B","ja":"それでは小さすぎます。","zh":"这样又太小了。"}]},
+  {"id":"gpt-ink-cap-study","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":3,"beats":[{"who":"A","ja":"兄上、烏帽子ばかり描いてみるのも面白うございましょうね。","zh":"兄长，单画乌帽子想来也有趣。"},{"who":"B","ja":"わしのを描くか。","zh":"画我这顶吗？"},{"who":"A","ja":"はい。傾いておるところを。","zh":"是啊。就画它歪着的时候。"},{"who":"B","ja":"うむ、では直さずにおこう。","zh":"嗯，那我就不扶正了。"}]},
 ];
