@@ -31,11 +31,21 @@
     return roll(slot, (h.seed || '') + ':' + salt);
   }
 
-  function daylight(h, g, slot, day, wet, roll, entry) {
+  // Dated daytime naps guide preference; legacy lifetime totals remain archival.
+  const napPlaces = ['veranda','study','robata'];
+  function recentNaps(d,day) {
+    const rows=Array.isArray(d.catNaps)?d.catNaps:[];
+    const valid=rows.filter(n=>n && Number.isInteger(n.day) && n.day<=day &&
+      n.day>day-14 && napPlaces.includes(n.scene));
+    return [...new Map(valid.map(n=>[n.day,n])).values()].sort((a,b)=>a.day-b.day);
+  }
+  function daylight(h, g, slot, day, wet, roll, entry, catAway=false) {
     const d = prepare(h);
     const r = salt => random(h, slot, salt, roll);
     if (wet) d.wetDay = day;
     const cat = h.garden.cat;
+    const naps = recentNaps(d,day);
+    if (Array.isArray(d.catNaps)) d.catNaps=naps;
     // The cat ranges around the dwelling. It never appears on a distant trail.
     if (cat.changed == null || slot - cat.changed >= 2) {
       const sunlight = g.period === 'morning' && !wet;
@@ -44,18 +54,19 @@
       const fire = Object.values(h.actors).some(a=>a.scene==='robata' && a.status==='active');
       if (fire) choices.push('robata');
       const score = scene => r('cat-place'+scene) + (sunlight && scene === 'veranda' ? .22 : 0) + (scene === 'robata' ? .18 : 0) +
-        Math.min(.3, (d.catSpots[scene] || 0) / 20);
+        Math.min(.3,naps.reduce((sum,n)=>sum+(n.scene===scene && n.day<day ? (14-day+n.day)/14*.065 : 0),0));
       const scene = choices.sort((a,b)=>score(b)-score(a))[0];
       const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
       const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
       const action = actions[Math.floor(r('cat-act')*actions.length)];
       Object.assign(cat,{scene,action,changed:slot});
-      if (action === 'sleep' && d.catRestDay !== day) {
+      if (!catAway && action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;
+        d.catNaps = [...naps.filter(n=>n.day!==day),{day,scene}];
         if(h.household)h.household.catSpot=scene;
         d.catSpots[scene] = (d.catSpots[scene] || 0)+1;
-        if (d.catSpots[scene]===5) entry(h,g,slot,{id:'cat-home',text:'猫这几日总选'+places[scene]+'睡午觉。'});
+        if (d.catSpots[scene]===5) entry(h,g,slot,{id:'cat-home',text:'猫已五次选在'+places[scene]+'小睡。'});
       }
     }
   }
