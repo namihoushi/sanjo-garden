@@ -230,6 +230,15 @@
   // Recall only a dated, previously played scene; the object need not still be there.
   function sharedMemoryTopic(c,rng=Math.random) {
     const stories = [
+      {event:'portrait-seen',scene:'study',opener:'尊氏',sharedPortrait:true,lines:[
+        ['直義、あの眉間の皺は、書を読んでおる時にも出るのか。','直义，读书的时候，眉间也会有那道纹么？'],
+        ['兄上のお描きになった絵で、初めて知りました。','看了兄长画的那幅画，我才知道呢。'],
+        ['うむ。書のほうは、何も申し開きをせぬがな。','嗯。不过书可不会为自己辩解啊。'],
+        ['ふふ。書に罪はございませぬ。','呵呵。书可没有罪。']]},
+      {event:'portrait-question',scene:'study',opener:'直義',sharedPortrait:true,lines:[
+        ['兄上、今度は私が見ておるところでお描きになれば。','兄长，下回不妨当着我的面画。'],
+        ['うむ、見られておっては、わしの手が止まるかもしれぬ。','嗯，被你看着，说不定我的笔就停住了。'],
+        ['では、私も書を読んでおりましょう。','那么，我还是读我的书吧。']]},
       {event:'shoot-guess',scene:'veranda',opener:'直義',lines:[
         ['兄上、先日の芽は何の芽でしょうね。','兄长，前些日子那截小芽，究竟是什么呢？'],
         ['葉が開くまで待つのであったな。','说好了等叶子舒展再看嘛。'],
@@ -266,8 +275,15 @@
     const today = Date.parse(c.g.date);
     const available = stories.filter(story=>story.scene===c.scene).map(story=>{
       const seen = (s.chatSeen || {})['shared-recall-'+story.event];
-      const row = history.findLast(row=>{
+      // Completed portrait viewings are recorded as public simulation milestones.
+      // Never derive a shared memory from a private sketch, a refusal or a stone whisper.
+      const records = story.sharedPortrait && Array.isArray(c.life.milestones)
+        ? [...c.life.milestones,...history] : history;
+      const row = records.findLast(row=>{
         if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
+        if(story.sharedPortrait && (row.source!=='simulation' || row.scene!=='study' ||
+          !Array.isArray(row.participants) || row.participants.length!==2 ||
+          !['尊氏','直义'].every(who=>row.participants.includes(who)))) return false;
         const played = Date.parse(row.date), age = (today-played)/864e5;
         return age>=1 && age<=7 && new Date(played).toISOString().slice(0,10)===row.date &&
           (!seen || row.date>seen);

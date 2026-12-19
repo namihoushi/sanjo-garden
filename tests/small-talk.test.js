@@ -42,4 +42,37 @@ for(const [id,opener,yes,no] of cases){
 assert.ok(fits(all.find(t=>t.id==='gpt-cat-dream-guess'),ctx('veranda','clear','noon','sleep')));
 assert.ok(fits(all.find(t=>t.id==='gpt-cat-curled-tail'),ctx('robata','clear','noon','sleep')));
 assert.ok(fits(all.find(t=>t.id==='gpt-cat-sleeping-quiet'),ctx('robata','clear','noon','sleep')));
+// Portrait callbacks must follow actual shared viewing, never refusal or private art.
+const recallDate='2026-12-16';
+const viewing=id=>({id,date:recallDate,source:'simulation',scene:'study',participants:['尊氏','直义']});
+const recall=(recent=[],milestones=[],scene='study')=>{
+ const c=ctx(scene);c.life.recent=recent;c.life.milestones=milestones;
+ c.life.garden.plant={stage:'flower'};c.life.garden.bird={stage:'away'};
+ return win.SanjoChat.compose(c,()=>0);
+};
+const isPortrait=t=>!!t?.id?.startsWith('shared-recall-portrait-');
+for(const id of ['portrait-seen','portrait-question']){
+ const row=viewing(id), key='shared-recall-'+id;
+ const topic=recall([row]);
+ assert.equal(topic.id,key);
+ assert.equal(topic.opener,id==='portrait-seen'?'尊氏':'直義');
+ assert.ok(topic.beats.every(b=>b.ja&&b.zh&&b.evidence===recallDate));
+ assert.equal(topic.beats[0].status,'witnessed');
+ assert.equal(recall([], [row]).id,key);
+ assert.equal(recall([row],[row]).id,key);
+ assert.equal(isPortrait(recall([row],[],'veranda')),false);
+ for(const bad of [
+  {...row,source:'manual'}, {...row,source:undefined},
+  {...row,participants:['直义']}, {...row,participants:['尊氏','尊氏']},
+  {...row,participants:undefined}, {...row,scene:'stream'},
+  {...row,date:'2026-12-18'}, {...row,date:'2026-12-19'},
+  {...row,date:'2026-12-10'}, {...row,date:'not-a-date'}
+ ])assert.equal(isPortrait(recall([bad],[bad])),false);
+ s.chatSeen[key]=date;
+ assert.equal(isPortrait(recall([row],[row])),false);
+ delete s.chatSeen[key];
+}
+for(const id of ['portrait-decline','hat-study','finish-brow','stone-portrait'])
+ assert.equal(isPortrait(recall([viewing(id)],[viewing(id)])),false);
+assert.equal(isPortrait(recall()),false);
 console.log('small talk ok');
