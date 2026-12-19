@@ -419,7 +419,7 @@
     ][act-6];
     entry(h,g,slot,{id:'sleeve-'+act,text,participants:people,scene:'veranda'});
   }
-  function tick(h, g, slot, blocked) {
+  function tick(h, g, slot, blocked, catAway=false) {
     const day = Math.floor((slot * SLOT + JST) / DAY);
     if (h.ecologyDay !== day) {
       ecology(h,g,day,slot);
@@ -431,7 +431,7 @@
     const daylight = ['morning','noon','afternoon'].includes(g.period);
     const wet = ['rain','snow'].includes(g.weather.kind);
     if (!daylight) Object.assign(h.garden.cat,{action:'sleep',scene:'veranda'});
-    else if (!blocked) Depth.daylight(h,g,slot,day,wet,random,entry);
+    else if (!blocked) Depth.daylight(h,g,slot,day,wet,random,entry,catAway);
     const actors = h.actors;
     if (blocked || !daylight) {
       for (const who of people) if (actors[who]) actors[who].status = 'interrupted';
@@ -532,7 +532,7 @@
       Daily.begin(h,g,Math.floor((slot*SLOT+JST)/DAY),slot,random,busy);
       Inner.begin(h,g,slot,random);
       Wardrobe.settle(h,g,random);
-      tick(h,g,slot,busy);
+      tick(h,g,slot,busy,!!state.away?.cat);
       Daily.record(h,g,slot,entry,busy);
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
