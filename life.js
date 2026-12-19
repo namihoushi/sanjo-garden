@@ -350,7 +350,7 @@
     if(slot-rows.at(-1)?.slot<12||mine.at(-1)?.date===g.date)return;
     const elder=who==='尊氏',used=mine.slice(-2).map(r=>r.id);
     const events=elder?{decline:'later','sleeve-6':'book','sleeve-8':'pat','sleeve-16':'cat','sleeve-14':'page'}:
-      {'tea-together':'tea','hearth-together':'fire','sleeve-9':'tea','sleeve-13':'willow'};
+      {'tea-together':'tea','hearth-together':'fire','sleeve-9':'tea','sleeve-13':'willow','portrait-seen':'portraitGlad','portrait-question':'portraitGlad'};
     const source=h.recent.slice().reverse().find(e=>e.slot<slot&&slot-e.slot<=96&&
       (e.id!=='decline'||e.participants?.[0]===who)&&people.every(w=>e.participants?.includes(w))&&events[e.id]&&!used.includes(events[e.id])&&
       (!e.id.startsWith('sleeve-')||h.banter?.slot===e.slot)&&!mine.some(r=>r.sourceSlot===e.slot));
