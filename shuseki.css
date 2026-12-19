@@ -13,7 +13,9 @@
 #stoneBook b,#stoneBook em{font-weight:400;font-style:normal;color:#963b27}
 #stoneBook small{grid-column:2;color:#695d49}
 .lang-zh #stoneBook small{display:none}
-#quietDusk{position:absolute;pointer-events:none;bottom:23%;left:50%;transform:translateX(-50%);background:#142e2cdd;border-block:1px solid #ceb371;color:#fff2d3;white-space:nowrap;padding:8px 20px;letter-spacing:.2em;font:clamp(15px,4vw,20px)/1.8 var(--mincho)}
+/* 词书（kotobagaki）：薄暮题句写在上方金霞带里的料纸上，墨字，不压溪流与人物。 */
+#quietDusk{position:absolute;pointer-events:none;top:6%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 34px 9px;color:#2b2920;letter-spacing:.26em;font:clamp(15px,4vw,20px)/1.7 var(--mincho);text-shadow:0 0 6px #fbf3dc;border-radius:50%/42%;background:radial-gradient(circle at 14% 30%,#c9a44acc 0 1px,transparent 1.6px) 3px 2px/37px 23px,radial-gradient(circle at 62% 74%,#d8b866b3 0 1.4px,transparent 2px) 11px 7px/53px 29px,radial-gradient(ellipse 3px 1.5px at 40% 50%,#c49b3f99 60%,transparent) 0 0/71px 31px,radial-gradient(ellipse closest-side,#fbf3dcf5 58%,#efdba5d9 80%,#e8cf8a00 100%);-webkit-mask:radial-gradient(ellipse closest-side,#000 72%,#0000 100%);mask:radial-gradient(ellipse closest-side,#000 72%,#0000 100%)}
+#quietDusk::after{content:'';position:absolute;left:18%;right:18%;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,#b28c3f99,transparent)}
 @media(prefers-reduced-motion:no-preference){
  #quietDusk:not([hidden]){animation:stone-dusk 8s both}
  @keyframes stone-dusk{0%,100%{opacity:0}18%,76%{opacity:1}}
