@@ -126,7 +126,7 @@
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
     const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
-      p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+      p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
@@ -461,7 +461,7 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
-    const reach=tug||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const reach=tug||p.shootWatch&&id==='tada'||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
@@ -494,6 +494,7 @@
       const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
     }
+    else if(p.shootWatch&&id==='tada')r.added.innerHTML='<g data-shoot-point="">'+arm(near*2.1,-38)+'</g>';
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
       prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
@@ -527,7 +528,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -860,14 +861,21 @@
     // Only a visibly drawn paw beat can prompt this optional response.
     const observer=pawBeat&&!reduced.matches?
       window.SanjoCompanionship.catObserver(s,light,cast.people,cat):null;
+    const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
+      M.shootCue(scene,story,light,liveCaption,cast.people);
     for(const p of cast.people){
+      p.shootWatch=!!shootWatch;
+      // Both turn toward the camellia without moving their feet. The monk's existing
+      // flowers pose already reaches in dango; the scroll rig adds a bare hand.
+      if(shootWatch)p.toward=1;
       p.catWatch=p.id===observer&&!artwork[p.id]?.[p.pose]?.expression;
       move(rigs[p.id],p,scene);
     }
     const seenCat=pawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:pawBeat?'paw':cat.action||'sleep',toward:1},scene);
-    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat &&
+    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);

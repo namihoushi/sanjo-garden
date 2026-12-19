@@ -84,7 +84,19 @@
     const clamp=(value,max)=>Math.max(0,Math.min(max,value));
     return [clamp(x+w/2-width/2,800-width),clamp(y+h/2-height/2,450-height),width,height].map(Math.round);
   }
-  const api={spaces,objectSites,labels,poses,layout,crop};
+  // A live shared observation is a visual cue, never a replay of the day's memory.
+  function shootCue(scene,h,g,caption,people){
+    if(scene!=='veranda'||!caption||h?.garden?.plant?.stage!=='shoot'||
+      !['morning','noon','afternoon'].includes(g?.period)||!['clear','cloudy'].includes(g?.weather?.kind))return false;
+    const bro=h.actors?.['尊氏'],tada=h.actors?.['直义'];
+    if(bro?.status!=='active'||bro.scene!==scene||!['rest','look'].includes(bro.id)||
+      tada?.status!=='active'||tada.scene!==scene||tada.id!=='flowers')return false;
+    if(people?.length!==2||!people.every(p=>p.visible&&!p.company))return false;
+    if(!people.some(p=>p.id==='bro'&&['sit','flowers'].includes(p.pose))||
+      !people.some(p=>p.id==='tada'&&p.pose==='flowers'))return false;
+    return !!h.recent?.some(e=>e.id==='shoot-guess'&&e.date===g.date&&e.text===caption);
+  }
+  const api={spaces,objectSites,labels,poses,layout,crop,shootCue};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
