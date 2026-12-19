@@ -43,7 +43,7 @@ async def main():
         assert await a.locator('#stoneBook > details:not(#stoneLetters)').count()==4
         await a.locator('#stoneBook > details:not(#stoneLetters) summary').first.click()
         if OUT:await a.screenshot(path=OUT+'/book.png')
-        await a.click('#stoneBook button')
+        await a.click('#stoneBook header button')
         await a.evaluate("document.getElementById('gardenCollection').open=true")
         await a.click('#gardenCollection .stone-open')
         assert await a.locator('#stoneBook').is_visible()

@@ -20,6 +20,8 @@
     const text=input.normalize('NFKC').replace(/\s+/gu,'')
     const elder=row.who==='尊氏'
     const voice=(a,b)=>elder?a:b
+    if(/^(bro|tada)Recall$/.test(row.id)&&/好多了|好些了|睡好了|没事了/.test(text))
+      return voice('好。那我便放心说自己的烦恼了。','那便好。今晚也请早些歇息。')
     if(/我.{0,6}(好累|很累|累了|疲惫|难过|不开心|委屈|想哭|心烦|好烦|好累|不舒服|失眠)/.test(text))
       return voice('今日换我听你说。若连说话也累，就一同坐坐。','您也有难熬的时候。今日不必哄我，我陪您听一会儿水。')
     if(/不想说|别说了|不想听|想静静|让我静|别理我|安静一会/.test(text))
@@ -68,6 +70,10 @@
     return n
   }
   const words={
+    broNote:['漱玉殿，我拆了你的笺。','漱玉殿、文を読んだぞ。'],
+    tadaNote:['天意殿，您的信我读了。','天意殿、お手紙を拝見しました。'],
+    broRecall:['漱玉殿，上回你说日子不好过。今日可松快些了？','漱玉殿、この前は難儀じゃったな。今日は少し楽か。'],
+    tadaRecall:['天意殿，上回您说的难处，我还记着。近来可歇得好些？','天意殿、先日のお話、覚えております。少しは休めましたか。'],
     book:['漱玉殿，我只凑近那么一点，他就把书挪了半尺。你说，我的眼力有那么好么？','漱玉殿、ちと覗いたら、半尺も巻物を遠ざけおった。わしの目がそうよく見えるかのう。'],
     pat:['漱玉殿，你评评理。分明我是兄长，倒叫他摸了头。……再来一回也无妨。','漱玉殿、兄はわしじゃぞ。それが頭を撫でられてしもうた。……もう一度なら、まあよい。'],
     cat:['我要寻坐垫，他就指给我看那只猫。漱玉殿，这家里到底谁坐上座？','座布団を探したら、あれは猫を指さしおった。漱玉殿、うちの上座は誰のものじゃ。'],
@@ -87,6 +93,7 @@
   }
   // Stable choice order: old saves reference these pairs by index.
   const replies={
+    broNote:[],tadaNote:[],broRecall:[],tadaRecall:[],
     book:[['你再挪半尺试试？','再挪，怕就要替他翻页了。'],['给你留半尺坐着。','嗯。并肩坐，就不必伸长脖子了。']],
     pat:[['状纸上怎么写着「再来一回」？','……那一行，也叫你瞧见了？'],['好啦，兄长也可以被摸摸头。','这话好。烦你写个凭据给我。']],
     cat:[['猫上座，足利殿候补。','候补也好。它一见鱼就要离席。'],['我这儿还有个位置。','那就借我坐坐。别叫猫知道。']],
@@ -153,6 +160,13 @@
   }
   function whisper(row){
     const p=el('p'),[zh,ja]=words[row.id],sub=el('small',ja)
+    if(typeof row.letter==='string'){
+      const wrap=el('div'),letter=el('p')
+      letter.append(el('b','淑石'),el('span',row.letter))
+      p.append(el('b',row.who),el('span',zh+answer(row,row.letter)))
+      wrap.append(letter,p)
+      return wrap
+    }
     sub.lang='ja'
     p.append(el('b',row.who),el('span',zh),sub)
     return p
@@ -166,6 +180,74 @@
     if(a?.stoneVisit===row.slot&&a.status==='active'&&a.scene==='stream'&&a.id==='listen'&&
        other?.status==='active'&&other.scene!=='stream')return row
   }
+  function folio(){
+    const pages=el('section')
+    pages.className='hall-pages'
+    const rows=s.livingHistory?.hallLeaves||[]
+    pages.append(el('h3','佛堂拾遗 · 香灯小笺'))
+    if(!rows.length)pages.append(el('p','还没有小笺。待有人上山，再来翻翻。'))
+    for(const r of rows.slice().reverse()){
+      const rite=SanjoLife.rites[r.id]
+      if(!Array.isArray(rite))continue
+      const leaf=el('details')
+      leaf.append(el('summary',r.date+'　'+r.who+' · '+rite[0]+(r.paired?'　同堂':'')))
+      const ink=el('div')
+      ink.className='hall-ink'
+      const hue={春:'#a65342',夏:'#477472',秋:'#9b512d',冬:'#555973'}[r.season]||'#477472'
+      const shift=Number(r.slot)%21
+      const marks={
+        bloom:'<path d="M94 138Q99 60 54 38M94 110Q95 72 124 60"/><path fill="#516c51" d="M90 97Q48 99 43 77Q75 73 90 97M96 110Q112 83 136 88Q127 110 96 110"/>',
+        road:'<path d="M20 92Q63 32 97 66T174 49M5 114Q54 90 98 94T186 81M90 93Q149 104 88 117T57 151M97 94Q165 107 104 124T93 152"/>',
+        lamp:'<path fill="#6d6852" d="M49 80Q94 125 139 80L100 84L99 127L127 137H59L89 127V84Z"/><path fill="#c67938" d="M92 80Q72 69 97 25Q92 44 105 59Q110 78 92 80"/>',
+        beads:Array.from({length:18},(_,i)=>'<circle cx="'+(95+50*Math.cos(i*.349))+'" cy="'+(84+38*Math.sin(i*.349))+'" r="6" fill="#b98c53"/>').join(''),
+        sutra:'<path d="M26 48L81 55L155 32V104L81 131L26 119ZM81 55V131M49 59V99M62 63V108M99 63V104M112 57V101M125 52V95M138 46V86"/>',
+        still:'<path d="M28 144Q105 131 106 29M78 140Q110 109 111 72M55 80Q89 88 107 49M99 89L150 80"/><path fill="#556c57" d="M26 78Q39 47 94 68Q75 84 26 78M86 43Q106 14 141 40Q120 49 86 43M112 79Q146 49 170 78Z"/>'
+      }
+      ink.innerHTML='<svg viewBox="0 0 190 165" aria-hidden="true"><circle cx="'+(122+shift)+'" cy="48" r="30" fill="#d7b773" opacity=".38"/><g stroke="'+hue+'" stroke-width="2" stroke-linecap="round" fill="none">'+marks[r.id]+(r.id==='bloom'?'<circle cx="54" cy="38" r="13" fill="#bc6556"/><circle cx="124" cy="60" r="10" fill="#eee4d3"/>':'')+'</g></svg>'
+      ink.append(el('span',rite[2]))
+      leaf.append(ink,el('i','据当日行止拟绘 · '+r.season))
+      pages.append(leaf)
+    }
+    return pages
+  }
+  function correspondence(){
+    const node=el('section')
+    node.className='stone-mail'
+    node.append(el('h3','给他留句话'),el('small','等他独自来听水时再读。私信随存档保存及导出。'))
+    const h=s.livingHistory
+    if(!h||!writable()){node.append(el('p','请待小院开始运行，在主标签页留笺。'));return node}
+    for(const who of ['尊氏','直义']){
+      const entry=el('details'),pending=h.stoneInbox?.[who]
+      entry.append(el('summary','致'+who+(pending?' · 尚未拆阅':'')))
+      const button=el('button',pending?'取回这张笺':'留在漱玉旁')
+      const field=el('textarea')
+      field.maxLength=160;field.rows=2;field.placeholder='想对'+who+'说什么？'
+      field.setAttribute('aria-label',field.placeholder)
+      if(pending)entry.append(el('p',pending.text))
+      else{
+        button.disabled=true
+        field.oninput=()=>{button.disabled=!field.value.trim()}
+        entry.append(field)
+      }
+      button.type='button'
+      button.onclick=()=>{
+        if(!writable()||s.livingHistory!==h||pending!==h.stoneInbox?.[who]){
+          node.replaceWith(correspondence());return
+        }
+        if(pending)delete h.stoneInbox[who]
+        else{
+          if(!field.value.trim())return
+          h.stoneInbox||={}
+          h.stoneInbox[who]={text:field.value.trim(),slot:Math.floor(Date.now()/900000)}
+        }
+        save()
+        node.replaceWith(correspondence())
+      }
+      entry.append(button)
+      node.append(entry)
+    }
+    return node
+  }
   function mount(){
     const shelf=document.getElementById('gardenCollection')
     const shell=document.querySelector('.mountain-shell')
@@ -175,11 +257,12 @@
     book.setAttribute('aria-label','淑石小记')
     close.onclick=()=>book.close()
     header.append(el('h2','淑石小记'),close)
+    const extras=el('div')
     const ledger=el('p'),privateLeaf=el('details')
     privateLeaf.id='stoneLetters'
     book.append(header,el('p','山外有客，名淑石。山中有石，名漱玉。尊氏常唤她漱玉殿，直义唤她天意殿。'),
       el('p','她爱替小院添些东西。添一盏灯，至于灯下读什么、何时吹熄，由屋里的人自己决定。'),
-      el('blockquote',motto),privateLeaf,el('h3','山居小话 · 拟作'))
+      el('blockquote',motto),privateLeaf,extras,el('h3','山居小话 · 拟作'))
     for(const t of topics){
       const leaf=el('details')
       leaf.append(el('summary',t.title))
@@ -202,6 +285,7 @@
         const {leaves,cats}=report(s.daybook?.pages)
         ledger.textContent='山居日记　'+leaves+' 日　／　猫咪小记　'+cats+' 则'
         const rows=(s.livingHistory?.stoneWords||[]).filter(r=>Object.hasOwn(words,r.id))
+        extras.replaceChildren(correspondence(),folio())
         privateLeaf.open=false
         privateLeaf.replaceChildren(el('summary','溪畔私语 · 只说给你听'))
         if(!rows.length)privateLeaf.append(el('i','溪水潺潺，尚无人留话。'))

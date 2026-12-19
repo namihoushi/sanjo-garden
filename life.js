@@ -188,6 +188,41 @@
     }
   }
 
+  // A quarter hour in the existing hall. Only the chosen observance is persisted.
+  const rites={
+    bloom:['供花','尊氏将花枝向佛前转了半面。','花向灯前，影落袖间。'],
+    road:['为行旅祈愿','尊氏合掌，愿暮行的人都有宿处。','山路远，留一盏灯。'],
+    lamp:['礼敬地藏','尊氏向地藏低首，静看灯芯。','一灯照石，石亦温。'],
+    sutra:['展卷诵经','直义展开经卷，低声诵读。','卷中一行，读罢闻松。'],
+    still:['静坐','直义静坐，任檐外的声响来去。','风过空堂，不必追。'],
+    beads:['持珠默念','直义缓缓移过一颗念珠。','一珠过指，香灰自落。']
+  };
+  function hall(state,h,g,slot){
+    if(state.story||state.storyCaption||Object.keys(state.away||{}).length||['rain','snow'].includes(g.weather.kind))return;
+    for(const who of people){
+      const a=h.actors[who];
+      if(a?.status!=='active'||a.scene!=='shrine'||a.id!=='incense')continue;
+      const leaves=h.hallLeaves||[],prior=leaves.slice().reverse().find(r=>r.who===who);
+      const elder=who==='尊氏',morning=g.period==='morning';
+      const choices=(elder?['road','lamp','bloom',morning?'lamp':'road']:
+        ['sutra','still','beads',morning?'sutra':'still']).filter(id=>id!==prior?.id);
+      const id=choices[Math.floor(random(slot,who+'佛前'+(h.seed||''))*choices.length)];
+      a.rite=id;
+      a.riteSlot=slot;
+      if(prior?.date===g.date)continue;
+      leaves.push({date:g.date,slot,who,id,season:g.season.name,paired:people.every(w=>h.actors[w]?.scene==='shrine'&&h.actors[w].status==='active')});
+      h.hallLeaves=leaves.slice(-12);
+    }
+  }
+  function observance(actor,ms){
+    const rite=rites[actor?.rite];
+    const age=ms-actor?.riteSlot*SLOT;
+    if(!Array.isArray(rite)||actor.status!=='active'||actor.id!=='incense'||actor.scene!=='shrine'||!(age>=0&&age<SLOT))return;
+    if(age<90000)return {action:'焚香合掌',line:'焚香，合掌。',pose:'sit'};
+    if(age>=780000)return {action:'礼毕低首',line:'低首一礼。',pose:'sit',bow:true};
+    return {action:rite[0],line:rite[1].slice(2),pose:actor.rite==='sutra'?'read':actor.rite==='still'?'watch':'sit',flower:actor.rite==='bloom'};
+  }
+
   // One optional memory, measured in simulation slots even during catch-up.
   // A private stop on a walk already chosen. Never route these words through entry().
   function visitStone(state,h,g,slot){
@@ -203,6 +238,26 @@
       (e.id!=='decline'||e.participants?.[0]===who)&&people.every(w=>e.participants?.includes(w))&&events[e.id]&&!used.includes(events[e.id])&&
       (!e.id.startsWith('sleeve-')||h.banter?.slot===e.slot)&&!mine.some(r=>r.sourceSlot===e.slot));
     const draw=k=>random(slot,(h.seed||'')+who+'漱玉'+k);
+    // Letters are opened only by the addressee, on a later, already chosen solo walk.
+    const note=h.stoneInbox?.[who];
+    const remembered=mine.slice().reverse().find(r=>(r.reply==='ink'||r.letter)&&r.date!==g.date&&!r.recalled&&
+      slot-r.slot<=14*96&&/我.{0,6}(累了|好累|很累|委屈|不开心|难过|心烦|失眠)/.test(r.ink||r.letter));
+    if(note?.slot<slot||remembered&&draw('惦念')<.55){
+      const row={who,date:g.date,slot};
+      if(note?.slot<slot){
+        row.id=elder?'broNote':'tadaNote';
+        row.letter=note.text;
+        row.sent=note.slot;
+        delete h.stoneInbox[who];
+      }else{
+        row.id=elder?'broRecall':'tadaRecall';
+        remembered.recalled=true;
+      }
+      rows.push(row);
+      h.stoneWords=rows.slice(-12);
+      h.actors[who].stoneVisit=slot;
+      return;
+    }
     if(draw('来')>=(source ? .85 : .32))return;
     const pool=(elder?['draw','water','stone','nap']:['read','listen','slow','pray']).filter(id=>!used.includes(id));
     const id=source?events[source.id]:pool[Math.floor(draw('话')*pool.length)];
@@ -366,6 +421,7 @@
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
         mischief(h,g,slot,!!state.away?.cat);
+        hall(state,h,g,slot);
         visitStone(state,h,g,slot);
         Inner.settle(h,g,slot,random,!!state.away?.cat);
       }
@@ -379,7 +435,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);

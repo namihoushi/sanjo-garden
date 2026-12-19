@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict')
+const Life=require('../life'),Env=require('../env')
+const start=Date.parse('2027-01-01T00:00:00+09:00'),end=start+90*86400000
+function initial(){
+  const s={}
+  Life.advance(s,start,start,Env.at)
+  s.livingHistory.stoneInbox={'直义':{text:'我今天好累',slot:start/Life.SLOT}}
+  return s
+}
+const online=initial(),offline=initial(),seen=new Set(),messages=[]
+for(let t=start+Life.SLOT;t<=end;t+=Life.SLOT){
+  Life.advance(online,t-Life.SLOT,t,Env.at)
+  const h=online.livingHistory
+  for(const [who,a] of Object.entries(h.actors)){
+    if(a.riteSlot!==t/Life.SLOT)continue
+    assert.equal(a.scene,'shrine')
+    assert(!['rain','snow'].includes(Env.at(t).weather.kind))
+    assert((who==='尊氏'?['bloom','lamp','road']:['still','sutra','beads']).includes(a.rite))
+    seen.add(a.rite)
+    assert.equal(Life.observance(a,t).action,'焚香合掌')
+    assert.equal(Life.observance(a,t+300000).action,Life.rites[a.rite][0])
+    assert(Life.observance(a,t+800000).bow)
+    assert.equal(Life.observance(a,t+900000),undefined)
+  }
+  const row=h.stoneWords?.at(-1)
+  if(row?.slot===h.cursor&&(row.letter||row.id.endsWith('Recall')))messages.push(row)
+  assert(!h.recent.some(e=>e.text.includes('我今天好累')))
+}
+assert.equal(seen.size,6)
+assert.deepEqual(messages.map(r=>r.id),['tadaNote','tadaRecall'])
+assert.notEqual(messages[0].date,messages[1].date)
+Life.advance(offline,start,end,Env.at)
+assert.deepEqual(offline.livingHistory.hallLeaves,online.livingHistory.hallLeaves)
+assert.deepEqual(offline.livingHistory.stoneWords,online.livingHistory.stoneWords)
+assert.equal(offline.livingHistory.hallLeaves.length,12)
+console.log('90 days, six rites, private delivery and later recall OK')
