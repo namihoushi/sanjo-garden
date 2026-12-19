@@ -25,3 +25,14 @@ for(const t of group){
   s.chatSeen[t.id]=g.date
   assert(!win.SanjoChat.fits(t,ctx))
 }
+
+const {answer}=require('../shuseki')
+const pat={who:'尊氏',id:'pat'},read={who:'直义',id:'read'}
+assert.match(answer(pat,'你明明就很想再来一次🤣'),/别笑.*伸手/)
+assert.match(answer(read,'你觉得他会在哪个字上笑呢'),/末一个字/)
+assert.match(answer(read,'放心，我绝对不会告诉哥哥'),/到这里/)
+assert.match(answer(pat,'我今天好累'),/听你说/)
+assert.match(answer(read,'我今天好累'),/我陪您/)
+assert.notEqual(answer(pat,'抱抱'),answer(read,'抱抱'))
+assert.doesNotMatch(answer(pat,'不想再被摸了吗？'),/伸手/)
+assert.match(answer(read,'<svg onload=alert(1)>'),/颔首/)

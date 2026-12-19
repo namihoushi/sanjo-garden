@@ -38,3 +38,9 @@ body.mountain-ready.mountain-indoor:not(.watching-garden) #inspectionNote:not([h
 #stoneWhisper .stone-choices small,#stoneBook .stone-choices small{display:block;color:#973f29;font:13px/1.6 var(--mincho)}
 .stone-exchange p:first-child b{color:#973f29}
 #stoneWhisper .stone-dismiss{float:right;padding:3px 8px;background:transparent;border:0;color:#67614f;font:14px var(--mincho)}
+.stone-write summary{cursor:pointer;min-height:44px;line-height:44px;color:#18413b;letter-spacing:.1em}
+.stone-write textarea{display:block;box-sizing:border-box;width:100%;font:16px/1.6 var(--mincho);color:#233734;border:1px solid #cab38a;background:#fffcf3;padding:7px 10px}
+.stone-write[open]~button{display:none}
+.stone-write button:not(:disabled){background:#18413b;color:#fff6dc;text-align:center}
+.stone-write button:disabled{opacity:.6}
+.stone-exchange span{overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
