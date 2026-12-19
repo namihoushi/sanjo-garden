@@ -2,6 +2,46 @@
   'use strict';
   const stage=document.querySelector('main > svg'), M=window.SanjoStageModel;
   const ns=stage.namespaceURI, main=stage.parentElement;
+  const hallLayer=document.createElementNS(ns,'g');
+  hallLayer.id='hallPractice';
+  hallLayer.setAttribute('pointer-events','none');
+  let hallStamp='';
+  function updateHall(cast,scene){
+    const lines=[];
+    let flower=false;
+    if(scene==='shrine'&&!s.story&&!s.storyCaption){
+      for(const p of cast.people){
+        if(!p.visible)continue;
+        const who=p.id==='bro'?'尊氏':'直义';
+        const rite=window.SanjoLife?.observance(s.livingHistory?.actors?.[who],simMs());
+        if(!rite)continue;
+        p.pose=rite.pose;p.bow=rite.bow;p.gassho=rite.pose==='sit';
+        flower=flower||rite.flower;
+        lines.push(who+'　'+rite.line);
+      }
+    }
+    const stamp=lines.join('|');
+    if(stamp===hallStamp)return;
+    hallStamp=stamp;
+    hallLayer.replaceChildren();
+    if(!lines.length)return;
+    stage.append(hallLayer);
+    if(flower){
+      const vase=make('g',{transform:'translate(324 314)'});
+      vase.innerHTML='<path d="M0 0Q-1 -36 -19 -49M0 -12Q3 -40 12 -43" fill="none" stroke="#435936" stroke-width="2"/><path d="M-4 -22Q-24 -19 -26 -34Q-13 -34 -4 -22M2 -17Q5 -32 20 -26Q15 -15 2 -17" fill="#49664a"/><path d="M-6 -9H6Q4 -4 10 3Q13 16 0 16Q-13 16 -10 3Q-4 -4 -6 -9" fill="#72928c" stroke="#47382b"/>';
+      for(const [x,y] of [[-19,-49],[12,-43]]){
+        for(let i=0;i<5;i++)vase.append(make('circle',{cx:x+5*Math.cos(i*1.257),cy:y+5*Math.sin(i*1.257),r:4.8,fill:'#f9e6ce'}));
+        vase.append(make('circle',{cx:x,cy:y,r:3,fill:'#ca8832'}));
+      }
+      hallLayer.append(vase);
+    }
+    const top=446-28*lines.length;
+    hallLayer.append(make('rect',{x:110,y:top-5,width:580,height:28*lines.length+6,fill:'#f8eed7',opacity:.93}));
+    lines.forEach((line,i)=>{
+      const t=make('text',{x:400,y:top+17+i*28,'text-anchor':'middle','font-size':22,fill:'#493927','font-family':'serif'});
+      t.textContent=line;hallLayer.append(t);
+    });
+  }
   const make=(tag,attrs={})=>{
     const node=document.createElementNS(ns,tag);
     for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
@@ -448,7 +488,7 @@
       else node.removeAttribute('transform');
     }
     if(head){
-      const tilt=p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
+      const tilt=p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -466,8 +506,8 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
-    const reach=tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
-    const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
+    const reach=p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const both=p.gassho||['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
     for(const node of r.native.querySelectorAll('[data-layer="hand"],[data-layer="juzu"]'))node.setAttribute('opacity',both?'0':'1');
@@ -506,6 +546,15 @@
       const dist=Math.hypot(tx-ox,ty-oy)||1,len=Math.min(dist,SHOOT_REACH);
       r.added.innerHTML='<g data-shoot-point="">'+arm(ox+(tx-ox)/dist*len,oy+(ty-oy)/dist*len)+'</g>';
     }
+    else if(p.gassho){
+      const dye=r.native.querySelector('[data-layer="sleeve"]')?.getAttribute('fill')||cloth;
+      r.added.innerHTML='<g data-gassho="" transform="scale('+facing+' 1)" stroke="#30251d" stroke-width="1.5" stroke-linejoin="round">'+
+        '<path fill="'+dye+'" d="M36 -66Q47 -50 41 -27L20 -20L12 -56L23 -68Z"/>'+
+        '<path fill="'+skin+'" d="M10 -65L12 -74L13 -93Q15 -98 17 -93L20 -74L25 -65L17 -59ZM16 -94L16 -73"/>'+
+        '<path fill="'+lining+'" d="M3 -58L9 -73L24 -63L18 -50Z"/>'+
+        '<path fill="'+dye+'" d="M-24 -71Q-46 -49 -36 -16Q-20 -4 19 -13L20 -56L5 -69Q-1 -53 -17 -48M-29 -23Q1 -34 7 -54"/>'+
+        Array.from({length:12},(_,i)=>'<circle cx="'+(19+7*Math.cos(i*.524))+'" cy="'+(-55+10*Math.sin(i*.524))+'" r="2.2" fill="#cba064" stroke-width=".8"/>').join('')+'</g>';
+    }
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
       prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
@@ -539,7 +588,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -554,7 +603,8 @@
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch);
-    if(p.company==='lean'&&mode)
+    if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
+    else if(p.company==='lean'&&mode)
       r.doll.setAttribute('transform','scale(.88)');
     else r.doll.removeAttribute('transform');
     if(id==='cat')r.doll.setAttribute('transform',p.pose==='stretch'?'scale(1.1 .86)':p.pose==='pounce'?'rotate(-7)':'');
@@ -774,6 +824,7 @@
       for(const person of cast.people)
         person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
     }
+    updateHall(cast,scene);
     // Match the live shared-life caption; do not persist or replay a pose from memory.
     const liveCaption=document.getElementById('dialog')?.nextElementSibling?.textContent;
     const winterReading = scene==='veranda' && !!liveCaption &&

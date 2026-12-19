@@ -44,3 +44,13 @@ body.mountain-ready.mountain-indoor:not(.watching-garden) #inspectionNote:not([h
 .stone-write button:not(:disabled){background:#18413b;color:#fff6dc;text-align:center}
 .stone-write button:disabled{opacity:.6}
 .stone-exchange span{overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+#stoneBook .stone-mail small{display:block}
+.stone-mail textarea{font:16px/1.7 var(--mincho);width:100%;box-sizing:border-box;background:#fffaf0;color:#233734;border:1px solid #cab38a}
+#stoneBook .stone-mail p{display:block;overflow-wrap:anywhere}
+.stone-mail button{background:#18413b;color:#fff6dc;font:15px var(--mincho);min-height:44px;width:100%;margin:6px 0}
+.stone-mail button:disabled{opacity:.6}
+#stoneLetters span,#stoneWhisper span{overflow-wrap:anywhere}
+.hall-ink{display:flex;align-items:center;justify-content:space-evenly;padding:10px;background:#f1e6c9;border-block:1px solid #b7a582}
+.hall-ink svg{width:66%}
+.hall-ink span{writing-mode:vertical-rl;letter-spacing:.14em;font-size:18px;max-height:178px}
+.hall-pages i{font:13px var(--mincho);color:#806846}
