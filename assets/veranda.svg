@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
 <!-- 廊下 in the やまと絵 manner (Claude, 2026-12-12). The sky is left open: the real sky, sun and moon show behind. -->
+<!-- 2026-12-19 (Claude): brought into one key with the 山居図 as the stream (#175) and the pines (#178) were:
+     the far range in the map's 群青 haze, the garden 緑青 over 黄土, the garden path in the map's 黄土 with its ink edge
+     and centre line, and the map's 胡粉 paper grain over the land (not the sky, the trees or the house).
+     Every path d is unchanged, so masks, seats and the 円座 stay where they were. -->
 <defs>
-<linearGradient id="yama1" x2="0" y2="1"><stop offset="0" stop-color="#93a9b0"/><stop offset=".6" stop-color="#b3bfb5"/></linearGradient>
+<linearGradient id="yama1" x2="0" y2="1"><stop offset="0" stop-color="#8fa7ad"/><stop offset=".6" stop-color="#a9b8ae"/></linearGradient>
 <linearGradient id="yama2" x2="0" y2="1"><stop offset="0" stop-color="#6e9482"/><stop offset=".7" stop-color="#9fb38e"/></linearGradient>
-<linearGradient id="niwa" x2="0" y2="1"><stop offset="0" stop-color="#a9bd86"/><stop offset=".5" stop-color="#c6c08f"/><stop offset="1" stop-color="#b8ae7c"/></linearGradient>
+<linearGradient id="niwa" x2="0" y2="1"><stop offset=".05" stop-color="#a9bf86"/><stop offset=".55" stop-color="#c9c792"/><stop offset="1" stop-color="#d8cf9e"/></linearGradient>
+<pattern id="paper" width="83" height="67" patternUnits="userSpaceOnUse"><path d="M2 4l3 1m16 18h1m-4 33 6-1m16-47 4 1m9 20 3-1m22 27 4-1M19 40l2-1m37 15h3m21-30h1" fill="none" stroke="#6b5f45" opacity=".16" stroke-width="1.1"/><path d="M7 22l2 1m34 30h3m16-45 3-1m9 26 3-1" fill="none" stroke="#fbf3da" opacity=".45"/></pattern>
 <linearGradient id="kin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
 <pattern id="kinSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
 <pattern id="hari" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 4l3-3m1 3l3-3" stroke="#203a30" stroke-width=".8" opacity=".45"/></pattern>
@@ -25,7 +30,8 @@
 <g opacity=".92"><path d="M183.0 168H707.0a13.0 13.0 0 0 1 0 26H183.0a13.0 13.0 0 0 1 0 -26ZM311.0 186H549.0a11.0 11.0 0 0 1 0 22H311.0a11.0 11.0 0 0 1 0 -22Z" fill="none" stroke="#b8954a" stroke-width="2.4"/><path d="M183.0 168H707.0a13.0 13.0 0 0 1 0 26H183.0a13.0 13.0 0 0 1 0 -26ZM311.0 186H549.0a11.0 11.0 0 0 1 0 22H311.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kin)"/><path d="M183.0 168H707.0a13.0 13.0 0 0 1 0 26H183.0a13.0 13.0 0 0 1 0 -26ZM311.0 186H549.0a11.0 11.0 0 0 1 0 22H311.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kinSuna)"/></g>
 <path d="M0 260Q180 190 390 240T800 210V450H0Z" fill="url(#niwa)"/>
 <path d="M0 260Q180 190 390 240T800 210" fill="none" stroke="#5f7a52" stroke-width="1.8"/>
-<path d="M560 450Q600 360 690 330Q760 305 800 300V330Q760 335 710 350Q640 380 620 450Z" fill="#e9dfc2" stroke="#8a7a58" stroke-width="1.4"/>
+<path d="M560 450Q600 360 690 330Q760 305 800 300V330Q760 335 710 350Q640 380 620 450Z" fill="#e2cd98" stroke="#6a5a3e" stroke-width="1.8"/>
+<path d="M590 450Q622 378 700 342T800 315" fill="none" stroke="#b49a62" stroke-width="1.6" stroke-dasharray="9 7"/>
 <path d="M512 300q4-12 9-14M520 300q2-15 8-17M523 300q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M592 280q4-12 9-14M600 280q2-15 8-17M603 280q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M752 268q4-12 9-14M760 268q2-15 8-17M763 268q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
@@ -36,6 +42,7 @@
 <g transform="translate(612 330) scale(1.6)"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
 <g transform="translate(690 352) scale(1.0)"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
 <g transform="translate(548 388) scale(1.2)"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
+<path d="M0 190Q100 60 200 135T400 110T600 125T800 80V450H0Z" fill="url(#paper)" pointer-events="none"/>
 <use href="#matsu" transform="translate(330 206) scale(0.55)"/>
 <use href="#matsu" transform="translate(520 212) scale(0.6)"/>
 <use href="#matsu" transform="translate(60 236) scale(0.8)"/>
