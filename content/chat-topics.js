@@ -182,4 +182,7 @@ window.SanjoChatTopics = [
     {who:'A',ja:'二枚ともか。',zh:'两幅都要？'},
     {who:'B',ja:'一枚に選ぶのは、私どもの役目ではございますまい。',zh:'何必由我们替她挑掉一幅。'}
   ]},
+  {"id":"gpt-portrait-no-sitting","opener":"尊氏","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、お前の絵を描いてみたいのだが。","zh":"直义，我想试着画画你。"},{"who":"B","ja":"じっと座っておるのは御免です。","zh":"要我一动不动地坐着，那可不成。"},{"who":"A","ja":"では、顔を思い浮かべて描こう。","zh":"那就凭记忆画你的脸吧。"},{"who":"B","ja":"似ておるかどうかは、拝見してから。","zh":"像不像，且等我看过再说。"}]},
+  {"id":"gpt-bird-in-flight","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、飛んでおる鳥の翼は、どう描けばよいのでしょう。","zh":"兄长，飞鸟的翅膀，该如何下笔呢？"},{"who":"B","ja":"枝に止まるのを待ってはどうじゃ。","zh":"等它停在枝头上如何？"},{"who":"A","ja":"それでは、飛んでおるところが描けませぬ。","zh":"那样便画不出它飞翔的样子了。"},{"who":"B","ja":"もっともじゃ。では、わしも考えよう。","zh":"也是。那我也想想。"}]},
+  {"id":"gpt-picture-back","opener":"直義","when":{"scenes":["study"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、絵の裏に何か書いてもよいものでしょうか。","zh":"兄长，画的背面可以写些什么吗？"},{"who":"B","ja":"誰にも見せぬ歌など、よいかもしれぬ。","zh":"写首不给任何人看的歌，倒也不错。"},{"who":"A","ja":"では、兄上にもお見せしませぬよ。","zh":"那么，连兄长也不给看哦。"},{"who":"B","ja":"うむ。表の絵だけ見せてもらおうか。","zh":"嗯，那就让我看看正面的画吧。"}]},
 ];
