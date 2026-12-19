@@ -90,4 +90,44 @@ assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(0)}]),null);
 assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(-8)}]),null);
 assert.equal(recall({chatSeen:{'shared-recall-two-brush-bird':day(-2)}},'study',[{id:'two-brush-bird',date:day(-3)}]),null);
 assert.equal(recall({},'study',[{id:'two-brush-bird',date:day(-1)}]).beats[0].evidence,day(-1));
+// Tadayoshi shares a real young shoot, not a fabricated plant observation.
+function shootMoment(options={}) {
+  const bro={scene:'veranda',id:'rest',status:'active',...options.bro};
+  const tada={scene:'veranda',id:'flowers',status:'active',...options.tada};
+  const h={habits:{},jokes:{},traces:{},recent:options.second?[{id:'tea-care',date:TODAY}]:[],
+    years:{},sharedDate:options.second?TODAY:null,actors:{'尊氏':bro,'直义':tada},
+    garden:{plant:{stage:options.stage||'shoot'},bird:{stage:'away'}}};
+  const before=JSON.stringify({actors:h.actors,garden:h.garden}),win={},box={textContent:''},memory=[];
+  let saves=0;
+  const math=Object.create(Math);math.random=()=>0;
+  vm.runInNewContext(src.replace('window.SanjoChat = { poke','window.SanjoChat = { sharedMoment, poke'),
+    {window:win,garden(){},setInterval(){},setTimeout(){},s:{},Math:math,
+      document:{getElementById(){return {nextElementSibling:box}}},
+      SanjoMemory:{record(...args){memory.push(args)}},save(){saves++}});
+  win.SanjoChat.sharedMoment({scene:options.scene||'veranda',
+    g:{date:TODAY,period:options.period||'noon',weather:{kind:options.weather||'clear'},season:{name:'春'}},life:h},h);
+  assert.equal(JSON.stringify({actors:h.actors,garden:h.garden}),before);
+  return {h,box,memory,saves};
+}
+const shoot=shootMoment();
+assert.equal(shoot.h.recent[0].id,'shoot-guess');
+assert.equal(shoot.h.habits['shoot-guess'],1);
+assert.equal(shoot.h.years['2027']['春']['shoot-guess'],1);
+assert.equal(shoot.memory[0][2].event,'shoot-guess');
+assert.ok(shoot.box.textContent.includes('没有急着下结论'));
+assert.equal(shoot.saves,1);
+assert.equal(shootMoment({bro:{id:'look'},weather:'cloudy'}).h.recent[0].id,'shoot-guess');
+for(const options of [{stage:'flower'},{stage:'leaf'},{stage:'dormant'},
+  {bro:{scene:'study'}},{bro:{id:'birds'}},{bro:{status:'ended'}},
+  {tada:{scene:'study'}},{tada:{id:'rest'}},{tada:{status:'interrupted'}},
+  {weather:'rain'},{weather:'snow'},{period:'night'},{scene:'study'},{second:true}])
+  assert.ok(!shootMoment(options).h.recent.some(e=>e.id==='shoot-guess'),JSON.stringify(options));
+const shootRecall=recall({},'veranda',[{id:'shoot-guess',date:day(-2)}]);
+assert.equal(shootRecall.id,'shared-recall-shoot-guess');
+assert.equal(shootRecall.opener,'直義');
+assert.equal(shootRecall.beats[0].evidence,day(-2));
+assert.ok(shootRecall.beats.length===3&&shootRecall.beats.every(b=>b.ja&&b.zh));
+for(const n of [0,-8])assert.equal(recall({},'veranda',[{id:'shoot-guess',date:day(n)}]),null);
+assert.equal(recall({},'study',[{id:'shoot-guess',date:day(-2)}]),null);
+assert.equal(recall({chatSeen:{'shared-recall-shoot-guess':day(-1)}},'veranda',[{id:'shoot-guess',date:day(-2)}]),null);
 console.log('shared-recall ok');
