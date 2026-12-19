@@ -20,12 +20,55 @@
         lines.push(who+'　'+rite.line);
       }
     }
-    const stamp=lines.join('|');
+    const moment=SanjoLife.moment(s,simMs());
+    const active=moment?.scene===scene&&(scene==='bedroom'||cast.people[1]?.visible);
+    if(moment?.lap){
+      Object.assign(cast.cat,{visible:active,action:'sleep',x:240,y:358,scale:.79});
+    }
+    let screen=false,shoes=false;
+    if(active){
+      const [bro,tada]=cast.people;
+      const elapsed=simMs()-moment.slot*SanjoLife.SLOT;
+      if(hallLayer.visit!==moment.slot){
+        hallLayer.visit=moment.slot;
+        hallLayer.start=simMs();
+      }
+      const beat=Math.floor((simMs()-hallLayer.start)/6500);
+      const talking=beat<moment.lines.length;
+      if(moment.id==='sleeve'){
+        screen=true;
+        Object.assign(bro,{x:704,y:369,pose:'stand',peek:true,gassho:false});
+        flower=false;
+        if(!talking){
+          bro.visible=false;
+          if(moment.lines.at(-1).includes('改日'))tada.pose='turn';
+        }
+      }
+      if(moment.id==='wait'||moment.id==='leave'){
+        shoes=true;
+        Object.assign(bro,{x:692,y:381,pose:'sit',gassho:false});
+        if(moment.id==='leave')bro.visible=false;
+        else bro.x=571;
+        flower=false;
+      }
+      if(moment.lap&&elapsed<130000)cast.cat.action='watch';
+      if(talking||moment.lap||shoes||screen){
+        lines.length=0;
+        lines.push(talking?moment.lines[beat]:moment.lap?'直义轻轻收拢衣袖，仍未起身。':moment.lines.at(-1));
+      }
+    }else hallLayer.visit=null;
+    const stamp=lines.join('|')+screen+shoes+flower;
     if(stamp===hallStamp)return;
     hallStamp=stamp;
     hallLayer.replaceChildren();
     if(!lines.length)return;
     stage.append(hallLayer);
+    if(screen||shoes){
+      const door=make('g',{'data-doorway':'',stroke:'#513e2a','stroke-width':1.6});
+      door.innerHTML='<path fill="#b7905f" d="M694 0H720V386H694Z"/><path d="M700 0V386M715 0V386" opacity=".5"/><path fill="#64462f" d="M690 365H724V386H690Z"/><path fill="#ceb585" d="M720 0H800V373H720Z"/><path d="M740 0V373M773 0V373" opacity=".3"/>';
+      if(shoes)door.innerHTML+='<g transform="translate(623 371)" fill="#b08a52"><ellipse rx="15" ry="6"/><ellipse cy="13" rx="15" ry="6"/><path d="M-4 -6L4 0L-4 6M-4 7L4 13L-4 19" fill="none"/></g>';
+      hallLayer.append(door);
+    }
     if(flower){
       const vase=make('g',{transform:'translate(324 314)'});
       vase.innerHTML='<path d="M0 0Q-1 -36 -19 -49M0 -12Q3 -40 12 -43" fill="none" stroke="#435936" stroke-width="2"/><path d="M-4 -22Q-24 -19 -26 -34Q-13 -34 -4 -22M2 -17Q5 -32 20 -26Q15 -15 2 -17" fill="#49664a"/><path d="M-6 -9H6Q4 -4 10 3Q13 16 0 16Q-13 16 -10 3Q-4 -4 -6 -9" fill="#72928c" stroke="#47382b"/>';
@@ -51,6 +94,10 @@
   // A tiny, purely visual sleep twitch. CSS handles live reduced-motion changes.
   const dreamStyle=document.createElement('style');
   dreamStyle.textContent=`
+    @media(prefers-reduced-motion:no-preference){
+      #bro[data-peeking]{animation:brush-pillar 1.35s ease-in-out 3}
+      @keyframes brush-pillar{0%,100%{translate:0 0}55%{translate:6px 1px}}
+    }
     @keyframes sanjo-dream-ear {
       0%, 91%, 95%, 100% { transform: rotate(0deg); }
       92%, 94% { transform: rotate(7deg); }
@@ -462,7 +509,7 @@
     const bottom=standing?STAND_LIFT:0;
     const flip=p.toward===facing?1:-1;
     const lying=p.pose==='recline';
-    const angle=p.pose==='gather'?9:0;
+    const angle=p.peek?-10:p.pose==='gather'?9:0;
     r.body.setAttribute('transform','scale('+flip+' 1) rotate('+angle+') translate(0 '+(-bottom)+')');
     r.native.classList.toggle('lying-figure',lying);
     r.hem.innerHTML=standing?lowerBody(id,p.pose==='walk'):'';
@@ -488,6 +535,8 @@
       else node.removeAttribute('transform');
     }
     if(head){
+      head.querySelector('[data-warm-cloth]')?.remove();
+      if(p.cloth)head.append(make('path',{'data-warm-cloth':'',d:'M315 264Q305 230 331 229Q352 227 354 248Q331 240 315 264L308 284L303 280Z',fill:'#797a75',stroke:'#363632'}));
       const tilt=p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
@@ -588,7 +637,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -603,13 +652,15 @@
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch);
-    if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
+    if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
+    else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
       r.doll.setAttribute('transform','scale(.88)');
     else r.doll.removeAttribute('transform');
     if(id==='cat')r.doll.setAttribute('transform',p.pose==='stretch'?'scale(1.1 .86)':p.pose==='pounce'?'rotate(-7)':'');
     const ground='translate('+p.x+' '+p.y+') scale('+p.scale+')';
     r.ground.setAttribute('transform',ground);
+    r.actor.toggleAttribute('data-peeking',!!p.peek);
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
       r.body.setAttribute('transform',p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':'');
@@ -824,7 +875,7 @@
       for(const person of cast.people)
         person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
     }
-    updateHall(cast,scene);
+
     // Match the live shared-life caption; do not persist or replay a pose from memory.
     const liveCaption=document.getElementById('dialog')?.nextElementSibling?.textContent;
     const winterReading = scene==='veranda' && !!liveCaption &&
@@ -875,6 +926,8 @@
       cast.people.length===2&&cast.people.every(p=>p.visible)&&
       !talker()&&window.SanjoCompanionship.afterPlay(s,garden());
     if(smileBeat)for(const p of cast.people)p.amused=true;
+    if(scene==='veranda'&&s.livingHistory?.practice?.clothDay!=null&&s.livingHistory.practice.clothDay===s.livingHistory.ecologyDay)cast.people[1].cloth=true;
+    updateHall(cast,scene);
     const {cat}=cast;
     if(s.away?.cat)cat.visible=false;
     if(cat.action==='near'){

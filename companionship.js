@@ -16,7 +16,7 @@
     if((g.period==='night'||g.period==='dawn') && (minutes>=21*60||minutes<450)){
       const day=Math.floor(Date.parse(g.date)/864e5)-(minutes<720?1:0);
       const n=key=>roll(seed+day+':'+key);
-      const asleep=(id)=>minutes>=21*60?minutes>=1290+45*n('bed-'+id):minutes<425+30*n('wake-'+id);
+      const asleep=(id)=>minutes>=21*60?minutes>=1290+45*n('bed-'+id):minutes<(id==='tada'?410:425)+30*n('wake-'+id);
       const bro=asleep('bro'),tada=asleep('tada');
       // the cat comes in some time between 21:15 and 22:20, so on some nights it is there before both fall asleep
       const cat=!s.away?.cat && n('cat-room')<.64 && (minutes>=1275+65*n('cat-at')||minutes<430);

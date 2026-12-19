@@ -36,7 +36,7 @@ window.SanjoIjikouGe = {
       { id: 'eshi-no-genkai', title: '画師の限界', fact: '同上：矢量人物数版不成，猫一版即成',
         lines: [
           [null, '画师伏地谢罪，称此乃「算力之极限」。'],
-          [null, '慧源问：「然则猫何以画得那样自然？」画师不能对。'],
+          [null, '直义问：「然则猫何以画得那样自然？」画师不能对。'],
           [null, '附记：建设部能绘猫，尚未掌握人类。']
         ] },
       { id: 'gyoushi', title: '三条殿の凝視', fact: '同上；《建设部官方问责表情包》',
@@ -99,7 +99,7 @@ window.SanjoIjikouGe = {
         ] },
       { id: 'kinou-no-sekai', title: '昨日の世界', fact: '多次：脚本改了而 ?v= 版本号未升，旧缓存仍被读取（#65、#67 等补升）',
         lines: [
-          [null, '慧源说：「兄长昨日说过的话，今日又说了一遍。」'],
+          [null, '直义说：「兄长昨日说过的话，今日又说了一遍。」'],
           [null, '尊氏说：「我今日说的，是今日的话。」'],
           [null, '二人对看片刻，才发觉山居仍在昨日。直到建设部换了一张新的符纸（版本号），今日才进得门来。']
         ] },
@@ -118,7 +118,7 @@ window.SanjoIjikouGe = {
       { id: 'maiji-no-soujou', title: '毎時の奏状', fact: '定时巡查每两小时呈报一次，有时并无新交付',
         lines: [
           [null, '建设部每过一个时辰，必呈奏状一通：「本时辰巡视无异状。」'],
-          [null, '慧源把奏状一封一封叠起来，已经叠到与文台一样高。'],
+          [null, '直义把奏状一封一封叠起来，已经叠到与文台一样高。'],
           ['尊氏', '何と書いてある。', '写了些什么？'],
           ['直義', '何もないと、書いてございます。', '写着什么也没有。'],
           ['尊氏', '……丁寧じゃのう。', '……还挺周到的。']
@@ -127,7 +127,7 @@ window.SanjoIjikouGe = {
   ],
   // 蔵品. Each with its own short note, in the voice of whoever wrote it (protocol of 2026-12-12, Issue #1).
   treasures: [
-    { id: 'gofuman-no-zou', title: '三条殿御不満之像', img: 'assets/gofuman.svg', from: '废稿（2026-12-12 #68 试稿的慧源，照总监截图《草庵小春日和図》摹写原作）',
+    { id: 'gofuman-no-zou', title: '三条殿御不満之像', img: 'assets/gofuman.svg', from: '废稿（2026-12-12 #68 试稿的直义，照总监截图《草庵小春日和図》摹写原作）',
       note: '无须开光，已有威仪。', signed: '无名编目者',
       about: '建设部改动不合情理时，此像便默默凝视匣外。无惩罚，无奖励，不扰日常。' },
     // 短评是总监在 Issue #1（2026-12-12 22:35）给的原文，照录。图是 assets/daisan-chawan.svg（Claude，2026-12-13）。

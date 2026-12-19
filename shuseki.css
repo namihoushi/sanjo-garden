@@ -54,3 +54,5 @@ body.mountain-ready.mountain-indoor:not(.watching-garden) #inspectionNote:not([h
 .hall-ink svg{width:66%}
 .hall-ink span{writing-mode:vertical-rl;letter-spacing:.14em;font-size:18px;max-height:178px}
 .hall-pages i{font:13px var(--mincho);color:#806846}
+#hallDays article{padding:12px 0;border-top:1px solid #d9ccb1;line-height:1.85}
+#hallDays time{display:block;color:#963b27;font-size:13px;letter-spacing:.1em}

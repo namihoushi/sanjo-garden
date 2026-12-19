@@ -1,6 +1,7 @@
 // Fixed fifteen-minute JST slots. All progress and its cursor are saved together.
 (function (root) {
   'use strict';
+  const Company=typeof module!=='undefined'?require('./companionship.js'):root.SanjoCompanionship;
   const Depth = typeof module !== 'undefined' && module.exports ? require('./life-depth.js') : root.SanjoDepth;
   const Culture=typeof module!=='undefined' && module.exports ? require('./culture.js') : root.SanjoCulture;
   const Keepsakes=typeof module!=='undefined'?require('./keepsakes.js'):root.SanjoKeepsakes;
@@ -127,7 +128,10 @@
       const repetition = actor?.id===p.id ? .16 : 0;
       const fireside = p.id==='hearth' ? (wet ? .12 : 0) + (g.period==='morning' ? .06 : 0) : 0;
       // 小佛堂: the walk up is long, so it is a short and occasional visit, most often in the morning (朝の勤め)
-      const shrineVisit = p.id==='incense' ? (g.period==='morning' ? SHRINE_MORNING : SHRINE_DAY) : 0;
+      const monk=who==='直义',body=h.household.persons[who];
+      const office=monk&&(g.minutes<540||g.minutes>=930)&&body.effort<body.restThreshold&&
+        !h.hallLeaves?.some(r=>r.who===who&&r.date===g.date&&Math.floor(r.slot/24)===Math.floor(slot/24));
+      const shrineVisit = p.id==='incense' ? (g.period==='morning' ? SHRINE_MORNING : SHRINE_DAY)+(office ? .08 : 0)+(holyDay(g) ? .035 : 0) : 0;
       const plum = who==='直义' && h.culture?.plum?.stage==='bloom' && ['reading','sutra','look'].includes(p.id) ? .14 : 0;
       // A seasonal interest should not displace every other project for months.
       const interest=p.who?random(h.ecologyDay,who+p.id+'-inclination')*.32:0;
@@ -197,6 +201,115 @@
     still:['静坐','直义静坐，任檐外的声响来去。','风过空堂，不必追。'],
     beads:['持珠默念','直义缓缓移过一颗念珠。','一珠过指，香灰自落。']
   };
+  function holyDay(g){
+    const l=g.lunar;
+    if(!l||l.leap)return '';
+    return ({'4-8':'佛诞','7-15':'盂兰盆','12-8':'成道会','2-15':'涅槃会'})[l.month+'-'+l.day]||
+      ([8,14,15,23,29,30].includes(l.day)?'斋日':'');
+  }
+  const exchanges={
+    sleeve:['直义「兄上若要进来，便进来。」','尊氏「直义，你已有神通了么？」','直义「您的衣袖擦了三次柱子。」'],
+    lap:['猫绕过圆座，在直义膝头睡熟了。','尊氏「还未坐完么？」','直义「……它尚未醒。」'],
+    solo:['猫将尾巴拢到鼻尖，伏在直义膝上。','直义原想起身，又把手轻轻放下。'],
+    wait:['尊氏先行礼毕，退到门边。','他把直义的履物摆正，坐在一边等。'],
+    leave:['尊氏看见直义还在静坐，放轻了脚步。','他掩上半扇门，先到堂外去了。'],
+    cake:['尊氏把最后一块饼推给直义。','直义「兄上自用便是。」　尊氏「当真不要？」','直义「……切作两半。」'],
+    wrap:['尊氏「风这样冷，给你一块暖布。」','直义「兄上，何至于此。」'],
+    wear:['昨日那块暖布，今日直义到底披上了。'],
+    praise:['直义在兄长画的地藏旁题了一行小字。','「山径无人处，犹有一灯明。」']
+  };
+  function bedside(h,g,slot,state){
+    if(state.story||state.storyCaption||Object.keys(state.away||{}).length)return;
+    const sleep=Company?.current(state,g)?.sleep;
+    if(!sleep)return;
+    const log=h.practice||={notes:[],last:{}};
+    const morning=g.minutes<450;
+    const id=morning?'wash':sleep.bro?'quilt':'talk';
+    if(sleep.tada||morning&&!sleep.bro||slot-log.last[id]<96*6||random(slot,(h.seed||'')+id+'寝所')>.18)return;
+    const lines=morning?['直义轻手起身盥洗。尊氏翻了个身，仍未醒。']:
+      sleep.bro?['兄长睡熟了，直义替他把滑下的被角掖好。']:
+      ['尊氏「直义，你睡了么？」','直义「……兄上还有哪一句没说完？」'];
+    log.notes.push({id,date:g.date,slot,scene:'bedroom',lines});
+    log.notes=log.notes.slice(-24);
+    log.last[id]=slot;
+  }
+  function practice(h,g,slot,state){
+    const b=h.actors['尊氏'],t=h.actors['直义'];
+    if(!visible(state)||state.storyCaption)return;
+    const log=h.practice||={notes:[],last:{}};
+    const roll=k=>random(slot,(h.seed||'')+'堂前'+k);
+    function note(id,lines,scene,solo=false){
+      log.notes.push({id,slot,date:g.date,lines,scene,solo});
+      log.notes=log.notes.slice(-24);
+      log.last[id]=slot;
+    }
+    const due=(id,days)=>slot-(log.last[id]??-Infinity)>=96*days;
+    const both=t.scene===b.scene;
+    const winter=g.season.name==='冬';
+    if(both&&t.scene==='veranda'&&t.id==='tea'&&b.id==='tea'&&due('cake',16)&&!holyDay(g)&&roll('饼')<.38)
+      note('cake',exchanges.cake,'veranda');
+    if(winter&&both&&t.scene==='veranda'&&['rest','tea','look'].includes(t.id)&&['tea','rest','look'].includes(b.id)&&log.last.cake!==slot&&due('wrap',25)&&roll('衣')<.28){
+      log.clothDay=h.ecologyDay+1;
+      note('wrap',exchanges.wrap,'veranda');
+    }
+    if(h.ecologyDay===log.clothDay&&t.scene==='veranda'&&due('wear',1))note('wear',exchanges.wear,'veranda',true);
+    const painting=h.depth?.items?.painting;
+    if(painting?.shown&&!painting.placed&&!painting.verse&&t.scene==='study'&&['sutra','reading'].includes(t.id)&&roll('赞')<.36){
+      painting.verse=exchanges.praise[1];
+      note('praise',exchanges.praise,'study',true);
+    }
+    if(t.riteSlot!==slot&&b.riteSlot!==slot)return;
+    const ritual=holyDay(g);
+    if(ritual&&log.observed!==g.date){
+      log.observed=g.date;
+      const who=b.riteSlot===slot?'尊氏':'直义';
+      note('calendar',[ritual+' · '+who+({'佛诞':'以净水供佛。','盂兰盆':'为亡者追善。','成道会':'在灯下静坐。','涅槃会':'默念无常。'}[ritual]||'于佛前合掌，自省一日言行。')],'shrine',true);
+    }
+    if(t.riteSlot!==slot)return;
+    const hour=g.period==='morning'?'晨课':g.minutes>=930?'晚课':'日间';
+    if(t.rite==='sutra'){
+      log.readings=(log.readings||0)+1;
+      t.section=log.readings;
+    }
+    if(log.tended!==g.date&&roll('水')<.48){
+      log.tended=g.date;
+      t.tend=roll('具')<.5?'换过净水':'拭净香炉边沿';
+    }
+    t.office=hour;
+    if(t.rite!=='still')return;
+    const together=b.riteSlot===slot;
+    const cat=h.garden.cat;
+    const nearby=['study','veranda'].includes(cat.scene)&&cat.action!=='pounce'&&cat.action!=='sleep';
+    const quiet=Inner.social(h,'直义')<-.18;
+    let kind;
+    if(together&&!quiet&&due('sleeve',5)&&log.last.sleeve>(log.last.lap||0)) {
+      // Give a wakeful cat the first opportunity after the sleeve incident.
+      if(nearby&&due('lap',4))kind='lap';
+    }
+    if(!kind&&together&&!quiet&&due('sleeve',4)&&roll('袖')<.64)kind='sleeve';
+    if(!kind&&(!together||!quiet)&&nearby&&due('lap',4)&&due('solo',2)&&roll('膝')<(together ? .8 : winter ? .55 : .35))kind=together?'lap':'solo';
+    if(!kind&&together&&due('wait',3)&&due('leave',3))kind=quiet?'leave':roll('等')<.68?'wait':null;
+    if(!kind)return;
+    const lines=exchanges[kind].slice();
+    if(kind==='sleeve'){
+      const tired=h.household.persons['直义'].effort>=h.household.persons['直义'].restThreshold;
+      log.resume=tired||roll('再坐')<.27?'later':'now';
+      lines.push(log.resume==='later'?'直义舒开双膝，余下的功课改日再续。':'直义忍住笑，重新坐定。');
+      if(log.resume==='later')log.deferred=g.date;
+    }
+    note(kind,lines,'shrine',kind==='solo');
+  }
+  function moment(state,ms){
+    const h=state.livingHistory,r=h?.practice?.notes?.at(-1);
+    if(!r||!Array.isArray(r.lines)||r.slot!==Math.floor(ms/SLOT)||state.story||state.storyCaption||Object.keys(state.away||{}).length)return;
+    if(r.scene==='bedroom')return ms-r.slot*SLOT<180000?r:null;
+    if(!visible(state)||!exchanges[r.id])return;
+    if(h.actors['直义'].scene!==r.scene||(!r.solo&&h.actors['尊氏'].scene!==r.scene))return;
+    const age=ms-r.slot*SLOT;
+    const early=['wrap','wear','cake','praise'].includes(r.id);
+    if(age<(early?0:90000)||age>=780000)return;
+    return {...r,lap:r.id==='lap'||r.id==='solo'};
+  }
   function hall(state,h,g,slot){
     if(state.story||state.storyCaption||Object.keys(state.away||{}).length||['rain','snow'].includes(g.weather.kind))return;
     for(const who of people){
@@ -206,7 +319,11 @@
       const elder=who==='尊氏',morning=g.period==='morning';
       const choices=(elder?['road','lamp','bloom',morning?'lamp':'road']:
         ['sutra','still','beads',morning?'sutra':'still']).filter(id=>id!==prior?.id);
-      const id=choices[Math.floor(random(slot,who+'佛前'+(h.seed||''))*choices.length)];
+      let id=choices[Math.floor(random(slot,who+'佛前'+(h.seed||''))*choices.length)];
+      if(!elder&&h.practice?.deferred&&h.practice.deferred!==g.date){
+        id='still';delete h.practice.deferred;
+      }
+      delete a.section;delete a.tend;delete a.office;
       a.rite=id;
       a.riteSlot=slot;
       if(prior?.date===g.date)continue;
@@ -218,9 +335,9 @@
     const rite=rites[actor?.rite];
     const age=ms-actor?.riteSlot*SLOT;
     if(!Array.isArray(rite)||actor.status!=='active'||actor.id!=='incense'||actor.scene!=='shrine'||!(age>=0&&age<SLOT))return;
-    if(age<90000)return {action:'焚香合掌',line:'焚香，合掌。',pose:'sit'};
+    if(age<90000)return {action:'焚香合掌',line:actor.tend?actor.tend+'，焚香。':'焚香，合掌。',pose:'sit'};
     if(age>=780000)return {action:'礼毕低首',line:'低首一礼。',pose:'sit',bow:true};
-    return {action:rite[0],line:rite[1].slice(2),pose:actor.rite==='sutra'?'read':actor.rite==='still'?'watch':'sit',flower:actor.rite==='bloom'};
+    return {action:rite[0],line:(actor.office?actor.office+' · ':'')+(actor.section?'诵读第'+actor.section+'段。':rite[1].slice(2)),pose:actor.rite==='sutra'?'read':actor.rite==='still'?'watch':'sit',flower:actor.rite==='bloom'};
   }
 
   // One optional memory, measured in simulation slots even during catch-up.
@@ -324,7 +441,7 @@
     for (const who of people) {
       const actor = actors[who];
       if (!actor || actor.status !== 'active') continue;
-      if (wet && ['stream','pines'].includes(actor.scene)) actor.status = 'interrupted';
+      if (wet && ['stream','pines','shrine'].includes(actor.scene)) actor.status = 'interrupted';
       else if (slot >= actor.until) {
         finish(h,who,actor,g,slot);
         actor.status = 'ended';
@@ -336,7 +453,7 @@
       const recipient = actors[to];
       const sender = actors[from];
       const accepted = !Daily.next(h,from,g) && !Daily.next(h,to,g) && sender?.id === id && recipient?.status !== 'active' &&
-        !(wet && ['stream','pines'].includes(scene)) && random(slot,to+'reply') < 0.72+Inner.social(h,to)*.2;
+        !(wet && ['stream','pines','shrine'].includes(scene)) && random(slot,to+'reply') < 0.72+Inner.social(h,to)*.2;
       h.invitation = null;
       h.response = {slot,from:to,to:from,accepted};
       if (accepted) {
@@ -417,11 +534,13 @@
       Wardrobe.settle(h,g,random);
       tick(h,g,slot,busy);
       Daily.record(h,g,slot,entry,busy);
+      if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
         mischief(h,g,slot,!!state.away?.cat);
         hall(state,h,g,slot);
+        practice(h,g,slot,state);
         visitStone(state,h,g,slot);
         Inner.settle(h,g,slot,random,!!state.away?.cat);
       }
@@ -435,7 +554,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);

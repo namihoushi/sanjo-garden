@@ -7,8 +7,8 @@
     'found-round':['白脉/俯身拾了案脚下一颗石子。翻过来，白脉绕了半匝。原来是我从溪边带回来的那一颗。',null],
     'slide-round':['各守一端/直义腾不出手，我便替他压住那一头。他把另一头推给我看。','卷端/纸一松，兄上的手已到了。连同那颗石头。'],
     'young-scroll':['长卷/小时候同看一卷书，我总想知道后面如何，手先伸了出去。直义便用胳膊压住纸。今日他又压住了。','慢些/幼时兄上展卷极快，我读不及，只好把卷子按住。如今仍须按住。只是这回，他等了我。'],
-    'first-brow':['眉间/慧源读书，眉间有一道纹。趁他低头，拿余纸勾了几笔。','何事/兄上今日频频看我。问他，只说无事。'],
-    'finish-brow':['补一笔/先前画慧源，眼睛一直空着。今日见他从卷上抬眼，才知道该怎样落笔。',null],
+    'first-brow':['眉间/直义读书，眉间有一道纹。趁他低头，拿余纸勾了几笔。','何事/兄上今日频频看我。问他，只说无事。'],
+    'finish-brow':['补一笔/先前画直义，眼睛一直空着。今日见他从卷上抬眼，才知道该怎样落笔。',null],
     'sleeping-paw':['一团/画到尾巴，猫却翻了个身。只好把尾巴圈回来。',null]
   };
   const notes=[
@@ -72,7 +72,7 @@
       if(h.recent.some(e=>e.slot===slot&&e.id.endsWith('-margin'))||k.slide===slot)return;
       if(!k.brow){
         k.brow=g.date;
-        log('first-brow','尊氏在余纸上勾了慧源低头读书的侧影。',names.slice());
+        log('first-brow','尊氏在余纸上勾了直义低头读书的侧影。',names.slice());
       }else if(!k.finished&&k.brow<g.date){
         k.finished=g.date;
         today.sketch='brow';
@@ -89,7 +89,7 @@
   }
   function sketch(kind){
     const cat=kind==='cat';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150" role="img" aria-label="'+(cat?'蜷猫':'慧源读卷')+'" style="width:100%;max-width:410px"><rect width="260" height="150" rx="6" fill="#f3e2bb"/><g fill="none" stroke="#493927" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150" role="img" aria-label="'+(cat?'蜷猫':'直义读卷')+'" style="width:100%;max-width:410px"><rect width="260" height="150" rx="6" fill="#f3e2bb"/><g fill="none" stroke="#493927" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+
     (cat?'<path d="M78 78Q97 19 161 43C232 71 190 129 123 114Q92 114 102 102Q180 109 168 80Q161 64 128 77M70 89L64 57L86 70Q99 65 109 69L129 53L124 83Q136 111 96 111Q60 109 70 89M76 87q5 6 12 1M104 88q7 4 12 -3M92 95l3 2 4 -2M80 96l-20 -3M109 96l19 -4"/><path fill="#5c4935" d="M127 39q-10 13 23 16l10 -12Q144 37 127 39M71 64l16 10 -14 5Z"/><path fill="#bd7d40" stroke="none" d="M169 48q17 45 23 16Z M159 102l5 10 16 -6 -5 -12Z"/>':
     '<path fill="#9c8c70" d="M39 123Q47 66 104 62L149 73Q183 78 196 117L97 126Z"/><path fill="#f3e2bb" d="M108 74C78 46 110 9 142 26Q165 37 159 56L165 66L158 68Q155 94 124 79L112 96Z"/><path d="M123 63q-13 -15 -11 0l8 7M137 48l14 6M137 59l13 1M153 53l3 -4M153 74l5 -2M103 64l6 45 29 -25M90 65L78 95M81 85l21 26 -19 9 -26 -12M62 111l12 -26M96 115l95 -15 29 12 -95 21Z M126 119l12 7m-2 -9 11 7m0 -9 10 7m-2 -9 12 7m-2 -9 12 7M169 88l-23 17"/><path d="M142 59h2" stroke-width="3"/>')+
     '<path stroke="#ad5036" d="M228 112h12v15h-12zM231 116h6v8h-5v-4h7"/></g></svg>';

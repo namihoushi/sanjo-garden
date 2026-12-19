@@ -46,7 +46,7 @@ async def main():
         await pg.locator('.stone-mail textarea').last.fill('我今天好累')
         await pg.locator('.stone-mail button').last.click()
         assert await pg.evaluate("s.livingHistory.stoneInbox['直义'].text==='我今天好累'")
-        await pg.locator('.hall-pages summary').first.click()
+        await pg.locator('.hall-pages details:not(#hallDays) summary').first.click()
         assert await pg.locator('.hall-ink').first.is_visible()
         assert not errors,errors
         await b.close()
