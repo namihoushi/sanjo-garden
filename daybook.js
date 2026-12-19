@@ -152,6 +152,25 @@ function draw(key){
   return ((n^(n>>>16))>>>0)/4294967296;
 }
 const cats=['sleep','near','watch','stretch'];
+// A small ink motif is a schematic drawing, not evidence of botanical identity.
+const plantMotifs={
+  shoot:['小芽','M120 112Q117 85 126 57 M123 80Q92 50 78 63Q87 87 123 80 M125 69Q148 40 161 50Q153 73 125 69 M91 113Q120 106 149 113'],
+  leaf:['新叶','M71 113Q111 89 152 39 M103 90Q65 48 110 48Q151 48 103 90 M124 69Q157 25 184 57Q172 85 124 69 M103 90L109 60 M124 69L169 58'],
+  flower:['花瓣','M112 116Q120 88 128 69 M128 69C94 74 88 43 110 44C95 22 124 16 132 36C153 12 177 37 156 47C186 59 160 87 140 70C125 91 107 79 128 69 M132 53l-5 8m8-7l5 8m-4-12l2 2 M119 92Q90 68 79 88Q98 105 119 92'],
+  fruit:['果实','M75 113Q110 80 152 38 M125 65Q111 76 111 91C112 117 157 119 157 91Q154 72 137 74L125 65 M118 80Q132 87 148 80 M135 83L135 111 M105 82Q72 52 68 70Q80 91 105 82'],
+  dormant:['枝叶','M68 116Q115 94 158 25 M107 91L88 59 M124 71L165 64 M88 59Q53 34 61 76Q79 91 88 59 M165 64Q181 34 202 48Q190 76 165 64 M138 51L117 38']
+};
+function plantSketch(stage){
+  if(typeof stage!=='string'||!Object.hasOwn(plantMotifs,stage))return null;
+  const [title,path]=plantMotifs[stage];
+  return {title,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" role="img" aria-label="'+title+' · 淡墨形态小记"><rect x="1" y="1" width="238" height="138" rx="4" fill="#f3ead6"/><path d="'+path+'" stroke="#655c48" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/><path d="M38 20v36m5-36v24" stroke="#9b8c70" stroke-width="1" opacity=".55"/></svg>'};
+}
+function capturePlantSketch(draft,row){
+  if(row.date===draft.date && row.id==='flowers' && row.source==='simulation' &&
+      row.participants?.length===1 && row.participants[0]==='直义' &&
+      row.fact===row.plantSketch && plantSketch(row.plantSketch))
+    draft.plantSketch=row.plantSketch;
+}
 function collect(h,g,draft,slot){
   const cat=h.garden.cat;
   writers.forEach((who,i)=>{
@@ -162,6 +181,7 @@ function collect(h,g,draft,slot){
     }
     for(let k=h.recent.length-1;k>=0&&h.recent[k].slot===slot;k--){
       const e=h.recent[k];
+      if(i===1)capturePlantSketch(draft,e);
       if(e.participants?.includes(who)&&(Object.hasOwn(leaves,e.id)||Object.hasOwn(essays,e.id)))seen[e.id]??=g.minutes;
     }
   });
@@ -273,6 +293,7 @@ function finish(book,draft,h){
     if(sketch)home.sketch=sketch;
     if(Number.isInteger(inquiry))home.inquiry=inquiry;
   }
+  if(plantSketch(draft.plantSketch))book.pages[draft.date].home.plantSketch=draft.plantSketch;
   book.last=draft.date;
 }
 function observe(state,h,g,slot){
@@ -291,7 +312,7 @@ function enable(state,now,env){
   if(state.livingHistory?.cursor===Math.floor(now/900000)&&!state.daybook.draft)
     observe(state,state.livingHistory,g,state.livingHistory.cursor);
 }
-const api={enable,observe,writers};
+const api={enable,observe,writers,plantSketch};
 if(typeof module!=='undefined')module.exports=api;
 else root.SanjoDaybook=api;
 })(globalThis);

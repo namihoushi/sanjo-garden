@@ -57,7 +57,7 @@
 
   function entry(h, g, slot, event) {
     const row = { date:g.date, text:event.text, id:event.id, done:!!event.done, slot, source:'simulation',
-      participants:event.participants || [], fact:event.fact || null, ...(event.scene ? {scene:event.scene} : {}) };
+      participants:event.participants || [], fact:event.fact || null, ...(event.scene ? {scene:event.scene} : {}), ...(event.plantSketch ? {plantSketch:event.plantSketch} : {}) };
     h.recent.push(row);
     Depth.memorial(h,row);
     if (event.done || row.participants.length === 2) {
@@ -168,7 +168,8 @@
     const current = h.active[who];
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step) : step;
+    const sketch = project.id === 'flowers' && who === '直义' && actor.scene === 'veranda' && current.n === 1 && Object.hasOwn(flowerSteps,actor.observed) && random(slot,(h.seed || '')+'plant-sketch') < .65 ? actor.observed : null;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?'，顺手以淡墨描了几笔':'') : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
@@ -177,7 +178,7 @@
     const done = current.n === project.steps.length;
     const details = {shoot:'新芽',leaf:'新叶',flower:'山茶花开了',fruit:'山茶结了果',building:'松枝间有鸟衔草',nesting:'鸟在巢里',empty:'鸟巢空了'};
     const observation = details[actor.observed];
-    const row = entry(h,g,slot,{id:project.id,text:who+' · '+line+(observation?'。'+observation:''),done,participants:[who],fact:actor.observed});
+    const row = entry(h,g,slot,{id:project.id,text:who+' · '+line+(observation?'。'+observation:''),done,participants:[who],fact:actor.observed,plantSketch:sketch});
     if (done) {
       Depth.made(h,project,g,slot);
       delete h.active[who];

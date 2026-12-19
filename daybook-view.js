@@ -110,6 +110,24 @@
     d.append(select,content);
     draw();
   }
+  function plantAlbum(){
+    const d=el('details'),list=pages.filter(p=>SanjoDaybook.plantSketch(p.home?.plantSketch)).reverse();
+    d.append(el('summary','直义 · 草木小图'));
+    extra.append(d);
+    if(!list.length){d.append(el('p','待他哪日兴起，描几笔草木。'));return}
+    const select=el('select'),content=el('div');
+    select.setAttribute('aria-label','草木小图日期');
+    list.forEach((p,i)=>option(select,i,p.date));
+    const draw=()=>{
+      const p=list[+select.value],work=SanjoDaybook.plantSketch(p.home.plantSketch),picture=el('div');
+      picture.innerHTML=work.svg;
+      content.replaceChildren(el('strong',work.title+' · 淡墨小记'),picture,el('p','只记形态，不据此判定草木的来历。'),button('看当日手记',()=>{
+        by.value='2';show(pages.indexOf(p));box.scrollIntoView({block:'start'});
+      }));
+    };
+    select.onchange=draw;
+    d.append(select,content);draw();
+  }
   window.renderDaybook=state=>{
     const h=state.livingHistory||{}, items=h.depth?.items||{};
     const revision=[state.daybook?.start,state.daybook?.last,JSON.stringify(items),state.returnRange?.until].join('/');
@@ -146,7 +164,7 @@
         for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
       section('旧事与物语',stories);
       section('猫咪小记',dated('cat'));
-      album(true);album(false);album(true,true);album(false,true);album(true,false,true);album(false,false,true);
+      album(true);album(false);album(true,true);album(false,true);album(true,false,true);album(false,false,true);plantAlbum();
       open.forEach((v,j)=>extra.children[j].open=v);
     }
     // Original story manuscripts keep their own game-day calendar.
