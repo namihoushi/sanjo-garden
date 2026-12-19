@@ -13,6 +13,9 @@ const fits=win.SanjoChat.fits;
 const date='2026-12-18';
 const ctx=(scene,weather='clear',period='noon',cat=false)=>({scene,g:{date,weather:{kind:weather},period,season:{name:'冬'}},life:{garden:{cat:cat?{scene,action:cat==='sleep'?'sleep':'near'}:null}}});
 const cases=[
+ ['gpt-portrait-no-sitting','尊氏',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
+ ['gpt-bird-in-flight','直義',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
+ ['gpt-picture-back','直義',ctx('study'),[ctx('veranda'),ctx('study','clear','night')]],
  ['gpt-cat-name-play','直義',ctx('veranda','clear','noon',true),[ctx('veranda'),ctx('study','clear','noon',true)]],
  ['gpt-study-not-now','尊氏',ctx('study'),[ctx('veranda')]],
  ['gpt-rain-counting','直義',ctx('veranda','rain'),[ctx('veranda'),ctx('veranda','rain','night'),ctx('study','rain')]],
