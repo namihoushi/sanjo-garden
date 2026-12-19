@@ -47,6 +47,22 @@
        roll(quietKey+'quiet-shoulder')<.045 &&
        (quietMinute===8||roll(quietKey+'quiet-answer')<.55))
       return {room,kind:'lean',by:quietMinute===8?'tada':'bro',cat:joins};
+    // When a real cat sleeps beside two independently resting brothers, a
+    // later, quiet shoulder gesture may occur. Never wake or move the cat,
+    // interrupt another activity, or replay a previous encounter in this slot.
+    if(room==='veranda' && bro.id==='rest' && tada.id==='rest' &&
+       ['morning','noon','afternoon'].includes(g.period) &&
+       !s.away?.cat && cat?.scene===room && cat.action==='sleep' &&
+       !s.livingHistory?.invitation && (quietMinute===11||quietMinute===12) &&
+       (roll(quietKey+'bro')>.24||roll(quietKey+'tada')>.34) &&
+       roll(quietKey+'quiet-shoulder')>=.045 &&
+       roll(quietKey+'sleeping-cat-shoulder')<.075){
+      const first=roll(quietKey+'sleeping-cat-who')<.5?'bro':'tada';
+      if(quietMinute===11)return {room,kind:'lean',by:first,cat:false};
+      const other=first==='bro'?'tada':'bro';
+      if(roll(quietKey+'sleeping-cat-answer-'+other)<.55)
+        return {room,kind:'lean',by:other,cat:false};
+    }
     if(room!=='veranda'||!leisure.has(bro.id)||!leisure.has(tada.id)||minutes%15>=6)
       return joins?{room,kind:'nearby',cat:true}:null;
     const key=seed+g.date+':'+bucket;
