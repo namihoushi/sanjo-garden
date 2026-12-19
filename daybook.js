@@ -153,17 +153,54 @@ function draw(key){
 }
 const cats=['sleep','near','watch','stretch'];
 // A small ink motif is a schematic drawing, not evidence of botanical identity.
+// 淡墨小图：没骨风的笔触。叶与花瓣是浓淡不一的墨面，枝是由粗到细的一笔，
+// 只用两种墨色和纸色，与绘卷正式画面的「墨描き」一致；不画具体品种。
+// b 枝 [x1,y1,cx,cy,x2,y2,起笔宽]  l 叶 [x,y,角度,长,宽,浓淡]  p 花 [x,y,半径,瓣数,转角]
+// f 果 [x,y,半径]  d 点 [x,y,半径,浓淡]  g 地 [x1,x2,y]
 const plantMotifs={
-  shoot:['小芽','M120 112Q117 85 126 57 M123 80Q92 50 78 63Q87 87 123 80 M125 69Q148 40 161 50Q153 73 125 69 M91 113Q120 106 149 113'],
-  leaf:['新叶','M71 113Q111 89 152 39 M103 90Q65 48 110 48Q151 48 103 90 M124 69Q157 25 184 57Q172 85 124 69 M103 90L109 60 M124 69L169 58'],
-  flower:['花瓣','M112 116Q120 88 128 69 M128 69C94 74 88 43 110 44C95 22 124 16 132 36C153 12 177 37 156 47C186 59 160 87 140 70C125 91 107 79 128 69 M132 53l-5 8m8-7l5 8m-4-12l2 2 M119 92Q90 68 79 88Q98 105 119 92'],
-  fruit:['果实','M75 113Q110 80 152 38 M125 65Q111 76 111 91C112 117 157 119 157 91Q154 72 137 74L125 65 M118 80Q132 87 148 80 M135 83L135 111 M105 82Q72 52 68 70Q80 91 105 82'],
-  dormant:['枝叶','M68 116Q115 94 158 25 M107 91L88 59 M124 71L165 64 M88 59Q53 34 61 76Q79 91 88 59 M165 64Q181 34 202 48Q190 76 165 64 M138 51L117 38']
+  shoot:['小芽',[['g',72,170,114],['b',120,114,117,92,124,70,4.2],['l',122,82,-148,40,15,.42],['l',123,77,-28,36,13,.55],
+    ['l',124,71,-92,13,6,.8],['d',96,111,1.6,.7],['d',150,113,1.3,.6],['d',140,110,1,.5]]],
+  leaf:['新叶',[['b',62,118,102,96,160,34,5],['b',112,86,128,82,150,90,2.4],['l',100,96,-150,42,17,.38],['l',150,90,12,30,12,.5],
+    ['l',128,66,-62,34,14,.6],['l',142,52,-12,30,11,.46],['l',158,37,-58,16,7,.82],['d',86,104,1.3,.6]]],
+  flower:['花瓣',[['b',100,122,108,96,126,70,3.6],['b',112,96,96,90,84,92,2],['l',84,92,-170,30,13,.5],['l',114,90,-20,28,11,.42],
+    ['p',128,56,25,5,-18],['d',128,58,3.2,.85],['d',122,52,1.3,.8],['d',134,53,1.2,.8],['d',133,64,1.2,.8],['d',122,63,1.1,.8]]],
+  fruit:['果实',[['b',64,116,104,96,166,36,5.4],['b',118,86,124,72,138,64,2.2],['f',140,84,17],['l',104,95,-158,40,15,.48],
+    ['l',152,50,-24,32,12,.55],['l',138,64,-96,12,5,.82]]],
+  dormant:['枝叶',[['b',62,120,110,100,170,22,5.8],['b',110,92,96,72,84,56,2.6],['b',132,72,156,66,178,70,2.4],
+    ['l',84,57,-118,26,12,.34],['l',178,70,-8,24,10,.4],['d',150,48,2.2,.85],['d',167,29,2,.85],['d',97,75,1.8,.8],['d',160,68,1.7,.8]]]
 };
+const inkTone=t=>'rgba(47,42,35,'+t+')', f1=n=>Math.round(n*10)/10;
+function inkLeaf(x,y,deg,len,wid,tone){
+  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),tx=x+c*len,ty=y+s*len,mx=x+c*len*.45,my=y+s*len*.45,nx=-s*wid,ny=c*wid;
+  return '<path d="M'+f1(x)+' '+f1(y)+'Q'+f1(mx+nx)+' '+f1(my+ny)+' '+f1(tx)+' '+f1(ty)+'Q'+f1(mx-nx*.8)+' '+f1(my-ny*.8)+' '+f1(x)+' '+f1(y)+'Z" fill="'+inkTone(tone)+'"/>'+
+    '<path d="M'+f1(x)+' '+f1(y)+'Q'+f1(mx+nx*.12)+' '+f1(my+ny*.12)+' '+f1(x+c*len*.82)+' '+f1(y+s*len*.82)+'" stroke="'+inkTone(Math.min(.9,tone+.3))+'" stroke-width=".8" fill="none"/>';
+}
+function inkBranch(x1,y1,cx,cy,x2,y2,w){
+  const L=[],R=[];
+  for(let i=0;i<=12;i++){
+    const t=i/12,u=1-t,x=u*u*x1+2*u*t*cx+t*t*x2,y=u*u*y1+2*u*t*cy+t*t*y2;
+    let dx=2*u*(cx-x1)+2*t*(x2-cx),dy=2*u*(cy-y1)+2*t*(y2-cy);const n=Math.hypot(dx,dy)||1,h=w*(1-.78*t)/2;
+    L.push(f1(x-dy/n*h)+' '+f1(y+dx/n*h));R.unshift(f1(x+dy/n*h)+' '+f1(y-dx/n*h));
+  }
+  return '<path d="M'+L.join('L')+'L'+R.join('L')+'Z" fill="'+inkTone(.78)+'"/>';
+}
+function inkMark(op){
+  const [k,...v]=op;
+  if(k==='b')return inkBranch(...v);
+  if(k==='l')return inkLeaf(...v);
+  if(k==='d')return '<circle cx="'+v[0]+'" cy="'+v[1]+'" r="'+v[2]+'" fill="'+inkTone(v[3])+'"/>';
+  if(k==='g')return '<path d="M'+v[0]+' '+v[2]+'Q'+(v[0]+v[1])/2+' '+(v[2]-5)+' '+v[1]+' '+v[2]+'Q'+(v[0]+v[1])/2+' '+(v[2]+2)+' '+v[0]+' '+v[2]+'Z" fill="'+inkTone(.22)+'"/>';
+  if(k==='f'){const [x,y,r]=v;return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+inkTone(.4)+'"/><path d="M'+(x-r*.55)+' '+(y-r*.2)+'A'+r*.6+' '+r*.6+' 0 0 1 '+(x+r*.05)+' '+(y-r*.62)+'" stroke="#f3ead6" stroke-width="'+f1(r*.16)+'" stroke-linecap="round" fill="none" opacity=".6"/><circle cx="'+x+'" cy="'+(y-r+1)+'" r="1.6" fill="'+inkTone(.88)+'"/>'}
+  if(k==='p'){const [x,y,r,n,rot]=v;let out='';for(let i=0;i<n;i++)out+=inkLeaf(x,y,rot+i*360/n,r,r*.78,.18+.07*(i%2));return out}
+  return '';
+}
 function plantSketch(stage){
   if(typeof stage!=='string'||!Object.hasOwn(plantMotifs,stage))return null;
-  const [title,path]=plantMotifs[stage];
-  return {title,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" role="img" aria-label="'+title+' · 淡墨形态小记"><rect x="1" y="1" width="238" height="138" rx="4" fill="#f3ead6"/><path d="'+path+'" stroke="#655c48" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/><path d="M38 20v36m5-36v24" stroke="#9b8c70" stroke-width="1" opacity=".55"/></svg>'};
+  const [title,marks]=plantMotifs[stage],id='plantInk-'+stage;
+  return {title,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" role="img" aria-label="'+title+' · 淡墨形态小记">'+
+    '<defs><filter id="'+id+'" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter></defs>'+
+    '<rect x="1" y="1" width="238" height="138" rx="4" fill="#f3ead6"/><path d="M1 128H239V135Q239 139 235 139H5Q1 139 1 135Z" fill="#e9ddc2"/>'+
+    '<g filter="url(#'+id+')">'+marks.map(inkMark).join('')+'</g></svg>'};
 }
 function capturePlantSketch(draft,row){
   if(row.date===draft.date && row.id==='flowers' && row.source==='simulation' &&
