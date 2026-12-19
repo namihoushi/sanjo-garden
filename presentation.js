@@ -220,7 +220,7 @@
   let dressed;
   chest.ontoggle=()=>{
     if(chest.open&&!paper.parentNode){
-      paper.src='wardrobe.html?v=3#'+dressed;
+      paper.src='wardrobe.html?v=4#'+dressed;
       chest.append(paper);
     }
   };

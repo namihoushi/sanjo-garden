@@ -345,7 +345,7 @@ function mount(box,stage,rigs){
  frame.title='团子小剧场'
  frame.style.cssText='display:block;width:100%;height:min(850px,80vh);border:0'
  const link=document.createElement('a')
- link.href='theater.html?v=3';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
+ link.href='theater.html?v=4';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
  shelf.append(label,note,link);box.append(shelf)
  box.addEventListener("toggle",()=>{if(!box.open)shelf.open=false})
  shelf.ontoggle=()=>{
