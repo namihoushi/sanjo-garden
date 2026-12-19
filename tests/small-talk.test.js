@@ -45,8 +45,8 @@ assert.ok(fits(all.find(t=>t.id==='gpt-cat-sleeping-quiet'),ctx('robata','clear'
 // Portrait callbacks must follow actual shared viewing, never refusal or private art.
 const recallDate='2026-12-16';
 const viewing=id=>({id,date:recallDate,source:'simulation',scene:'study',participants:['尊氏','直义']});
-const recall=(recent=[],milestones=[],scene='study')=>{
- const c=ctx(scene);c.life.recent=recent;c.life.milestones=milestones;
+const recall=(recent=[],milestones=[],scene='study',period='noon')=>{
+ const c=ctx(scene,'clear',period);c.life.recent=recent;c.life.milestones=milestones;
  c.life.garden.plant={stage:'flower'};c.life.garden.bird={stage:'away'};
  return win.SanjoChat.compose(c,()=>0);
 };
@@ -76,3 +76,35 @@ for(const id of ['portrait-decline','hat-study','finish-brow','stone-portrait'])
  assert.equal(isPortrait(recall([viewing(id)],[viewing(id)])),false);
 assert.equal(isPortrait(recall()),false);
 console.log('small talk ok');
+
+// A shared hat drawing can become a later joke, but private drawings and
+// declined offers must not reveal their contents to the other person.
+const isHat=t=>!!t?.id?.startsWith('shared-recall-hat-');
+for(const id of ['hat-seen','hat-joke']){
+ const row=viewing(id),key='shared-recall-'+id;
+ const topic=recall([row]);
+ assert.equal(topic.id,key);
+ assert.equal(topic.opener,id==='hat-seen'?'直義':'尊氏');
+ assert.equal(topic.cooldownDays,3);
+ assert.ok(topic.beats.every(b=>b.ja&&b.zh&&b.evidence===recallDate));
+ assert.equal(topic.beats[0].status,'witnessed');
+ assert.deepEqual(topic.beats.map(b=>b.who),['A','B','A','B']);
+ assert.equal(recall([], [row]).id,key);
+ assert.equal(recall([row],[row]).id,key);
+ assert.equal(isHat(recall([row],[],'veranda')),false);
+ assert.equal(isHat(recall([row],[],'study','night')),false);
+ for(const bad of [
+  {...row,source:'manual'}, {...row,source:undefined},
+  {...row,participants:['直义']}, {...row,participants:['尊氏','尊氏']},
+  {...row,participants:undefined}, {...row,scene:'stream'},
+  {...row,date:'2026-12-18'}, {...row,date:'2026-12-19'},
+  {...row,date:'2026-12-10'}, {...row,date:'2026-12-00'}, {...row,date:'not-a-date'}
+ ])assert.equal(isHat(recall([bad],[bad])),false);
+ s.chatSeen[key]=date;
+ assert.equal(isHat(recall([row],[row])),false);
+ delete s.chatSeen[key];
+}
+for(const id of ['hat-private','hat-study','hat-decline','portrait-decline','stone-portrait'])
+ assert.equal(isHat(recall([viewing(id)],[viewing(id)])),false);
+assert.equal(isHat(recall()),false);
+console.log('hat recall ok');
