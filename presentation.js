@@ -456,6 +456,7 @@
 
   const STAND_LIFT=92;
   const LEAN_SHEAR=.2,LEAN_HEAD=22,LEAN_ANSWER=7;   // 肩を寄せる: see poseArt
+  const LEAN_BACK=10;   // how far back the pair sits when a sleeping cat is in front of them
   const AWAKE_TURN=16;   // 寝物語: an awake head on the pillow turns this far toward the other (asleep: 6)
   // x is drawn front-positive and turned by f so the step goes the way each figure faces in figures.js (尊氏 left, 慧源 right)
   function lowerBody(id,walking){
@@ -899,6 +900,9 @@
         }
         cast.cat.visible=false;
       }else if(['lean','sleeve','play'].includes(company.kind)){
+        // A cat already asleep where they draw together stays where it is: the two sit a little further back on the
+        // boards so their hands (and 慧源's 数珠) stay above it instead of resting on its ears (Claude, 2026-12-19).
+        const napping=cast.cat.visible&&cast.cat.action==='sleep'&&!s.away?.cat&&cast.cat.x>300&&cast.cat.x<480;
         for(const p of cast.people){
           if(!p.visible)continue;
           p.x=p.id==='bro'?438:353;
@@ -906,6 +910,7 @@
           // In a shared moment he sits back down beside his brother on the boards (Claude, 2026-12-18; before this
           // he stood at the garden's y in front of the seated 慧源).
           if(p.outdoor){p.y=p.id==='bro'?376:375;p.outdoor=false;p.toward=p.id==='bro'?-1:1;}
+          if(napping)p.y-=LEAN_BACK;
           p.company=company.kind;
           p.companyBy=company.by;
           p.pose=company.kind==='lean'?'sit':'turn';
