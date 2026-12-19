@@ -34,6 +34,19 @@
     const joins=cat?.scene===room && cat.action==='near' && !s.away?.cat;
     if(!['study','veranda'].includes(room))return null;
     if(joins && [bro.id,tada.id].includes('reading'))return {room,kind:'page',cat:true};
+    // A separate quiet beat: when both are already resting, Tada may lean
+    // first, and Bro may return the gesture a minute later. No activity change.
+    // Keep it outside the normal six-minute encounter window and skip any
+    // bucket in which an ordinary encounter was already eligible.
+    const quietKey=seed+g.date+':'+bucket;
+    const quietMinute=minutes%15;
+    if(room==='veranda' && bro.id==='rest' && tada.id==='rest' &&
+       ['morning','noon','afternoon'].includes(g.period) &&
+       !s.livingHistory?.invitation && (quietMinute===8||quietMinute===9) &&
+       (roll(quietKey+'bro')>.24||roll(quietKey+'tada')>.34) &&
+       roll(quietKey+'quiet-shoulder')<.045 &&
+       (quietMinute===8||roll(quietKey+'quiet-answer')<.55))
+      return {room,kind:'lean',by:quietMinute===8?'tada':'bro',cat:joins};
     if(room!=='veranda'||!leisure.has(bro.id)||!leisure.has(tada.id)||minutes%15>=6)
       return joins?{room,kind:'nearby',cat:true}:null;
     const key=seed+g.date+':'+bucket;
