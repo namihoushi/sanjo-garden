@@ -412,7 +412,7 @@ console.log('入り日の水辺・松径');
 {
   const fs = require('node:fs'), path = require('node:path');
   const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', 'stream.svg'), 'utf8');
-  ok(svg.includes(`<path d="${YAMA_ART.stream.water}" fill="#2f5683"`), 'stream.svg 的溪水路径与遮罩一致');
+  ok(svg.includes(`<path d="${YAMA_ART.stream.water}" fill="#326977"`), 'stream.svg 的溪水路径与遮罩一致');
   ok(!YAMA_ART.pines.water, '松径没有水面');
   ok(NIWA_WATER > 0 && NIWA_WATER <= .4, '溪水只染三成左右，群青不被染浑（' + NIWA_WATER + '）');
   const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');

@@ -88,7 +88,7 @@ for(const id of ['hat-seen','hat-joke']){
  assert.equal(topic.cooldownDays,3);
  assert.ok(topic.beats.every(b=>b.ja&&b.zh&&b.evidence===recallDate));
  assert.equal(topic.beats[0].status,'witnessed');
- assert.deepEqual(topic.beats.map(b=>b.who),['A','B','A','B']);
+ assert.deepEqual(Array.from(topic.beats,b=>b.who),['A','B','A','B']);
  assert.equal(recall([], [row]).id,key);
  assert.equal(recall([row],[row]).id,key);
  assert.equal(isHat(recall([row],[],'veranda')),false);
