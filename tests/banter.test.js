@@ -27,9 +27,9 @@ assert(types.size>=8)
 for(let act=6;act<=16;act++){
   const date='2027-01-01',slot=100
   const a={scene:'veranda',status:'active',id:'rest',since:slot}
-  const h={cursor:slot,actors:{尊氏:a,直义:a},garden:{cat:{}},banter:{act,date,slot},
+  const h={cursor:slot,actors:{尊氏:a,直义:a},garden:{cat:{scene:'veranda',action:'near'}},banter:{act,date,slot},
     recent:[{date,slot,id:'sleeve-'+act,participants:['尊氏','直义']}]}
-  const g={date,weather:{kind:'clear'},period:'morning',minutes:1260}
+  const g={date,weather:{kind:act===11?'rain':'clear'},period:'morning',minutes:1260}
   assert.equal(choose(h,g),act)
   const s={daybook:{start:date,last:'',pages:{}}}
   Book.observe(s,h,g,slot)

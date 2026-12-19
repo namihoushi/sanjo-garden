@@ -313,7 +313,17 @@ function choose(h,g){
  if(memory?.pending&&!current&&h.cursor-memory.slot<=192)return -1
  const available=p=>p?.status==='active'&&p.scene==='veranda'&&(['rest','look','reading'].includes(p.id)||(current&&p.id==='tea'))
  if(!available(a)||!available(b)||h.invitation||!['morning','noon','afternoon'].includes(g.period))return -1
- if(current)return memory.act
+ if(current){
+  // A recorded aside is not permission to interrupt a new activity.
+  if(![a,b].every(p=>['rest','look','tea'].includes(p.id)))return -1
+  const act=memory.act
+  if(!Number.isInteger(act)||act<6||act>16)return -1
+  const cat=h.garden?.cat
+  if([10,16].includes(act)&&!(cat?.scene==='veranda'&&cat.action==='near'))return -1
+  if(act===11&&g.weather.kind!=='rain')return -1
+  if(act===12&&g.period!=='morning')return -1
+  return act
+ }
  const key=Math.max(a.since,b.since)
  if(!Number.isInteger(key))return -1
  const season=g.season.name, dry=!['rain','snow'].includes(g.weather.kind)
@@ -335,7 +345,7 @@ function mount(box,stage,rigs){
  frame.title='团子小剧场'
  frame.style.cssText='display:block;width:100%;height:min(850px,80vh);border:0'
  const link=document.createElement('a')
- link.href='theater.html?v=2';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
+ link.href='theater.html?v=3';link.target='_blank';link.rel='noopener';link.textContent='单独打开小剧场'
  shelf.append(label,note,link);box.append(shelf)
  box.addEventListener("toggle",()=>{if(!box.open)shelf.open=false})
  shelf.ontoggle=()=>{
