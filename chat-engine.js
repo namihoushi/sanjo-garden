@@ -102,6 +102,17 @@
       const present = night?.room === c.scene && night.sleep ? night.sleep.cat : model ? cat?.visible : cat?.scene === c.scene;
       if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
+    // A recurring nap is a selection hint, not a witnessed memory of either brother.
+    // Match life-depth's dated, deduplicated fourteen-day window; today's nap alone is not a habit.
+    if (w.recentCatNaps) {
+      const day = Date.parse(c.g.date) / 864e5;
+      const rows = c.life?.depth?.catNaps;
+      if (!Number.isInteger(day) || !Array.isArray(rows)) return false;
+      const valid = rows.filter(n => n && Number.isInteger(n.day) && n.day < day &&
+        n.day > day - 14 && ['veranda','study','robata'].includes(n.scene));
+      const distinct = new Map(valid.map(n => [n.day,n.scene]));
+      if ([...distinct.values()].filter(scene => scene === c.scene).length < w.recentCatNaps) return false;
+    }
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
     const seen = (s.chatSeen || {})[t.id];
     if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;

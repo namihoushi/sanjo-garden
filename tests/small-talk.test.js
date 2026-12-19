@@ -108,3 +108,43 @@ for(const id of ['hat-private','hat-study','hat-decline','portrait-decline','sto
  assert.equal(isHat(recall([viewing(id)],[viewing(id)])),false);
 assert.equal(isHat(recall()),false);
 console.log('hat recall ok');
+
+ // Repeated nap history only selects present-tense observations, never fabricated shared memories.
+ const today=Date.parse(date)/864e5;
+ for(const [id,scene,opener,period] of [
+  ['gpt-cat-person-or-place','study','尊氏','noon'],
+  ['gpt-cat-sunny-company','veranda','直義','morning']
+ ]){
+  const t=all.find(x=>x.id===id);
+  const rows=[{day:today-2,scene},{day:today-1,scene}];
+  const contextFor=(history=rows,where=scene,time=period,cat='sleep',weather='clear')=>{
+   const c=ctx(where,weather,time,cat);
+   if(history!==undefined)c.life.depth={catNaps:history};
+   return c;
+  };
+  const yes=contextFor();
+  assert.ok(t);assert.equal(t.opener,opener);assert.equal(t.cooldownDays,3);
+  assert.ok(t.beats.every(b=>b.ja&&b.zh));assert.deepEqual(Array.from(t.beats,b=>b.who),['A','B','A','B']);
+  assert.ok(fits(t,yes));
+  for(const history of [null,[],[rows[0]],[rows[0],rows[0]],
+   [{day:today,scene},rows[0]],[{day:today+1,scene},rows[0]],
+   [{day:today-14,scene},rows[0]],[{day:today-1.5,scene},rows[0]],
+   [rows[0],{day:today-1,scene:'stream'}],
+   [...rows,{day:today-1,scene:'robata'}]])
+    assert.equal(fits(t,contextFor(history)),false);
+  const old=ctx(scene,'clear',period,'sleep');old.life.depth={catSpots:{[scene]:100}};
+  assert.equal(fits(t,old),false);
+  assert.ok(fits(t,contextFor([{day:today-13,scene},rows[0]])));
+  assert.equal(fits(t,contextFor(rows,scene,'night')),false);
+  assert.equal(fits(t,contextFor(rows,scene,period,true)),false);
+  assert.equal(fits(t,contextFor(rows,scene,period,false)),false);
+  assert.equal(fits(t,contextFor(rows,'stream')),false);
+  if(scene==='veranda'){
+   assert.equal(fits(t,contextFor(rows,scene,period,'sleep','rain')),false);
+   assert.equal(fits(t,contextFor(rows,scene,'afternoon')),false);
+  }
+  s.chatSeen[id]=date;assert.equal(fits(t,yes),false);
+  s.chatSeen[id]=new Date(Date.parse(date)-3*864e5).toISOString().slice(0,10);assert.ok(fits(t,yes));
+  delete s.chatSeen[id];
+ }
+ console.log('nap observations ok');
