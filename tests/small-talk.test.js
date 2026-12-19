@@ -11,11 +11,13 @@ const all=win.SanjoChatTopics;
 assert.equal(new Set(all.map(t=>t.id)).size,all.length);
 const fits=win.SanjoChat.fits;
 const date='2026-12-18';
-const ctx=(scene,weather='clear',period='noon',cat=false)=>({scene,g:{date,weather:{kind:weather},period,season:{name:'冬'}},life:{garden:{cat:cat?{scene,action:'near'}:null}}});
+const ctx=(scene,weather='clear',period='noon',cat=false)=>({scene,g:{date,weather:{kind:weather},period,season:{name:'冬'}},life:{garden:{cat:cat?{scene,action:cat==='sleep'?'sleep':'near'}:null}}});
 const cases=[
  ['gpt-cat-name-play','直義',ctx('veranda','clear','noon',true),[ctx('veranda'),ctx('study','clear','noon',true)]],
  ['gpt-study-not-now','尊氏',ctx('study'),[ctx('veranda')]],
- ['gpt-rain-counting','直義',ctx('veranda','rain'),[ctx('veranda'),ctx('veranda','rain','night'),ctx('study','rain')]]
+ ['gpt-rain-counting','直義',ctx('veranda','rain'),[ctx('veranda'),ctx('veranda','rain','night'),ctx('study','rain')]],
+ ['gpt-cap-mischief','直義',ctx('veranda'),[ctx('veranda','clear','night'),ctx('study')]],
+ ['gpt-cat-dream-guess','尊氏',ctx('robata','clear','noon','sleep'),[ctx('robata'),ctx('robata','clear','noon',true),ctx('study','clear','noon','sleep')]]
 ];
 for(const [id,opener,yes,no] of cases){
  const t=all.find(x=>x.id===id);
@@ -31,4 +33,5 @@ for(const [id,opener,yes,no] of cases){
  assert.ok(fits(t,yes));
  delete s.chatSeen[id];
 }
+assert.ok(fits(all.find(t=>t.id==='gpt-cat-dream-guess'),ctx('veranda','clear','noon','sleep')));
 console.log('small talk ok');
