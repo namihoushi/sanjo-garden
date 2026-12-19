@@ -12,6 +12,7 @@
     'portrait-seen':['眉眼/把小像给直义看，他说眉间那一笔倒像是在审案。纸原是余纸，竟教我画出个三条殿来。','小像/兄上画了我。我只说眉间颇像从前审案时的样子。原来读书也是这副面孔。'],
     'portrait-question':['似处/直义问我，何以只画他低头的时候。我说抬头时怕被他看见。他便笑了。','低头/看了兄上的小像，问何以偏画低头时。他说怕我看见。这样说来，作画之人倒也颇忙。'],
     'portrait-decline':['收纸/本欲把小像给直义看。他正要展卷，我便把纸收回自己案上。','卷首/兄上要给我看一张小画。我正想读书，便请他自行收着。并未见画。'],
+    'hat-study':[null,'烏帽子/兄上正在执笔，我便另取余纸描了两顶乌帽子。一顶端端正正，另一顶有意画歪。后一顶倒更有趣。'],
     'sleeping-paw':['一团/画到尾巴，猫却翻了个身。只好把尾巴圈回来。',null]
   };
   const notes=[
@@ -110,8 +111,16 @@
       log('sleeping-paw','猫在书斋睡着，尊氏在纸边画了它。',[names[0]]);
     }
     portraitOffer(h,g,slot,log,k,b,t);
+    // An independent private sketch; the tilt is imagined, not a witnessed fact.
+    if(art&&read&&t.since<slot&&!k.hatSketch&&k.finished&&k.finished<g.date&&
+       k.memory!==g.date&&k.portraitOffer?.date!==g.date&&!h.invitation&&
+       ['morning','noon','afternoon'].includes(g.period)&&!h.recent.some(e=>e.slot===slot)){
+      k.hatSketch=g.date;
+      log('hat-study','直义另取余纸，描了两顶乌帽子，一正一斜。',[names[1]]);
+    }
   }
   function sketch(kind){
+    if(kind==='hat')return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150" role="img" aria-label="两顶乌帽子，一正一斜" style="width:100%;max-width:410px"><rect width="260" height="150" rx="6" fill="#f3e2bb"/><g fill="#544d40" stroke="#44382b" stroke-width="1.4" stroke-linejoin="round"><path d="M47 109Q45 91 58 78L64 35Q68 22 78 32L96 58L101 103Q76 116 47 109Z"/><path d="M47 105Q73 98 101 103L104 111Q76 119 45 113Z"/><g transform="translate(119 4) rotate(18 76 103)"><path d="M47 109Q45 91 58 78L64 35Q68 22 78 32L96 58L101 103Q76 116 47 109Z"/><path d="M47 105Q73 98 101 103L104 111Q76 119 45 113Z"/></g></g><g fill="none" stroke="#c1ac80" stroke-width="1.1"><path d="M68 39L65 79Q68 89 61 99M81 45L91 63L94 97"/><path transform="translate(119 4) rotate(18 76 103)" d="M68 39L65 79Q68 89 61 99M81 45L91 63L94 97"/></g></svg>';
     const cat=kind==='cat';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 150" role="img" aria-label="'+(cat?'蜷猫':'直义读卷')+'" style="width:100%;max-width:410px"><rect width="260" height="150" rx="6" fill="#f3e2bb"/><g fill="none" stroke="#493927" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+
     (cat?'<path d="M78 78Q97 19 161 43C232 71 190 129 123 114Q92 114 102 102Q180 109 168 80Q161 64 128 77M70 89L64 57L86 70Q99 65 109 69L129 53L124 83Q136 111 96 111Q60 109 70 89M76 87q5 6 12 1M104 88q7 4 12 -3M92 95l3 2 4 -2M80 96l-20 -3M109 96l19 -4"/><path fill="#5c4935" d="M127 39q-10 13 23 16l10 -12Q144 37 127 39M71 64l16 10 -14 5Z"/><path fill="#bd7d40" stroke="none" d="M169 48q17 45 23 16Z M159 102l5 10 16 -6 -5 -12Z"/>':

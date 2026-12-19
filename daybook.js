@@ -218,7 +218,10 @@ function collect(h,g,draft,slot){
     }
     for(let k=h.recent.length-1;k>=0&&h.recent[k].slot===slot;k--){
       const e=h.recent[k];
-      if(i===1)capturePlantSketch(draft,e);
+      if(i===1){
+        capturePlantSketch(draft,e);
+        if(e.date===draft.date&&e.id==='hat-study'&&e.source==='simulation'&&e.participants?.length===1&&e.participants[0]===who)draft.hatSketch='hat';
+      }
       if(e.participants?.includes(who)&&(Object.hasOwn(leaves,e.id)||Object.hasOwn(essays,e.id)))seen[e.id]??=g.minutes;
     }
   });
@@ -331,6 +334,7 @@ function finish(book,draft,h){
     if(Number.isInteger(inquiry))home.inquiry=inquiry;
   }
   if(plantSketch(draft.plantSketch))book.pages[draft.date].home.plantSketch=draft.plantSketch;
+  if(draft.hatSketch==='hat')book.pages[draft.date].home.hatSketch='hat';
   book.last=draft.date;
 }
 function observe(state,h,g,slot){

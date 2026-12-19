@@ -128,6 +128,17 @@
     select.onchange=draw;
     d.append(select,content);draw();
   }
+  function hatAlbum(){
+    const d=el('details'),page=pages.find(p=>p.home?.hatSketch==='hat');
+    d.append(el('summary','直义 · 乌帽子小图'));
+    extra.append(d);
+    if(!page){d.append(el('p','待他哪日兴起，随手描几笔。'));return}
+    const picture=el('div');
+    picture.innerHTML=SanjoKeepsakes.sketch('hat');
+    d.append(el('p',page.date),el('strong','一正一斜'),picture,button('看当日手记',()=>{
+      by.value='2';show(pages.indexOf(page));box.scrollIntoView({block:'start'});
+    }));
+  }
   window.renderDaybook=state=>{
     const h=state.livingHistory||{}, items=h.depth?.items||{};
     const revision=[state.daybook?.start,state.daybook?.last,JSON.stringify(items),state.returnRange?.until].join('/');
@@ -164,7 +175,7 @@
         for(const r of Object.values(year))if(r.date<state.daybook?.start)stories.push(r.date+'　'+r.text);
       section('旧事与物语',stories);
       section('猫咪小记',dated('cat'));
-      album(true);album(false);album(true,true);album(false,true);album(true,false,true);album(false,false,true);plantAlbum();
+      album(true);album(false);album(true,true);album(false,true);album(true,false,true);album(false,false,true);plantAlbum();hatAlbum();
       open.forEach((v,j)=>extra.children[j].open=v);
     }
     // Original story manuscripts keep their own game-day calendar.
