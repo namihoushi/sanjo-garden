@@ -1,0 +1,124 @@
+/* Shared palette for the two framed pages and readers within the main shelf. */
+.folio,#gardenCollection,dialog:has(#recipient){
+ --lacquer:#173c3b;--gilt:#c6a56b;--paper-white:#fbf6e9;--paper-shade:#f1e8d4;
+ --cinnabar:#99392a;--hairline:#d9ccb1;--charcoal:#232e30;--tea:#695d49;
+ --leaf-font:"Hiragino Mincho ProN","Songti SC","Noto Serif CJK SC","Yu Mincho",serif;
+}
+body:has(>.folio){margin:0;background:#f3ecd9}
+main.folio{
+ box-sizing:border-box;max-width:720px;margin:auto;min-height:100svh;padding:clamp(10px,3vw,24px);
+ background:var(--paper-white);color:var(--charcoal);font:16px/1.7 var(--leaf-font)
+}
+.folio header{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+ min-height:94px;margin-bottom:14px;padding:14px 18px;
+ background:var(--lacquer);color:var(--paper-white);
+ box-shadow:inset 0 0 0 4px var(--lacquer),inset 0 0 0 5px var(--gilt);
+ border-radius:3px
+}
+.folio header:after{
+ content:"";position:absolute;right:9%;top:-12px;z-index:-1;width:84px;aspect-ratio:8/13;
+ background:url(assets/hanagoyomi/03-1.svg) center/cover;transform:rotate(14deg);
+ border:1px solid var(--gilt);box-shadow:-6px 0 var(--lacquer),-7px 0 var(--gilt),-13px 0 var(--cinnabar)
+}
+.wardrobe header:after{background-image:url(assets/hanagoyomi/10-1.svg)}
+.folio h1{font-size:clamp(20px,5vw,25px);font-weight:500;letter-spacing:.15em;line-height:1.5;margin:0}
+.folio header small{display:block;letter-spacing:.08em;color:#ecd6a4;font-size:13px}
+.folio :is(button,select),#gardenCollection :is(#gardenGifts,details:has(>#exportSave)) button,
+#gardenCollection #openLetters,dialog:has(#recipient) :is(button,select){
+ min-width:0;min-height:44px;font:14px/1.5 var(--leaf-font);padding:8px;
+ color:var(--lacquer);background:var(--paper-white);border:1px solid var(--hairline);border-radius:3px;
+ cursor:pointer;touch-action:manipulation
+}
+.folio :is(button,select,input):focus-visible,dialog:has(#recipient) :focus-visible{outline:2px solid var(--cinnabar);outline-offset:2px}
+.folio :is(button[aria-pressed=true],#save,#pause),.folio nav button[aria-pressed=true],
+#gardenCollection #exportSave,dialog:has(#recipient) #post{
+ background:var(--lacquer);border-color:var(--lacquer);color:var(--paper-white);
+ box-shadow:inset 0 -2px var(--gilt)
+}
+.folio button:active{border-color:var(--cinnabar)}
+.folio :is(article,#scene){border:1px solid var(--gilt);border-radius:2px;overflow:hidden;box-shadow:none;background:var(--paper-shade)}
+.folio #line{font:15px/1.75 var(--leaf-font);padding:10px 8px;margin:0;text-align:center;color:var(--charcoal)}
+.folio input,dialog:has(#recipient) input{accent-color:var(--cinnabar)}
+.folio footer{padding-top:12px;border-top:1px solid var(--hairline);margin:16px 0 0;gap:6px;color:var(--tea)}
+.folio footer label{min-height:44px;display:flex;gap:3px;align-items:center}
+.folio footer select,dialog:has(#recipient) select{font-size:16px}
+.wardrobe #looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.wardrobe #looks button{padding:6px 2px;font-size:13px}
+.wardrobe nav{gap:2px;background:var(--paper-shade);padding:3px;border:0}
+.wardrobe nav button{padding:6px 1px;min-height:40px;background:none;border:1px solid transparent;font-size:14px}
+.wardrobe #grid{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.wardrobe #grid i{width:31px;height:21px;border-radius:2px;border:1px solid #ffffffad;outline:1px solid #867b6455;transform:skew(-9deg)}
+.wardrobe #status{color:var(--tea);line-height:1.8}
+.wardrobe #today{flex:1.3}
+.wardrobe #dice{background:var(--paper-white);color:var(--cinnabar)}
+.outfit-actions{display:flex;gap:6px;margin-bottom:10px}
+.theater .bar{display:grid;grid-template-columns:auto auto minmax(40px,1fr) auto;gap:6px;margin:12px 0}
+.theater #seek{min-width:0;height:44px}
+.theater #pause{min-width:52px}
+.theater nav{counter-reset:act;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:1px solid var(--hairline);padding-top:13px}
+.theater nav button{counter-increment:act;font-size:14px;padding:6px 1px}
+.theater nav button:before{content:counter(act,decimal-leading-zero);display:block;font:12px/1.4 Georgia,serif;color:var(--cinnabar);letter-spacing:.13em}
+.theater nav button[aria-pressed=true]:before{color:#f0d8ab}
+@media(max-width:400px){
+ .wardrobe #looks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .folio header:after{width:68px;right:6%}
+
+ .folio footer button{padding-inline:2px}
+ .folio header small{font-size:12px}
+}
+@media(max-width:325px){
+ .theater nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .theater .bar{grid-template-columns:repeat(3,1fr)}
+ .theater #seek{grid-column:1/-1;grid-row:1;height:26px}
+ .folio header{padding-inline:13px}
+ .folio header:after{right:-12px}
+ .wardrobe #dice{font-size:13px;padding:5px}
+}
+
+/* Readers within the book box. Keep the original disclosure controls and scroll direction. */
+#gardenCollection :is(#dangoTheater,#robeChest)>p{margin:4px 0 10px;color:var(--tea);font-size:14px;line-height:1.8}
+#gardenCollection #dangoTheater>a{display:inline-block;line-height:44px;font-size:14px;color:var(--cinnabar);text-underline-offset:5px}
+#gardenCollection iframe{margin-bottom:12px}
+#gardenCollection #openLetters{display:block;width:100%;margin:12px 0;background:var(--lacquer);color:#f4e5bf;border:4px double var(--gilt);letter-spacing:.14em;padding:10px}
+dialog:has(#recipient){
+ box-sizing:border-box;color:var(--charcoal)!important;background:var(--paper-white)!important;
+ max-height:90dvh;overscroll-behavior:contain;padding:16px;border-radius:4px!important;
+ border:1px solid var(--gilt)!important;font:15px/1.8 var(--leaf-font)
+}
+dialog:has(#recipient)::backdrop{background:#071a1ad6}
+dialog:has(#recipient) h3{display:block;margin:-16px -16px 14px!important;background:var(--lacquer);color:var(--paper-white);padding:18px 70px 18px 16px;font-size:17px;letter-spacing:.1em;border-bottom:2px solid var(--gilt)}
+dialog:has(#recipient) form button{background:transparent;color:#f6e2b4;border-color:#ba9f6c;margin-top:-7px}
+dialog:has(#recipient) :is(#keep,#erase){margin-bottom:10px}
+dialog:has(#recipient) :is(#erase,#stopMind),#gardenCollection #importSave{color:var(--cinnabar)}
+dialog:has(#recipient) details{padding:8px 12px;background:var(--paper-shade);margin-block:8px}
+dialog:has(#recipient) summary{color:var(--lacquer);letter-spacing:0;font-size:14px;line-height:1.8;padding:7px 0}
+dialog:has(#recipient) textarea{box-sizing:border-box;min-height:128px;font:16px/2 var(--leaf-font)!important;padding:0 10px;color:var(--charcoal);background:repeating-linear-gradient(#fffaf0 0 31px,#decfb5 31px 32px);border:1px solid var(--hairline);border-radius:0}
+dialog:has(#recipient) #post{min-width:90px;letter-spacing:.2em}
+dialog:has(#recipient) section{margin-top:15px;line-height:2}
+#gardenCollection :is(#gardenGifts,details:has(>#exportSave)) button{margin-bottom:8px}
+#gardenCollection :is(#gardenGifts,#cultureJournal,details:has(>#exportSave)) p{font-size:14px;line-height:1.9;color:var(--tea);overflow-wrap:anywhere}
+#gardenCollection #log{font-size:14px!important;line-height:2.1}
+#gardenCollection :is(#ijikouGe,#seishinZou,#sougyokuShiki,details:has(>.stories-heading))[open]>summary{
+ background:var(--lacquer);color:#f9edcf;border-bottom:2px solid var(--gilt);padding:15px 14px;margin:-4px -16px 14px;letter-spacing:.08em
+}
+#gardenCollection :is(#ijikouGe,#seishinZou,#sougyokuShiki,details:has(>.stories-heading))[open]>summary:before{color:var(--gilt)}
+#gardenCollection :is(.ig-preface,.sk-intro,.sz-intro, .stories-heading+p){font-size:14px;line-height:1.9;color:var(--tea);margin:12px 0}
+#gardenCollection :is(.ig-section,.sk-list dt,figcaption b){color:var(--cinnabar);font-size:16px;letter-spacing:.08em;font-weight:500}
+#gardenCollection .ig-section{margin:20px 0 6px;padding:0 10px;border-left:3px solid var(--gilt)}
+#gardenCollection :is(.ig-tale,details:has(>.stories-heading)>details){padding:2px 0;border-top:1px solid var(--hairline)}
+#gardenCollection :is(.ig-tale,details:has(>.stories-heading)>details)[open]>summary{color:var(--cinnabar)}
+#gardenCollection details:has(>.stories-heading)>details p,#cultureJournal p{font-size:16px;line-height:2!important;letter-spacing:.025em;text-wrap:pretty}
+#gardenCollection #ijikouGe .ig-line{line-height:1.85;grid-template-columns:3.5em minmax(0,1fr);margin:16px 0}
+#gardenCollection #ijikouGe .ig-who{color:var(--cinnabar)}
+#gardenCollection #ijikouGe .ig-zh{color:var(--tea);font-size:14px}
+#gardenCollection #ijikouGe .ig-fact{background:var(--paper-shade);padding:10px;color:var(--tea);font-size:14px}
+#gardenCollection #seishinZou .sz-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,282px),1fr))}
+#gardenCollection :is(#seishinZou,#ijikouGe) figure{border-top:1px solid var(--hairline);padding:14px 0;gap:15px}
+#gardenCollection :is(#seishinZou,#ijikouGe) figure img{width:min(35%,120px);height:auto;background:var(--paper-shade);outline:1px solid var(--hairline)}
+#gardenCollection :is(#seishinZou,#ijikouGe) figcaption{min-width:0;overflow-wrap:anywhere;color:var(--charcoal);line-height:1.85}
+#gardenCollection :is(.ig-from,.ig-signed,.sz-from,figcaption small){font-size:13px;color:var(--tea)}
+#gardenCollection #sougyokuShiki .sk-scroll{border-block:3px double var(--gilt);padding:5px 0}
+#gardenCollection #sougyokuShiki .sk-list{gap:14px;margin:16px 0}
+#gardenCollection #sougyokuShiki .sk-list>div{padding:12px;background:var(--paper-shade);border-top:2px solid var(--gilt)}
+#gardenCollection #sougyokuShiki dd{font-size:15px;line-height:1.85;color:var(--charcoal);margin:4px 0}

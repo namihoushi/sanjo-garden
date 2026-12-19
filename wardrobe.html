@@ -2,8 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#efe6d2;color:#42322b;font:16px Georgia,serif}main{max-width:730px;margin:0 auto;background:#fff7e6;min-height:100vh;padding:20px 5% 36px}header,nav,footer,#looks{display:flex;align-items:center;justify-content:space-between;gap:6px}small{color:#956d49;letter-spacing:.17em}h1{font-size:26px;margin:4px 0;letter-spacing:.14em;font-weight:500}svg{width:100%;height:auto;display:block;max-height:45vh}button{font:inherit;cursor:pointer;border:1px solid #cdb892;color:inherit;background:#fffcf3;border-radius:9px;padding:10px 6px;flex:1;font-size:14px;min-height:44px}header button{flex:none;padding:8px 13px}button[aria-pressed=true],footer button:first-child{background:#893f31;color:white;border-color:#893f31}nav{margin:16px 0 10px;border-bottom:1px solid #dec9a7}nav button{border:none;background:none;border-radius:7px 7px 0 0}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}i{display:block;width:29px;height:21px;margin:0 auto 5px;background:var(--c);border:2px solid #ffffff9c;border-radius:50% 50% 4px 4px}p{text-align:center;font-size:14px;color:#815535;margin:0 0 16px}footer{margin-top:16px}#looks button{font-size:13px}#status{margin:14px 0 0} @media(min-width:700px){main{padding:25px 50px}}
 </style>
-<main><header><div><small>三条小院　／　试衣绘卷</small><h1>尊氏衣笥</h1></div><button id="dice">✦　随缘一套</button></header>
-<button id="today" style="width:100%;margin:8px 0">回看哥哥此刻的穿搭</button><section id="scene"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="530" viewBox="0 0 800 530" role="img" aria-label="廊下で経を写す慧源と、衣を替えた尊氏">
+<link rel="stylesheet" href="inner-pages.css?v=1"><main class="folio wardrobe"><header><div><small>三条小院 · 试衣绘卷</small><h1>尊氏衣笥</h1></div></header>
+<div class="outfit-actions"><button id="today">回看今日穿搭</button><button id="dice">随缘一套</button></div><section id="scene"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="530" viewBox="0 0 800 530" role="img" aria-label="廊下で経を写す慧源と、衣を替えた尊氏">
 <defs>
 <linearGradient id="wPaper" x2=".2" y2="1"><stop stop-color="#f2e8cf"/><stop offset="1" stop-color="#e8d9b4"/></linearGradient>
 <linearGradient id="wGold" x2="0" y2="1"><stop stop-color="#e6cc80"/><stop offset="1" stop-color="#c9a550"/></linearGradient>
@@ -46,7 +46,7 @@
 <!-- 下のすやり霞 -->
 <g fill="url(#wGold)" stroke="#b08a3c" stroke-width=".8"><path d="M-10 486H250Q274 486 274 502Q274 518 250 518H-10Z"/><path d="M480 494H810V530H504Q480 530 480 512Q480 494 504 494Z"/></g>
 <g fill="#b08a3c" opacity=".6"><circle cx="40" cy="30" r="1.1"/><circle cx="120" cy="40" r="1.1"/><circle cx="210" cy="28" r="1.1"/><circle cx="260" cy="46" r="1.1"/><circle cx="300" cy="78" r="1.1"/><circle cx="380" cy="86" r="1.1"/><circle cx="470" cy="74" r="1.1"/><circle cx="610" cy="30" r="1.1"/><circle cx="700" cy="24" r="1.1"/><circle cx="760" cy="38" r="1.1"/><circle cx="30" cy="500" r="1.1"/><circle cx="110" cy="508" r="1.1"/><circle cx="200" cy="496" r="1.1"/><circle cx="540" cy="510" r="1.1"/><circle cx="640" cy="504" r="1.1"/><circle cx="740" cy="514" r="1.1"/></g>
-</svg></section><p id="line"></p><div id="looks"></div><nav></nav><div id="grid"></div><footer><button id="save">收藏此身</button><button id="back">取出收藏</button><button id="pic">存为图片</button></footer><p id="status" role="status"></p></main>
+</svg></section><p id="line"></p><div id="looks"></div><nav aria-label="衣饰分类"></nav><div id="grid"></div><footer><button id="save">收藏此身</button><button id="back">取出收藏</button><button id="pic">存为图片</button></footer><p id="status" role="status"></p></main>
 <script src="figures.js?v=27"></script><script src="wardrobe.js?v=2"></script>
 <script>
 const $=s=>document.querySelector(s),names=['衣色','冠发','衣纹','襟带','小物'],opts=[['丹枫','松青','藤紫','月白','鸦青','桃染'],['折乌帽子','揉乌帽子','夜帽'],['二引两','梅花','青海波','菱格','雪点','素衣'],['金茶','浅葱','绯红'],['无饰','念珠','红叶']],
