@@ -31,3 +31,10 @@ body.mountain-ready.mountain-indoor:not(.watching-garden) #inspectionNote:not([h
 #stoneWhisper b{margin-right:1em}
 #stoneWhisper small{display:block;color:#695d49}
 .lang-zh #stoneWhisper small{display:none}
+#stoneWhisper:not([hidden]){max-height:68dvh;overflow:auto;pointer-events:auto;overscroll-behavior:contain}
+.stone-exchange:not(:empty){border-top:1px solid #cebb94;padding-top:6px;margin-top:7px}
+.stone-choices button{display:block;width:100%;padding:8px 10px;min-height:44px;margin:5px 0;border:1px solid #cab38a;background:#f5ecd8;color:#18413b;font:15px/1.6 var(--mincho);text-align:left;white-space:normal}
+.stone-choices button:is(:active,:focus-visible){background:#18413b;color:#fff6dc}
+#stoneWhisper .stone-choices small,#stoneBook .stone-choices small{display:block;color:#973f29;font:13px/1.6 var(--mincho)}
+.stone-exchange p:first-child b{color:#973f29}
+#stoneWhisper .stone-dismiss{float:right;padding:3px 8px;background:transparent;border:0;color:#67614f;font:14px var(--mincho)}

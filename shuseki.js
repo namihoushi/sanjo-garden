@@ -39,6 +39,56 @@
     slow:['有些页，我读得慢。倒也不是难解。……是想等兄上把话说完。','なかなかめくらぬ頁もあります。難しいのではなく……兄上のお話の続きを待っているのです。'],
     pray:['天意殿，有时念毕，尚想独坐片刻。连兄上也不必来。这样便好。','天意殿、勤めのあと、ひとり座っていたい時があります。兄上にも来ていただかず、そのままで。']
   }
+  // Stable choice order: old saves reference these pairs by index.
+  const replies={
+    book:[['你再挪半尺试试？','再挪，怕就要替他翻页了。'],['给你留半尺坐着。','嗯。并肩坐，就不必伸长脖子了。']],
+    pat:[['状纸上怎么写着「再来一回」？','……那一行，也叫你瞧见了？'],['好啦，兄长也可以被摸摸头。','这话好。烦你写个凭据给我。']],
+    cat:[['猫上座，足利殿候补。','候补也好。它一见鱼就要离席。'],['我这儿还有个位置。','那就借我坐坐。别叫猫知道。']],
+    page:[['看来你还得学他翻书。','这一下最难。得翻得叫人心虚。'],['我倒想听你本来的声音。','那我就用自己的声音，给你讲下半段。']],
+    later:[['准你撤状，罚你陪我听水。','这等好事，明日还能再告么？'],['他忙他的，你在这儿歇会儿。','嗯。我也有我的事了。']],
+    draw:[['差别在耳朵尖上吧？','对了！那一笔得用点朱。'],['那就画你最喜欢的那一眼。','那得等他抬头。']],
+    water:[['溪水说它甘拜下风。','你瞧，它还要托你添一句。'],['慢慢说，我听得过来。','好。咱们让它先说完。']],
+    stone:[['猫说两边都要。','好大的领地。那我只搁一截袖口。'],['给你留了向阳的一角。','袖子晒暖了，倒舍不得走。']],
+    nap:[['记作「闭目听水，鼾声相和」。','末四字，劳你刮掉。'],['睡吧，我替你听着。','那就有劳了。听到好听的，醒来讲给我。']],
+    tea:[['嗯，愿意坐着就够了。','是。茶凉了也不急着起身。'],['那我也陪你静静坐一会儿。','直义把衣袖收了收，在石旁留出一小块空处。']],
+    fire:[['好，只说给我听。','那我就不必想，该怎样向兄上解释了。'],['舍不得那一刻，就多坐一会儿吧。','……下回，我也可以添一根。']],
+    willow:[['放心，我连柳树都不告诉。','那便好。它枝条多，实在难防。'],['那一页，慢慢读。','有了这片叶子，往后总能翻回去。']],
+    read:[['你先笑也没关系呀。','……有时，倒真是我先笑了。'],['下回读给我听，好不好？','好。让我挑一句，您和兄上会在不同处笑的。']],
+    listen:[['嗯，我也只听见了水声。','直义低下头，嘴角悄悄弯了一下。'],['你愿意说多少，就说多少。','今日说到这里，便很自在了。']],
+    slow:[['那一页不用急着翻。','嗯。书里的话，明日还在。'],['偷偷告诉你，我也舍不得打断你。','……那么，容我再说一句。多谢您。']],
+    pray:[['好，我也安静一会儿。','直义轻轻一礼。溪上只余水声。'],['想自己待着，不必觉得抱歉。','是。今日这片清静，我想留给自己。']]
+  }
+  function writable(){
+    return isLeader&&!readOnly&&!pageInactive&&!document.hidden&&ownLease()
+  }
+  function exchange(row){
+    const box=el('div'),pair=replies[row.id]?.[row.reply]
+    box.className='stone-exchange'
+    if(Array.isArray(pair)){
+      for(const [i,text] of pair.entries()){
+        const p=el('p')
+        p.append(el('b',i?row.who:'淑石'),el('span',text))
+        box.append(p)
+      }
+    }else if(replies[row.id]&&live(garden())===row&&writable()){
+      box.classList.add('stone-choices')
+      box.dataset.slot=String(row.slot)
+      box.append(el('small','悄悄回话 · 也可以只听'))
+      replies[row.id].forEach(([text],i)=>{
+        const button=el('button',text)
+        button.type='button'
+        button.onclick=e=>{
+          e.stopPropagation()
+          if(!writable()||live(garden())!==row||row.reply!=null){box.remove();return}
+          row.reply=i
+          save()
+          box.replaceWith(exchange(row))
+        }
+        box.append(button)
+      })
+    }
+    return box
+  }
   function whisper(row){
     const p=el('p'),[zh,ja]=words[row.id],sub=el('small',ja)
     sub.lang='ja'
@@ -95,7 +145,7 @@
         if(!rows.length)privateLeaf.append(el('i','溪水潺潺，尚无人留话。'))
         for(const row of rows.reverse()){
           const time=new Date((row.slot+36)*900000).toISOString().slice(11,16)
-          privateLeaf.append(el('time',row.date+'　'+time),whisper(row))
+          privateLeaf.append(el('time',row.date+'　'+time),whisper(row),exchange(row))
         }
         book.showModal()
         book.scrollTop=0
@@ -118,18 +168,28 @@
     try{seen=localStorage.getItem(key)}catch{}
     const bubble=el('aside')
     bubble.id='stoneWhisper';bubble.hidden=true;bubble.setAttribute('role','status')
+    let dismissedSlot
+    const dismiss=el('button','收起')
+    dismiss.type='button';dismiss.className='stone-dismiss'
+    dismiss.onclick=()=>{dismissedSlot=lastRow?.slot;bubble.hidden=true}
     document.body.append(bubble)
-    let arrival=0,lastSlot,shownAt=0,lastRoom
+    let arrival=0,lastRow,shownAt=0,lastRoom,lastReply,canReply
     function listen(g,now){
       const row=live(g)
-      if(!row){bubble.hidden=true;lastSlot=null;return}
+      const enabled=!!row&&writable()
+      const choices=book.open&&privateLeaf.querySelector('.stone-choices')
+      if(choices&&(!enabled||choices.dataset.slot!==String(row.slot)))choices.remove()
+      if(!row){bubble.hidden=true;lastRow=null;return}
       const room=window.SanjoMountain?.indoor()
-      if(lastSlot!==row.slot||lastRoom!==room){
+      if(lastRow!==row||lastRoom!==room){
         lastRoom=room;shownAt=0
-        arrival=now;lastSlot=row.slot
-        bubble.replaceChildren(el('strong','漱玉石畔 · 私语'),whisper(row))
+        arrival=now;lastRow=row;lastReply=null
       }
-      bubble.hidden=(shownAt>0&&now-shownAt>=22000)||now-arrival<5000||document.hidden||
+      if(lastReply!==row.reply||canReply!==enabled||lastReply===null){
+        lastReply=row.reply;canReply=enabled;shownAt=0
+        bubble.replaceChildren(dismiss,el('strong','漱玉石畔 · 私语'),whisper(row),exchange(row))
+      }
+      bubble.hidden=dismissedSlot===row.slot||(shownAt>0&&now-shownAt>=32000)||now-arrival<5000||document.hidden||
         Array.from(document.querySelectorAll('dialog[open],#gardenCollection[open],.mountain-context button,#inspectionNote')).some(n=>n.getClientRects().length)||
         !!speech?.textContent.trim()||!!speech?.querySelector('button')||
         !!window.SanjoFestivalPlaying?.()||!!window.SanjoHistoricalPlaying?.()||!!window.SanjoMetaPlaying?.()
