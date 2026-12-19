@@ -4,6 +4,7 @@
 // Corpus format (window.SanjoChatTopics = [...]):
 //   { id, weight?: 1, cooldownDays?: 3,
 //     when?: { scenes?: ['veranda'], periods?: ['night'], weather?: ['rain'], seasons?: ['冬'],
+//              activities?: {'尊氏':'jizo','直义':'reading'}, // active in this scene
 //              needs?: 'yearAgo' | 'moonUp' | 'item:河石' },
 //     opener?: '尊氏' | '直義' | 'any',          // who starts; 'any' = picked by initiative
 //     beats: [ { who: 'A'|'B', 尊氏?: [ja, zh], 直義?: [ja, zh], ja?, zh?, alt?: [[ja, zh], ...], end?: 0.3 } ] }
@@ -88,6 +89,12 @@
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
     if (w.periods && !w.periods.includes(c.g.period)) return false;
+    // Present activities, not inferred from room or a past diary entry.
+    if (w.activities && !Object.entries(w.activities).every(([who,id]) => {
+      const actor = c.life?.actors?.[who];
+      return actor?.id === id && actor.status === 'active' && actor.scene === c.scene &&
+        !s.away?.[who === '尊氏' ? 'bro' : 'tada'];
+    })) return false;
     if (w.weather && !w.weather.includes(c.g.weather.kind)) return false;
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
