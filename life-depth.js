@@ -69,6 +69,17 @@
         Object.assign(cat,{action:'stretch',changed:slot});
         return;
       }
+      // Watching a leaf and pouncing need not be unrelated draws. On a
+      // dry veranda, a cat may follow its own interest for another slot
+      // instead of moving away. Sleep and visiting people keep priority.
+      if (!catAway && !wet && cat.scene === 'veranda' &&
+          Number.isInteger(cat.changed) && slot - cat.changed === 2 &&
+          ['watch','pounce'].includes(action) &&
+          ['watch','pounce'].includes(cat.action) &&
+          r('cat-leaf-sequence') < .40) {
+        Object.assign(cat,{action:cat.action === 'watch'?'pounce':'watch',changed:slot});
+        return;
+      }
       Object.assign(cat,{scene,action,changed:slot});
       if (!catAway && action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;
