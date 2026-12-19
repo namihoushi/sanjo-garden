@@ -47,7 +47,7 @@
     const naps = recentNaps(d,day);
     if (Array.isArray(d.catNaps)) d.catNaps=naps;
     // The cat ranges around the dwelling. It never appears on a distant trail.
-    if (cat.changed == null || slot - cat.changed >= 2) {
+    if (cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
       const sunlight = g.period === 'morning' && !wet;
       const choices = wet ? ['study','veranda'] : ['veranda','study'];
       // 炉端 (Claude): when someone has the hearth going, the cat may come in to the warm ash as well
@@ -60,6 +60,15 @@
       const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
       const action = actions[Math.floor(r('cat-act')*actions.length)];
+      // A cat that has actually napped here can stretch in place before
+      // moving on. Do not invent a wake-up from an undated/overnight sleep,
+      // prolong a nap the cat would rather continue, or keep a cold hearth.
+      if (!catAway && cat.action === 'sleep' && Number.isInteger(cat.changed) &&
+          slot - cat.changed === 2 && choices.includes(cat.scene) &&
+          action !== 'sleep' && r('cat-waking-stretch') < .45) {
+        Object.assign(cat,{action:'stretch',changed:slot});
+        return;
+      }
       Object.assign(cat,{scene,action,changed:slot});
       if (!catAway && action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;
