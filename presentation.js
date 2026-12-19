@@ -45,6 +45,8 @@
     if(id==='cat'){
       const ears=native.querySelector('path[d^="M294 330L304 336"]');
       if(ears)ears.classList.add('sanjo-dream-ear');
+      // 片目 (Claude, 2026-12-19): the closed 引目 of the sleeping cat; hidden only while it bats at the air
+      native.querySelector('path[d^="M298 352q3 2 6 0"]')?.setAttribute('data-cat-eyes','');
     }
     costume.append(native);
     body.append(hem,costume,added,art);
@@ -549,7 +551,14 @@
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
       r.body.setAttribute('transform',p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':'');
-      r.added.innerHTML=p.pose==='paw'?'<g data-cat-paw="" pointer-events="none"><path d="M-13 -9Q-29 -10 -44 -23Q-51 -25 -53 -19Q-48 -8 -23 0Z" fill="#fff5df" stroke="#8b745a" stroke-width="1.5"/></g>':'';
+      // 猫のひと遊び: while the paw is out the cat half wakes — the eye on the paw's side opens (amber, slit pupil,
+      // as in the 鳥獣戯画-like ink cats), the other stays a closed 引目. Native eyes at (298|309,352) → ground (-29|-18,-27).
+      const paw=p.pose==='paw';
+      const eyes=r.native.querySelector('[data-cat-eyes]');
+      if(eyes)eyes.style.display=paw?'none':'';
+      r.added.innerHTML=paw?'<g data-cat-paw="" pointer-events="none"><path d="M-13 -9Q-29 -10 -44 -23Q-51 -25 -53 -19Q-48 -8 -23 0Z" fill="#fff5df" stroke="#8b745a" stroke-width="1.5"/></g>'+
+        '<g data-cat-eye="" pointer-events="none"><path d="M-29.6 -26.4Q-26.2 -29.4 -22.6 -26.4Q-26.2 -24.2 -29.6 -26.4Z" fill="#e3c25c" stroke="#2a2622" stroke-width="1" stroke-linejoin="round"/>'+
+        '<ellipse cx="-26.1" cy="-26.5" rx=".7" ry="1.4" fill="#2a2622"/><path d="M-18 -27q3 2 6 0" fill="none" stroke="#2a2622" stroke-width="1" stroke-linecap="round"/></g>':'';
     }else poseArt(r,p,id);
     if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
         (r.last.x!==p.x || r.last.y!==p.y || p.pose==='walk' && r.last.token!==p.token)){
