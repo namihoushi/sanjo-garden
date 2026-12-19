@@ -31,17 +31,23 @@ async def visit(b, t, scene, setup):
     assert order[1] == order[0] + 1 and order[2] == order[1] + 1 and order[3] > order[2] and order[4] > order[3], order
     if OUT:
         os.makedirs(OUT, exist_ok=True)
-        await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'bay-{t[8:10]}-{setup}.png'))
+        await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'bay-{t[8:10]}-{t[11:13]}-{setup}.png'))
     await ctx.close()
     return info, errs
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
-        for day, pose, expected in [(13,'study',(True,135,True)), (10,'study',(False,19,True)), (13,'walk',(False,19,False))]:
-            state, errors = await visit(b, f'2026-06-{day}T12:00:00+09:00', 'study', pose)
-            print(day, pose, state, errors)
+        for day, hm, pose, expected in [(13,'12:00','study',(True,135,True)), (10,'12:00','study',(False,19,True)),
+                                        (13,'12:00','walk',(False,19,False)), (13,'18:40','study',(True,19,True))]:
+            state, errors = await visit(b, f'2026-06-{day}T{hm}:00+09:00', 'study', pose)
+            print(day, hm, pose, state, errors)
+            sky = state.pop('sky', None)
             assert not errors and state == dict(zip(('open','drop','papers'),expected))
+            # 窓の空 (Claude, 2026-12-19): an open panel carries the scene's sky; a shut one none
+            assert (sky is not None) == state['open'], sky
+            if hm == '18:40': assert sky != noon_sky, (sky, noon_sky)
+            if hm == '12:00' and state['open']: noon_sky = sky
         await b.close()
 
 asyncio.run(main())
