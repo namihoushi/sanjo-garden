@@ -131,13 +131,16 @@
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
     const side=p.id==='bro'?-1:1;
-    const down=look==='cat';
-    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):down?(busy?5:14):0))+'deg';
+    // 芽を見る (Claude, 2026-12-19): the shoot is a hand's height above the ground, so 'plant' is a look down,
+    // a little less than at the cat at their knees; the eyes drop toward where he faces.
+    const plant=look==='plant';
+    const down=look==='cat'||plant;
+    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):plant?10:down?(busy?5:14):0))+'deg';
     ink.style.display=look==='still'||p.amused?'none':'';
     const show=!!p.amused&&!artwork[p.id]?.[p.pose]?.expression;
     smile.style.display=show?'':'none';
     if(mouth)mouth.style.display=show?'none':'';
-    ink.style.transform='translate('+(down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
+    ink.style.transform='translate('+(plant?side:down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
   }
 
   const symbols={
@@ -405,6 +408,8 @@
       path('M-40 4 Q-44 44 -40 76 M-13 6 Q-15 46 -14 80 M13 6 Q15 46 14 80 M40 4 Q44 44 40 76',pleat)+
       foot(-22,false)+foot(24,false);
   }
+  // where the camellia's young shoot is drawn on the 廊下 (life-scene.js), and how far a pointing hand goes from the shoulder
+  const SHOOT=[773,324],SHOOT_REACH=96;
   function poseArt(r,p,id) {
     const facing=id==='bro'?-1:1;
     const near=id==='bro'?-26:23;
@@ -443,7 +448,7 @@
       else node.removeAttribute('transform');
     }
     if(head){
-      const tilt=p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(-facing*8):
+      const tilt=p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -461,7 +466,7 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
-    const reach=tug||p.shootWatch&&id==='tada'||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const reach=tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
@@ -494,7 +499,13 @@
       const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
     }
-    else if(p.shootWatch&&id==='tada')r.added.innerHTML='<g data-shoot-point="">'+arm(near*2.1,-38)+'</g>';
+    else if(p.shootPoint){
+      // 芽を指す (Claude, 2026-12-19): the hand goes out and down toward the shoot itself (SHOOT, stage coords), as far
+      // as an arm reaches, so it reads as pointing at the ground by the camellia rather than a hand held at the chest.
+      const ox=-near*.75,oy=-63,tx=(SHOOT[0]-p.x)/p.scale*flip,ty=(SHOOT[1]-p.y)/p.scale+bottom;   // the torso is lifted by `bottom` when standing
+      const dist=Math.hypot(tx-ox,ty-oy)||1,len=Math.min(dist,SHOOT_REACH);
+      r.added.innerHTML='<g data-shoot-point="">'+arm(ox+(tx-ox)/dist*len,oy+(ty-oy)/dist*len)+'</g>';
+    }
     else if(p.pose==='read')r.added.innerHTML=arm(near,-42)+prop('book',near,-47)+hand(near-13,-42);
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
       prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
@@ -528,7 +539,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -869,6 +880,9 @@
       // Both turn toward the camellia without moving their feet. The monk's existing
       // flowers pose already reaches in dango; the scroll rig adds a bare hand.
       if(shootWatch)p.toward=1;
+      // 直义 points only when nobody stands between him and the shoot: with 尊氏 already beside the camellia
+      // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
+      p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       p.catWatch=p.id===observer&&!artwork[p.id]?.[p.pose]?.expression;
       move(rigs[p.id],p,scene);
     }
