@@ -88,7 +88,7 @@
       if(company?.sleep?.near && pose==='sleep')foot=[x+(i?-8:12),y+(i?11:2)];
       if(['lean','sleeve','play'].includes(company?.kind) && zone===company.room)
         foot=[x+(i?-12:12),y+(i?13:-3)];
-      return {id,who:i?'慧源':'尊氏',zone,pose,action,foot,away:Boolean(away)};
+      return {id,who:i?'直义':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }
   const api={W,H,sites,routes,route,travel,sample,camera,cast};

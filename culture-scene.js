@@ -67,10 +67,10 @@
       if (k.notes.length) for (const n of k.notes) lines.push(n.date+' · '+n.text);
       else lines.push('尚待再看。');
     }
-    if (c?.plum) lines.push(c.plum.planted+' · 慧源栽白梅。');
+    if (c?.plum) lines.push(c.plum.planted+' · 直义栽白梅。');
     for (const packet of Object.values(c?.packets || {}))
-      lines.push(packet.date+' · 慧源收起一包落梅。'+(packet.shown?'后来打开给兄长看。':''));
-    if (c?.branch) lines.push(c.branch.date+' · 慧源把一枝白梅留在尊氏案旁。');
+      lines.push(packet.date+' · 直义收起一包落梅。'+(packet.shown?'后来打开给兄长看。':''));
+    if (c?.branch) lines.push(c.branch.date+' · 直义把一枝白梅留在尊氏案旁。');
     if (c?.leaf) lines.push(c.leaf.date+' · 尊氏包藏松径拾来的叶。');
     for (const [who,tastes] of Object.entries(c?.tastes || {}))
       for (const note of Object.values(tastes)) if (note.visits>1) lines.push(who+' · '+note.last+' · '+note.detail);

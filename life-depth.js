@@ -152,7 +152,7 @@
       if (stone.place!=='study') {
         stone.place='study';
         stone.firstUse=slot;
-        entry(h,g,slot,{id:'stone-paper',text:'慧源把尊氏从溪边拾回的圆石移到案上，压住了卷角。',
+        entry(h,g,slot,{id:'stone-paper',text:'直义把尊氏从溪边拾回的圆石移到案上，压住了卷角。',
           participants:['直义'],fact:'paperweight',scene:'study'});
       }
     }
@@ -161,7 +161,7 @@
     if (painting && together && !painting.shown && slot-painting.slot>=2) {
       painting.shown=g.date;
       painting.uses['直义']={count:1,first:g.date,last:g.date};
-      entry(h,g,slot,{id:'show-painting',text:'尊氏给慧源看了收笔的地藏画；慧源把画挪到明处端详。',
+      entry(h,g,slot,{id:'show-painting',text:'尊氏给直义看了收笔的地藏画；直义把画挪到明处端详。',
         participants:['尊氏','直义'],fact:'painting-shown',scene:'study'});
       return;
     }
@@ -200,7 +200,7 @@
         const notes=d.notes[who] ||= {};
         if (!notes.scroll || (notes.scroll.status==='open' && slot-notes.scroll.slot>96*120)) {
           notes.scroll={status:'open',slot,date:g.date,question:'同一处溪岸，何时看得见低石'};
-          entry(h,g,slot,{id:'reading-question',text:who==='直义'?'慧源掩卷，想起溪边那块时现时隐的低石。':'尊氏放下书卷，想起溪水漫过石头时的声响。',participants:[who],scene:'study'});
+          entry(h,g,slot,{id:'reading-question',text:who==='直义'?'直义掩卷，想起溪边那块时现时隐的低石。':'尊氏放下书卷，想起溪水漫过石头时的声响。',participants:[who],scene:'study'});
         }
       }
       note(h,who,observations(h,actor,g,slot,day),actor,g,slot,entry);

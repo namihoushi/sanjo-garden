@@ -183,7 +183,22 @@
   function folio(){
     const pages=el('section')
     pages.className='hall-pages'
-    const rows=s.livingHistory?.hallLeaves||[]
+    const h=s.livingHistory
+    const notes=h?.practice?.notes||[]
+    if(notes.length){
+      const journal=el('details')
+      journal.id='hallDays'
+      journal.append(el('summary','山居日课 · 堂前小事'))
+      journal.append(el('i','诵经已至第 '+(h.practice.readings||0)+' 段　·　抄经收卷 '+(h.traces?.sutra||0)+' 次'))
+      for(const note of notes.slice().reverse()){
+        const page=el('article')
+        page.append(el('time',note.date+'　'+({shrine:'小佛堂',veranda:'廊下',study:'书斋',bedroom:'寝所'})[note.scene]))
+        for(const line of note.lines)page.append(el('div',line))
+        journal.append(page)
+      }
+      pages.append(journal)
+    }
+    const rows=h?.hallLeaves||[]
     pages.append(el('h3','佛堂拾遗 · 香灯小笺'))
     if(!rows.length)pages.append(el('p','还没有小笺。待有人上山，再来翻翻。'))
     for(const r of rows.slice().reverse()){

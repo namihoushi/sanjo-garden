@@ -11,7 +11,7 @@
   const viewMenu = document.createElement('nav');
   viewMenu.id = 'livingViews';
   viewMenu.setAttribute('aria-label','观察小院');
-  for (const [id, label] of [['auto','随景'],['respect','尊氏'],['monk','慧源']]) {
+  for (const [id, label] of [['auto','随景'],['respect','尊氏'],['monk','直义']]) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
@@ -100,7 +100,7 @@
     }
     const lines = Object.entries(h.actors).map(([who,actor])=>{
       const name=SanjoLife.projects.find(p=>p.id===actor.id)?.name || SanjoLife.ordinary[actor.id]?.name;
-      return (who==='直义'?'慧源':who)+' · '+(actor.scene===scene?'':sceneNames[actor.scene]+' / ')+name;
+      return who+' · '+(actor.scene===scene?'':sceneNames[actor.scene]+' / ')+name;
     });
     document.getElementById('lifeStatus').textContent=lines.join('　');
   };
