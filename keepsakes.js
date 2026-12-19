@@ -9,6 +9,9 @@
     'young-scroll':['长卷/小时候同看一卷书，我总想知道后面如何，手先伸了出去。直义便用胳膊压住纸。今日他又压住了。','慢些/幼时兄上展卷极快，我读不及，只好把卷子按住。如今仍须按住。只是这回，他等了我。'],
     'first-brow':['眉间/直义读书，眉间有一道纹。趁他低头，拿余纸勾了几笔。','何事/兄上今日频频看我。问他，只说无事。'],
     'finish-brow':['补一笔/先前画直义，眼睛一直空着。今日见他从卷上抬眼，才知道该怎样落笔。',null],
+    'portrait-seen':['眉眼/把小像给直义看，他说眉间那一笔倒像是在审案。纸原是余纸，竟教我画出个三条殿来。','小像/兄上画了我。我只说眉间颇像从前审案时的样子。原来读书也是这副面孔。'],
+    'portrait-question':['似处/直义问我，何以只画他低头的时候。我说抬头时怕被他看见。他便笑了。','低头/看了兄上的小像，问何以偏画低头时。他说怕我看见。这样说来，作画之人倒也颇忙。'],
+    'portrait-decline':['收纸/本欲把小像给直义看。他正要展卷，我便把纸收回自己案上。','卷首/兄上要给我看一张小画。我正想读书，便请他自行收着。并未见画。'],
     'sleeping-paw':['一团/画到尾巴，猫却翻了个身。只好把尾巴圈回来。',null]
   };
   const notes=[
@@ -16,6 +19,26 @@
     ['再看卷首','把来客入门至辞去的几行抄在一处。「我」字两见，后一次却在门外。'],
     ['试读','将两人的话分作两行，读至门前，恰好各自道别。旧点仍留着，好叫下次读的人也疑一疑。']
   ];
+  // Offer the actual completed sketch once, not repeatedly after a refusal.
+  // Neither the offer nor the reply changes the ongoing activity or gives a reward.
+  function portraitOffer(h,g,slot,log,k,b,t){
+    if(!k.finished||k.finished>=g.date||k.portraitOffer||h.invitation||
+       b?.status!=='active'||b.scene!=='study'||b.id!=='jizo'||
+       t?.status!=='active'||t.scene!=='study'||t.id!=='reading'||t.since!==slot||
+       !['morning','noon','afternoon'].includes(g.period)||
+       h.recent?.some(e=>e.slot===slot))return;
+    let hash=slot^0x811c9dc5;
+    for(const c of (h.seed||'')+'portrait-offer')hash=Math.imul(hash^c.charCodeAt(0),16777619);
+    const choice=((hash^(hash>>>16))>>>0)%3;
+    const id=['portrait-seen','portrait-question','portrait-decline'][choice];
+    const lines=[
+      '尊氏将画好的小像递给直义。直义端详片刻，说眉间那一笔倒像从前审案时的模样。',
+      '直义接过兄长递来的小像，问何以只画低头时。尊氏说，抬头时怕被他看见。直义笑了。',
+      '尊氏问直义要不要看一张小画。直义说正想读书，请兄长自行收着；尊氏便收了回去。'
+    ];
+    k.portraitOffer={date:g.date,slot,reply:id};
+    log(id,lines[choice],names.slice());
+  }
   function settle(h,g,slot,entry,away){
     const [b,t]=names.map(n=>h.actors[n]);
     const at=a=>a?.status==='active'&&a.scene==='study';
@@ -86,6 +109,7 @@
       today.sketch='cat';
       log('sleeping-paw','猫在书斋睡着，尊氏在纸边画了它。',[names[0]]);
     }
+    portraitOffer(h,g,slot,log,k,b,t);
   }
   function sketch(kind){
     const cat=kind==='cat';
