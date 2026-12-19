@@ -148,3 +148,31 @@ console.log('hat recall ok');
   delete s.chatSeen[id];
  }
  console.log('nap observations ok');
+
+// Shared study talk must reflect both actual active projects, even on reprise.
+for(const [id,activity,opener] of [
+ ['gpt-study-page-and-brush','reading','尊氏'],
+ ['gpt-study-two-brushes','sutra','直義']
+]){
+ const t=all.find(x=>x.id===id);
+ const c=ctx('study');
+ c.life.actors={'尊氏':{id:'jizo',status:'active',scene:'study'},'直义':{id:activity,status:'active',scene:'study'}};
+ assert.ok(t);assert.equal(t.opener,opener);assert.equal(t.cooldownDays,2);
+ assert.ok(t.beats.every(b=>b.ja&&b.zh));
+ assert.ok(fits(t,c));assert.ok(fits(t,c,true));
+ for(const who of ['尊氏','直义']){
+  for(const patch of [{id:'rest'},{status:'paused'},{scene:'veranda'}]){
+   const bad={...c,life:{...c.life,actors:{...c.life.actors,[who]:{...c.life.actors[who],...patch}}}};
+   assert.equal(fits(t,bad),false);assert.equal(fits(t,bad,true),false);
+  }
+  const missing={...c.life.actors};delete missing[who];
+  assert.equal(fits(t,{...c,life:{...c.life,actors:missing}}),false);
+  s.away={[who==='尊氏'?'bro':'tada']:true};assert.equal(fits(t,c,true),false);delete s.away;
+ }
+ assert.equal(fits(t,{...c,g:{...c.g,period:'night'}}),false);
+ assert.equal(fits(t,{...c,scene:'veranda'}),false);
+ s.chatSeen[id]=date;assert.equal(fits(t,c),false);assert.ok(fits(t,c,true));
+ s.chatSeen[id]=new Date(Date.parse(date)-2*864e5).toISOString().slice(0,10);assert.ok(fits(t,c));
+ delete s.chatSeen[id];
+}
+console.log('independent study activities ok');
