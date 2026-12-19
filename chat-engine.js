@@ -230,15 +230,25 @@
   // Recall only a dated, previously played scene; the object need not still be there.
   function sharedMemoryTopic(c,rng=Math.random) {
     const stories = [
-      {event:'portrait-seen',scene:'study',opener:'尊氏',sharedPortrait:true,lines:[
+      {event:'portrait-seen',scene:'study',opener:'尊氏',sharedArtwork:true,lines:[
         ['直義、あの眉間の皺は、書を読んでおる時にも出るのか。','直义，读书的时候，眉间也会有那道纹么？'],
         ['兄上のお描きになった絵で、初めて知りました。','看了兄长画的那幅画，我才知道呢。'],
         ['うむ。書のほうは、何も申し開きをせぬがな。','嗯。不过书可不会为自己辩解啊。'],
         ['ふふ。書に罪はございませぬ。','呵呵。书可没有罪。']]},
-      {event:'portrait-question',scene:'study',opener:'直義',sharedPortrait:true,lines:[
+      {event:'portrait-question',scene:'study',opener:'直義',sharedArtwork:true,lines:[
         ['兄上、今度は私が見ておるところでお描きになれば。','兄长，下回不妨当着我的面画。'],
         ['うむ、見られておっては、わしの手が止まるかもしれぬ。','嗯，被你看着，说不定我的笔就停住了。'],
         ['では、私も書を読んでおりましょう。','那么，我还是读我的书吧。']]},
+      {event:'hat-seen',scene:'study',opener:'直義',sharedArtwork:true,daylight:true,lines:[
+        ['兄上、先日の烏帽子、傾いたほうがお好みでしたね。','兄长，前些日子那两顶乌帽子，您倒更喜欢歪的那顶。'],
+        ['うむ。人がかぶれば、いくらかは傾くものじゃ。','嗯。人戴上去，总会有些歪斜嘛。'],
+        ['では、形ばかり整えても、まだ足りませぬね。','那么，光把形画端正，倒还不够呢。'],
+        ['お前の絵は、あのままでよいぞ。','你的画就那么着，很好。']]},
+      {event:'hat-joke',scene:'study',opener:'尊氏',sharedArtwork:true,daylight:true,lines:[
+        ['直義、あの二つの烏帽子は、どちらもわしのか。','直义，那两顶乌帽子都是我的？'],
+        ['はい。絵の中なら、兄上も二つお持ちになれます。','是啊。若在画里，兄长也可以有两顶。'],
+        ['それでは頭がもう一つ要るな。','那可还得有另一颗脑袋。'],
+        ['一度にお召しにならずともよいのです。','您倒也不必同时戴上。']]},
       {event:'shoot-guess',scene:'veranda',opener:'直義',lines:[
         ['兄上、先日の芽は何の芽でしょうね。','兄长，前些日子那截小芽，究竟是什么呢？'],
         ['葉が開くまで待つのであったな。','说好了等叶子舒展再看嘛。'],
@@ -275,13 +285,13 @@
     const today = Date.parse(c.g.date);
     const available = stories.filter(story=>story.scene===c.scene).map(story=>{
       const seen = (s.chatSeen || {})['shared-recall-'+story.event];
-      // Completed portrait viewings are recorded as public simulation milestones.
+      // Completed shared artwork viewings are recorded as public simulation milestones.
       // Never derive a shared memory from a private sketch, a refusal or a stone whisper.
-      const records = story.sharedPortrait && Array.isArray(c.life.milestones)
+      const records = story.sharedArtwork && Array.isArray(c.life.milestones)
         ? [...c.life.milestones,...history] : history;
       const row = records.findLast(row=>{
         if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
-        if(story.sharedPortrait && (row.source!=='simulation' || row.scene!=='study' ||
+        if(story.sharedArtwork && (row.source!=='simulation' || row.scene!=='study' ||
           !Array.isArray(row.participants) || row.participants.length!==2 ||
           !['尊氏','直义'].every(who=>row.participants.includes(who)))) return false;
         const played = Date.parse(row.date), age = (today-played)/864e5;
@@ -292,7 +302,7 @@
     }).filter(entry=>entry.row);
     const choices=available.map(({story,row})=>({
       id:'shared-recall-'+story.event, opener:story.opener, scene:story.scene,
-      cooldownDays:3, when:{scenes:[story.scene]},
+      cooldownDays:3, when:{scenes:[story.scene],...(story.daylight?{periods:['morning','noon','afternoon']}: {})},
       beats:story.lines.map(([ja,zh],i)=>({who:i%2?'B':'A',ja,zh,
         act:i===0?'recall':'respond',status:i===0?'witnessed':'response',
         evidence:row.date,replyTo:i?i-1:null}))
