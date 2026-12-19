@@ -13,6 +13,9 @@
     'portrait-question':['似处/直义问我，何以只画他低头的时候。我说抬头时怕被他看见。他便笑了。','低头/看了兄上的小像，问何以偏画低头时。他说怕我看见。这样说来，作画之人倒也颇忙。'],
     'portrait-decline':['收纸/本欲把小像给直义看。他正要展卷，我便把纸收回自己案上。','卷首/兄上要给我看一张小画。我正想读书，便请他自行收着。并未见画。'],
     'hat-study':[null,'烏帽子/兄上正在执笔，我便另取余纸描了两顶乌帽子。一顶端端正正，另一顶有意画歪。后一顶倒更有趣。'],
+    'hat-seen':['一正一斜/直义给我看了两顶乌帽子。问哪一顶好，我指了歪的那顶。端正的倒像还没人戴过。','戴过/把那两顶乌帽子给兄上看。他说歪的倒像有人戴过。我先前只顾着看斜度，竟未想到这一层。'],
+    'hat-joke':['帽子/直义画了两顶帽子。我问歪的那顶是不是我的。他说，只要我肯戴正，便都是我的。','两顶/兄上问哪一顶是他的。我说，两顶都是，端正与否只在兄上一念之间。'],
+    'hat-decline':['未展/直义问我要不要看一张小图。笔下墨尚未干，便请他自行收着。','收卷/原想给兄上看一张小图。他正执笔，我便仍旧收好。'],
     'sleeping-paw':['一团/画到尾巴，猫却翻了个身。只好把尾巴圈回来。',null]
   };
   const notes=[
@@ -38,6 +41,29 @@
       '尊氏问直义要不要看一张小画。直义说正想读书，请兄长自行收着；尊氏便收了回去。'
     ];
     k.portraitOffer={date:g.date,slot,reply:id};
+    log(id,lines[choice],names.slice());
+  }
+  // A drawing belongs to its maker. A private decision creates no shared event.
+  // The brother may decline an unspecified picture without learning its contents.
+  function hatOffer(h,g,slot,log,k,b,t){
+    const age=(Date.parse(g.date)-Date.parse(k.hatSketch))/864e5;
+    if(!k.hatSketch||!Number.isFinite(age)||age<2||k.hatOffer||h.invitation||
+       b?.status!=='active'||b.scene!=='study'||b.id!=='jizo'||!(b.since<slot)||
+       t?.status!=='active'||t.scene!=='study'||t.id!=='reading'||!(t.since<slot)||
+       !['morning','noon','afternoon'].includes(g.period)||
+       h.recent?.some(e=>e.slot===slot))return;
+    let hash=slot^0x811c9dc5;
+    for(const c of (h.seed||'')+'hat-offer')hash=Math.imul(hash^c.charCodeAt(0),16777619);
+    const choice=((hash^(hash>>>16))>>>0)%4;
+    const id=['hat-private','hat-seen','hat-joke','hat-decline'][choice];
+    k.hatOffer={date:g.date,slot,reply:id};
+    if(choice===0)return;
+    const lines=[
+      null,
+      '直义取出自己画的两顶乌帽子。尊氏指了指歪的那顶，说端正的倒像还没人戴过。',
+      '直义将乌帽子小图递给尊氏。尊氏问歪的那顶是不是自己的。直义说，只要兄长肯戴正，便都是。',
+      '直义问兄长要不要看一张小图。尊氏正执笔，请他自行收着，直义便将纸收好。'
+    ];
     log(id,lines[choice],names.slice());
   }
   function settle(h,g,slot,entry,away){
@@ -111,6 +137,7 @@
       log('sleeping-paw','猫在书斋睡着，尊氏在纸边画了它。',[names[0]]);
     }
     portraitOffer(h,g,slot,log,k,b,t);
+    hatOffer(h,g,slot,log,k,b,t);
     // An independent private sketch; the tilt is imagined, not a witnessed fact.
     if(art&&read&&t.since<slot&&!k.hatSketch&&k.finished&&k.finished<g.date&&
        k.memory!==g.date&&k.portraitOffer?.date!==g.date&&!h.invitation&&
