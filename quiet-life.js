@@ -139,6 +139,18 @@
     }
     if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
        &&second%(bro?13:19)<(bro?4:3))return 'cat';
+    // Resting beside someone at work can be a quiet pleasure in its own
+    // right. The resting person may watch for a few seconds without asking
+    // for attention; the worker's own rhythm remains unchanged.
+    if(!speaker&&['sit','watch'].includes(p.pose)&&peer?.visible&&!peer.company&&
+       workPoses.includes(peer.pose)&&Number.isSafeInteger(p.token)&&p.token>0&&
+       Number.isSafeInteger(peer.token)&&peer.token>0&&p.token%5===0&&
+       Number.isFinite(p.x)&&Number.isFinite(peer.x)&&
+       (bro?p.x-peer.x:peer.x-p.x)>=70&&Math.abs(p.x-peer.x)<=230&&
+       Number.isFinite(p.y)&&Number.isFinite(peer.y)&&Math.abs(p.y-peer.y)<=55){
+      const phase=(second+p.token%23+(bro?0:13))%83;
+      if(phase>=51&&phase<57)return 'glance';
+    }
     // A rare shared glance while both remain absorbed in their own work.
     // One looks up first; the other may meet that gaze, then both return to work.
     if(busy&&!speaker&&peer?.visible&&!peer.company&&workPoses.includes(peer.pose)&&
