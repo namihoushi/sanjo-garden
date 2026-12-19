@@ -189,6 +189,28 @@
   }
 
   // One optional memory, measured in simulation slots even during catch-up.
+  // A private stop on a walk already chosen. Never route these words through entry().
+  function visitStone(state,h,g,slot){
+    if(!visible(state)||state.storyCaption||h.invitation||['rain','snow'].includes(g.weather.kind))return;
+    const who=people.find(w=>h.actors[w].id==='listen'&&h.actors[w].scene==='stream');
+    if(!who||people.some(w=>w!==who&&h.actors[w].scene==='stream'))return;
+    const rows=h.stoneWords||[],mine=rows.filter(r=>r.who===who);
+    if(slot-rows.at(-1)?.slot<12||mine.at(-1)?.date===g.date)return;
+    const elder=who==='尊氏',used=mine.slice(-2).map(r=>r.id);
+    const events=elder?{decline:'later','sleeve-6':'book','sleeve-8':'pat','sleeve-16':'cat','sleeve-14':'page'}:
+      {'tea-together':'tea','hearth-together':'fire','sleeve-9':'tea','sleeve-13':'willow'};
+    const source=h.recent.slice().reverse().find(e=>e.slot<slot&&slot-e.slot<=96&&
+      (e.id!=='decline'||e.participants?.[0]===who)&&people.every(w=>e.participants?.includes(w))&&events[e.id]&&!used.includes(events[e.id])&&
+      (!e.id.startsWith('sleeve-')||h.banter?.slot===e.slot)&&!mine.some(r=>r.sourceSlot===e.slot));
+    const draw=k=>random(slot,(h.seed||'')+who+'漱玉'+k);
+    if(draw('来')>=(source ? .85 : .32))return;
+    const pool=(elder?['draw','water','stone','nap']:['read','listen','slow','pray']).filter(id=>!used.includes(id));
+    const id=source?events[source.id]:pool[Math.floor(draw('话')*pool.length)];
+    rows.push({who,slot,date:g.date,id,...(source?{sourceSlot:source.slot}:{})});
+    h.stoneWords=rows.slice(-12);
+    h.actors[who].stoneVisit=slot;
+  }
+
   function mischief(h,g,slot,catAway){
     const old=h.banter;
     if(old?.pending && slot-old.slot>192)old.pending=false;
@@ -344,6 +366,7 @@
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
         mischief(h,g,slot,!!state.away?.cat);
+        visitStone(state,h,g,slot);
         Inner.settle(h,g,slot,random,!!state.away?.cat);
       }
       if(state.daybook)Daybook?.observe(state,h,g,slot);

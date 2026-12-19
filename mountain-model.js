@@ -78,6 +78,9 @@
       else if(s.pose==='walk'){zone='stream';pose='walk';action='沿溪散步';}
       const [x,y]=sites[zone].at;
       let foot=zone==='veranda'&&pose==='flowers'?[652,513]:[x+(i? -19:17),y+(i?14:-7)];
+      if(awake&&zone==='stream'&&actor?.stoneVisit!=null&&actor.stoneVisit===s.livingHistory?.cursor){
+        foot=[1000,560];action='在漱玉旁说话';
+      }
       if(company?.sleep?.near && pose==='sleep')foot=[x+(i?-8:12),y+(i?11:2)];
       if(['lean','sleeve','play'].includes(company?.kind) && zone===company.room)
         foot=[x+(i?-12:12),y+(i?13:-3)];

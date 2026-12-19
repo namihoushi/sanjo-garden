@@ -64,6 +64,9 @@
       const outdoor=scene==='pines'||scene==='stream'||scene==='veranda'&&pose==='flowers';
       if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
       let toward=id==='bro'?-1:1;
+      if(scene==='stream'&&visible&&autonomous&&!shared&&actor.stoneVisit!=null&&actor.id==='listen'&&actor.stoneVisit===h.cursor){
+        x=space.stone[0]-130;y=space.stone[1]+44;toward=1;pose='talk';
+      }
       if (pose==='flowers') toward=1;
       if (outdoor && pose==='walk') {
         toward=1;
