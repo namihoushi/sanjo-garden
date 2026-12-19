@@ -82,3 +82,46 @@ assert.equal(legacy.garden.cat.action,'watch');
 const other=nap();other.garden.cat.action='watch';wake(other,9602);
 assert.equal(other.garden.cat.action,'watch');
 console.log('cat waking transitions ok');
+
+ // A dry veranda permits a short watch/pounce sequence, without replacing
+ // a choice to sleep, stretch or join a person; no invented past activity.
+const leaf=(action='watch',scene='veranda',changed=9600)=>{
+  const x=h();x.garden.cat={scene,action,changed};return x;
+};
+const leafStep=(x,slot=9602,{chance=.1,act=.99,wet=false,away=false}={})=>
+  Depth.daylight(x,g,slot,100,wet,(_,salt)=>salt.endsWith('cat-leaf-sequence')?chance:
+    salt.endsWith('cat-act')?act:salt.endsWith('cat-placeveranda')?.1:.9,()=>{},away);
+const leafCat=leaf();
+leafStep(leafCat,9601);
+assert.equal(leafCat.garden.cat.action,'watch');
+leafStep(leafCat);
+assert.deepEqual(leafCat.garden.cat,{scene:'veranda',action:'pounce',changed:9602});
+assert.deepEqual(leafCat.depth.catSpots,{});
+assert.deepEqual(leafCat.actors,{});
+const leafReload=JSON.parse(JSON.stringify(leafCat));
+leafStep(leafCat,9602);
+assert.equal(leafCat.garden.cat.action,'pounce');
+leafStep(leafCat,9604);leafStep(leafReload,9604);
+assert.deepEqual(leafCat,leafReload);
+assert.deepEqual(leafCat.garden.cat,{scene:'veranda',action:'watch',changed:9604});
+for(const opts of [{chance:.9},{wet:true},{away:true}]){
+  const x=leaf();leafStep(x,9602,opts);
+  assert.equal(x.garden.cat.scene,'study');assert.equal(x.garden.cat.action,'watch');
+}
+for(const x of [leaf('watch','study'),leaf('watch','veranda',9500),leaf('sleep')]){
+  leafStep(x,9602,{chance:.1}); 
+  if(x.garden.cat.action==='stretch')continue; // existing waking transition remains authoritative
+  assert.equal(x.garden.cat.scene,'study');assert.equal(x.garden.cat.action,'watch');
+}
+const oldLeaf=leaf();delete oldLeaf.garden.cat.changed;leafStep(oldLeaf);
+assert.equal(oldLeaf.garden.cat.scene,'study');
+const sleepLeaf=leaf();leafStep(sleepLeaf,9602,{act:0});
+assert.equal(sleepLeaf.garden.cat.action,'sleep');
+assert.equal(sleepLeaf.garden.cat.scene,'study');
+const stretchLeaf=leaf();leafStep(stretchLeaf,9602,{act:.3});
+assert.equal(stretchLeaf.garden.cat.action,'stretch');
+assert.equal(stretchLeaf.garden.cat.scene,'study');
+const nearLeaf=leaf();nearLeaf.actors={'尊氏':{scene:'study',status:'active'}};
+leafStep(nearLeaf);assert.equal(nearLeaf.garden.cat.action,'near');
+assert.equal(nearLeaf.garden.cat.scene,'study');
+console.log('cat leaf sequence ok');
