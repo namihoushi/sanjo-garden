@@ -32,7 +32,12 @@ async def main():
         await a.get_by_text('到溪边近看',exact=True).click()
         await a.clock.run_for(7200)
         line=a.locator('#stoneWhisper')
-        if OUT:await a.screenshot(path=OUT+'/visit.png')
+        assert await line.locator('.stone-choices button').count()==2
+        await line.locator('.stone-choices button').first.click()
+        await a.clock.run_for(1100)
+        assert '倒真是我先笑了' in await line.inner_text()
+        assert await a.evaluate("JSON.parse(localStorage.getItem('sanjo-life-v2')).livingHistory.stoneWords.at(-1).reply")==0
+        if OUT:await a.screenshot(path=OUT+'/reply.png')
         assert await line.is_visible()
         await a.evaluate("s.livingHistory.actors['尊氏'].scene='stream'")
         await a.clock.run_for(1100)
@@ -41,6 +46,32 @@ async def main():
         await a.click('#inspectionNote .stone-open')
         await a.click('#stoneLetters summary')
         assert '哪个字上笑' in await a.inner_text('#stoneLetters')
+        assert '倒真是我先笑了' in await a.inner_text('#stoneLetters')
+        await a.click('#stoneBook header button')
+        await a.evaluate('''()=>{
+          const h=s.livingHistory
+          ;[h.actors['尊氏'],h.actors['直义']]=[h.actors['直义'],h.actors['尊氏']]
+          h.actors['直义'].scene='study'
+          h.stoneWords=[{slot:h.cursor,date:garden().date,who:'尊氏',id:'pat'}]
+          document.querySelector('#inspectionNote').hidden=true
+          paint()
+        }''')
+        await a.clock.run_for(7200)
+        first=line.locator('.stone-choices button').first
+        assert '状纸' in await first.inner_text()
+        await a.evaluate('''()=>{
+          s.livingHistory.actors['直义'].scene='stream'
+          document.querySelector('#stoneWhisper .stone-choices button').click()
+        }''')
+        assert await a.evaluate("s.livingHistory.stoneWords[0].reply===undefined")
+        await a.clock.run_for(1200)
+        await a.evaluate("s.livingHistory.actors['直义'].scene='study'")
+        await a.clock.run_for(7100)
+        await first.click()
+        assert '那一行' in await line.inner_text()
+        await line.locator('.stone-dismiss').click()
+        await a.clock.run_for(1500)
+        assert not await line.is_visible()
         assert not errors,errors[:3]
         await b.close()
         print('OK')
