@@ -155,4 +155,31 @@ window.SanjoChatTopics = [
   {"id":"gpt-rain-counting","opener":"直義","when":{"scenes":["veranda"],"weather":["rain"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、雨の音を数えようとすると、かえって聞き分けられませぬね。","zh":"兄长，想数雨声的时候，反倒分辨不出来呢。"},{"who":"B","ja":"では、数えずに聞くか。","zh":"那便不数，只听吧。"},{"who":"A","ja":"いえ、もう少し試してみたいのです。","zh":"不，我还想再试试。"},{"who":"B","ja":"そうか。わしは聞いておるぞ。","zh":"这样啊。那我就听着。"}]},
   {"id":"gpt-cap-mischief","opener":"直義","when":{"scenes":["veranda"],"periods":["morning","noon","afternoon"]},"cooldownDays":2,"beats":[{"who":"A","ja":"兄上、烏帽子が曲がっていたら、直してもよろしゅうございますか。","zh":"兄长，倘若乌帽子戴歪了，我可以替您扶正吗？"},{"who":"B","ja":"うむ。では、わざと曲げておこうか。","zh":"嗯，那我索性故意戴歪吧。"},{"who":"A","ja":"それなら、ご自分でお直しください。","zh":"那就请您自己扶正吧。"},{"who":"B","ja":"はは、これはいかぬ。","zh":"哈哈，这可不成。"}]},
   {"id":"gpt-cat-dream-guess","opener":"尊氏","when":{"scenes":["veranda","robata"],"needs":"cat-asleep"},"cooldownDays":2,"beats":[{"who":"A","ja":"直義、猫の夢にも猫は出てくるかの。","zh":"直义，猫的梦里也会有猫吗？"},{"who":"B","ja":"出てくるとしたら、兄上も私も猫にはどう見えているのでしょうね。","zh":"若是有，不知在猫眼里，兄长和我又是什么模样呢？"},{"who":"A","ja":"大きな猫ではないか。","zh":"不就是两只大猫吗？"},{"who":"B","ja":"……そういうことにしておきましょう。","zh":"……姑且就这么认为吧。"}]},
+  {id:'shuseki-leisure',title:'退隐之后',opener:'直義',when:{scenes:['veranda','stream'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
+    {who:'A',ja:'天意殿は、隠居をお望みでしたね。',zh:'天意殿曾说，想早些退隐。'},
+    {who:'B',ja:'うむ。',zh:'嗯。'},
+    {who:'A',ja:'花札の次は庭の普請。隠居なさっても、休めましょうか。',zh:'才添了花札，又要修庭院。退隐之后，果真能歇得下来么？'},
+    {who:'B',ja:'わしも暇ができれば絵を描くぞ。',zh:'我得了闲，也要拿起画笔呀。'},
+    {who:'A',ja:'……筆を置く時も、ご自分でお決めになれる。',zh:'……何时搁笔，也由自己做主。'}
+  ]},
+  {id:'shuseki-robes',title:'天意之财用',opener:'直義',when:{scenes:['study','veranda'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
+    {who:'A',ja:'一つ、倹約できそうなものがございます。',zh:'有一项开支，或可稍加节省。'},
+    {who:'B',ja:'何じゃ。',zh:'哪一项？'},
+    {who:'A',ja:'兄上のご衣裳にございます。',zh:'兄上的衣装。'},
+    {who:'B',ja:'それはまず、漱玉殿に伺わねば。',zh:'此事恐怕须先问过漱玉殿。'},
+    {who:'A',ja:'なぜです。',zh:'为何？'},
+    {who:'B',ja:'わしが着替えるのを、楽しみにしておられる。たぶんな。',zh:'她喜欢看我换新衣裳。……大概。'}
+  ]},
+  {id:'shuseki-works',title:'建设部奏状',opener:'尊氏',when:{scenes:['study','veranda'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
+    {who:'A',ja:'直義、普請の報告に、何と書こう。',zh:'直义，建设部的奏状怎么写？'},
+    {who:'B',ja:'花札、六十枚。猫の寝所は……数え切れませぬ。',zh:'花札六十枚。猫的卧处……不胜枚举。'},
+    {who:'A',ja:'お前の頭を撫でた数は、わしが書こう。',zh:'至于摸了你几次脑袋，由我来写。'},
+    {who:'B',ja:'……なぜそれが普請のうちに入るのです。',zh:'……末项何故亦在营造之列？'}
+  ]},
+  {id:'shuseki-both',title:'两幅都留',opener:'尊氏',when:{scenes:['stream','study'],periods:['morning','noon','afternoon']},cooldownDays:7,beats:[
+    {who:'A',ja:'漱玉殿に絵を贈るなら、猫か、月か。',zh:'给漱玉殿画点什么好，猫，还是月亮？'},
+    {who:'B',ja:'二枚ともお描きになれば。',zh:'兄上画两幅便是。'},
+    {who:'A',ja:'二枚ともか。',zh:'两幅都要？'},
+    {who:'B',ja:'一枚に選ぶのは、私どもの役目ではございますまい。',zh:'何必由我们替她挑掉一幅。'}
+  ]},
 ];
