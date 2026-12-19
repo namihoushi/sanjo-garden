@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
 <!-- 松径 in the やまと絵 manner (Claude, 2026-12-12) -->
+<!-- 2026-12-19 (Claude): brought into one key with the 山居図 (assets/mountain-print.svg), as the stream was in #175:
+     the far range in the map's 群青 haze (gh1), the wooded ridge in its 緑青 (gh2), the near slope 緑青 over 黄土 (gh5),
+     the path in the map's 黄土 with the same ink edge and centre line, and the map's 胡粉 paper grain over the land
+     (not the sky, which is the real sky behind). Every path d is unchanged, so map-light.js masks and places stay. -->
 <defs>
 <linearGradient id="kin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
 <pattern id="kinSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
@@ -7,6 +11,10 @@
 <pattern id="igusa" width="8" height="5" patternUnits="userSpaceOnUse"><rect width="8" height="5" fill="#cbc293"/><path d="M0 2.5H8" stroke="#a39864" stroke-width=".7" opacity=".7"/></pattern>
 <pattern id="kabe" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="#e8d9b6"/><path d="M5 9l3 1m20 14h2m14-17 3 1m-30 22l2-1" stroke="#8c7a58" stroke-width=".8" opacity=".35"/></pattern>
 <pattern id="nami" width="36" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M0 9q9-7 18 0t18 0M-9 2q9-7 18 0t18 0t18 0" fill="none" stroke="#eef2ea" stroke-width="1.2" opacity=".6"/></pattern>
+<pattern id="paper" width="83" height="67" patternUnits="userSpaceOnUse"><path d="M2 4l3 1m16 18h1m-4 33 6-1m16-47 4 1m9 20 3-1m22 27 4-1M19 40l2-1m37 15h3m21-30h1" fill="none" stroke="#6b5f45" opacity=".16" stroke-width="1.1"/><path d="M7 22l2 1m34 30h3m16-45 3-1m9 26 3-1" fill="none" stroke="#fbf3da" opacity=".45"/></pattern>
+<linearGradient id="toyama" x2="0" y2="1"><stop offset="0" stop-color="#8fa7ad"/><stop offset=".6" stop-color="#a9b8ae"/></linearGradient>
+<linearGradient id="hayashi" x2="0" y2="1"><stop offset=".25" stop-color="#6d9282"/><stop offset=".8" stop-color="#8ea88a"/></linearGradient>
+<linearGradient id="kishi" x2="0" y2="1"><stop offset=".55" stop-color="#a9bf86"/><stop offset=".95" stop-color="#d8cf9e"/></linearGradient>
 <g id="matsu" stroke-linecap="round" stroke-linejoin="round">
   <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#3e2f24" stroke-width="6.5"/>
   <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#8a5d3e" stroke-width="4"/>
@@ -16,12 +24,12 @@
 </g>
 <g id="iwa"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
 </defs>
-<path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="#9db1aa"/><path d="M0 202Q136 91 331 166T800 96" fill="none" stroke="#6f8790" stroke-width="1.6"/>
+<path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="url(#toyama)"/><path d="M0 202Q136 91 331 166T800 96" fill="none" stroke="#6f8790" stroke-width="1.6"/>
 <g opacity=".92"><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="none" stroke="#b8954a" stroke-width="2.4"/><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kin)"/><path d="M-17.0 150H367.0a13.0 13.0 0 0 1 0 26H-17.0a13.0 13.0 0 0 1 0 -26ZM131.0 172H319.0a11.0 11.0 0 0 1 0 22H131.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kinSuna)"/></g>
-<path d="M0 240Q210 134 400 216T800 155V450H0Z" fill="#6e9482"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#3f5d4f" stroke-width="2"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#24402f" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 26" transform="translate(0 5)" opacity=".7"/>
-<path d="M0 307Q168 215 384 260T800 224V450H0Z" fill="#b2bd88"/><path d="M0 307Q168 215 384 260T800 224" fill="none" stroke="#5f7a52" stroke-width="1.8"/>
-<path d="M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z" fill="#ebe0c2" stroke="#8a7a58" stroke-width="1.6"/>
-<path d="M150 440Q240 350 455 328T790 335" fill="none" stroke="#cdbb92" stroke-width="2" stroke-dasharray="10 8"/>
+<path d="M0 240Q210 134 400 216T800 155V450H0Z" fill="url(#hayashi)"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#3f5d4f" stroke-width="2"/><path d="M0 240Q210 134 400 216T800 155" fill="none" stroke="#24402f" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 26" transform="translate(0 5)" opacity=".7"/>
+<path d="M0 307Q168 215 384 260T800 224V450H0Z" fill="url(#kishi)"/><path d="M0 307Q168 215 384 260T800 224" fill="none" stroke="#5f7a52" stroke-width="1.8"/>
+<path d="M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z" fill="#e2cd98" stroke="#6a5a3e" stroke-width="1.8"/>
+<path d="M150 440Q240 350 455 328T790 335" fill="none" stroke="#b49a62" stroke-width="2" stroke-dasharray="10 8"/>
 <use href="#iwa" transform="translate(595 330) scale(1.2)"/>
 <use href="#iwa" transform="translate(122 383) scale(1.1)"/>
 <use href="#iwa" transform="translate(680 430) scale(1.6)"/>
@@ -30,6 +38,7 @@
 <path d="M692 300q4-12 9-14M700 300q2-15 8-17M703 300q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M512 410q4-12 9-14M520 410q2-15 8-17M523 410q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M32 420q4-12 9-14M40 420q2-15 8-17M43 420q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M0 202Q136 91 331 166T800 96V450H0Z" fill="url(#paper)" pointer-events="none"/>
 <use href="#matsu" transform="translate(605 260) scale(1.4)"/>
 <use href="#matsu" transform="translate(490 230) scale(1.0)"/>
 <use href="#matsu" transform="translate(174 300) scale(2.3)"/>
