@@ -1,12 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
 <!-- 溪边 in the やまと絵 manner (Claude, 2026-12-12) -->
+<!-- 2026-12-19 (Claude): the water, banks and paper brought into one key with the 山居図 (assets/mountain-print.svg):
+     the same 緑青-tinged 群青 water (#326977) with a paler 浅瀬 down the middle (#65978f), the same fine 青海波 lines
+     (thinner and fainter than before, a little larger here because the close-up is nearer), slopes in 緑青 over 黄土
+     and the map's 胡粉 paper grain over the land and water (not the sky, which is the real sky behind). Every path d (hills, ground, water, stones, 漱玉, pine) is unchanged,
+     so map-light.js masks, sougyoku.js and the actors' places stay as they were. -->
 <defs>
 <linearGradient id="kin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
 <pattern id="kinSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
 <pattern id="hari" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 4l3-3m1 3l3-3" stroke="#203a30" stroke-width=".8" opacity=".45"/></pattern>
 <pattern id="igusa" width="8" height="5" patternUnits="userSpaceOnUse"><rect width="8" height="5" fill="#cbc293"/><path d="M0 2.5H8" stroke="#a39864" stroke-width=".7" opacity=".7"/></pattern>
 <pattern id="kabe" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="#e8d9b6"/><path d="M5 9l3 1m20 14h2m14-17 3 1m-30 22l2-1" stroke="#8c7a58" stroke-width=".8" opacity=".35"/></pattern>
-<pattern id="nami" width="36" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M0 9q9-7 18 0t18 0M-9 2q9-7 18 0t18 0t18 0" fill="none" stroke="#eef2ea" stroke-width="1.2" opacity=".6"/></pattern>
+<pattern id="nami" width="36" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-8) scale(1.35)"><path d="M0 9q9-7 18 0t18 0M-9 2q9-7 18 0t18 0t18 0" fill="none" stroke="#eef2ea" stroke-width=".8" opacity=".38"/></pattern>
+<pattern id="paper" width="83" height="67" patternUnits="userSpaceOnUse"><path d="M2 4l3 1m16 18h1m-4 33 6-1m16-47 4 1m9 20 3-1m22 27 4-1M19 40l2-1m37 15h3m21-30h1" fill="none" stroke="#6b5f45" opacity=".16" stroke-width="1.1"/><path d="M7 22l2 1m34 30h3m16-45 3-1m9 26 3-1" fill="none" stroke="#fbf3da" opacity=".45"/></pattern>
+<linearGradient id="toyama" x2="0" y2="1"><stop offset="0" stop-color="#8fa7ad"/><stop offset=".6" stop-color="#a9b8ae"/></linearGradient>
+<linearGradient id="kishi" x2="0" y2="1"><stop offset=".3" stop-color="#9fba80"/><stop offset=".9" stop-color="#d2ca98"/></linearGradient>
 <g id="matsu" stroke-linecap="round" stroke-linejoin="round">
   <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#3e2f24" stroke-width="6.5"/>
   <path d="M0 0Q-14-29-5-61q4-16 2-37m0 41q16-18 36-25m-39 25q-13-17-33-23" fill="none" stroke="#8a5d3e" stroke-width="4"/>
@@ -16,11 +24,11 @@
 </g>
 <g id="iwa"><path d="M-20 5q3-13 11-17L8-15l15 11l-9 11L-5 10Z" fill="#5f8574" stroke="#2f3d35" stroke-width="1.4"/><path d="M-20 5l17-2l17 4l-19 3Z" fill="#3f5d50"/><path d="M-12-6l15-5l8 4M-6 0l9-3" fill="none" stroke="#a9c3a6" stroke-width="1.2"/></g>
 </defs>
-<path d="M0 190Q180 20 400 170T800 90V450H0Z" fill="#9db1aa"/><path d="M0 190Q180 20 400 170T800 90" fill="none" stroke="#6f8790" stroke-width="1.6"/>
+<path d="M0 190Q180 20 400 170T800 90V450H0Z" fill="url(#toyama)"/><path d="M0 190Q180 20 400 170T800 90" fill="none" stroke="#6f8790" stroke-width="1.6"/>
 <g opacity=".92"><path d="M343.0 112H807.0a13.0 13.0 0 0 1 0 26H343.0a13.0 13.0 0 0 1 0 -26ZM491.0 134H749.0a11.0 11.0 0 0 1 0 22H491.0a11.0 11.0 0 0 1 0 -22Z" fill="none" stroke="#b8954a" stroke-width="2.4"/><path d="M343.0 112H807.0a13.0 13.0 0 0 1 0 26H343.0a13.0 13.0 0 0 1 0 -26ZM491.0 134H749.0a11.0 11.0 0 0 1 0 22H491.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kin)"/><path d="M343.0 112H807.0a13.0 13.0 0 0 1 0 26H343.0a13.0 13.0 0 0 1 0 -26ZM491.0 134H749.0a11.0 11.0 0 0 1 0 22H491.0a11.0 11.0 0 0 1 0 -22Z" fill="url(#kinSuna)"/></g>
-<path d="M0 260Q200 150 400 240T800 200V450H0Z" fill="#a9bd86"/><path d="M0 260Q200 150 400 240T800 200" fill="none" stroke="#4f6a48" stroke-width="2"/><path d="M0 260Q200 150 400 240T800 200" fill="none" stroke="#24402f" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 28" transform="translate(0 5)" opacity=".7"/>
+<path d="M0 260Q200 150 400 240T800 200V450H0Z" fill="url(#kishi)"/><path d="M0 260Q200 150 400 240T800 200" fill="none" stroke="#4f6a48" stroke-width="2"/><path d="M0 260Q200 150 400 240T800 200" fill="none" stroke="#24402f" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 28" transform="translate(0 5)" opacity=".7"/>
 <path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="none" stroke="#5d5440" stroke-width="22" opacity=".5"/><path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="none" stroke="#ece0bb" stroke-width="18"/>
-<path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="#2f5683" stroke="#22405f" stroke-width="2"/><path d="M800 262Q520 240 560 310T120 450H800Z" fill="#4a73a0" opacity=".6"/><path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="url(#nami)"/>
+<path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="#326977" stroke="#22405f" stroke-width="2"/><path d="M800 262Q520 240 560 310T120 450H800Z" fill="#65978f" opacity=".42"/><path d="M800 235Q440 200 520 300T0 420V450H800Z" fill="url(#nami)"/>
 <g fill="none" stroke="#f1f0df" stroke-width="2.2" stroke-linecap="round" opacity=".85"><path d="M560 262q80-10 160-2M560 330q90-14 190-4M120 425q140-14 280-4M600 395q60-8 120 0"/></g>
 <ellipse cx="250" cy="384" rx="85" ry="28" fill="#3f5d50" stroke="#2f3d35" stroke-width="1.6"/><ellipse cx="246" cy="378" rx="79" ry="22" fill="#6f927f" stroke="#2f3d35" stroke-width="1.2"/><path d="M199 376q26-8 51-4m8 6q17-6 34-2" fill="none" stroke="#b5cbb0" stroke-width="1.4"/>
 <!-- 漱玉 (そうぎょく, Claude 2026-12-13): the round blue-grey stone at the water's edge with faint white veins of jade, named by 尊氏. Moss, fallen leaves, petals, wet sheen and snow are laid over it by sougyoku.js (same outline, SOUGYOKU there). -->
@@ -31,4 +39,5 @@
 <path d="M352 250q4-12 9-14M360 250q2-15 8-17M363 250q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M752 232q4-12 9-14M760 232q2-15 8-17M763 232q4-9 10-10" fill="none" stroke="#4d7656" stroke-width="1.4" stroke-linecap="round"/>
 <use href="#matsu" transform="translate(70 290) scale(2.1) rotate(8)"/>
+<path d="M0 190Q180 20 400 170T800 90V450H0Z" fill="url(#paper)" pointer-events="none"/>
 </svg>
