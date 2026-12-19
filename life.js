@@ -13,7 +13,7 @@
   const DAY = 86400000;
   const JST = 9 * 3600000;
   const projects = [
-    {id:'flowers',who:'直义',name:'观察花期',scene:'veranda',steps:['观察植株与叶片','记录花苞的形状','再次查看花苞','记录本轮观察所得']},
+    {id:'flowers',who:'直义',name:'观察花期',scene:'veranda',steps:['观察植株','记下眼前的形态','再看一次，记下疑问','收起本轮观察札记']},
     {id:'reading',who:'直义',name:'读书',scene:'study',steps:['翻开书卷','读过一段并思索','继续阅读','读完这一卷']},
     {id:'stream',who:'直义',name:'观察溪流',scene:'stream',steps:['观察岸边水流','比较两处水流','记录观察结果']},
     {id:'jizo',who:'尊氏',name:'画地藏',scene:'study',steps:['构思地藏的姿态','画出轮廓','添上衣纹','收笔']},
@@ -139,12 +139,36 @@
     }).sort((a,b) => b.score - a.score)[0].p;
   }
 
+  // 花の覚え書き: the observation belongs to Tadayoshi, not the omniscient garden.
+  // Keep the four existing project steps and use the stage captured when he began.
+  const flowerSteps = {
+    shoot:['看山茶根旁的小芽','记下小芽的位置与形状','再看小芽，暂不判定是什么植物','收起新芽札记，留待日后再看'],
+    leaf:['细看新叶的形状','记下叶缘与叶脉','再看叶片，先记形态，不急于解释','收起新叶札记，仍留着未解的问题'],
+    flower:['端详山茶花','记下花瓣的形状','再看花瓣与叶片','收起花期札记'],
+    fruit:['看山茶枝上的果实','记下果实的形态','再看果实与叶片','收起果期札记'],
+    dormant:['看山茶枝叶','记下眼前枝叶的形态','再看看枝叶','收起本轮观察札记']
+  };
+  function flowerLine(h, who, actor, g, n, fallback) {
+    if (who !== '直义' || actor.scene !== 'veranda' || !Object.hasOwn(flowerSteps,actor.observed)) return fallback;
+    const line = flowerSteps[actor.observed][n] || fallback;
+    if (n !== 2) return line;
+    const today = Date.parse(g.date);
+    const prev = h.recent.findLast(row => row?.id === 'flowers' && row.participants?.includes(who) &&
+      Object.hasOwn(flowerSteps,row.fact) && today-Date.parse(row.date)>=DAY && today-Date.parse(row.date)<=7*DAY);
+    if (!prev) return line;
+    // Compare two witnessed stages, without claiming that the small shoot was a camellia.
+    return prev.fact === actor.observed
+      ? line+'；与前次札记对照，仍愿意多看一回'
+      : line+'；发现与前次所记的形态不同，先记下差别';
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
     const current = h.active[who];
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
-    const line = project.steps[current.n];
+    const step = project.steps[current.n];
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
