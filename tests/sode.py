@@ -5,6 +5,9 @@
 #   3. 读书、写字时膝上的手（慧源连同数珠）隐藏，喝茶时保留；
 #   4. 袖子不垂出衣摆（袖子的最低点不低于人物落脚点）；坐着（rest）时原袖、原手都在，added 为空；全程无页面报错。
 # 给了输出目录就把近景截图存下来（看图检查用）。只读：每次全新的浏览器上下文，不保留存档。
+# 固定时刻（Claude，2026-12-19）：以前 11:00 整落在共处的 15 分钟桶开头（minutes%15<6），新存档的随机种子
+#   有时抽到靠肩／拉袖／逗弄，姿势被改成 turn；当天的「冬日读书」winter-sun 也会把两人改成 read。
+#   现在用 11:07（不在共处窗口），并只在这个测试里清掉当天的 winter-sun，结果不再随种子变化。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
 
@@ -28,7 +31,9 @@ ENTER = '''(()=>{const r=document.querySelector('.mountain-roof[data-cover="vera
 PUT = '''([scene,a,b])=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
   h.actors['尊氏']={id:a,scene,status:'active',since:now,until:now+99,intent:'rest'};
   h.actors['直义']={id:b,scene,status:'active',since:now+1,until:now+99,intent:'rest'};
-  h.garden.cat={action:'sleep',scene:'x',changed:now};SanjoPresentation.openScene(scene);paint();}'''
+  h.garden.cat={action:'sleep',scene:'x',changed:now};s.story=null;s.storyCaption='';
+  h.recent=(h.recent||[]).filter(e=>e.id!=='winter-sun');SanjoPresentation.openScene(scene);paint();
+  return SanjoCompanionship.current(s,garden())?.kind||null}'''
 LOOK = '''()=>{const o={};
   for(const id of ['bro','tada']){const a=document.getElementById(id),g=a.querySelector('.figure-ground'),body=g.children[1];
     const added=body.children[2],native=body.children[1].firstChild,q=s=>native.querySelector(s);
@@ -45,13 +50,14 @@ async def visit(b, scene, a, bb):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.clock.install(time='2026-12-18T11:00:00+09:00')
+    await pg.clock.install(time='2026-12-18T11:07:00+09:00')
     await pg.goto(URL); await pg.clock.run_for(3000)
     await pg.evaluate(ENTER)
-    await pg.evaluate(PUT, [scene, a, bb])
+    company = await pg.evaluate(PUT, [scene, a, bb])
     await pg.clock.run_for(2000); await pg.evaluate('paint()')
     await pg.wait_for_timeout(1200)
     info = await pg.evaluate(LOOK)
+    info['company'] = company
     if OUT:
         os.makedirs(OUT, exist_ok=True)
         await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'sode-{scene}-{a}-{bb}.png'))
@@ -66,6 +72,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if 'CHROMIUM_PATH' in os.environ else {}))
         i, errs = await visit(b, 'veranda', 'rest', 'rest')
+        check(i['company'] is None, f'固定时刻不在共处窗口（{i["company"]}）')
         for id, name in [('bro', '尊氏'), ('tada', '慧源')]:
             f = i[id]
             check(f['pose'] == 'sit' and f['sleeve'] == '1' and f['hand'] == '1' and f['empty'], f'廊下坐着：{name} 原袖、原手都在，没有加画手臂（{f}）')
