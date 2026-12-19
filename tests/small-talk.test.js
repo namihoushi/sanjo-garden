@@ -176,3 +176,28 @@ for(const [id,activity,opener] of [
  delete s.chatSeen[id];
 }
 console.log('independent study activities ok');
+
+// Tea offers are proposals, not completed actions. Both actors must really be present.
+for (const [id,bro,tada,opener] of [
+ ['gpt-tea-tada-resting-bro','rest','tea','直義'],
+ ['gpt-tea-bro-garden-tada','tea','look','尊氏']
+]) {
+ const t=all.find(x=>x.id===id), c=ctx('veranda');
+ c.life.actors={'尊氏':{id:bro,status:'active',scene:'veranda'},'直义':{id:tada,status:'active',scene:'veranda'}};
+ assert.ok(t);assert.equal(t.opener,opener);assert.equal(t.cooldownDays,2);
+ assert.ok(t.beats.every(b=>b.ja&&b.zh));assert.equal(t.beats[1].end,.35);
+ assert.ok(fits(t,c));assert.ok(fits(t,c,true));
+ for(const who of ['尊氏','直义']) {
+  for(const patch of [{id:'nap'},{status:'paused'},{scene:'study'}]) {
+   const bad={...c,life:{...c.life,actors:{...c.life.actors,[who]:{...c.life.actors[who],...patch}}}};
+   assert.equal(fits(t,bad),false);assert.equal(fits(t,bad,true),false);
+  }
+  s.away={[who==='尊氏'?'bro':'tada']:true};assert.equal(fits(t,c),false);delete s.away;
+ }
+ assert.equal(fits(t,{...c,g:{...c.g,period:'night'}}),false);
+ assert.equal(fits(t,{...c,scene:'study'}),false);
+ assert.equal(fits(t,{...c,life:{garden:c.life.garden}}),false);
+ s.chatSeen[id]=date;assert.equal(fits(t,c),false);assert.ok(fits(t,c,true));
+ s.chatSeen[id]=new Date(Date.parse(date)-2*864e5).toISOString().slice(0,10);assert.ok(fits(t,c));delete s.chatSeen[id];
+}
+console.log('tea offers and garden company ok');
