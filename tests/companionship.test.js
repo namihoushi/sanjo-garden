@@ -168,3 +168,44 @@ console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and
   assert.ok(b>0&&t>0&&ignored>0);assert.equal(JSON.stringify({s,people,cat}),before);
   console.log('Cat observer samples:',{bro:b,tada:t,ignored});
 }
+
+{
+  // A late quiet shoulder exchange only when both are independently resting.
+  const actors={'尊氏':{id:'rest',status:'active',scene:'veranda'},
+    '直义':{id:'rest',status:'active',scene:'veranda'}};
+  const s={livingHistory:{seed:'quiet-shoulder',actors,garden:{cat:{scene:'veranda',action:'near'}}}};
+  const before=JSON.stringify(s);
+  let first=0,reply=0,alone=0;
+  for(let i=0;i<720;i++){
+    const date=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+    const g={date,period:'noon',minutes:720},at=n=>({...g,minutes:720+n});
+    const a=C.current(s,at(8)),b=C.current(s,at(9));
+    if(a?.kind!=='lean'){assert.equal(b.kind,'nearby');continue;}
+    first++;
+    assert.deepEqual(a,{room:'veranda',kind:'lean',by:'tada',cat:true});
+    assert.deepEqual(C.current(s,at(8)),a);
+    assert.equal(C.current(s,g).kind,'nearby');
+    for(const n of [6,7,10,11,12,13,14])assert.equal(C.current(s,at(n)).kind,'nearby');
+    if(b.kind==='lean'){reply++;assert.equal(b.by,'bro');}else {alone++;assert.equal(b.kind,'nearby');}
+    for(const who of ['尊氏','直义']){
+      for(const patch of [{id:'reading'},{id:'tea'},{scene:'study'},{status:'away'}]){
+        const changed={livingHistory:{...s.livingHistory,actors:{...actors,[who]:{...actors[who],...patch}}}};
+        assert.ok(C.current(changed,at(8))?.kind!=='lean');
+        assert.ok(C.current(changed,at(9))?.kind!=='lean');
+      }
+    }
+    for(const changed of [{...s,story:true},{...s,storyCaption:'story'},{...s,away:{bro:true}},{...s,away:{tada:true}},{livingHistory:{...s.livingHistory,invitation:{}}}]){
+      assert.ok(C.current(changed,at(8))?.kind!=='lean');
+      assert.ok(C.current(changed,at(9))?.kind!=='lean');
+    }
+    assert.ok(C.current(s,{...at(8),period:'night'})?.kind!=='lean');
+    assert.equal(C.afterPlay(s,at(8)),false);
+    assert.equal(C.catPaw(s,at(8)),false);
+    const noCat={livingHistory:{...s.livingHistory,garden:{}}};
+    assert.deepEqual(C.current(noCat,at(8)),{room:'veranda',kind:'lean',by:'tada',cat:false});
+    assert.equal(C.current(noCat,at(10)),null);
+  }
+  assert.ok(first>0&&reply>0&&alone>0);
+  assert.equal(JSON.stringify(s),before);
+  console.log('Quiet shoulder samples:',{first,reply,alone});
+}
