@@ -40,8 +40,8 @@ async def main():
         await a.get_by_text('到溪边近看',exact=True).click()
         await a.click('[aria-label="近看漱玉"]')
         await a.click('#inspectionNote .stone-open')
-        assert await a.locator('#stoneBook details').count()==4
-        await a.locator('#stoneBook summary').first.click()
+        assert await a.locator('#stoneBook > details:not(#stoneLetters)').count()==4
+        await a.locator('#stoneBook > details:not(#stoneLetters) summary').first.click()
         if OUT:await a.screenshot(path=OUT+'/book.png')
         await a.click('#stoneBook button')
         await a.evaluate("document.getElementById('gardenCollection').open=true")
