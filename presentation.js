@@ -221,13 +221,14 @@
     // 芽を見る (Claude, 2026-12-19): the shoot is a hand's height above the ground, so 'plant' is a look down,
     // a little less than at the cat at their knees; the eyes drop toward where he faces.
     const plant=look==='plant';
-    const down=look==='cat'||plant;
-    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):plant?10:down?(busy?5:14):0))+'deg';
+    const inspect=look==='inspect';
+    const down=look==='cat'||plant||inspect;
+    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):plant?10:inspect?7:down?(busy?5:14):0))+'deg';
     ink.style.display=look==='still'||p.amused?'none':'';
     const show=!!p.amused&&!artwork[p.id]?.[p.pose]?.expression;
     smile.style.display=show?'':'none';
     if(mouth)mouth.style.display=show?'none':'';
-    ink.style.transform='translate('+(plant?side:down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
+    ink.style.transform='translate('+(inspect?0:plant?side:down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
   }
 
   const symbols={
