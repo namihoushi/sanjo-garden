@@ -15,7 +15,17 @@ const bay=require('../study-bay');
 const opened=bay.render({open:true,drop:19,papers:true}), shut=bay.render({open:false,drop:19,papers:false});
 assert.ok(!opened.includes('#f5e9c8')&&!shut.includes('#f5e9c8'),'no paper in the layer over the light');
 assert.ok(opened.includes('sbGap')&&opened.includes(`width="${bay.GAP}"`),'the garden only in the gap');
-assert.ok(!shut.includes('sbGap')&&!shut.includes('#9db1aa'),'no garden behind closed shoji');
+assert.ok(!shut.includes('sbGap')&&!shut.includes('sbToyama')&&!shut.includes('sbSora'),'no garden behind closed shoji');
 assert.ok(bay.paper({open:true}).includes(`translate(${bay.GAP} 0)`)&&bay.paper({open:false}).includes('translate(0 0)'));
 assert.equal((bay.paper({open:true}).match(/#f5e9c8/g)||[]).length,2);
 assert.ok(opened.includes('scale(.62)'),'a 文箱 the size of a letter box');
+
+// 窓の空 (Claude, 2026-12-19): the gap shows the scene's sky and stream.svg's far-hill gradient; no sky key when shut
+const lit=(alt,kind,sky)=>arrange([tada],{sun:{alt},weather:{kind},light:{sky}});
+assert.equal(lit(30,'clear','#bcd0d8').sky,'#bcd0d8');
+assert.equal('sky' in lit(30,'rain','#969ba0'),false);
+assert.equal('sky' in at([tada]),false);
+const dusk=bay.render({open:true,drop:19,papers:true,sky:'#e8c48a'});
+assert.ok(dusk.includes('stop-color="#e8c48a"')&&dusk.includes('url(#sbSora)')&&dusk.includes('url(#sbToyama)'));
+assert.ok(opened.includes('#d9e0d6')&&!opened.includes('#9db1aa'),'paper-pale fallback sky, no flat old hill colour');
+console.log('bay sky ok');

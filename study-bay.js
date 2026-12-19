@@ -6,7 +6,11 @@
     const open=here.length>0&&g.sun.alt>2&&['clear','cloudy'].includes(g.weather.kind);
     const glare=open&&g.weather.kind==='clear'&&g.sun.alt>24;
     // Leave more of the garden in view when painting alone.
-    return {open,drop:glare?(papers?135:66):19,papers};
+    const state={open,drop:glare?(papers?135:66):19,papers};
+    // 窓の空 (Claude, 2026-12-19): the sky in the gap is the scene's own sky (env.js light.sky), so a low sun or a grey day
+    // shows through the window as it does over the hills on the map; only kept when the panel is open.
+    if(open&&g.light?.sky)state.sky=g.light.sky;
+    return state;
   }
   const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   function panel(x){
@@ -40,19 +44,21 @@
   function paper({open}){
     return `<g transform="translate(50 26)">${panel(130)}${panel(open?GAP:0)}</g>`;
   }
-  // the view through the gap, in the やまと絵 manner of stream.svg: 群青-grey far hills, a gold すやり霞, 緑青 ground,
+  // the view through the gap, in the やまと絵 manner of stream.svg: 群青-grey far hills (stream.svg's 遠山 gradient), a gold すやり霞, 緑青 ground,
   // a pine with needle-hatched crowns
-  function niwa(){
+  function niwa(sky){
     const band=(x,y,w,r)=>`M${x+r} ${y}H${x+w-r}a${r} ${r} 0 0 1 0 ${2*r}H${x+r}a${r} ${r} 0 0 1 0 ${-2*r}Z`;
     const kasumi=band(-30,92,150,11)+band(30,150,120,9);
     const crown='M-30-52q12-11 21-8q10-3 18 4q-6 6-19 6q-10 3-20-2Zm10-14q9-10 20-10q14-3 22 6q-8 8-25 7q-11 1-17-3ZM0-48q13-10 26-9q9 0 17 6q-11 8-25 6q-11 1-18-3Z';
     return `<defs><linearGradient id="sbKin" x2="0" y2="1"><stop offset="0" stop-color="#efdfa6"/><stop offset=".5" stop-color="#e6cf86"/><stop offset="1" stop-color="#d8bb6a"/></linearGradient>
       <pattern id="sbSuna" width="19" height="13" patternUnits="userSpaceOnUse"><g fill="#fff6d2" opacity=".55"><circle cx="3" cy="4" r=".9"/><circle cx="12" cy="9" r=".7"/></g><g fill="#b8974a" opacity=".35"><circle cx="8" cy="2" r=".6"/></g></pattern>
       <pattern id="sbHari" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 4l3-3m1 3l3-3" stroke="#203a30" stroke-width=".8" opacity=".45"/></pattern>
+      <linearGradient id="sbSora" x2="0" y2="1"><stop offset="0" stop-color="${sky||'#d9e0d6'}"/><stop offset=".75" stop-color="#ece6cf"/></linearGradient>
+      <linearGradient id="sbToyama" x2="0" y2="1"><stop offset="0" stop-color="#8fa7ad"/><stop offset=".6" stop-color="#a9b8ae"/></linearGradient>
       <clipPath id="sbGap"><rect width="${GAP}" height="229"/></clipPath></defs>
       <g clip-path="url(#sbGap)">
-      <rect width="${GAP}" height="229" fill="#ece6cf"/>
-      <path d="M0 118Q40 62 80 100T160 84V229H0Z" fill="#9db1aa"/><path d="M0 118Q40 62 80 100T160 84" fill="none" stroke="#6f8790" stroke-width="1.4"/>
+      <rect width="${GAP}" height="229" fill="url(#sbSora)"/>
+      <path d="M0 118Q40 62 80 100T160 84V229H0Z" fill="url(#sbToyama)"/><path d="M0 118Q40 62 80 100T160 84" fill="none" stroke="#6f8790" stroke-width="1.4"/>
       <path d="${kasumi}" fill="url(#sbKin)" stroke="#b8954a" stroke-width="2"/><path d="${kasumi}" fill="url(#sbSuna)"/>
       <path d="M0 178Q50 146 160 170V229H0Z" fill="#a9bd86"/><path d="M0 178Q50 146 160 170" fill="none" stroke="#4f6a48" stroke-width="1.8"/>
       <path d="M0 178Q50 146 160 170" fill="none" stroke="#24402f" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 22" transform="translate(0 5)" opacity=".7"/>
@@ -62,9 +68,9 @@
         <g transform="translate(0 -14)"><path d="${crown}" fill="#2f5a47" stroke="#1f3a2f" stroke-width="1.3"/><path d="${crown}" fill="url(#sbHari)"/>
         <path d="M-26-54q11-5 19-3m-8-10q12-6 27-5M8-50q13-5 26-3" stroke="#7d9775" stroke-width="1.5" fill="none"/></g></g></g>`;
   }
-  function render({open,drop,papers}){
+  function render({open,drop,papers,sky}){
     return `<g transform="translate(50 26)">
-      ${open?niwa():''}${blind(drop)}
+      ${open?niwa(sky):''}${blind(drop)}
       <rect width="260" height="229" fill="none" stroke="#513927" stroke-width="6"/></g>
       <g stroke="#503523" stroke-width="2" fill="#855738">
         <rect x="553" y="89" width="232" height="90" fill="#dbc9a4" stroke="none"/>
