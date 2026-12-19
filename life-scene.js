@@ -45,8 +45,10 @@
         drawings.push('<path d="M416 192q13 6 24 -1q-3 12 -12 11q-9 -1 -12 -10Z" fill="#958065" stroke="#5a5242"/><path d="M419 195l16 3m-8 -5l-3 8" fill="none" stroke="#675640"/>');
       if (['building','nesting'].includes(g?.bird.stage))
         drawings.push('<path d="M428 193q-6 -3 -4 -6q2 -3 5 0q5 -1 7 4l-5 3Z" fill="#646251"/>');
+      // 芽 (Claude, 2026-12-19): at the camellia's foot, right of where 尊氏 stands to look at the flowers, so he does not hide it;
+      // presentation.js SHOOT points here
       if (g?.plant.stage === 'shoot')
-        drawings.push('<path d="M712 327q0 -13 4 -19m-4 13q-3 -8 -9 -8q1 7 9 8m2 -5q4 -6 9 -5q-3 5 -9 5" fill="#809268" stroke="#566e4c"/>');
+        drawings.push('<path d="M770 333q0 -13 4 -19m-4 13q-3 -8 -9 -8q1 7 9 8m2 -5q4 -6 9 -5q-3 5 -9 5" fill="#809268" stroke="#566e4c"/>');
       if (!g || g.plant.stage === 'flower') {
         const bloom = '<path d="M0 -3q-8 -9 -9 0q-5 8 4 8q5 10 10 0q9 0 4 -8q-1 -9 -9 0Z" fill="#9e3f3a"/><circle r="3" fill="#e2c27a"/>';
         for (const [x,y] of [[685,125],[697,154],[729,136],[755,194],[772,153],[742,217],[781,128]])
