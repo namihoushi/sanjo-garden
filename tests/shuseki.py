@@ -12,7 +12,7 @@ URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
-        a=await b.new_page(viewport={'width':390,'height':844},service_workers='block')
+        a=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=2 if OUT else 1,service_workers='block')
         a.set_default_timeout(5000)
         errors=[]
         a.on('pageerror',lambda e:errors.append(str(e)))
@@ -29,7 +29,7 @@ async def main():
         assert await line.evaluate('n=>+getComputedStyle(n).opacity')>.6
         if OUT:
             os.makedirs(OUT,exist_ok=True)
-            await a.screenshot(path=OUT+'/dusk.png')
+            await a.screenshot(path=OUT+'/dusk.png'); await a.locator('.mountain-shell').screenshot(path=OUT+'/dusk-shell.png')
         await a.evaluate("document.querySelector('#dialog').nextElementSibling.textContent='尊氏 · ……'")
         await a.clock.run_for(1100)
         assert not await line.is_visible()
