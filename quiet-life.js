@@ -160,6 +160,12 @@
       if(beat>=start&&beat<start+4)return 'glance';
     }
     if(peer?.visible&&((bro&&beat>=8&&beat<13)||(!bro&&beat>=(encounter%3===1?37:11)&&beat<(encounter%3===1?41:15))))return 'glance';
+    // An absorbed person may stop the brush or finger-tracing to inspect
+    // their own work. This is a visual beat, not completion or a new memory.
+    if(busy&&!speaker&&Number.isSafeInteger(p.token)&&p.token>0&&p.token%7===0){
+      const phase=(second+p.token%31+(bro?0:17))%101;
+      if(phase>=62&&phase<69)return 'inspect';
+    }
     if(busy)return second%(bro?17:23)<3?'pause':'work';
     return 'quiet';
   }
