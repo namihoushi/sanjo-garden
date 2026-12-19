@@ -54,7 +54,9 @@ async def visit(b, scene, a, bb):
     await pg.goto(URL); await pg.clock.run_for(3000)
     await pg.evaluate(ENTER)
     company = await pg.evaluate(PUT, [scene, a, bb])
-    await pg.clock.run_for(2000); await pg.evaluate('paint()')
+    # 2 秒的时钟里生活引擎可能当场再生出一条 winter-sun（2026-12-19 第二次偶发失败的原因），画之前再清一次
+    await pg.clock.run_for(2000)
+    await pg.evaluate("()=>{const h=s.livingHistory;h.recent=(h.recent||[]).filter(e=>e.id!=='winter-sun');paint()}")
     await pg.wait_for_timeout(1200)
     info = await pg.evaluate(LOOK)
     info['company'] = company
