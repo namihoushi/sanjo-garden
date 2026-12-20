@@ -152,6 +152,26 @@
     return phase>=start&&phase<start+5;
   }
 
+  // The cat may be quietly watching something of its own. Each brother can
+  // independently become interested in the cat, without interpreting its gaze.
+  // The same visual cue feeds both the scroll and dango rigs.
+  function watchingCatObserver(p,cat,second){
+    if(!p?.visible||p.company||p.amused||p.outdoor||
+       !['bro','tada'].includes(p.id)||!['sit','watch'].includes(p.pose)||
+       !Number.isSafeInteger(p.token)||p.token<=0||
+       !Number.isSafeInteger(second)||second<0||
+       !cat?.visible||cat.action!=='watch'||
+       ![p.x,p.y,cat.x,cat.y].every(Number.isFinite))return false;
+    const bro=p.id==='bro';
+    // Look only toward a cat within the seated figure's forward field.
+    const distance=bro?p.x-cat.x:cat.x-p.x;
+    if(distance<30||distance>110||Math.abs(p.y-cat.y)>35)return false;
+    if(p.token%4!==(bro?0:1))return false;
+    const phase=(second+p.token%23)%83;
+    const start=bro?18:24;
+    return phase>=start&&phase<start+(bro?4:8);
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -274,7 +294,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,teaCompanionObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
