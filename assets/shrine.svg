@@ -48,8 +48,9 @@
 <path d="M384 318q0-14 16-14q16 0 16 14Z" fill="#6f7a73" stroke="#3e4642"/><path d="M386 304h28" stroke="#8a948c" stroke-width="2"/><path d="M390 318l-3 6M410 318l3 6" stroke="#3e4642" stroke-width="2"/>
 <g stroke="#3a2d21" stroke-width="4" stroke-linecap="round"><path d="M262 384V188M538 384V188"/><path d="M250 384h24M526 384h24"/></g>
 <path d="M248 188h28M524 188h28" stroke="#3a2d21" stroke-width="3"/><ellipse cx="262" cy="185" rx="10" ry="3" fill="#7a5b3b" stroke="#3a2d21"/><ellipse cx="538" cy="185" rx="10" ry="3" fill="#7a5b3b" stroke="#3a2d21"/>
-<ellipse cx="228" cy="400" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="228" cy="399" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
-<ellipse cx="574" cy="398" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="574" cy="397" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
+<!-- 円座 under the seats in stage-model.js (shrine tada 228/376, bro 574/374; the art sits at y −10): raised 8 (Claude, 2026-12-20) so the robes rest on the straw, not behind it -->
+<ellipse cx="228" cy="392" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="228" cy="391" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
+<ellipse cx="574" cy="390" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="574" cy="389" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
 <path d="M650 312H770L774 322H646Z" fill="#6b5640" stroke="#4a3a2b"/><path d="M654 322v26M766 322v26" stroke="#4a3a2b" stroke-width="4"/>
 <g fill="#e9dcc0" stroke="#8b7457" stroke-width="1"><rect x="664" y="304" width="34" height="7" rx="3"/><rect x="668" y="297" width="30" height="7" rx="3"/></g><rect x="712" y="300" width="44" height="11" fill="#d8c8a2" stroke="#8b7457"/><path d="M718 300v11M750 300v11" stroke="#8b7457"/>
 </svg>

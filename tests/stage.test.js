@@ -77,5 +77,13 @@ const still=stage.layout('shrine',prayer);
 assert.deepEqual(still.people.map(p=>[p.visible,p.pose]),[[true,'sit'],[true,'sit']]);
 assert.ok(still.people.every(p=>p.x<322-40||p.x>478+40),'nobody kneels on the altar');
 assert.ok(!still.cat.visible);
+// 小佛堂の円座 (Claude, 2026-12-20): kneeling, each robe rests on the back half of its 円座, as on the veranda
+{
+  const art=require('fs').readFileSync(require('path').join(__dirname,'..','assets','shrine.svg'),'utf8');
+  const seats=[...art.matchAll(/<ellipse cx="(\d+)" cy="(\d+)" rx="44" ry="11" fill="#b49a62"/g)].map(m=>[+m[1],+m[2]]);
+  assert.equal(seats.length,2,'two 円座 in the shrine');
+  for(const p of still.people)
+    assert.ok(seats.some(([cx,cy])=>Math.abs(cx-p.x)<=4&&cy-10-p.y>=3&&cy-10-p.y<=12),p.id+' kneels on a 円座');
+}
 assert.ok(['zushi','tomyo','koro','kyozukue'].every(k=>stage.objectSites.shrine[k]&&stage.labels[k]));
 console.log('Seven scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');
