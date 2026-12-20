@@ -5,8 +5,8 @@ const daybook=fs.readFileSync(require.resolve('../daybook.js'),'utf8');
 const root={SanjoDepth:{memorial(){},made(){}},SanjoEveryday:{activities:{},leaf(){return {}}},SanjoKeepsakes:{essays:{}}};
 vm.runInNewContext(life,root);vm.runInNewContext(daybook,root);
 const L=root.SanjoLife,D=root.SanjoDaybook,date='2027-10-15',g={date,season:{name:'秋'},weather:{kind:'clear'},minutes:1250};
-function make(stage,slot,n=1,scene='veranda'){
-  const who='直义',h={active:{[who]:{id:'flowers',n}},worked:{},counts:{},completed:{},years:{},traces:{},objects:{},recent:[],garden:{cat:{scene:'veranda',action:'sleep'}},actors:{}};
+function make(stage,slot,n=1,scene='veranda',recent=[]){
+  const who='直义',h={active:{[who]:{id:'flowers',n}},worked:{},counts:{},completed:{},years:{},traces:{},objects:{},recent:structuredClone(recent),garden:{cat:{scene:'veranda',action:'sleep'}},actors:{}};
   L.finish(h,who,{id:'flowers',scene,observed:stage},g,slot);return h;
 }
 function page(h,slot){
@@ -46,3 +46,34 @@ for(const variant of [{participants:['尊氏']},{participants:['直义','尊氏'
   assert.equal(page(h,1).home.plantSketch,undefined);
 }
 console.log('plant sketch: witnessed drawing, optional choice, evening binding, unknown stages and old rows OK');
+
+ // Returning to an actual earlier sketch is optional, even if the plant changed.
+const prior={id:'flowers',source:'simulation',participants:['直义'],fact:'shoot',plantSketch:'shoot',date:'2027-10-14',slot:1};
+const last=h=>h.recent.at(-1);
+for(const stage of ['shoot','leaf']){
+  let drawn=0,quiet=0;
+  for(let slot=2;slot<=240;slot++){
+    const h=make(stage,slot,2,'veranda',[prior]), row=last(h);
+    if(row.plantSketch){
+      drawn++;
+      assert.equal(row.plantSketch,stage);
+      assert.ok(row.text.includes('又以淡墨'));
+      assert.equal(page(h,slot).home.plantSketch,stage);
+      assert.equal(h.counts.flowers,1);
+      assert.equal(h.active['直义'].n,3);
+    }else{
+      quiet++;
+      assert.ok(!row.text.includes('淡墨'));
+    }
+    assert.equal(JSON.stringify(last(make(stage,slot,2,'veranda',[prior]))),JSON.stringify(row));
+    assert.equal(JSON.stringify(h.recent[0]),JSON.stringify(prior));
+  }
+  assert.ok(drawn>0&&quiet>0);
+  console.log('return ink study '+stage+': '+drawn+'/239');
+}
+for(const patch of [{source:'import'},{participants:['尊氏']},{participants:['直义','尊氏']},{plantSketch:null},{fact:'leaf'},{date},{date:'2027-10-16'},{date:'2027-10-07'},{slot:500},{slot:undefined},{id:'look'},{fact:'unknown',plantSketch:'unknown'}]){
+  for(let slot=2;slot<=60;slot++)assert.equal(last(make('leaf',slot,2,'veranda',[{...prior,...patch}])).plantSketch,undefined);
+}
+for(const [n,scene] of [[0,'veranda'],[3,'veranda'],[2,'study']])
+  for(let slot=2;slot<=60;slot++)assert.equal(last(make('leaf',slot,n,scene,[prior])).plantSketch,undefined);
+console.log('return ink study: witnessed prior, optional repetition, exact stage, daybook, old rows and deterministic replay OK');
