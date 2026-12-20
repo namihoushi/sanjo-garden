@@ -238,3 +238,35 @@ console.log('tea offers and garden company ok');
   s.chatSeen[id]=new Date(Date.parse(date)-2*864e5).toISOString().slice(0,10);assert.ok(fits(t,c));delete s.chatSeen[id];
  }
  console.log('independent garden interests ok');
+
+ // Each actor can have several compatible activities, but all actors still
+ // need to be present and actively doing one of their own allowed activities.
+ {
+  const c=ctx('veranda');
+  c.life.actors={'尊氏':{id:'birds',status:'active',scene:'veranda'},'直义':{id:'flowers',status:'active',scene:'veranda'}};
+  const topics=['gpt-bird-waiting-pine','gpt-leaf-ink-question'].map(id=>all.find(t=>t.id===id));
+  for(const t of topics){
+   const before=JSON.stringify(c);
+   assert.ok(fits(t,c));assert.ok(fits(t,c,true));assert.equal(JSON.stringify(c),before);
+   for(const who of ['尊氏','直义']){
+    const original=c.life.actors[who];
+    for(const patch of [{id:'nap'},{id:undefined},{status:'paused'},{scene:'study'}]){
+     c.life.actors[who]={...original,...patch};
+     assert.equal(fits(t,c),false);assert.equal(fits(t,c,true),false);
+    }
+    c.life.actors[who]=original;
+    s.away={[who==='尊氏'?'bro':'tada']:true};
+    assert.equal(fits(t,c),false);assert.equal(fits(t,c,true),false);delete s.away;
+   }
+   s.chatSeen[t.id]=date;assert.equal(fits(t,c),false);assert.ok(fits(t,c,true));delete s.chatSeen[t.id];
+   assert.equal(fits(t,{...c,g:{...c.g,weather:{kind:'rain'}}},true),false);
+   assert.equal(fits(t,{...c,g:{...c.g,period:'night'}},true),false);
+  }
+  for(const rule of [[],['look'],null,undefined,42]){
+   const t={id:'test-array',when:{activities:{'尊氏':'birds','直义':rule}}};
+   assert.equal(fits(t,c,true),false);
+  }
+  assert.ok(fits({id:'test-array',when:{activities:{'尊氏':['birds'],'直义':'flowers'}}},c,true));
+  assert.equal(fits({id:'test-array',when:{activities:{'尊氏':['rest'],'直义':'flowers'}}},c,true),false);
+ }
+ console.log('alternative present activities ok');
