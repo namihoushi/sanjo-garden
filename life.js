@@ -168,17 +168,21 @@
 
   // A second ink study is an optional continuation of an actual earlier drawing,
   // not a promise from conversation or a guess about an unwitnessed plant.
+  function priorPlantSketch(h, who, g, slot) {
+    const today = Date.parse(g.date);
+    return h.recent.findLast(row => row?.id === 'flowers' && row.source === 'simulation' &&
+      row.participants?.length === 1 && row.participants[0] === who &&
+      row.fact === row.plantSketch && Object.hasOwn(flowerSteps,row.plantSketch) &&
+      Number.isInteger(row.slot) && row.slot < slot &&
+      today-Date.parse(row.date)>=DAY && today-Date.parse(row.date)<=7*DAY);
+  }
+
   function flowerSketch(h, who, actor, g, slot, n) {
     if (who !== '直义' || actor.id !== 'flowers' || actor.scene !== 'veranda' ||
         !Object.hasOwn(flowerSteps,actor.observed)) return null;
     if (n === 1) return random(slot,(h.seed || '')+'plant-sketch') < .65 ? actor.observed : null;
     if (n !== 2) return null;
-    const today = Date.parse(g.date);
-    const prior = h.recent.findLast(row => row?.id === 'flowers' && row.source === 'simulation' &&
-      row.participants?.length === 1 && row.participants[0] === who &&
-      row.fact === row.plantSketch && Object.hasOwn(flowerSteps,row.plantSketch) &&
-      Number.isInteger(row.slot) && row.slot < slot &&
-      today-Date.parse(row.date)>=DAY && today-Date.parse(row.date)<=7*DAY);
+    const prior = priorPlantSketch(h,who,g,slot);
     if (!prior) return null;
     const chance = prior.plantSketch === actor.observed ? .25 : .55;
     return random(slot,(h.seed || '')+'plant-sketch-return') < chance ? actor.observed : null;
@@ -211,6 +215,17 @@
       {id:'plant-sketch-decline',text:'直义问兄长要不要看一张小图。尊氏说想再静坐片刻。直义便仍将纸收着。',participants:people.slice(),scene:'veranda'});
   }
 
+  // Reviewing a real private drawing is not a second drawing or shared knowledge.
+  function reviewPlantSketch(h, who, actor, g, slot, n, sketch) {
+    if (sketch || n!==2 || who!=='直义' || actor.id!=='flowers' ||
+        actor.scene!=='veranda' || !Object.hasOwn(flowerSteps,actor.observed)) return '';
+    const prior=priorPlantSketch(h,who,g,slot);
+    if (!prior || random(slot,(h.seed||'')+'plant-sketch-review')>=.45) return '';
+    return prior.plantSketch===actor.observed
+      ? '；取出旧日淡墨小图，对看纸上枝叶与眼前形态，今日只看不添笔'
+      : '；取出旧日淡墨小图，细看未曾画下的变化，暂且不添笔';
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -218,7 +233,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):'') : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
