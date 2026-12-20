@@ -262,6 +262,33 @@
     entry(h,g,slot,{id:'seedling',text:'去年留在母株旁的山茶籽长出了细芽。',scene:'veranda'});
   }
 
+  // Re-reading an abandoned note is not a new observation or a new answer.
+  // One quiet revisit per question; reading remains the actor's own activity.
+  function revisitPlantNote(h, who, actor, g, slot, roll, entry) {
+    const q=h.depth.notes[who]?.plant?.question;
+    if(who!=='直义'||actor.scene!=='study'||q?.kind!=='plant-duration'||
+       q.status!=='ended'||q.revisited!=null||!Number.isInteger(q.closed)||
+       !Number.isInteger(q.first?.slot)||q.first.slot>=q.closed||
+       !['shoot','leaf','flower','fruit'].includes(q.first.fact))return;
+    const age=slot-q.closed;
+    if(age<3*DAY_SLOTS||age>60*DAY_SLOTS||
+       random(h,slot,'plant-note-revisit',roll)>=.22)return;
+    q.revisited=slot;
+    entry(h,g,slot,{id:'reread-plant-note',
+      text:'直义读罢书卷，偶然翻到搁置的山茶札记。还是有些好奇，得闲再去看看也好。',
+      participants:[who],scene:'study'});
+  }
+
+  // A brief, modest preference, never a deadline, and never field evidence.
+  function plantRevisitInterest(h, who, entity, date, slot) {
+    if(who!=='直义'||entity!=='plant')return 0;
+    const n=h.depth?.notes?.[who]?.plant, q=n?.question;
+    if(q?.kind!=='plant-duration'||q.status!=='ended'||n.latest?.date===date||
+       !Number.isInteger(q.revisited)||!Number.isInteger(q.closed)||q.revisited<q.closed+3*DAY_SLOTS||
+       q.revisited>q.closed+60*DAY_SLOTS||slot<=q.revisited||slot-q.revisited>7*DAY_SLOTS)return 0;
+    return .08;
+  }
+
   function observe(h, g, slot, day, roll, entry) {
     const d=h.depth;
     // Let an unanswered question lapse without creating a chore or an observation.
@@ -276,6 +303,8 @@
         if (!notes.scroll || (notes.scroll.status==='open' && slot-notes.scroll.slot>96*120)) {
           notes.scroll={status:'open',slot,date:g.date,question:'同一处溪岸，何时看得见低石'};
           entry(h,g,slot,{id:'reading-question',text:who==='直义'?'直义掩卷，想起溪边那块时现时隐的低石。':'尊氏放下书卷，想起溪水漫过石头时的声响。',participants:[who],scene:'study'});
+        } else {
+          revisitPlantNote(h,who,actor,g,slot,roll,entry);
         }
       }
       note(h,who,observations(h,actor,g,slot,day),actor,g,slot,entry);
@@ -337,7 +366,7 @@
     year[row.id] ||= {date:row.date,text:row.text};
   }
 
-  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial};
+  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial,plantRevisitInterest};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.SanjoDepth=api;
 })(globalThis);

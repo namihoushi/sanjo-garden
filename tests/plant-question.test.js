@@ -58,3 +58,59 @@ h=make();h.depth.notes['直义']={plant:{observations:0,previous:[],question:{ki
 run(h,0,'shoot');assert.deepEqual(q(h),{kind:'other',status:'open'});
 h=make();run(h,0,'shoot');q(h).first.slot=base+200;run(h,1,'leaf');assert.equal(q(h).status,'open');
 console.log('private plant question: direct observations, provisional comparison, lapse, replay, legacy and privacy OK');
+
+// Private re-reading: never reopens the original evidence or records a field observation.
+function shelved(){
+  const h=make();run(h,0,'shoot');h.actors['直义'].status='ended';
+  run(h,15,'leaf');return h;
+}
+function read(h,day,roll=.1,patch={}){
+  const slot=base+day*96+40, date=new Date(start+day*86400000+9*3600000).toISOString().slice(0,10);
+  h.actors['直义']={id:'reading',scene:'study',status:'active',until:slot+1,...patch};
+  const rows=[];Depth.observe(h,{date,period:'noon',weather:{kind:'clear'}},slot,day,()=>roll,
+    (_h,_g,_slot,row)=>{rows.push(row);return row;});return {rows,slot,date};
+}
+function priorScroll(h){h.depth.notes['直义'].scroll={status:'supported',slot:base};}
+h=shelved();priorScroll(h);
+assert.equal(events(read(h,17).rows,'reread-plant-note').length,0);
+assert.equal(q(h).revisited,undefined);
+assert.equal(events(read(h,18,.22).rows,'reread-plant-note').length,0);
+assert.equal(q(h).revisited,undefined);
+const before=JSON.parse(JSON.stringify(q(h))), nBefore=JSON.parse(JSON.stringify(h.depth.notes['直义'].plant.latest));
+const savedRevisit=JSON.parse(JSON.stringify(h));
+const rr=read(h,18), rr2=read(savedRevisit,18);
+assert.deepEqual(rr,rr2);assert.deepEqual(h,savedRevisit);
+assert.equal(events(rr.rows,'reread-plant-note').length,1);
+assert.deepEqual(events(rr.rows,'reread-plant-note')[0].participants,['直义']);
+assert.equal(events(rr.rows,'reread-plant-note')[0].scene,'study');
+assert.equal(q(h).revisited,rr.slot);
+assert.deepEqual(q(h),{...before,revisited:rr.slot});
+assert.deepEqual(h.depth.notes['直义'].plant.latest,nBefore);
+assert.equal(Object.keys(h.depth.heard).length,0);
+assert.equal(h.depth.notes['尊氏'],undefined);
+assert.equal(events(read(h,19).rows,'reread-plant-note').length,0);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant',rr.date,rr.slot),0);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant','2027-10-20',rr.slot+96),.08);
+assert.equal(Depth.plantRevisitInterest(h,'尊氏','plant','2027-10-20',rr.slot+96),0);
+assert.equal(Depth.plantRevisitInterest(h,'直义','water','2027-10-20',rr.slot+96),0);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant',nBefore.date,rr.slot+96),0);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant','2027-10-26',rr.slot+7*96),.08);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant','2027-10-27',rr.slot+7*96+1),0);
+assert.equal(Depth.plantRevisitInterest({},'直义','plant',rr.date,rr.slot),0);
+h.actors['直义']={id:'flowers',scene:'veranda',status:'active'};
+assert.equal(events(run(h,20,'fruit'),'compare-plant').length,0);
+assert.equal(q(h).status,'ended');
+h.garden.plant.year='2028';assert.equal(events(run(h,21,'shoot'),'plant-question').length,1);
+assert.equal(q(h).revisited,undefined);
+assert.equal(Depth.plantRevisitInterest(h,'直义','plant','2027-10-23',rr.slot+4*96),0);
+for(const patch of [{scene:'veranda'},{status:'ended'},{until:base+99*96},{id:'rest'}]){
+ h=shelved();priorScroll(h);assert.equal(events(read(h,18,.1,patch).rows,'reread-plant-note').length,0);
+ assert.equal(q(h).revisited,undefined);
+}
+h=shelved();assert.equal(events(read(h,18).rows,'reading-question').length,1);
+assert.equal(q(h).revisited,undefined);
+assert.equal(events(read(h,19).rows,'reread-plant-note').length,1);
+h=shelved();priorScroll(h);assert.equal(events(read(h,76).rows,'reread-plant-note').length,0);
+h=shelved();priorScroll(h);delete q(h).first;assert.equal(events(read(h,18).rows,'reread-plant-note').length,0);
+h=shelved();priorScroll(h);q(h).status='supported';assert.equal(events(read(h,18).rows,'reread-plant-note').length,0);
+console.log('private rereading: optional, bounded, no new evidence, no sharing, replay OK');
