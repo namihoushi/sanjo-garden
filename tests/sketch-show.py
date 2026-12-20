@@ -4,7 +4,7 @@
 #   1. 两种画风都出现 [data-sketch-view="show"]，直义 data-attention=inspect，尊氏也是 inspect；
 #   2. 画纸在直义和尊氏之间（纸的中心 x 在两人中心之间），不压在尊氏身上；
 #   3. 过了 45 秒自动收起；全程无页面报错。
-# 只改内存里的 livingHistory，不写存档。2027-03-13 11:00 是晴天白昼。
+# 只改内存里的 livingHistory，并像 me-wo-miru.py 一样临时清空字幕，不写存档。2027-03-13 11:00 是晴天白昼。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
 
@@ -24,6 +24,8 @@ def check(cond, label):
 ENTER = '''(()=>{const r=document.querySelector('.mountain-roof[data-cover="veranda"]');
   r.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);b.click()})()'''
+CAPTION = '''(t)=>{window.__cap=t;const d=document.getElementById('dialog');
+  for(const n of [d,d.nextElementSibling])Object.defineProperty(n,'textContent',{get:()=>n===d?'':window.__cap,set:()=>{},configurable:true})}'''
 PUT = '''()=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT),g=garden();
   s.away={};s.story=null;s.storyCaption='';delete h.invitation;h.cursor=now;
   h.actors['尊氏']={id:'rest',scene:'veranda',status:'active',since:now,until:now+99,intent:'rest'};
@@ -51,7 +53,8 @@ async def run(b, dango):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.clock.install(time='2027-03-13T10:59:40+09:00')
     await pg.goto(URL); await pg.clock.run_for(2500)
-    await pg.evaluate(ENTER); await pg.clock.run_for(20000)
+    await pg.evaluate(ENTER); await pg.evaluate(CAPTION, '')   # 不让闲聊字幕打断（有人说话时本来就不演）
+    await pg.clock.run_for(20000)
     g = await pg.evaluate(PUT)
     check(g['period'] in ('morning', 'noon', 'afternoon') and g['weather'] in ('clear', 'cloudy'), f'{tag} 白昼晴/阴（{g}）')
     await pg.clock.run_for(1500); await pg.wait_for_timeout(1200)
