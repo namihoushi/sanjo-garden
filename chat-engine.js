@@ -313,6 +313,15 @@
         ['この前は、猫にも碗が一つあったな。','前些日子，猫也有自己的一只碗呢。'],
         ['ええ。茶と水は別にしておきませぬと。','是啊。茶和清水总得分开放才好。'],
         ['あやつは喉が渇いたら、自分で来るからの。','那小家伙渴了，自会过来的。']]},
+      // A real encounter on the pine path can be remembered later at home.
+      // Shared evidence is the encounter, not either brother's private interpretation.
+      {event:'path-meeting',scene:'veranda',sourceScene:'pines',opener:'尊氏',
+        sharedSimulation:true,daylight:true,fact:'path-encounter',
+        activities:{'尊氏':['rest','tea','look'],'直义':['rest','tea','look']},lines:[
+        ['直義、先日はあの曲がり角でばったり会うたな。','直义，前些日子我们在那个拐弯处碰了个正着呢。'],
+        ['ええ。別々に出たのに、同じ道を歩くことになりましたね。','是啊。明明是各自出门的，后来倒走了同一段路。'],
+        ['うむ。待ち合わせずとも会えるものじゃな。','嗯。不约好也能碰见呢。'],
+        ['次も会えるとは限りませぬが、それもよろしゅうございます。','不过下回未必碰得见，那也很好。']]},
       {event:'stream-listen',scene:'stream',opener:'直義',lines:[
         ['兄上、先日は葉がくるくると回っておりましたね。','兄长，前些日子那片叶子一直在打转呢。'],
         ['ああ。水が筆を持てば、あんな輪を描くかの。','是啊。若水也有笔，大概会画出那样的圈吧。'],
@@ -327,14 +336,16 @@
       const seen = (s.chatSeen || {})['shared-recall-'+story.event];
       // Completed shared artwork viewings are recorded as public simulation milestones.
       // Never derive a shared memory from a private sketch, a refusal or a stone whisper.
-      const records = story.sharedArtwork && Array.isArray(c.life.milestones)
+      const strictShared = story.sharedArtwork || story.sharedSimulation;
+      const records = strictShared && Array.isArray(c.life.milestones)
         ? [...c.life.milestones,...history] : history;
       const row = records.findLast(row=>{
         if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
-        if(story.sharedArtwork && (row.source!=='simulation' || row.scene!==story.scene ||
+        if(strictShared && (row.source!=='simulation' || row.scene!==(story.sourceScene || story.scene) ||
           (story.fact && row.fact!==story.fact) ||
           !Array.isArray(row.participants) || row.participants.length!==2 ||
           !['尊氏','直义'].every(who=>row.participants.includes(who)))) return false;
+        if(story.sharedSimulation && (!Number.isInteger(row.slot) || row.slot<0)) return false;
         const played = Date.parse(row.date), age = (today-played)/864e5;
         return age>=1 && age<=7 && new Date(played).toISOString().slice(0,10)===row.date &&
           (!seen || row.date>seen);
@@ -343,7 +354,8 @@
     }).filter(entry=>entry.row);
     const choices=available.map(({story,row})=>({
       id:'shared-recall-'+story.event, opener:story.opener, scene:story.scene,
-      cooldownDays:3, when:{scenes:[story.scene],...(story.daylight?{periods:['morning','noon','afternoon']}: {})},
+      cooldownDays:3, when:{scenes:[story.scene],...(story.daylight?{periods:['morning','noon','afternoon']}: {}),
+        ...(story.activities?{activities:story.activities}: {})},
       beats:story.lines.map(([ja,zh],i)=>({who:i%2?'B':'A',ja,zh,
         act:i===0?'recall':'respond',status:i===0?'witnessed':'response',
         evidence:row.date,replyTo:i?i-1:null}))
