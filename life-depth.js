@@ -126,6 +126,36 @@
     }
   }
 
+  // A question belongs to the observer, not to the garden or a conversation.
+  // Only two genuinely witnessed states may answer it, and only provisionally.
+  function plantQuestion(h, who, n, observation, actor, g, slot, entry) {
+    const {fact,episode,date}=observation;
+    if(who!=='直义'||actor.id!=='flowers'||actor.scene!=='veranda'||
+       !['shoot','leaf','flower','fruit'].includes(fact))return;
+    const q=n.question;
+    if(q && q.kind!=='plant-duration')return; // preserve unknown/legacy questions
+    if(!q || q.episode!==episode){
+      n.question={kind:'plant-duration',episode,claim:'数日后再看，是否仍是这般形态',
+        opened:slot,status:'open',first:{fact,date,slot}};
+      entry(h,g,slot,{id:'plant-question',text:'直义记下眼前的形态，想过几日再看，不急于作答。',
+        participants:[who],scene:'veranda'});
+      return;
+    }
+    const first=q.first;
+    if(q.status!=='open'||!first||!['shoot','leaf','flower','fruit'].includes(first.fact)||
+       !Number.isInteger(first.slot)||slot<=first.slot||slot-first.slot>14*DAY_SLOTS||
+       !Number.isFinite(Date.parse(first.date))||date<=first.date)return;
+    const same=first.fact===fact;
+    if(same && (Date.parse(date)-Date.parse(first.date)<2*86400000 || slot-first.slot<2*DAY_SLOTS))return;
+    q.status=same?'supported':'revised';
+    q.closed=slot;
+    q.second={fact,date,slot};
+    entry(h,g,slot,{id:'compare-plant',text:same?
+      '直义隔了几日再看山茶，所见形态仍相同；中间有无变化，尚不能断言。':
+      '直义比对前次札记，发现眼前形态已经不同；先记下差别，变化的时刻仍不清楚。',
+      participants:[who],scene:'veranda',fact:'plant-comparison'});
+  }
+
   function note(h, who, seen, actor, g, slot, entry) {
     if (!seen || !facts[seen[1]]) return;
     const [entity,fact,episode] = seen;
@@ -141,6 +171,7 @@
     }
     n.latest = observation;
     n.observations++;
+    if(entity==='plant')plantQuestion(h,who,n,observation,actor,g,slot,entry);
     if (entity==='water' && (!n.question || n.question.episode!==episode)) {
       n.question = {episode,claim:'近日的雨可能让溪水上涨',opened:slot,status:'open',samples:{}};
     }
@@ -233,6 +264,11 @@
 
   function observe(h, g, slot, day, roll, entry) {
     const d=h.depth;
+    // Let an unanswered question lapse without creating a chore or an observation.
+    const plant=d.notes['直义']?.plant?.question;
+    if(plant?.kind==='plant-duration'&&plant.status==='open'&&Number.isInteger(plant.opened)&&slot-plant.opened>14*DAY_SLOTS){
+      plant.status='ended';plant.closed=slot;
+    }
     for (const [who,actor] of Object.entries(h.actors)) {
       if (actor.status!=='active') continue;
       if (actor.id==='reading' && slot>=actor.until-1) {
