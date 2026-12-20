@@ -985,6 +985,9 @@
     const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       M.shootCue(scene,story,light,liveCaption,cast.people);
+    const quietCatLook=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
+      !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
+    const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.shootWatch=!!shootWatch;
       // Both turn toward the camellia without moving their feet. The monk's existing
@@ -993,7 +996,8 @@
       // 直义 points only when nobody stands between him and the shoot: with 尊氏 already beside the camellia
       // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
-      p.catWatch=p.id===observer&&!artwork[p.id]?.[p.pose]?.expression;
+      const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
+      p.catWatch=!!(p.id===observer||sleepyLook)&&!artwork[p.id]?.[p.pose]?.expression;
       move(rigs[p.id],p,scene);
     }
     const seenCat=pawBeat?{...cat,action:'paw'}:cat;
