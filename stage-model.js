@@ -99,7 +99,24 @@
       !people.some(p=>p.id==='tada'&&p.pose==='flowers'))return false;
     return !!h.recent?.some(e=>e.id==='shoot-guess'&&e.date===g.date&&e.text===caption);
   }
-  const api={spaces,objectSites,labels,poses,layout,crop,shootCue};
+  // A short present-time glimpse of a real accepted offer, never the declined or private sketch.
+  function sketchCue(scene,h,g,ms,people){
+    if(scene!=='veranda'||!Number.isFinite(ms)||!['morning','noon','afternoon'].includes(g?.period)||
+      !['clear','cloudy'].includes(g?.weather?.kind))return false;
+    const slot=Math.floor(ms/900000);
+    if(h?.cursor!==slot||ms-slot*900000>=45000)return false;
+    const b=h.actors?.['尊氏'],t=h.actors?.['直义'];
+    const seated=a=>a?.status==='active'&&a.scene===scene&&a.intent!=='routine';
+    if(!seated(b)||!seated(t)||!['rest','birds'].includes(b.id)||t.id!=='rest')return false;
+    if(people?.length!==2||!people.every(p=>p.visible&&!p.company&&!p.outdoor&&!p.amused&&
+       ['sit','watch'].includes(p.pose)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return false;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    if(!bro||!tada||bro.x-tada.x<90||bro.x-tada.x>200||Math.abs(bro.y-tada.y)>25)return false;
+    return !!h.recent?.some(e=>e.id==='plant-sketch-seen'&&e.fact==='plant-sketch-view'&&
+      e.source==='simulation'&&e.slot===slot&&e.date===g.date&&e.scene===scene&&
+      e.participants?.length===2&&['尊氏','直义'].every(w=>e.participants.includes(w)));
+  }
+  const api={spaces,objectSites,labels,poses,layout,crop,shootCue,sketchCue};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
