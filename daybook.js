@@ -323,7 +323,7 @@ function finish(book,draft,h){
     if(e.id==='round-paw')cat.unshift(e.text);
     else if(['cat-home','cat-watch','town-two-cats','cat-cord','cat-recall'].includes(e.id))cat.push(e.text);
     else if(e.id.startsWith('sleeve-')||Object.hasOwn(Keepsakes.essays,e.id))annals.unshift(e.text);
-    else if(e.done||['seedling','save-seed','flower','fruit','shoot','notice-plant','notice-bird','compare-water','path-meeting'].includes(e.id))annals.push(e.text);
+    else if(e.done||['seedling','save-seed','flower','fruit','shoot','notice-plant','notice-bird','compare-water','path-meeting','plant-sketch-seen','plant-sketch-decline'].includes(e.id))annals.push(e.text);
     recent.add(e.text);
   }
   book.pages[draft.date]={date:draft.date,weather:draft.weather,home:Daily.leaf(h,draft.date),notes,annals:annals.slice(0,3),cat:cat.slice(0,1)};

@@ -184,6 +184,33 @@
     return random(slot,(h.seed || '')+'plant-sketch-return') < chance ? actor.observed : null;
   }
 
+  // A private drawing only becomes shared knowledge after its owner offers it
+  // and the other brother accepts. Use the existing dated event history.
+  function sharePlantSketch(h, g, slot) {
+    const b=h.actors?.['尊氏'], t=h.actors?.['直义'];
+    const at=a=>a?.status==='active' && a.scene==='veranda' && a.intent!=='routine';
+    if(!['morning','noon','afternoon'].includes(g.period) ||
+       !['clear','cloudy'].includes(g.weather?.kind) || h.invitation ||
+       !at(b)||!at(t)||!['rest','look','birds'].includes(b.id)||
+       !['rest','look','flowers'].includes(t.id)||h.recent.some(e=>e.slot===slot))return;
+    const today=Date.parse(g.date);
+    const offers=[...(h.milestones||[]),...h.recent].filter(e=>
+      e.source==='simulation' && ['plant-sketch-seen','plant-sketch-decline'].includes(e.id) &&
+      e.scene==='veranda' && e.participants?.length===2 && people.every(w=>e.participants.includes(w)));
+    const lastOffer=offers.reduce((last,e)=>Math.max(last,Date.parse(e.date)||0),0);
+    const prior=h.recent.findLast(e=>e?.id==='flowers' && e.source==='simulation' &&
+      e.participants?.length===1 && e.participants[0]==='直义' &&
+      e.fact===e.plantSketch && Object.hasOwn(flowerSteps,e.plantSketch) &&
+      Number.isInteger(e.slot) && e.slot<slot &&
+      today-Date.parse(e.date)>=DAY && today-Date.parse(e.date)<=7*DAY &&
+      Date.parse(e.date)>lastOffer);
+    if(!prior || random(slot,(h.seed||'')+'plant-sketch-offer')>=.12)return;
+    const accept=random(slot,(h.seed||'')+'plant-sketch-reply')<.67;
+    entry(h,g,slot,accept?
+      {id:'plant-sketch-seen',text:'直义取出前些日子的淡墨小图给兄长看。尊氏端详片刻，说墨色虽淡，形状却看得分明。直义又把纸收好。',participants:people.slice(),scene:'veranda',fact:'plant-sketch-view'}:
+      {id:'plant-sketch-decline',text:'直义问兄长要不要看一张小图。尊氏说想再静坐片刻。直义便仍将纸收着。',participants:people.slice(),scene:'veranda'});
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -555,6 +582,7 @@
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
+        if(!state.story && !state.away?.bro && !state.away?.tada)sharePlantSketch(h,g,slot);
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
         mischief(h,g,slot,!!state.away?.cat);
         hall(state,h,g,slot);
