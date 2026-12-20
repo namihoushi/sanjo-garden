@@ -270,3 +270,48 @@ console.log('tea offers and garden company ok');
   assert.equal(fits({id:'test-array',when:{activities:{'尊氏':['rest'],'直义':'flowers'}}},c,true),false);
  }
  console.log('alternative present activities ok');
+
+
+// A shared plant sketch is known only after the actual accepted viewing event.
+// A private observation or declined invitation never licenses this callback.
+{
+ const key='shared-recall-plant-sketch-seen';
+ const row={id:'plant-sketch-seen',date:recallDate,source:'simulation',scene:'veranda',
+  fact:'plant-sketch-view',participants:['尊氏','直义'],slot:100};
+ const isSketch=t=>t?.id===key;
+ const get=(recent=[],milestones=[],scene='veranda',period='noon')=>recall(recent,milestones,scene,period);
+ const topic=get([row]);
+ assert.equal(topic.id,key);
+ assert.equal(topic.opener,'尊氏');
+ assert.equal(topic.cooldownDays,3);
+ assert.deepEqual(Array.from(topic.beats,b=>b.who),['A','B','A','B']);
+ assert.ok(topic.beats.every(b=>b.ja&&b.zh&&b.evidence===recallDate));
+ assert.equal(topic.beats[0].status,'witnessed');
+ assert.equal(get([], [row]).id,key);
+ assert.equal(get([row],[row]).id,key);
+ assert.equal(isSketch(get([row],[],'study')),false);
+ assert.equal(isSketch(get([row],[],'veranda','night')),false);
+ for(const patch of [
+  {id:'flowers',plantSketch:'flower'}, {id:'plant-sketch-decline'},
+  {fact:undefined}, {fact:'flower'}, {source:'manual'}, {source:undefined},
+  {scene:'study'}, {scene:undefined}, {participants:['直义']},
+  {participants:['尊氏','尊氏']}, {participants:[]}, {participants:undefined},
+  {participants:['尊氏','直义','猫']}, {date:'2026-12-18'},
+  {date:'2026-12-19'}, {date:'2026-12-10'}, {date:'not-a-date'}, {date:'2026-12-00'}
+ ]){
+  const bad={...row,...patch};
+  assert.equal(isSketch(get([bad],[bad])),false);
+ }
+ for(const date2 of ['2026-12-11','2026-12-17'])assert.ok(isSketch(get([{...row,date:date2}])));
+ s.chatSeen[key]=date;assert.equal(isSketch(get([row],[row])),false);
+ s.chatSeen[key]='2026-12-15';assert.ok(isSketch(get([row],[row])));
+ s.chatSeen[key]=recallDate;assert.equal(isSketch(get([row],[row])),false);
+ delete s.chatSeen[key];
+ const c=ctx('veranda');c.life.recent=[row];c.life.milestones=[row];
+ c.life.garden.plant={stage:'flower'};c.life.garden.bird={stage:'away'};
+ const before=JSON.stringify(c);
+ assert.ok(isSketch(win.SanjoChat.compose(c,()=>0)));
+ assert.equal(JSON.stringify(c),before);
+ assert.equal(isSketch(get()),false);
+ console.log('shared plant sketch recall ok');
+}
