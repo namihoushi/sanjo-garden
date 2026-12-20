@@ -55,7 +55,7 @@
       if (fire) choices.push('robata');
       const score = scene => r('cat-place'+scene) + (sunlight && scene === 'veranda' ? .22 : 0) + (scene === 'robata' ? .18 : 0) +
         Math.min(.3,naps.reduce((sum,n)=>sum+(n.scene===scene && n.day<day ? (14-day+n.day)/14*.065 : 0),0));
-      const scene = choices.sort((a,b)=>score(b)-score(a))[0];
+      let scene = choices.sort((a,b)=>score(b)-score(a))[0];
       const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
       const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
@@ -79,6 +79,14 @@
           r('cat-leaf-sequence') < .40) {
         Object.assign(cat,{action:cat.action === 'watch'?'pounce':'watch',changed:slot});
         return;
+      }
+      // A stretch need not mean leaving. If the next independent choice is
+      // sleep, the cat can curl up again where it just stretched. Keep the
+      // normal nap accounting below; never hold it in a now-cold hearth.
+      if (!catAway && cat.action === 'stretch' && Number.isInteger(cat.changed) &&
+          slot - cat.changed === 1 && action === 'sleep' && choices.includes(cat.scene) &&
+          r('cat-settle-after-stretch') < .55) {
+        scene = cat.scene;
       }
       Object.assign(cat,{scene,action,changed:slot});
       if (!catAway && action === 'sleep' && d.catRestDay !== day) {

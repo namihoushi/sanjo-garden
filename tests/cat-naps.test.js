@@ -125,3 +125,64 @@ const nearLeaf=leaf();nearLeaf.actors={'尊氏':{scene:'study',status:'active'}}
 leafStep(nearLeaf);assert.equal(nearLeaf.garden.cat.action,'near');
 assert.equal(nearLeaf.garden.cat.scene,'study');
 console.log('cat leaf sequence ok');
+
+ // A cat may curl up again after stretching, without a person's presence.
+ // The chosen action remains sleep; the actual spot enters the normal dated
+ // nap record, not a fabricated extra nap or a cold hearth.
+const stretched=(scene='veranda',changed=9600)=>{
+  const x=h();x.garden.cat={scene,action:'stretch',changed};return x;
+};
+const settleStep=(x,slot=9601,{chance=.1,act=0,wet=false,away=false}={})=>
+  Depth.daylight(x,g,slot,100,wet,(_,salt)=>salt.endsWith('cat-settle-after-stretch')?chance:
+    salt.endsWith('cat-act')?act:salt.endsWith('cat-placeveranda')?.1:.9,()=>{},away);
+const curled=stretched();
+settleStep(curled,9600);
+assert.equal(curled.garden.cat.action,'stretch');
+settleStep(curled);
+assert.deepEqual(curled.garden.cat,{scene:'veranda',action:'sleep',changed:9601});
+assert.deepEqual(curled.depth.catNaps,[{day:100,scene:'veranda'}]);
+assert.equal(curled.household.catSpot,'veranda');
+assert.equal(curled.depth.catSpots.veranda,1);
+assert.deepEqual(curled.actors,{});
+settleStep(curled);
+assert.equal(curled.depth.catSpots.veranda,1);
+const resumed=stretched(), resumedReload=JSON.parse(JSON.stringify(resumed));
+settleStep(resumed);settleStep(resumedReload);
+assert.deepEqual(resumed,resumedReload);
+for(const chance of [.5499,.55,.99]){
+  const x=stretched();settleStep(x,9601,{chance});
+  assert.equal(x.garden.cat.scene,chance<.55?'veranda':'study');
+  assert.equal(x.garden.cat.action,'sleep');
+}
+const rainy=stretched();settleStep(rainy,9601,{wet:true});
+assert.equal(rainy.garden.cat.scene,'veranda');
+const hearth=stretched('robata');hearth.actors={'尊氏':{scene:'robata',status:'active'}};
+settleStep(hearth);assert.equal(hearth.garden.cat.scene,'robata');
+const coldHearth=stretched('robata');settleStep(coldHearth);
+assert.equal(coldHearth.garden.cat.scene,'study');
+const awayStretch=stretched();settleStep(awayStretch,9601,{away:true});
+assert.equal(awayStretch.garden.cat.scene,'study');
+assert.equal(awayStretch.depth.catNaps,undefined);
+const earlierNap=stretched();earlierNap.depth.catRestDay=100;
+earlierNap.depth.catNaps=[{day:100,scene:'study'}];earlierNap.depth.catSpots.study=1;
+settleStep(earlierNap);
+assert.equal(earlierNap.garden.cat.scene,'veranda');
+assert.deepEqual(earlierNap.depth.catNaps,[{day:100,scene:'study'}]);
+assert.deepEqual(earlierNap.depth.catSpots,{study:1});
+for(const x of [stretched('veranda',9599),stretched('pines'),stretched('veranda',9602)]){
+  const future=x.garden.cat.changed>9601;
+  settleStep(x);
+  assert.equal(x.garden.cat.scene,future?'veranda':'study');
+  assert.equal(x.garden.cat.action,future?'stretch':'sleep');
+}
+const legacyStretch=stretched();delete legacyStretch.garden.cat.changed;
+settleStep(legacyStretch);assert.equal(legacyStretch.garden.cat.scene,'study');
+for(const [act,expected] of [[.3,'stretch'],[.6,'pounce'],[.99,'watch']]){
+  const x=stretched();settleStep(x,9601,{act});
+  assert.equal(x.garden.cat.scene,'study');
+  assert.equal(x.garden.cat.action,expected);
+}
+const nearStretch=stretched();nearStretch.actors={'直义':{scene:'study',status:'active'}};
+settleStep(nearStretch,9601,{act:.99});assert.equal(nearStretch.garden.cat.scene,'study');
+assert.equal(nearStretch.garden.cat.action,'near');
+console.log('cat settling after stretch ok');
