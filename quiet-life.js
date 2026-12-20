@@ -133,6 +133,25 @@
     return phase>=start&&phase<start+6;
   }
 
+  // A companion may notice the other's tea without asking for a response.
+  // When both have tea, the second look is offset, rather than synchronized.
+  // This is only a visual beat: no new drink, invitation, or shared memory.
+  function teaCompanionObserver(p,peer,second){
+    if(!Number.isSafeInteger(second)||second<0||
+       ![p,peer].every(a=>a?.visible&&!a.company&&!a.amused&&!a.outdoor&&
+         Number.isSafeInteger(a.token)&&a.token>0&&Number.isFinite(a.x)&&Number.isFinite(a.y)))return false;
+    if(!((p.id==='bro'&&peer.id==='tada')||(p.id==='tada'&&peer.id==='bro')))return false;
+    if(peer.pose!=='tea'||!['sit','watch','tea'].includes(p.pose))return false;
+    const distance=p.id==='bro'?p.x-peer.x:peer.x-p.x;
+    if(distance<70||distance>230||Math.abs(p.y-peer.y)>35)return false;
+    const meeting=Math.max(p.token,peer.token);
+    if(meeting%4!==0)return false;
+    const phase=(second+meeting%31)%97;
+    const first=meeting%8===0?'bro':'tada';
+    const start=p.pose==='tea'&&p.id!==first?65:62;
+    return phase>=start&&phase<start+5;
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -159,6 +178,7 @@
     }
     if(cat.visible&&Math.abs(cat.x-p.x)<96&&['pounce','stretch','near'].includes(cat.action)
        &&second%(bro?13:19)<(bro?4:3))return 'cat';
+    if(!speaker&&teaCompanionObserver(p,peer,second))return 'glance';
     // Resting beside someone at work can be a quiet pleasure in its own
     // right. The resting person may watch for a few seconds without asking
     // for attention; the worker's own rhythm remains unchanged.
@@ -254,7 +274,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,teaCompanionObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
