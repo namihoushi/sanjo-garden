@@ -109,6 +109,7 @@
   function select(h, who, g, slot) {
     const wet = ['rain','snow'].includes(g.weather.kind);
     const actor = h.actors[who];
+    const borrowed = Depth.borrowedHabits(h,who,slot);
     const options = [...projects.filter(p => p.who === who && h.worked[who]!==g.date && h.completed[p.id] !== g.date &&
       h.active[who]?.date !== g.date && h.paused[p.id]?.date !== g.date), ordinary.rest, ordinary.tea, ordinary.look, ordinary.listen, ordinary['pine-watch'],
       ...(hearthSeason(g) ? [ordinary.hearth] : []), ordinary.incense];
@@ -137,7 +138,7 @@
       const interest=p.who?random(h.ecologyDay,who+p.id+'-inclination')*.32:0;
       const indoors=p.scene==='study'?(wet?.18:.10):0;
       const freshStart=p.who&&h.completed[p.id]&&Date.parse(g.date)-Date.parse(h.completed[p.id])<4*864e5?-.24:0;
-      const score = Inner.bias(h,who,p) + interest + indoors + freshStart + random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare +
+      const score = Inner.bias(h,who,p) + interest + indoors + freshStart + random(slot,(h.seed || '')+who+p.id) + fireside + shrineVisit + curiosity + preference + disposition + plum - repetition + habit + continuity + attention + habitShare + (borrowed[p.id] || 0) +
         (context ? .12 : 0) + (previous?.done && previous.date === g.date ? -.2 : 0);
       return {p,score};
     }).sort((a,b) => b.score - a.score)[0].p;

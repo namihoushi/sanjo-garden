@@ -380,6 +380,33 @@
     }
   }
 
+  // Repeated, accepted invitations can make an ordinary activity familiar.
+  // Only the recipient gains this small, temporary preference; no new habit
+  // is recorded merely because the brothers happened to share a scene.
+  function borrowedHabits(h, who, slot) {
+    const result = {};
+    if (!['尊氏','直义'].includes(who) || !Number.isSafeInteger(slot) || slot < 0) return result;
+    const other = who === '尊氏' ? '直义' : '尊氏';
+    const day = Math.floor((slot + 36) / DAY_SLOTS);
+    const days = {look:new Set(),listen:new Set(),'pine-watch':new Set()};
+    if (!Array.isArray(h?.milestones)) return result;
+    for (const row of h.milestones) {
+      if (!row || row.source !== 'simulation' || !Object.hasOwn(days,row.fact) ||
+          row.id !== row.fact+'-together' || !Number.isSafeInteger(row.slot) ||
+          row.slot < 0 || row.slot >= slot || !Array.isArray(row.participants) ||
+          row.participants.length !== 2 || row.participants[0] !== other ||
+          row.participants[1] !== who) continue;
+      const past = Math.floor((row.slot + 36) / DAY_SLOTS);
+      if (past >= day || past < day-21) continue;
+      if (row.date !== new Date((row.slot+36)*900000).toISOString().slice(0,10)) continue;
+      days[row.fact].add(past);
+    }
+    for (const [id,seen] of Object.entries(days)) {
+      if (seen.size >= 2) result[id] = Math.min(3,seen.size)*.04;
+    }
+    return result;
+  }
+
   function recall(h, scene, date) {
     const rows = Object.values(h?.depth?.recalls || {});
     return rows.find(r=>r.date<date && Number(r.date.slice(0,4))===Number(date.slice(0,4))-1 && scene==='pines') || null;
@@ -392,7 +419,7 @@
     year[row.id] ||= {date:row.date,text:row.text};
   }
 
-  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial,plantRevisitInterest};
+  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial,plantRevisitInterest,borrowedHabits};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.SanjoDepth=api;
 })(globalThis);
