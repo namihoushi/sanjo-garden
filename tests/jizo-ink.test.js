@@ -59,7 +59,7 @@ for(let slot=2;slot<=240;slot++){
   assert.equal(recall(h)||wall(h),base);
   assert.equal(recall(h)&&wall(h),false);
   assert.equal(h.active[who].n,1);
-  assert.deepEqual(last(h).participants,[who]);
+  assert.deepEqual([...last(h).participants],[who]); // vm 上下文里的数组与本 realm 原型不同，先展开再比较
   assert.equal(JSON.stringify(h),JSON.stringify(run(slot,0,oldPainting,[row])));
   if(wall(h))withRecentWall++;
   // A valid recent memory cannot make an absent or invalid hanging object real.
