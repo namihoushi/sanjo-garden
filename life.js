@@ -122,7 +122,7 @@
       const attention = subjects[p.id] && actor?.attention === subjects[p.id] ? .08 : 0;
       const entity = subjects[p.id] || ({'pine-watch':'bird',listen:'water',look:'plant'}[p.id]);
       const note = h.depth?.notes?.[who]?.[entity];
-      const curiosity = note?.question?.status==='open' && note.latest?.date!==g.date ? .16 : 0;
+      const curiosity = note?.question?.status==='open' && note.latest?.date!==g.date ? .16 : Depth.plantRevisitInterest(h,who,entity,g.date,slot);
       const preference = Math.min(.14, (note?.observations || 0)/300);
       const disposition = who==='尊氏' && p.id==='pine-watch' ? .13 : who==='直义' && p.id==='listen' ? .11 : 0;
       const repetition = actor?.id===p.id ? .16 : 0;
