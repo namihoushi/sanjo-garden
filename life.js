@@ -166,14 +166,32 @@
       : line+'；发现与前次所记的形态不同，先记下差别';
   }
 
+  // A second ink study is an optional continuation of an actual earlier drawing,
+  // not a promise from conversation or a guess about an unwitnessed plant.
+  function flowerSketch(h, who, actor, g, slot, n) {
+    if (who !== '直义' || actor.id !== 'flowers' || actor.scene !== 'veranda' ||
+        !Object.hasOwn(flowerSteps,actor.observed)) return null;
+    if (n === 1) return random(slot,(h.seed || '')+'plant-sketch') < .65 ? actor.observed : null;
+    if (n !== 2) return null;
+    const today = Date.parse(g.date);
+    const prior = h.recent.findLast(row => row?.id === 'flowers' && row.source === 'simulation' &&
+      row.participants?.length === 1 && row.participants[0] === who &&
+      row.fact === row.plantSketch && Object.hasOwn(flowerSteps,row.plantSketch) &&
+      Number.isInteger(row.slot) && row.slot < slot &&
+      today-Date.parse(row.date)>=DAY && today-Date.parse(row.date)<=7*DAY);
+    if (!prior) return null;
+    const chance = prior.plantSketch === actor.observed ? .25 : .55;
+    return random(slot,(h.seed || '')+'plant-sketch-return') < chance ? actor.observed : null;
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
     const current = h.active[who];
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
-    const sketch = project.id === 'flowers' && who === '直义' && actor.scene === 'veranda' && current.n === 1 && Object.hasOwn(flowerSteps,actor.observed) && random(slot,(h.seed || '')+'plant-sketch') < .65 ? actor.observed : null;
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?'，顺手以淡墨描了几笔':'') : step;
+    const sketch = flowerSketch(h,who,actor,g,slot,current.n);
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):'') : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
