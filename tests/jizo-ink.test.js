@@ -12,6 +12,7 @@ function run(slot,n=0,p=painting,rows=[row],scene='study',name=who,recent=[]){
   return h;
 }
 const last=h=>h.recent.at(-1),look=h=>last(h).text.includes('先端详');
+const recall=h=>last(h).text.includes('想起不久前收笔'),wall=h=>last(h).text.includes('墙上那幅旧地藏画');
 let reviews=0,normal=0,pale=0,white=0,plain=0;
 for(let slot=2;slot<=240;slot++){
   const h=run(slot);
@@ -49,3 +50,35 @@ for(let slot=2;slot<=60;slot++){
   assert.equal(final.objects.jizo.author,who);
 }
 console.log('jizo review '+reviews+'/'+239+'; ink detail '+pale+' pale / '+white+' white / '+plain+' ordinary; provenance, privacy, progress and replay OK');
+
+const oldPainting={...painting,date:'2026-10-14',placed:'2026-10-15',slot:0};
+let remembered=0,hung=0;
+for(let slot=2;slot<=240;slot++){
+  const base=look(run(slot));
+  const h=run(slot,0,oldPainting,[row]);
+  assert.equal(recall(h),base);
+  assert.equal(wall(h),false);
+  assert.deepEqual(h.depth.items.painting,oldPainting);
+  assert.equal(recall(run(slot,0,null,[row])),base);
+  assert.equal(recall(run(slot,0,null,[],'study',who,[row])),base);
+  assert.equal(wall(run(slot,0,oldPainting,[])),base);
+  assert.equal(wall(run(slot,0,{...oldPainting,placed:undefined},[])),false);
+  assert.equal(wall(run(slot,0,{...oldPainting,placed:date},[])),false);
+  assert.equal(wall(run(slot,0,{...oldPainting,placed:'2026-10-13'},[])),false);
+  assert.equal(wall(run(slot,0,{...oldPainting,place:'shrine'},[])),false);
+  assert.equal(wall(run(slot,0,{...oldPainting,author:'直义'},[])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,date:'2027-09-14'}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,date}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,slot}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,slot:-1}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,source:'import'}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,done:false}])),false);
+  assert.equal(recall(run(slot,0,null,[{...row,participants:[who,'直义']} ])),false);
+  assert.equal(recall(run(slot,0,null,[row],'veranda')),false);
+  assert.equal(recall(run(slot,0,null,[row],'study','直义')),false);
+  assert.equal(recall(run(slot,0,painting,[row,{...row,slot:slot-1,date:'2027-10-14'}])),slot>2&&base);
+  if(recall(h))remembered++;
+  if(wall(run(slot,0,oldPainting,[])))hung++;
+}
+assert.ok(remembered&&hung);
+console.log('recent memory '+remembered+'/239; old hanging painting '+hung+'/239');
