@@ -240,14 +240,16 @@
         today-Date.parse(row.date)<=30*DAY).sort((a,b)=>b.slot-a.slot)[0];
       const p=h.depth?.items?.painting;
       const present=p?.author===who&&p.source==='study'&&p.place==='study'&&past(p);
-      if(recent){
-        if(present&&p.slot===recent.slot&&p.date===recent.date)
-          return '先端详自己先前收笔的地藏画，再构思新一幅的姿态';
-        return '想起不久前收笔的地藏画，换个姿态构思这一幅';
-      }
-      if(present&&typeof p.placed==='string'&&Date.parse(p.placed)>=Date.parse(p.date)&&
-          Date.parse(p.placed)<today)
+      const hung=present&&typeof p.placed==='string'&&Date.parse(p.placed)>=Date.parse(p.date)&&
+        Date.parse(p.placed)<today;
+      if(recent&&present&&p.slot===recent.slot&&p.date===recent.date)
+        return '先端详自己先前收笔的地藏画，再构思新一幅的姿态';
+      // The wall is still part of his present surroundings even when he has newer memories.
+      // Split the existing return chance; do not add a second opportunity to trigger it.
+      if(hung&&(!recent||random(slot,(h.seed||'')+'jizo-wall-choice')<.25))
         return '抬头看了看墙上那幅旧地藏画，再低头构思新画';
+      if(recent)
+        return '想起不久前收笔的地藏画，换个姿态构思这一幅';
     }
     if (n===2) {
       const choice=random(slot,(h.seed||'')+'jizo-ink-detail');

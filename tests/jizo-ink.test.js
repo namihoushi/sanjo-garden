@@ -52,12 +52,27 @@ for(let slot=2;slot<=60;slot++){
 console.log('jizo review '+reviews+'/'+239+'; ink detail '+pale+' pale / '+white+' white / '+plain+' ordinary; provenance, privacy, progress and replay OK');
 
 const oldPainting={...painting,date:'2026-10-14',placed:'2026-10-15',slot:0};
-let remembered=0,hung=0;
+let remembered=0,hung=0,withRecentWall=0;
 for(let slot=2;slot<=240;slot++){
   const base=look(run(slot));
   const h=run(slot,0,oldPainting,[row]);
-  assert.equal(recall(h),base);
-  assert.equal(wall(h),false);
+  assert.equal(recall(h)||wall(h),base);
+  assert.equal(recall(h)&&wall(h),false);
+  assert.equal(h.active[who].n,1);
+  assert.deepEqual(last(h).participants,[who]);
+  assert.equal(JSON.stringify(h),JSON.stringify(run(slot,0,oldPainting,[row])));
+  if(wall(h))withRecentWall++;
+  // A valid recent memory cannot make an absent or invalid hanging object real.
+  for(const p of [null,{...oldPainting,placed:undefined},{...oldPainting,placed:date},
+    {...oldPainting,placed:'2026-10-13'},{...oldPainting,place:'shrine'},
+    {...oldPainting,author:'直义'},{...oldPainting,source:'veranda'},
+    {...oldPainting,slot:slot}]){
+    const invalid=run(slot,0,p,[row]);
+    assert.equal(wall(invalid),false);
+    assert.equal(recall(invalid),base);
+  }
+  assert.equal(wall(run(slot,0,oldPainting,[row],'veranda')),false);
+  assert.equal(wall(run(slot,0,oldPainting,[row],'study','直义')),false);
   assert.deepEqual(h.depth.items.painting,oldPainting);
   assert.equal(recall(run(slot,0,null,[row])),base);
   assert.equal(recall(run(slot,0,null,[],'study',who,[row])),base);
@@ -80,5 +95,6 @@ for(let slot=2;slot<=240;slot++){
   if(recall(h))remembered++;
   if(wall(run(slot,0,oldPainting,[])))hung++;
 }
-assert.ok(remembered&&hung);
-console.log('recent memory '+remembered+'/239; old hanging painting '+hung+'/239');
+assert.ok(remembered&&hung&&withRecentWall);
+assert.equal(remembered+withRecentWall,hung);
+console.log('recent memory '+remembered+'/239; wall with recent memory '+withRecentWall+'/239; wall without recent memory '+hung+'/239');
