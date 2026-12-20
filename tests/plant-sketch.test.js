@@ -63,7 +63,7 @@ for(const stage of ['shoot','leaf']){
       assert.equal(h.active['直义'].n,3);
     }else{
       quiet++;
-      assert.ok(!row.text.includes('淡墨'));
+      assert.ok(!row.text.includes('又以淡墨描下'));
     }
     assert.equal(JSON.stringify(last(make(stage,slot,2,'veranda',[prior]))),JSON.stringify(row));
     assert.equal(JSON.stringify(h.recent[0]),JSON.stringify(prior));
@@ -77,3 +77,31 @@ for(const patch of [{source:'import'},{participants:['尊氏']},{participants:['
 for(const [n,scene] of [[0,'veranda'],[3,'veranda'],[2,'study']])
   for(let slot=2;slot<=60;slot++)assert.equal(last(make('leaf',slot,n,scene,[prior])).plantSketch,undefined);
 console.log('return ink study: witnessed prior, optional repetition, exact stage, daybook, old rows and deterministic replay OK');
+
+
+// Reviewing an actual private drawing is optional and is not a new artwork.
+for(const stage of ['shoot','leaf']){
+  let reviews=0,draws=0,ordinary=0;
+  for(let slot=2;slot<=240;slot++){
+    const h=make(stage,slot,2,'veranda',[prior]),row=last(h);
+    if(row.text.includes('取出旧日淡墨小图')){
+      reviews++;
+      assert.equal(row.plantSketch,undefined);
+      assert.equal(row.fact,stage);
+      assert.equal(row.participants.length,1);
+      assert.equal(row.participants[0],'直义');
+      assert.ok(row.text.includes(stage==='shoot'?'今日只看不添笔':'暂且不添笔'));
+      assert.equal(page(h,slot).home.plantSketch,undefined);
+      assert.equal(h.active['直义'].n,3);
+      assert.equal(JSON.stringify(h.recent[0]),JSON.stringify(prior));
+    }else if(row.plantSketch)draws++;else ordinary++;
+  }
+  assert.ok(reviews>0&&draws>0&&ordinary>0);
+  console.log('private sketch review '+stage+': '+reviews+' review, '+draws+' draw, '+ordinary+' ordinary');
+}
+for(const patch of [{source:'import'},{participants:['尊氏']},{participants:['直义','尊氏']},{plantSketch:null},{fact:'leaf'},{date},{date:'2027-10-16'},{date:'2027-10-07'},{slot:500},{slot:undefined},{id:'look'},{fact:'unknown',plantSketch:'unknown'}]){
+  for(let slot=2;slot<=60;slot++)assert.ok(!last(make('leaf',slot,2,'veranda',[{...prior,...patch}])).text.includes('取出旧日淡墨小图'));
+}
+for(const [n,scene] of [[0,'veranda'],[1,'veranda'],[3,'veranda'],[2,'study']])
+  for(let slot=2;slot<=60;slot++)assert.ok(!last(make('leaf',slot,n,scene,[prior])).text.includes('取出旧日淡墨小图'));
+console.log('private sketch review: no new art, no fabricated memory, optional and deterministic');
