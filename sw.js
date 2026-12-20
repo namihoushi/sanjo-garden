@@ -1,6 +1,6 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v209-sleeping-cat-look';
+const CACHE = 'sanjo-v210-robata-enza';
 const CORE = ['shuseki.js?v=7','shuseki.css?v=7','inner-pages.css?v=1','hanagoyomi.css?v=1','hanagoyomi.js?v=1',
   ...Array.from({length:60},(_,i)=>'assets/hanagoyomi/'+String(1+Math.floor(i/5)).padStart(2,'0')+'-'+(1+i%5)+'.svg'),
   'theater.html?v=4','theater.js?v=4','room-scroll.js?v=2','blue-hills.js?v=1','inner-life.js?v=1','keepsakes.js?v=7','dango.js?v=4','wardrobe.js?v=2','wardrobe.html?v=4','cognition/core.js?v=3', 'cognition/local.js', 'cognition/device.js', 'cognition/letters.js', './', 'companionship.js?v=45', 'mountain-model.js?v=35', 'mountain.js?v=40', 'map-light.js?v=36', 'map-scenery.js?v=2', 'sougyoku.js?v=2', 'tenni-ume.js?v=1', 'assets/mountain-print.svg?v=27', 'stage-model.js?v=30', 'study-bay.js?v=4', 'presentation.js?v=75', 'index.html', 'content/ijikou-ge.js?v=7', 'ijikou-ge.js?v=3', 'content/seishin-zou.js?v=1', 'seishin-zou.js?v=1', 'sougyoku-shiki.js?v=1', 'env.js', 'quiet-life.js?v=6', 'everyday.js?v=1', 'daybook.js?v=11', 'daybook-view.js?v=7', 'life.js?v=40', 'culture.js?v=29', 'culture-scene.js?v=20', 'life-depth.js?v=27', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=23', 'scene-live.js?v=24', 'ambient.js?v=10', 'archive.js',

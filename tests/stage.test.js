@@ -69,6 +69,15 @@ assert.deepEqual(warm.people.map(p=>[p.visible,p.pose]),[[true,'sit'],[true,'sit
 assert.ok(warm.people.every(p=>p.x<278-40||p.x>522+40),'nobody sits in the hearth');
 assert.ok(warm.cat.visible && (warm.cat.x<278||warm.cat.x>522));
 assert.ok(stage.objectSites.robata.irori && stage.labels.irori && stage.labels.pot && stage.labels.lattice);
+// 炉端の円座 (Claude, 2026-12-20): by the hearth too, each robe rests on the back half of a 円座 clear of the hearth frame
+{
+  const art=require('fs').readFileSync(require('path').join(__dirname,'..','assets','robata.svg'),'utf8');
+  const seats=[...art.matchAll(/<ellipse cx="(\d+)" cy="(\d+)" rx="44" ry="11" fill="#b49a62"/g)].map(m=>[+m[1],+m[2]]);
+  assert.equal(seats.length,2,'two 円座 by the hearth');
+  assert.ok(seats.every(([cx])=>cx+44<278||cx-44>522),'no 円座 on the hearth frame');
+  for(const p of warm.people)
+    assert.ok(seats.some(([cx,cy])=>Math.abs(cx-p.x)<=4&&cy-10-p.y>=3&&cy-10-p.y<=12),p.id+' sits on a 円座');
+}
 // 小佛堂 (Claude): both kneel on the 円座, never in front of the 厨子 and incense table (x 322–478 in assets/shrine.svg)
 const prayer={livingHistory:{actors:{
   '尊氏':{id:'incense',scene:'shrine',status:'active'},
