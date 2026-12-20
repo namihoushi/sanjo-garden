@@ -315,3 +315,51 @@ console.log('tea offers and garden company ok');
  assert.equal(isSketch(get()),false);
  console.log('shared plant sketch recall ok');
 }
+
+ // Present movements require actual same-room actors and a matching visible cat.
+for (const [id, action, scenes] of [
+ ['gpt-cat-stretch-no-hurry','stretch',['veranda','study','robata']],
+ ['gpt-cat-pounce-play','pounce',['veranda']]
+]) {
+ const t=all.find(x=>x.id===id);
+ assert.ok(t);
+ assert.equal(t.cooldownDays,1);
+ assert.ok(t.beats.every(b=>b.ja&&b.zh));
+ const current=(scene='veranda')=>{
+   const c=ctx(scene);
+   c.life.garden.cat={scene,action};
+   c.life.actors={'尊氏':{id:'rest',scene,status:'active'},'直义':{id:'rest',scene,status:'active'}};
+   return c;
+ };
+ for(const scene of ['veranda','study','robata','stream']){
+   assert.equal(fits(t,current(scene)),scenes.includes(scene));
+ }
+ for(const change of [
+   c=>{c.life.garden.cat.action='sleep'},
+   c=>{c.life.garden.cat.action='watch'},
+   c=>{c.life.garden.cat.scene='pines'},
+   c=>{delete c.life.garden.cat},
+   c=>{delete c.life.actors},
+   c=>{c.life.actors['直义'].scene='study'},
+   c=>{c.life.actors['尊氏'].status='paused'},
+   c=>{c.life.actors['尊氏'].id='nap'},
+   c=>{c.g.period='night'}
+ ]){const c=current();change(c);assert.equal(fits(t,c),false);}
+ s.away={cat:true};assert.equal(fits(t,current()),false);
+ s.away={bro:true};assert.equal(fits(t,current()),false);
+ s.away={tada:true};assert.equal(fits(t,current()),false);
+ delete s.away;
+ win.SanjoStageModel={layout:()=>({cat:{visible:false,action}})};
+ assert.equal(fits(t,current()),false);
+ win.SanjoStageModel={layout:()=>({cat:{visible:true,action:'sleep'}})};
+ assert.equal(fits(t,current()),false);
+ win.SanjoStageModel={layout:()=>({cat:{visible:true,action}})};
+ const yes=current(), before=JSON.stringify(yes);
+ assert.ok(fits(t,yes));
+ assert.equal(JSON.stringify(yes),before);
+ delete win.SanjoStageModel;
+ s.chatSeen[id]=date;assert.equal(fits(t,current()),false);
+ assert.ok(fits(t,current(),true));
+ s.chatSeen[id]='2026-12-17';assert.ok(fits(t,current()));
+ delete s.chatSeen[id];
+}
