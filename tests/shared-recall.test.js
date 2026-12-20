@@ -131,3 +131,44 @@ for(const n of [0,-8])assert.equal(recall({},'veranda',[{id:'shoot-guess',date:d
 assert.equal(recall({},'study',[{id:'shoot-guess',date:day(-2)}]),null);
 assert.equal(recall({chatSeen:{'shared-recall-shoot-guess':day(-1)}},'veranda',[{id:'shoot-guess',date:day(-2)}]),null);
 console.log('shared-recall ok');
+
+// A genuine shared walk is remembered from different perspectives on the veranda.
+function pathRecall(opts={}) {
+  const state=opts.state||{}, win={};
+  const actors={'尊氏':{id:'tea',status:'active',scene:'veranda'},'直义':{id:'rest',status:'active',scene:'veranda'},...opts.actors};
+  const life={actors,recent:opts.recent||[],milestones:opts.milestones||[]};
+  const before=JSON.stringify({state,life});
+  vm.runInNewContext(src,{window:win,garden(){},setInterval(){},s:state});
+  const t=win.SanjoChat.compose({scene:opts.scene||'veranda',g:{date:TODAY,period:opts.period||'noon',weather:{kind:'clear'},season:{name:'春'}},life},()=>0);
+  assert.equal(JSON.stringify({state,life}),before);
+  return t?.id==='shared-recall-path-meeting'?t:null;
+}
+const encounter={id:'path-meeting',date:day(-2),slot:2000000,source:'simulation',scene:'pines',fact:'path-encounter',participants:['尊氏','直义']};
+const path=pathRecall({milestones:[encounter]});
+assert.equal(path.id,'shared-recall-path-meeting');
+assert.equal(path.opener,'尊氏');
+assert.equal(path.cooldownDays,3);
+assert.equal(path.beats.length,4);
+assert.equal(path.beats[0].evidence,encounter.date);
+assert.equal(path.beats[0].act,'recall');
+assert.ok(path.beats.every(b=>b.ja&&b.zh));
+assert.ok(path.beats[0].zh.includes('拐弯处'));
+assert.ok(path.beats[1].zh.includes('各自出门'));
+assert.equal(path.beats.map(b=>b.who).join(','),'A,B,A,B');
+assert.equal(pathRecall({recent:[encounter]}).id,path.id);
+assert.equal(pathRecall({recent:[encounter],milestones:[encounter]}).id,path.id);
+for(const patch of [{source:'generated'},{source:undefined},{scene:'veranda'},{fact:'other'},{participants:['尊氏']},{participants:['尊氏','尊氏']},{participants:['尊氏','直义','猫']},{slot:undefined},{slot:'2000000'},{slot:-1},{id:'stream-recollection'},{date:'2027-02-30'}])
+  assert.equal(pathRecall({recent:[{...encounter,...patch}]}),null);
+for(const n of [1,0,-8])assert.equal(pathRecall({recent:[{...encounter,date:day(n)}]}),null);
+for(const n of [-1,-7])assert.ok(pathRecall({recent:[{...encounter,date:day(n)}]}));
+assert.equal(pathRecall({recent:[encounter],scene:'pines'}),null);
+assert.equal(pathRecall({recent:[encounter],period:'night'}),null);
+for(const actor of [{id:'nap',scene:'veranda',status:'active'},{id:'rest',scene:'study',status:'active'},{id:'rest',scene:'veranda',status:'ended'},undefined])
+  assert.equal(pathRecall({recent:[encounter],actors:{'直义':actor}}),null);
+assert.equal(pathRecall({recent:[encounter],state:{away:{bro:true}}}),null);
+assert.equal(pathRecall({recent:[encounter],state:{away:{tada:true}}}),null);
+assert.equal(pathRecall({recent:[encounter],state:{chatSeen:{[path.id]:day(-1)}}}),null);
+assert.equal(pathRecall({recent:[encounter],state:{chatSeen:{[path.id]:day(-2)}}}),null);
+assert.equal(pathRecall({recent:[encounter],state:{chatSeen:{[path.id]:day(-5)}}}).id,path.id);
+assert.equal(pathRecall({recent:[{...encounter,date:day(-1)}],state:{chatSeen:{[path.id]:day(-2)}}}),null);
+console.log('path-meeting recall: actual shared evidence, distinct perspectives, present scene, cooldown and purity OK');
