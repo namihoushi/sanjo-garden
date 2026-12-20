@@ -110,6 +110,22 @@
       const present = night?.room === c.scene && night.sleep ? night.sleep.cat : model ? cat?.visible : cat?.scene === c.scene;
       if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
+    // Only speak about a visible, current movement, not an inferred earlier nap.
+    if (w.needs === 'cat-stretching' || w.needs === 'cat-pouncing') {
+      const action = w.needs === 'cat-stretching' ? 'stretch' : 'pounce';
+      const cat = c.life?.garden?.cat;
+      if (s.away?.cat || cat?.scene !== c.scene || cat.action !== action) return false;
+      if (!['尊氏','直义'].every(who => {
+        const a = c.life?.actors?.[who];
+        return a?.scene === c.scene && a.status === 'active' && a.id !== 'nap' &&
+          !s.away?.[who === '尊氏' ? 'bro' : 'tada'];
+      })) return false;
+      const model = window.SanjoStageModel;
+      if (model) {
+        const visible = model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat;
+        if (!visible?.visible || visible.action !== action) return false;
+      }
+    }
     // A recurring nap is a selection hint, not a witnessed memory of either brother.
     // Match life-depth's dated, deduplicated fourteen-day window; today's nap alone is not a habit.
     if (w.recentCatNaps) {
