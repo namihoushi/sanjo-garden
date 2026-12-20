@@ -113,6 +113,26 @@
     }
   }
 
+  // A pure visual cue: no request, touch, position change or shared memory.
+  function sleepingCatObserver(p,peer,cat,second){
+    if(!cat?.visible||cat.action!=='sleep'||!Number.isFinite(cat.x)||!Number.isFinite(cat.y)||
+       !Number.isSafeInteger(second)||second<0||
+       ![p,peer].every(a=>a?.visible&&!a.company&&!a.amused&&!a.outdoor&&
+         ['sit','watch'].includes(a.pose)&&Number.isSafeInteger(a.token)&&a.token>0&&
+         Number.isFinite(a.x)&&Number.isFinite(a.y)))return false;
+    if(!((p.id==='bro'&&peer.id==='tada')||(p.id==='tada'&&peer.id==='bro')))return false;
+    const bro=p.id==='bro'?p:peer, tada=p.id==='tada'?p:peer;
+    if(!(tada.x+48<=cat.x&&cat.x<=bro.x-48)||
+       bro.x-tada.x>200||Math.abs(bro.y-tada.y)>30||
+       [bro,tada].some(a=>Math.abs(cat.y-a.y)>35))return false;
+    const meeting=Math.max(bro.token,tada.token);
+    if(meeting%3!==0)return false;
+    const first=meeting%2===0?'bro':'tada';
+    const phase=(second+meeting%23)%109;
+    const start=p.id===first?40:43;
+    return phase>=start&&phase<start+6;
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -234,7 +254,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
