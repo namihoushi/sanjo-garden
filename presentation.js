@@ -213,7 +213,7 @@
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
     const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
-      p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+      p.sketchView&&!speaker?'inspect':p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
@@ -557,7 +557,7 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
-    const reach=p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const reach=p.sketchView==='show'||p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=p.gassho||['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
@@ -589,6 +589,11 @@
     if(tug){
       const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
+    }
+    else if(p.sketchView==='show'){
+      // The owner keeps the sheet in his own hand; this is a view, not a gift.
+      r.added.innerHTML='<g data-sketch-view="show">'+arm(near*1.85,-44)+
+        '<g transform="translate('+near*1.85+' -57) rotate(-9)"><path d="M-17 -11h34v24h-34Z" fill="#f4ead0" stroke="#927e5f" stroke-width=".9"/><path d="M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1" fill="none" stroke="#77786b" stroke-width=".9"/></g></g>';
     }
     else if(p.shootPoint){
       // 芽を指す (Claude, 2026-12-19): the hand goes out and down toward the shoot itself (SHOOT, stage coords), as far
@@ -639,7 +644,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,p.sketchView,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -653,7 +658,7 @@
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -985,10 +990,15 @@
     const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       M.shootCue(scene,story,light,liveCaption,cast.people);
-    const quietCatLook=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
+    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&!manualScene&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      M.sketchCue(scene,story,light,simMs(),cast.people);
+    const quietCatLook=!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
+      p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
       p.shootWatch=!!shootWatch;
       // Both turn toward the camellia without moving their feet. The monk's existing
       // flowers pose already reaches in dango; the scroll rig adds a bare hand.
@@ -1003,7 +1013,7 @@
     const seenCat=pawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:pawBeat?'paw':cat.action||'sleep',toward:1},scene);
-    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch &&
+    theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);
