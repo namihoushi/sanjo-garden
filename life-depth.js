@@ -156,7 +156,32 @@
       participants:[who],scene:'veranda',fact:'plant-comparison'});
   }
 
-  function note(h, who, seen, actor, g, slot, entry) {
+  // The sound of the present stream may bring back an actual earlier visit.
+  // This is a private association, not a new observation or shared evidence.
+  function streamRecollection(h, who, n, observation, actor, g, slot, roll, entry) {
+    if (who!=='尊氏'||actor.id!=='listen'||actor.scene!=='stream'||
+        !['morning','noon','afternoon'].includes(g.period)||
+        !['clear','cloudy'].includes(g.weather.kind)||n.question?.closed===slot) return;
+    const last=n.lastStreamRecall;
+    if (last && (!Number.isInteger(last.slot)||!Number.isInteger(last.source)||
+        slot-last.slot<14*DAY_SLOTS)) return;
+    const earlier=[...(n.previous||[]),...Object.values(n.question?.samples||{})]
+      .filter(o=>o && o.entity==='water' && o.place==='stream' &&
+        ['high','low'].includes(o.fact) && o.fact!==observation.fact &&
+        typeof o.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) &&
+        Number.isFinite(Date.parse(o.date)) && o.date<g.date &&
+        Number.isInteger(o.slot) && slot-o.slot>=2*DAY_SLOTS &&
+        slot-o.slot<=45*DAY_SLOTS && (!last||o.slot>last.source))
+      .sort((a,b)=>b.slot-a.slot)[0];
+    if (!earlier || random(h,slot,'stream-recollection',roll)>=.18) return;
+    n.lastStreamRecall={slot,source:earlier.slot};
+    entry(h,g,slot,{id:'stream-recollection',participants:[who],scene:'stream',
+      text:observation.fact==='low'?
+        '尊氏听了一会儿水声，想起前些日子水漫过低石的模样。今日那块石头又露了出来。':
+        '尊氏望着眼前的水，想起前些日子露在水面的低石。溪水还是那条溪水，模样却不同了。'});
+  }
+
+  function note(h, who, seen, actor, g, slot, roll, entry) {
     if (!seen || !facts[seen[1]]) return;
     const [entity,fact,episode] = seen;
     const model = h.depth.notes[who] ||= {};
@@ -190,6 +215,7 @@
           participants:[who],fact:'water-comparison'});
       }
     }
+    if (entity==='water') streamRecollection(h,who,n,observation,actor,g,slot,roll,entry);
     if (entity==='bird') {
       if (fact==='carrying'||fact==='returning') {
         if (n.question?.episode!==episode) n.question={
@@ -307,7 +333,7 @@
           revisitPlantNote(h,who,actor,g,slot,roll,entry);
         }
       }
-      note(h,who,observations(h,actor,g,slot,day),actor,g,slot,entry);
+      note(h,who,observations(h,actor,g,slot,day),actor,g,slot,roll,entry);
     }
     if (!Object.values(h.actors).every(a=>a.status==='active')) return;
     const year=Number(g.date.slice(0,4));
