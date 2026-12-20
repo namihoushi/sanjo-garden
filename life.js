@@ -226,20 +226,28 @@
       : '；取出旧日淡墨小图，细看未曾画下的变化，暂且不添笔';
   }
 
-  // A new drawing may begin with a look at an earlier, physically present work.
-  // A dated object alone is not evidence of a finished drawing by its owner.
+  // Recent completed drawings are memories, not additional physical keepsakes.
+  // The first hung painting remains a separate, persistent object.
   function jizoLine(h,who,actor,g,slot,n,step) {
     if (who!=='尊氏'||actor.id!=='jizo'||actor.scene!=='study'||!step) return step;
-    if (n===0) {
-      const p=h.depth?.items?.painting;
-      const age=Date.parse(g.date)-Date.parse(p?.date);
-      if (!p||p.author!==who||p.source!=='study'||p.place!=='study'||
-          !Number.isInteger(p.slot)||p.slot>=slot||!(age>=DAY&&age<=30*DAY)) return step;
-      const witnessed=[...(h.milestones||[]),...(h.recent||[])].some(row=>
+    if (n===0 && random(slot,(h.seed||'')+'jizo-return')<.35) {
+      const today=Date.parse(g.date);
+      const past=row=>Number.isInteger(row?.slot)&&row.slot>=0&&row.slot<slot&&
+        typeof row.date==='string'&&today-Date.parse(row.date)>=DAY;
+      const recent=[...(h.milestones||[]),...(h.recent||[])].filter(row=>
         row?.id==='jizo'&&row.done===true&&row.source==='simulation'&&
-        row.slot===p.slot&&row.date===p.date&&row.participants?.length===1&&row.participants[0]===who);
-      if (witnessed&&random(slot,(h.seed||'')+'jizo-return')<.35)
-        return '先端详自己先前收笔的地藏画，再构思新一幅的姿态';
+        row.participants?.length===1&&row.participants[0]===who&&past(row)&&
+        today-Date.parse(row.date)<=30*DAY).sort((a,b)=>b.slot-a.slot)[0];
+      const p=h.depth?.items?.painting;
+      const present=p?.author===who&&p.source==='study'&&p.place==='study'&&past(p);
+      if(recent){
+        if(present&&p.slot===recent.slot&&p.date===recent.date)
+          return '先端详自己先前收笔的地藏画，再构思新一幅的姿态';
+        return '想起不久前收笔的地藏画，换个姿态构思这一幅';
+      }
+      if(present&&typeof p.placed==='string'&&Date.parse(p.placed)>=Date.parse(p.date)&&
+          Date.parse(p.placed)<today)
+        return '抬头看了看墙上那幅旧地藏画，再低头构思新画';
     }
     if (n===2) {
       const choice=random(slot,(h.seed||'')+'jizo-ink-detail');
