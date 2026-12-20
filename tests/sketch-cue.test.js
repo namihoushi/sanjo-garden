@@ -26,4 +26,19 @@ for(const change of [
   f=fixture();change(f);assert.equal(cue(f),false);
 }
 f=fixture();f.h.actors.尊氏.id='rest';assert.equal(cue(f),true);
+// Subject is bound to the actual current accepted event; old saves stay generic.
+const subject=f=>M.sketchSubject('veranda',f.h,f.g,ms,f.cast.people);
+const generic=M.sketchInk('');
+const motifs=new Set([generic]);
+for(const stage of ['shoot','leaf','flower','fruit','dormant']){
+  f=fixture();f.h.recent[0].sketchSubject=stage;f.h.garden={plant:{stage:'other'}};
+  assert.equal(subject(f),stage);assert.equal(cue(f),true);
+  const ink=M.sketchInk(stage);assert.ok(ink.startsWith('M'));assert.ok(!motifs.has(ink));motifs.add(ink);
+  f.h.recent[0].source='import';assert.equal(subject(f),'');
+}
+for(const invalid of [undefined,null,'unknown','constructor','<svg>',{},['leaf']]){
+  f=fixture();f.h.recent[0].sketchSubject=invalid;
+  assert.equal(cue(f),true);assert.equal(subject(f),'');assert.equal(M.sketchInk(invalid),generic);
+}
+f=fixture();f.h.recent[0].sketchSubject='fruit';assert.equal(M.sketchSubject('veranda',f.h,f.g,ms+45000,f.cast.people),'');
 console.log('sketch cue: actual accepted current-slot event, seated geometry, no mutation and expiry passed');

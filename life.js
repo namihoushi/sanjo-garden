@@ -58,7 +58,7 @@
 
   function entry(h, g, slot, event) {
     const row = { date:g.date, text:event.text, id:event.id, done:!!event.done, slot, source:'simulation',
-      participants:event.participants || [], fact:event.fact || null, ...(event.scene ? {scene:event.scene} : {}), ...(event.plantSketch ? {plantSketch:event.plantSketch} : {}) };
+      participants:event.participants || [], fact:event.fact || null, ...(event.scene ? {scene:event.scene} : {}), ...(event.plantSketch ? {plantSketch:event.plantSketch} : {}), ...(event.sketchSubject ? {sketchSubject:event.sketchSubject} : {}) };
     h.recent.push(row);
     Depth.memorial(h,row);
     if (event.done || row.participants.length === 2) {
@@ -210,8 +210,10 @@
       Date.parse(e.date)>lastOffer);
     if(!prior || random(slot,(h.seed||'')+'plant-sketch-offer')>=.12)return;
     const accept=random(slot,(h.seed||'')+'plant-sketch-reply')<.67;
+    const subject=prior.plantSketch;
+    const caption={shoot:'小芽',leaf:'新叶',flower:'花瓣',fruit:'果实',dormant:'枝叶'}[subject];
     entry(h,g,slot,accept?
-      {id:'plant-sketch-seen',text:'直义取出前些日子的淡墨小图给兄长看。尊氏端详片刻，说墨色虽淡，形状却看得分明。直义又把纸收好。',participants:people.slice(),scene:'veranda',fact:'plant-sketch-view'}:
+      {id:'plant-sketch-seen',text:'直义取出前些日子画的'+caption+'淡墨小图给兄长看。尊氏端详片刻，说墨色虽淡，形状却看得分明。直义又把纸收好。',participants:people.slice(),scene:'veranda',fact:'plant-sketch-view',sketchSubject:subject}:
       {id:'plant-sketch-decline',text:'直义问兄长要不要看一张小图。尊氏说想再静坐片刻。直义便仍将纸收着。',participants:people.slice(),scene:'veranda'});
   }
 

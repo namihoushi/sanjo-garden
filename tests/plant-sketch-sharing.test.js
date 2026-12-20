@@ -21,8 +21,8 @@ for(let slot=2;slot<502;slot++){
   assert.equal(row.source,'simulation');assert.equal(row.scene,'veranda');
   assert.equal(row.participants.join(','),'尊氏,直义');
   assert.equal(row.plantSketch,undefined);assert.equal(h.milestones.length,1);
-  if(row.id==='plant-sketch-seen'){accepted++;assert.equal(row.fact,'plant-sketch-view');}
-  else{declined++;assert.equal(row.id,'plant-sketch-decline');assert.equal(row.fact,null);assert.ok(!row.text.includes('淡墨'));}
+  if(row.id==='plant-sketch-seen'){accepted++;assert.equal(row.fact,'plant-sketch-view');assert.equal(row.sketchSubject,'leaf');assert.ok(row.text.includes('新叶'));assert.equal(h.milestones[0].sketchSubject,'leaf');}
+  else{declined++;assert.equal(row.sketchSubject,undefined);assert.equal(row.id,'plant-sketch-decline');assert.equal(row.fact,null);assert.ok(!row.text.includes('淡墨'));}
   const saved=JSON.stringify(h);
   share(h,g,slot);share(h,g,slot+1);assert.equal(JSON.stringify(h),saved);
   h.recent=[structuredClone(prior)];const retained=JSON.stringify(h);
@@ -43,5 +43,20 @@ for(let slot=2;slot<102;slot++){
   const h=make();h.invitation={from:'尊氏'};share(h,g,slot);assert.equal(h.recent.length,1);
   const occupied=make();occupied.recent.push({slot,id:'other'});share(occupied,g,slot);assert.equal(occupied.recent.length,2);
   const empty=make(null);share(empty,g,slot);assert.equal(empty.recent.length,0);
+}
+// Every real subject survives serialization; the current garden is irrelevant.
+for(const [subject,label] of Object.entries({shoot:'小芽',leaf:'新叶',flower:'花瓣',fruit:'果实',dormant:'枝叶'})){
+  let seen=0;
+  for(let slot=2;slot<502;slot++){
+    const h=make({...prior,fact:subject,plantSketch:subject});h.garden={plant:{stage:'other'}};
+    share(h,g,slot);
+    const row=h.recent.at(-1);
+    if(row.id==='plant-sketch-seen'){
+      seen++;assert.equal(row.sketchSubject,subject);assert.ok(row.text.includes(label));
+      assert.equal(JSON.parse(JSON.stringify(h)).milestones[0].sketchSubject,subject);
+      assert.equal(row.plantSketch,undefined);
+    }else assert.equal(row.sketchSubject,undefined);
+  }
+  assert.ok(seen);
 }
 console.log('plant sketch sharing: '+accepted+' seen, '+declined+' declined, '+privateCount+' private/no event; replay, boundaries and retention OK');
