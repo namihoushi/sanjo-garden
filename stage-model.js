@@ -100,7 +100,7 @@
     return !!h.recent?.some(e=>e.id==='shoot-guess'&&e.date===g.date&&e.text===caption);
   }
   // A short present-time glimpse of a real accepted offer, never the declined or private sketch.
-  function sketchCue(scene,h,g,ms,people){
+  function sketchEvent(scene,h,g,ms,people){
     if(scene!=='veranda'||!Number.isFinite(ms)||!['morning','noon','afternoon'].includes(g?.period)||
       !['clear','cloudy'].includes(g?.weather?.kind))return false;
     const slot=Math.floor(ms/900000);
@@ -112,11 +112,29 @@
        ['sit','watch'].includes(p.pose)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return false;
     const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
     if(!bro||!tada||bro.x-tada.x<90||bro.x-tada.x>200||Math.abs(bro.y-tada.y)>25)return false;
-    return !!h.recent?.some(e=>e.id==='plant-sketch-seen'&&e.fact==='plant-sketch-view'&&
+    return h.recent?.findLast(e=>e.id==='plant-sketch-seen'&&e.fact==='plant-sketch-view'&&
       e.source==='simulation'&&e.slot===slot&&e.date===g.date&&e.scene===scene&&
       e.participants?.length===2&&['尊氏','直义'].every(w=>e.participants.includes(w)));
   }
-  const api={spaces,objectSites,labels,poses,layout,crop,shootCue,sketchCue};
+  function sketchCue(...args){return !!sketchEvent(...args)}
+  // The displayed subject belongs to the accepted drawing, never today's plant.
+  // Old accepted events have no subject: keep the original generic ink motif.
+  const inkMotifs=Object.freeze({
+    shoot:'M-13 9Q0 6 13 9M0 8Q-1 2 1-6M0 1Q-10-6-8-3Q-5 1 0 1M1-3Q9-9 10-6Q6-2 1-3',
+    leaf:'M-12 9Q-1 3 9-9M-5 5Q-15-4-13-5Q-6-4-5 5M1 0Q-5-10-2-9Q3-7 1 0M3-2Q14-7 13-3Q9 0 3-2M-11-3L-5 5M4-2L11-4',
+    flower:'M-5 9Q-3 3 0-2M-3 5Q-14-2-12 3Q-8 7-3 5M0-2C-9-2-9-9-3-7C-2-13 4-12 5-7C12-8 14-2 7 1C5 8-2 7 0-2ZM1-3l4 1m-3 1l2-3',
+    fruit:'M-12 9Q-1 1 11-9M1 0Q6 0 7 2M7 2C1 1 0 8 6 9C12 10 14 3 7 2ZM6 2l2 1 2-2M-3 4Q-15-3-12-4Q-5-3-3 4M5-4Q15-10 13-6Q10-2 5-4',
+    dormant:'M-13 9Q-2 3 11-9M-4 4L-8-6M3-2L13 1M-8-6Q-15-11-13-7Q-11-3-8-6M10 0Q15-3 15 0Q14 4 10 0'
+  });
+  function sketchSubject(...args){
+    const subject=sketchEvent(...args)?.sketchSubject;
+    return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?subject:'';
+  }
+  function sketchInk(subject){
+    return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?inkMotifs[subject]:
+      'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1';
+  }
+  const api={spaces,objectSites,labels,poses,layout,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
