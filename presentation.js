@@ -1011,7 +1011,8 @@
       // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
-      p.catWatch=!!(p.id===observer||sleepyLook)&&!artwork[p.id]?.[p.pose]?.expression;
+      const curiousLook=quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
+      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook)&&!artwork[p.id]?.[p.pose]?.expression;
       move(rigs[p.id],p,scene);
     }
     const seenCat=pawBeat?{...cat,action:'paw'}:cat;
