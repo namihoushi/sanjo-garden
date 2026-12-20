@@ -226,6 +226,29 @@
       : '；取出旧日淡墨小图，细看未曾画下的变化，暂且不添笔';
   }
 
+  // A new drawing may begin with a look at an earlier, physically present work.
+  // A dated object alone is not evidence of a finished drawing by its owner.
+  function jizoLine(h,who,actor,g,slot,n,step) {
+    if (who!=='尊氏'||actor.id!=='jizo'||actor.scene!=='study'||!step) return step;
+    if (n===0) {
+      const p=h.depth?.items?.painting;
+      const age=Date.parse(g.date)-Date.parse(p?.date);
+      if (!p||p.author!==who||p.source!=='study'||p.place!=='study'||
+          !Number.isInteger(p.slot)||p.slot>=slot||!(age>=DAY&&age<=30*DAY)) return step;
+      const witnessed=[...(h.milestones||[]),...(h.recent||[])].some(row=>
+        row?.id==='jizo'&&row.done===true&&row.source==='simulation'&&
+        row.slot===p.slot&&row.date===p.date&&row.participants?.length===1&&row.participants[0]===who);
+      if (witnessed&&random(slot,(h.seed||'')+'jizo-return')<.35)
+        return '先端详自己先前收笔的地藏画，再构思新一幅的姿态';
+    }
+    if (n===2) {
+      const choice=random(slot,(h.seed||'')+'jizo-ink-detail');
+      if(choice<.25)return '试了试较淡的墨色，再添上衣纹';
+      if(choice<.50)return '顺着衣褶的走势添墨，特意留出几处纸白';
+    }
+    return step;
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -233,7 +256,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
