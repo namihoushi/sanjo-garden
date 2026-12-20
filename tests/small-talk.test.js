@@ -201,3 +201,40 @@ for (const [id,bro,tada,opener] of [
  s.chatSeen[id]=new Date(Date.parse(date)-2*864e5).toISOString().slice(0,10);assert.ok(fits(t,c));delete s.chatSeen[id];
 }
 console.log('tea offers and garden company ok');
+
+ // Different interests can coexist in the same garden. Do not treat a question
+ // or an intended ink sketch as a completed observation or artifact.
+ for(const [id,bro,tada,opener] of [
+  ['gpt-bird-waiting-pine','birds','look','尊氏'],
+  ['gpt-leaf-ink-question','rest','flowers','直義']
+ ]){
+  const t=all.find(x=>x.id===id), c=ctx('veranda');
+  c.life.actors={'尊氏':{id:bro,status:'active',scene:'veranda'},'直义':{id:tada,status:'active',scene:'veranda'}};
+  assert.ok(t); assert.equal(t.opener,opener); assert.equal(t.cooldownDays,2);
+  assert.deepEqual(Array.from(t.beats,b=>b.who),['A','B','A']);
+  assert.ok(t.beats.every(b=>b.ja&&b.zh));
+  const before=JSON.stringify(c);
+  assert.ok(fits(t,c)); assert.ok(fits(t,c,true)); assert.equal(JSON.stringify(c),before);
+  for(const weather of ['clear','cloudy','rain','snow']){
+   const x={...c,g:{...c.g,weather:{kind:weather}}};
+   assert.equal(fits(t,x),['clear','cloudy'].includes(weather));
+   assert.equal(fits(t,x,true),['clear','cloudy'].includes(weather));
+  }
+  for(const who of ['尊氏','直义']){
+   for(const patch of [{id:'nap'},{status:'paused'},{scene:'study'}]){
+    const x={...c,life:{...c.life,actors:{...c.life.actors,[who]:{...c.life.actors[who],...patch}}}};
+    assert.equal(fits(t,x),false); assert.equal(fits(t,x,true),false);
+   }
+   const actors={...c.life.actors};delete actors[who];
+   assert.equal(fits(t,{...c,life:{...c.life,actors}},true),false);
+   s.away={[who==='尊氏'?'bro':'tada']:true};
+   assert.equal(fits(t,c),false);assert.equal(fits(t,c,true),false);delete s.away;
+  }
+  assert.equal(fits(t,{...c,g:{...c.g,period:'night'}},true),false);
+  assert.equal(fits(t,{...c,scene:'study'},true),false);
+  assert.equal(fits(t,{...c,life:{garden:c.life.garden}},true),false);
+  s.chatSeen[id]=date;assert.equal(fits(t,c),false);assert.ok(fits(t,c,true));
+  s.chatSeen[id]=new Date(Date.parse(date)-864e5).toISOString().slice(0,10);assert.equal(fits(t,c),false);
+  s.chatSeen[id]=new Date(Date.parse(date)-2*864e5).toISOString().slice(0,10);assert.ok(fits(t,c));delete s.chatSeen[id];
+ }
+ console.log('independent garden interests ok');
