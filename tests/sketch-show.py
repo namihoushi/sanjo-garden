@@ -3,7 +3,8 @@
 # 时段开头 45 秒内直义手里拿着小画给尊氏看。检查
 #   1. 两种画风都出现 [data-sketch-view="show"]，直义 data-attention=inspect，尊氏也是 inspect；
 #   2. 画纸在直义和尊氏之间（纸的中心 x 在两人中心之间），不压在尊氏身上；
-#   3. 过了 45 秒自动收起；全程无页面报错。
+#   3. 过了 45 秒自动收起；全程无页面报错；
+#   4. （#205）纸上墨线是 SanjoStageModel.sketchInk(事件的 sketchSubject)：五种对象各自的图案，旧档无字段时用通用图。
 # 只改内存里的 livingHistory，并像 me-wo-miru.py 一样临时清空字幕，不写存档。2027-03-13 11:00 是晴天白昼。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -43,6 +44,11 @@ LOOK = '''()=>{const m=document.querySelector('main > svg').getScreenCTM().inver
   const sheet=[...a('tada').querySelectorAll('[data-sketch-view="show"]')].filter(n=>n.getBoundingClientRect().width).map(n=>{
     const ps=[...n.querySelectorAll('path')].filter(p=>/#f4ead0/i.test(p.getAttribute('fill')||''));return ps.length?box(ps.at(-1)):null}).filter(Boolean)[0]||null;
   return {bro:{att:a('bro').dataset.attention,box:box(a('bro'))},tada:{att:a('tada').dataset.attention,box:box(a('tada'))},sheet}}'''
+INK = '''(subject)=>{const e=s.livingHistory.recent.findLast(e=>e.id==='plant-sketch-seen');
+  if(subject)e.sketchSubject=subject;else delete e.sketchSubject;paint();
+  const g=[...document.getElementById('tada').querySelectorAll('[data-sketch-view="show"]')].find(n=>n.getBoundingClientRect().width);
+  const ink=g&&[...g.querySelectorAll('path')].find(p=>p.getAttribute('fill')==='none'&&p.closest('g')!==g);
+  return {d:ink?.getAttribute('d')||null,want:SanjoStageModel.sketchInk(subject)}}'''
 overlap = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 async def run(b, dango):
@@ -68,6 +74,14 @@ async def run(b, dango):
     if OUT:
         os.makedirs(OUT, exist_ok=True)
         await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'sketch-show-{"dango" if dango else "emaki"}.png'))
+    seen = set()
+    for subject in ('shoot', 'leaf', 'flower', 'fruit', 'dormant', ''):
+        k = await pg.evaluate(INK, subject); seen.add(k['d'])
+        check(k['d'] == k['want'], f'{tag} 纸上墨线 = sketchInk({subject or "旧档"})')
+        if OUT and subject:
+            await pg.wait_for_timeout(150)
+            await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'sketch-ink-{"dango" if dango else "emaki"}-{subject}.png'))
+    check(len(seen) == 6, f'{tag} 六种纸面各不相同')
     await pg.clock.run_for(45000); await pg.evaluate('()=>paint()'); await pg.wait_for_timeout(400)
     j = await pg.evaluate(LOOK)
     check(j['sheet'] is None and j['tada']['att'] != 'inspect', f'{tag} 45 秒后收起（{j["tada"]["att"]}）')

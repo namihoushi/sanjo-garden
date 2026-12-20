@@ -592,8 +592,10 @@
     }
     else if(p.sketchView==='show'){
       // The owner keeps the sheet in his own hand; this is a view, not a gift.
-      r.added.innerHTML='<g data-sketch-view="show">'+arm(near*1.85,-44)+
-        '<g transform="translate('+near*1.85+' -57) rotate(-9)"><path d="M-17 -11h34v24h-34Z" fill="#f4ead0" stroke="#927e5f" stroke-width=".9"/><path d="'+M.sketchInk(p.sketchSubject)+'" fill="none" stroke="#77786b" stroke-width=".9"/></g></g>';
+      // 差し出す (Claude, 2026-12-20): the forearm goes out toward the brother, so the sheet sits in the gap
+      // between the two rather than against Tadayoshi's own chest; still well inside SHOOT_REACH.
+      r.added.innerHTML='<g data-sketch-view="show">'+arm(near*2.5,-45)+
+        '<g transform="translate('+near*2.5+' -58) rotate('+(near>0?-5:5)+')"><path d="M-17 -11h34v24h-34Z" fill="#f4ead0" stroke="#927e5f" stroke-width=".9"/><path d="'+M.sketchInk(p.sketchSubject)+'" fill="none" stroke="#77786b" stroke-width=".9"/></g></g>';
     }
     else if(p.shootPoint){
       // 芽を指す (Claude, 2026-12-19): the hand goes out and down toward the shoot itself (SHOOT, stage coords), as far
