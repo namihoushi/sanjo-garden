@@ -431,3 +431,34 @@ for (const [id, action, scenes] of [
   s.chatSeen[id]='2026-12-17';assert.ok(fits(t,c));delete s.chatSeen[id];
  }
  console.log('mixed activity humor ok');
+
+ // Curiosity is not a task or a claim of a discovered fact.
+ for(const [id,scene,bro,tada,outdoor,endIndex,end] of [
+  ['gpt-flower-leaf-order','veranda','tea','flowers',true,1,.3],
+  ['gpt-book-unresolved-word','study','jizo','reading',false,2,.4]
+ ]){
+  const t=all.find(x=>x.id===id);
+  assert.ok(t);assert.equal(t.opener,'直義');assert.equal(t.cooldownDays,2);
+  assert.ok(t.beats.every((b,i)=>b.who===(i%2?'B':'A')&&b.ja&&b.zh));
+  assert.equal(t.beats[endIndex].end,end);
+  const current=()=>{const c=ctx(scene);c.life.actors={'尊氏':{id:bro,scene,status:'active'},'直义':{id:tada,scene,status:'active'}};return c;};
+  const c=current(),before=JSON.stringify(c);assert.ok(fits(t,c));assert.equal(JSON.stringify(c),before);
+  for(const period of ['morning','noon','afternoon','dusk','night']){
+   const x=current();x.g.period=period;assert.equal(fits(t,x),['morning','noon','afternoon'].includes(period));
+  }
+  for(const weather of ['clear','cloudy','rain','snow']){
+   const x=current();x.g.weather.kind=weather;assert.equal(fits(t,x),!outdoor||['clear','cloudy'].includes(weather));
+  }
+  for(const who of ['尊氏','直义']){
+   for(const patch of [{id:'nap'},{id:'rest'},{scene:'stream'},{status:'paused'}]){
+    const x=current();Object.assign(x.life.actors[who],patch);assert.equal(fits(t,x),false);assert.equal(fits(t,x,true),false);
+   }
+   const x=current();delete x.life.actors[who];assert.equal(fits(t,x,true),false);
+   s.away={[who==='尊氏'?'bro':'tada']:true};assert.equal(fits(t,current(),true),false);delete s.away;
+  }
+  assert.equal(fits(t,{...c,scene:'stream'},true),false);
+  s.chatSeen[id]=date;assert.equal(fits(t,c),false);
+  s.chatSeen[id]='2026-12-17';assert.equal(fits(t,c),false);
+  s.chatSeen[id]='2026-12-16';assert.ok(fits(t,c));delete s.chatSeen[id];
+ }
+ console.log('private curiosity ok');
