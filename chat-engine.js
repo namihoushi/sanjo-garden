@@ -268,6 +268,11 @@
         ['はい。絵の中なら、兄上も二つお持ちになれます。','是啊。若在画里，兄长也可以有两顶。'],
         ['それでは頭がもう一つ要るな。','那可还得有另一颗脑袋。'],
         ['一度にお召しにならずともよいのです。','您倒也不必同时戴上。']]},
+      {event:'plant-sketch-seen',scene:'veranda',opener:'尊氏',sharedArtwork:true,daylight:true,fact:'plant-sketch-view',lines:[
+        ['直義、先日の淡墨の絵、薄い墨でも形がよう分かったぞ。','直义，前些日子那张淡墨小图，墨虽淡，形状却看得分明。'],
+        ['濃く描けば、かえって見えなくなるところもございましょう。','画得浓些，反倒有些地方看不清了吧。'],
+        ['うむ。紙の白いところも絵のうちじゃな。','嗯。纸上留白的地方也是画的一部分啊。'],
+        ['次は、余白もよく見てみましょう。','下回，我也仔细看看留白吧。']]},
       {event:'shoot-guess',scene:'veranda',opener:'直義',lines:[
         ['兄上、先日の芽は何の芽でしょうね。','兄长，前些日子那截小芽，究竟是什么呢？'],
         ['葉が開くまで待つのであったな。','说好了等叶子舒展再看嘛。'],
@@ -310,7 +315,8 @@
         ? [...c.life.milestones,...history] : history;
       const row = records.findLast(row=>{
         if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
-        if(story.sharedArtwork && (row.source!=='simulation' || row.scene!=='study' ||
+        if(story.sharedArtwork && (row.source!=='simulation' || row.scene!==story.scene ||
+          (story.fact && row.fact!==story.fact) ||
           !Array.isArray(row.participants) || row.participants.length!==2 ||
           !['尊氏','直义'].every(who=>row.participants.includes(who)))) return false;
         const played = Date.parse(row.date), age = (today-played)/864e5;
