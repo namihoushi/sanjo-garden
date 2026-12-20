@@ -399,3 +399,35 @@ for (const [id, action, scenes] of [
    s.chatSeen[id]='2026-12-17';assert.ok(fits(t,c));delete s.chatSeen[id];
  }
  console.log('quiet humor ok');
+
+ // Mixed activities: a declined cup stays declined; bird watching is not a claimed sighting.
+ for(const [id,bro,tada,opener] of [
+  ['gpt-tea-rest-busy','tea','rest','尊氏'],
+  ['gpt-bird-tea-wait','birds','tea','直義']
+ ]){
+  const t=all.find(x=>x.id===id);
+  assert.ok(t);assert.equal(t.opener,opener);assert.equal(t.cooldownDays,1);
+  assert.deepEqual(Array.from(t.beats,b=>b.who),['A','B','A','B']);
+  assert.ok(t.beats.every(b=>b.ja&&b.zh));assert.equal(t.beats[2].end,.35);
+  const current=()=>{const c=ctx('veranda');c.life.actors={'尊氏':{id:bro,scene:'veranda',status:'active'},'直义':{id:tada,scene:'veranda',status:'active'}};return c;};
+  const c=current(),before=JSON.stringify(c);
+  assert.ok(fits(t,c));assert.equal(JSON.stringify(c),before);
+  for(const period of ['morning','noon','afternoon','dusk','night']){
+   const x=current();x.g.period=period;assert.equal(fits(t,x),['morning','noon','afternoon'].includes(period));
+  }
+  for(const weather of ['clear','cloudy','rain','snow']){
+   const x=current();x.g.weather.kind=weather;assert.equal(fits(t,x),bro==='tea'||['clear','cloudy'].includes(weather));
+  }
+  for(const [who,other] of [['尊氏',tada],['直义',bro]]){
+   for(const patch of [{id:other},{id:'nap'},{scene:'study'},{status:'paused'}]){
+    const x=current();Object.assign(x.life.actors[who],patch);
+    assert.equal(fits(t,x),false);assert.equal(fits(t,x,true),false);
+   }
+   const x=current();delete x.life.actors[who];assert.equal(fits(t,x,true),false);
+   s.away={[who==='尊氏'?'bro':'tada']:true};assert.equal(fits(t,current(),true),false);delete s.away;
+  }
+  assert.equal(fits(t,{...c,scene:'study'},true),false);
+  s.chatSeen[id]=date;assert.equal(fits(t,c),false);assert.ok(fits(t,c,true));
+  s.chatSeen[id]='2026-12-17';assert.ok(fits(t,c));delete s.chatSeen[id];
+ }
+ console.log('mixed activity humor ok');
