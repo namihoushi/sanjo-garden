@@ -80,6 +80,29 @@
       action:autonomous?cat?.action:'sleep',x:cx,y:cy,scale},shared};
   }
 
+  // A one-off visual greeting when two independent walks actually overlap.
+  // No event, invitation, movement of the anchors or memory is manufactured.
+  function pathGreeting(scene,h,g,ms,people){
+    if(scene!=='pines'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000), elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<8000||elapsed>=24000)return null;
+    const actors=['尊氏','直义'].map(w=>h.actors?.[w]);
+    // Require independent starts this slot; accepted or pending invitations are not chance encounters.
+    if(!actors.every(a=>a?.id==='pine-watch'&&a.scene===scene&&a.status==='active'&&
+       a.intent==='rest'&&a.since===slot&&a.until>slot))return null;
+    if(people?.length!==2||!people.every(p=>p.visible&&p.outdoor&&!p.company&&!p.amused&&
+       p.pose==='walk'&&p.token===slot&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    if(!bro||!tada||bro.x-tada.x<100||bro.x-tada.x>210||Math.abs(bro.y-tada.y)>35)return null;
+    // Alternate the initiator. Stand facing one another, nod in turn, then the
+    // next render naturally restores the original walking poses and direction.
+    const first=slot%2===0?'bro':'tada',second=first==='bro'?'tada':'bro';
+    const bow=elapsed>=10000&&elapsed<14000?first:elapsed>=16000&&elapsed<20000?second:null;
+    return {bro:{pose:'stand',toward:-1,bow:bow==='bro'},tada:{pose:'stand',toward:1,bow:bow==='tada'}};
+  }
+
   function crop(rect){
     const [x,y,w,h]=rect;
     const width=Math.min(800,Math.max(230,w*1.75,h*1.75*16/9));
@@ -134,7 +157,7 @@
     return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?inkMotifs[subject]:
       'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1';
   }
-  const api={spaces,objectSites,labels,poses,layout,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={spaces,objectSites,labels,poses,layout,pathGreeting,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);

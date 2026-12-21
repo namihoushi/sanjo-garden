@@ -999,6 +999,11 @@
     const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people):'';
     const quietCatLook=!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
+    const greeting=calm&&!voice&&!manualScene&&!reduced.matches&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      M.pathGreeting(scene,story,light,simMs(),cast.people);
+    if(greeting)for(const p of cast.people)Object.assign(p,greeting[p.id]);
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
