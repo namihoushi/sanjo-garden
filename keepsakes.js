@@ -66,6 +66,25 @@
     ];
     log(id,lines[choice],names.slice());
   }
+  // When the cat independently starts a study nap, it can choose the
+  // floor beside a solitary worker instead of the sun patch. Never change
+  // a nap that has already begun, or make the worker stop.
+  function studyNapSpot(h,g,slot,away=false){
+    const cat=h?.garden?.cat;
+    if(away||h?.invitation||!Number.isSafeInteger(slot)||slot<0||
+       cat?.scene!=='study'||cat.action!=='sleep'||cat.changed!==slot||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       g.weather?.kind!=='clear'||g.season?.name==='夏')return null;
+    const actors=names.map(w=>h.actors?.[w]);
+    if(!actors.every(a=>a?.status==='active'&&a.since<=slot&&a.until>slot))return null;
+    const i=actors.findIndex(a=>a.scene==='study');
+    if(i<0||actors[1-i].scene==='study')return null;
+    const a=actors[i];
+    if(a.intent!=='project'||!['reading','sutra','jizo'].includes(a.id))return null;
+    let hash=slot^0x811c9dc5;
+    for(const c of (h.seed||'')+':study-cat-nap')hash=Math.imul(hash^c.charCodeAt(0),16777619);
+    return ((hash^(hash>>>16))>>>0)%5<2?(i===0?'painter':'reader'):null;
+  }
   function settle(h,g,slot,entry,away){
     const [b,t]=names.map(n=>h.actors[n]);
     const at=a=>a?.status==='active'&&a.scene==='study';
@@ -87,6 +106,7 @@
       if(Number.isSafeInteger(cat.changed)&&cat.changed>=0&&cat.changed%3===0&&familiar.length){
         spot=familiar[Math.floor(cat.changed/3)%familiar.length];
       }
+      spot=studyNapSpot(h,g,slot,away)||spot;
       k.nap={since:cat.changed,spot};
     }
     const log=(id,text,participants=[])=>entry(h,g,slot,{id,text,participants,scene:'study'});
@@ -184,6 +204,6 @@
       [cat.x,cat.y]=({sun:[157,390],reader:[289,409],painter:[465,409],shade:[543,409]})[k.nap.spot]||[530,409];
     }
   }
-  const api={settle,essays,notes,sketch,seat};
+  const api={settle,essays,notes,sketch,seat,studyNapSpot};
   if(typeof module!=='undefined')module.exports=api;else root.SanjoKeepsakes=api;
 })(globalThis);
