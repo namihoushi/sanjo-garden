@@ -7,7 +7,7 @@ const src=fs.readFileSync(path.join(__dirname,'../presentation.js'),'utf8');
 const seat=src.split('\n').filter(l=>l.includes('const studyNapSeated=')||l.includes("if(scene==='study'&&cat.visible&&cat.x>=213")).join('\n');
 const clearance=src.split('\n').find(l=>l.includes('if(daily&&!studyNapSeated'));
 assert.ok(seat.includes('SanjoKeepsakes.seat')&&clearance);
-const render=new Function('scene','s','story','cat','daily','SanjoLife','SanjoKeepsakes',seat+'\n'+clearance+'\nreturn cat;');
+const render=new Function('scene','s','story','cat','daily','SanjoLife','SanjoKeepsakes',seat+'\nconst verandaPaperClear=false;\n'+clearance+'\nreturn cat;');
 const slot=2000000;
 function history(spot){return {cursor:slot+1,garden:{cat:{scene:'study',action:'sleep',changed:slot}},keepsakes:{nap:{since:slot,spot}},inner:{paper:{scene:'study',stage:'mark'}}};}
 const life={visible:s=>s.visible};

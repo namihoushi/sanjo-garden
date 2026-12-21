@@ -959,7 +959,9 @@
       panels.innerHTML=SanjoRooms.paint(scene,light);
       panels.dataset.key=printKey;
     }
-    const daily=SanjoInner.props(s.livingHistory,scene)+(scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'');
+    const paperProps=SanjoInner.props(s.livingHistory,scene);
+    const routineProps=scene==='veranda'?SanjoEveryday.veranda(cast,s.livingHistory,garden()):'';
+    const daily=paperProps+routineProps;
     if(dailyProps.lastMarkup!==daily){
       dailyProps.innerHTML=daily;
       dailyProps.lastMarkup=daily;
@@ -983,13 +985,24 @@
     }
     // Study paper is on the desk (y=354); a sleeping cat owns its floor
     // anchor (y=409). The veranda's prop clearance must not move it.
-    if(daily&&!studyNapSeated&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // A single drying sheet sits at x150 (right edge x174). It does not
+    // occupy the boards beside a seated person. Meal trays/airing still
+    // require the old clearance; only a real solitary near-cat is exempt.
+    const friend=story?.quiet?.cat;
+    const verandaPaperClear=scene==='veranda'&&!!paperProps&&!routineProps&&
+      SanjoLife.visible(s)&&cat.visible&&cat.action==='near'&&cat.x>=240&&
+      story?.garden?.cat?.scene==='veranda'&&story.garden.cat.action==='near'&&
+      friend?.scene==='veranda'&&friend.changed===story.garden.cat.changed&&
+      cast.people.filter(p=>p.visible).length===1&&
+      cast.people.some(p=>p.id===friend.id&&p.visible&&!p.outdoor&&!p.company&&
+        ['sit','watch'].includes(p.pose)&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25);
+    if(daily&&!studyNapSeated&&!verandaPaperClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
       window.SanjoCompanionship.catPaw(s,light);
     // Only a visibly drawn paw beat can prompt this optional response.
-    const soloCat=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&
+    const soloCat=scene==='veranda'&&calm&&(!daily||verandaPaperClear)&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&
       !manualScene&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       window.SanjoCompanionship.soloCatCue(s,light,cast.people,cat,simMs());
