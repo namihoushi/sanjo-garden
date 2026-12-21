@@ -938,10 +938,16 @@
         p.companyBy='bro';
       }
     }
-    const smileBeat=scene==='veranda'&&!winterReading&&SanjoLife.visible(s)&&
+    const sharedSmile=scene==='veranda'&&!winterReading&&SanjoLife.visible(s)&&
       cast.people.length===2&&cast.people.every(p=>p.visible)&&
       !talker()&&window.SanjoCompanionship.afterPlay(s,garden());
-    if(smileBeat)for(const p of cast.people)p.amused=true;
+    // Optional smile-only reply; neither resting pose nor anchor changes.
+    const quietSmile=scene==='veranda'&&calm&&!winterReading&&!manualScene&&!talker()&&
+      SanjoLife.visible(s)&&!window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      cast.people.length===2&&cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&p.pose==='sit')&&
+      window.SanjoCompanionship.quietPlaySmile(s,garden(),simMs());
+    const smileBeat=sharedSmile||!!quietSmile;
+    if(smileBeat)for(const p of cast.people)if(sharedSmile||p.id===quietSmile)p.amused=true;
     if(scene==='veranda'&&s.livingHistory?.practice?.clothDay!=null&&s.livingHistory.practice.clothDay===s.livingHistory.ecologyDay)cast.people[1].cloth=true;
     updateHall(cast,scene);
     const {cat}=cast;
