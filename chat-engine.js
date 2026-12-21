@@ -321,7 +321,13 @@
         ['直義、先日はあの曲がり角でばったり会うたな。','直义，前些日子我们在那个拐弯处碰了个正着呢。'],
         ['ええ。別々に出たのに、同じ道を歩くことになりましたね。','是啊。明明是各自出门的，后来倒走了同一段路。'],
         ['うむ。待ち合わせずとも会えるものじゃな。','嗯。不约好也能碰见呢。'],
-        ['次も会えるとは限りませぬが、それもよろしゅうございます。','不过下回未必碰得见，那也很好。']]},
+        ['次も会えるとは限りませぬが、それもよろしゅうございます。','不过下回未必碰得见，那也很好。']],
+        // Both may recall the same witnessed event; stable slot parity needs no new save state.
+        alternate:{opener:'直義',lines:[
+          ['兄上、先日は松の道でお会いしましたね。','兄长，前些日子我们在松径碰见了呢。'],
+          ['うむ。お前もあの道が好きなのか。','嗯。你也喜欢那条路么？'],
+          ['ええ。行きと帰りでは、また違う眺めがございます。','是啊。去时和归时，所见的景致也不同。'],
+          ['では、今度は反対から歩いてみるか。','那下回我也从另一头走走看吧。']]}},
       {event:'stream-listen',scene:'stream',opener:'直義',lines:[
         ['兄上、先日は葉がくるくると回っておりましたね。','兄长，前些日子那片叶子一直在打转呢。'],
         ['ああ。水が筆を持てば、あんな輪を描くかの。','是啊。若水也有笔，大概会画出那样的圈吧。'],
@@ -352,14 +358,16 @@
       });
       return {story,row};
     }).filter(entry=>entry.row);
-    const choices=available.map(({story,row})=>({
-      id:'shared-recall-'+story.event, opener:story.opener, scene:story.scene,
+    const choices=available.map(({story,row})=>{
+      const voice=story.alternate && row.slot%2===1 ? story.alternate : story;
+      return {
+      id:'shared-recall-'+story.event, opener:voice.opener, scene:story.scene,
       cooldownDays:3, when:{scenes:[story.scene],...(story.daylight?{periods:['morning','noon','afternoon']}: {}),
         ...(story.activities?{activities:story.activities}: {})},
-      beats:story.lines.map(([ja,zh],i)=>({who:i%2?'B':'A',ja,zh,
+      beats:voice.lines.map(([ja,zh],i)=>({who:i%2?'B':'A',ja,zh,
         act:i===0?'recall':'respond',status:i===0?'witnessed':'response',
         evidence:row.date,replyTo:i?i-1:null}))
-    })).filter(topic=>fits(topic,c));
+    };}).filter(topic=>fits(topic,c));
     return choices.length ? choices[Math.min(choices.length-1,Math.floor(rng()*choices.length))] : null;
   }
 
