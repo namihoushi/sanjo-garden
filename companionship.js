@@ -118,7 +118,31 @@
     const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
     return roll(key+'cat-observer-'+near.id)<(near.id==='bro'?.7:.5)?near.id:null;
   }
-  const api={current,townNews,afterPlay,catPaw,catObserver};
+  // A cat that independently chose to sit beside a solitary brother can
+  // bat at the air once on arrival. A response is optional and visual only.
+  function soloCatCue(s,g,people,cat,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||s.story||s.storyCaption||
+       Object.keys(s.away||{}).length||!['morning','noon','afternoon'].includes(g?.period))return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||age<75000||age>=87000)return null;
+    const animal=h.garden?.cat,friend=h.quiet?.cat;
+    if(animal?.scene!=='veranda'||animal.action!=='near'||animal.changed!==slot||
+       friend?.scene!=='veranda'||friend.changed!==slot||!cat?.visible||cat.action!=='near')return null;
+    if(!['bro','tada'].includes(friend.id))return null;
+    const who=friend.id==='bro'?'尊氏':'直义',other=who==='尊氏'?'直义':'尊氏';
+    const a=h.actors?.[who],b=h.actors?.[other];
+    if(a?.status!=='active'||a.scene!=='veranda'||!['rest','birds'].includes(a.id)||
+       !(a.since<=slot&&a.until>slot)||b?.status!=='active'||!b.scene||b.scene==='veranda')return null;
+    if(people?.length!==2||people.filter(p=>p.visible).length!==1)return null;
+    const p=people.find(p=>p.id===friend.id);
+    if(!p?.visible||p.company||p.amused||p.outdoor||!['sit','watch'].includes(p.pose)||
+       p.token!==a.since||![p.x,p.y,cat.x,cat.y].every(Number.isFinite)||
+       cat.x-p.x<42||cat.x-p.x>82||Math.abs(cat.y-p.y)>25)return null;
+    const key=(h.seed||'')+':'+slot+':solo-cat';
+    if(roll(key)>=.5)return null;
+    return {paw:age<83000,observer:age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null};
+  }
+  const api={current,townNews,afterPlay,catPaw,catObserver,soloCatCue};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);

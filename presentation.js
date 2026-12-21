@@ -987,8 +987,13 @@
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
       window.SanjoCompanionship.catPaw(s,light);
     // Only a visibly drawn paw beat can prompt this optional response.
-    const observer=pawBeat&&!reduced.matches?
-      window.SanjoCompanionship.catObserver(s,light,cast.people,cat):null;
+    const soloCat=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&
+      !manualScene&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      window.SanjoCompanionship.soloCatCue(s,light,cast.people,cat,simMs());
+    const observer=soloCat?.observer||(pawBeat&&!reduced.matches?
+      window.SanjoCompanionship.catObserver(s,light,cast.people,cat):null);
+    const catPawBeat=pawBeat||soloCat?.paw;
     const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       M.shootCue(scene,story,light,liveCaption,cast.people);
@@ -997,7 +1002,7 @@
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       M.sketchCue(scene,story,light,simMs(),cast.people);
     const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people):'';
-    const quietCatLook=!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
+    const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     const greeting=calm&&!voice&&!manualScene&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
@@ -1019,11 +1024,12 @@
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
       const curiousLook=quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       p.catWatch=!!(p.id===observer||sleepyLook||curiousLook)&&!artwork[p.id]?.[p.pose]?.expression;
+      if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       move(rigs[p.id],p,scene);
     }
-    const seenCat=pawBeat?{...cat,action:'paw'}:cat;
+    const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
-    move(rigs.cat,{...cat,pose:pawBeat?'paw':cat.action||'sleep',toward:1},scene);
+    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
