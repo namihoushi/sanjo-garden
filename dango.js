@@ -78,7 +78,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject=''){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -103,11 +103,15 @@
     const sleeve=path('M-40 -52Q-70 -16 -38 -13L-10 -18L-14 -36Q-32 -30 -26 -46',cloth);
     body+=sleeve+path('M41 -50Q66 -19 35 -13L10 -17L15 -36Q32 -30 28 -47',cloth);
     if(walk)body+=group('class="dg-step"',path('M-44 -49Q-67 -15 -44 -13L-29 -19L-28 -44',cloth));
-    const face=group(`${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0}) scale(${b?-1:1} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
-    body+=group('class="'+(rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
+    // Keep the book, brush and body in place while glancing at the sleeping cat.
+    const deskLook=catWatch&&(pen||book)&&Math.abs(studyCatSide)===1;
+    const tilt=deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
+    const headFacing=(b?-1:1)*(deskLook?studyCatSide*dir:1);
+    const face=group(`${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
+    body+=group('class="'+(deskLook?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     if(book||pen)body+=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
     if(pose==='paint')body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);
-    if(pen)body+=group('class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
+    if(pen)body+=group(deskLook?'data-desk-pen-paused=""':'class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
     else if(book)body+=hand(49,-24);
     else if(drink)body+=group('class="dg-tea"',path('M-7 -34Q-4 -10 20 -16Q33 -17 33 -34Z',b?'#b8cfbd':'#ae5540')+oval(13,-34,20,4,pose==='tea'?'#9c854c':white)+hand(-7,-27)+hand(32,-27));
     else if(pray)body+=group('class="dg-nod"',oval(7,-50,6,14,skin)+oval(16,-50,5,14,skin));
