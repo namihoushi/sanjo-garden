@@ -200,8 +200,13 @@
     if(!k||!cat.visible)return;
     if(cat.action==='pounce'&&k.paw===h.cursor&&k.paw!=null){
       cat.x=282;cat.y=400;
-    }else if(cat.action==='sleep'&&k.nap&&k.nap.since===h.garden.cat.changed){
-      [cat.x,cat.y]=({sun:[157,390],reader:[289,409],painter:[465,409],shade:[543,409]})[k.nap.spot]||[530,409];
+    }else if(cat.action==='sleep'&&k.nap&&k.nap.since===h.garden?.cat?.changed){
+      const spot=({sun:[157,390],reader:[289,409],painter:[465,409],shade:[543,409]});
+      const known=Object.hasOwn(spot,k.nap.spot);
+      [cat.x,cat.y]=known?spot[k.nap.spot]:[530,409];
+      // Only a current, recognized study nap owns its floor anchor.
+      return known&&h.garden?.cat?.scene==='study'&&h.garden.cat.action==='sleep'&&
+        Number.isSafeInteger(k.nap.since)&&k.nap.since>=0;
     }
   }
   const api={settle,essays,notes,sketch,seat,studyNapSpot};

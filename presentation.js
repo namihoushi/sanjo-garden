@@ -952,7 +952,7 @@
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
       }
     }
-    if(scene==='study'&&SanjoLife.visible(s))SanjoKeepsakes.seat(story,cat);
+    const studyNapSeated=scene==='study'&&SanjoLife.visible(s)&&SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
     const light=garden(),printKey=[scene,light.period,light.weather.kind].join('/');
     if(panels.dataset.key!==printKey){
@@ -981,7 +981,9 @@
       inkIsland.innerHTML=sheet;
       inkIsland.lastMarkup=sheet;
     }
-    if(daily&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // Study paper is on the desk (y=354); a sleeping cat owns its floor
+    // anchor (y=409). The veranda's prop clearance must not move it.
+    if(daily&&!studyNapSeated&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
