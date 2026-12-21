@@ -166,13 +166,13 @@
   }
   // A brief nod while both are actually standing in the garden. A response
   // is optional; neither person's activity, gaze target or foot anchor changes.
-  function gardenNod(s,g,people,ms){
-    if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==8||
+  function gardenPair(s,g,people,ms,minute){
+    if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==minute||
        !['morning','noon','afternoon'].includes(g.period)||
        !['clear','cloudy'].includes(g.weather?.kind)||s.story||s.storyCaption||
        Object.keys(s.away||{}).length)return null;
     const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
-    if(h?.cursor!==slot||h.invitation||age<480000||age>=495000||people?.length!==2)return null;
+    if(h?.cursor!==slot||h.invitation||people?.length!==2)return null;
     const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
     for(const [p,who] of [[bro,'尊氏'],[tada,'直义']]){
       const a=h.actors?.[who];
@@ -182,12 +182,31 @@
          a.since>slot||!Number.isSafeInteger(a.until)||a.until<=slot||p.token!==a.since)return null;
     }
     if(bro.x-tada.x<100||bro.x-tada.x>160||Math.abs(bro.y-tada.y)>20)return null;
-    const key=(h.seed||'')+':'+slot+':garden-nod';
+    return {slot,age,seed:h.seed||''};
+  }
+  function gardenNod(s,g,people,ms){
+    const pair=gardenPair(s,g,people,ms,8);
+    if(!pair||pair.age<480000||pair.age>=495000)return null;
+    const {slot,age,seed}=pair;
+    const key=seed+':'+slot+':garden-nod';
     if(roll(key)>=.22)return null;
     const first=roll(key+':first')<.5?'bro':'tada';
     if(age<486000)return first;
     if(age>=489000&&roll(key+':reply')<.6)return first==='bro'?'tada':'bro';
     return null;
+  }
+  // At a separate time from nodding, either brother may look toward the
+  // other; an optional overlapping reply never changes the body's facing.
+  function gardenPeerLook(s,g,people,ms){
+    const pair=gardenPair(s,g,people,ms,10);
+    if(!pair||pair.age<600000||pair.age>=614000)return null;
+    const {slot,age,seed}=pair,key=seed+':'+slot+':garden-peer-look';
+    if(roll(key)>=.18)return null;
+    const first=roll(key+':first')<.5?'bro':'tada',second=first==='bro'?'tada':'bro';
+    const observers=[];
+    if(age<610000)observers.push(first);
+    if(age>=604000&&roll(key+':reply')<.55)observers.push(second);
+    return {first,observers};
   }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
@@ -229,7 +248,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);

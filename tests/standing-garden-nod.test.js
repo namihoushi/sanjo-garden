@@ -41,8 +41,8 @@ for(const id of ['bro','tada']){
 const src=read('presentation.js');
 assert.ok(src.includes('p.gardenNod?facing*16:p.bow'));
 assert.ok(src.includes('p.gardenNod=p.id===gardenNod'));
-assert.ok(src.includes('p.gassho,p.bow,p.gardenNod,scene'));
-assert.ok(src.includes('p.studyCatSide,p.gardenNod);'));
+assert.ok(src.includes('p.gassho,p.bow,p.gardenNod,p.peerLook,scene'));
+assert.ok(src.includes('p.studyCatSide,p.gardenNod,p.peerLook);'));
 assert.ok(src.includes('!sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting'));
 const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
