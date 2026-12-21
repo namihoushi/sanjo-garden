@@ -74,7 +74,7 @@
     if(away||h?.invitation||!Number.isSafeInteger(slot)||slot<0||
        cat?.scene!=='study'||cat.action!=='sleep'||cat.changed!==slot||
        !['morning','noon','afternoon'].includes(g?.period)||
-       g.weather?.kind!=='clear'||g.season?.name==='夏')return null;
+       !['clear','cloudy','rain','snow'].includes(g.weather?.kind))return null;
     const actors=names.map(w=>h.actors?.[w]);
     if(!actors.every(a=>a?.status==='active'&&a.since<=slot&&a.until>slot))return null;
     const workers=actors.map(a=>a.scene==='study'&&a.intent==='project'&&['reading','sutra','jizo'].includes(a.id));
@@ -84,10 +84,15 @@
     // At the start of a nap the cat can choose either working companion.
     const both=workers.every(Boolean);
     if(!both&&actors[1-i].scene==='study')return null;
+    const sun=g.weather.kind==='clear'&&g.season?.name!=='夏';
+    // Without a sun patch the ordinary nap already picks a worker's floor.
+    // When both are working, do not default to the painter or lifetime visits.
+    // In a sunny room the cat may still prefer its original sun patch.
+    if(!both&&!sun)return null;
     let hash=slot^0x811c9dc5;
     for(const c of (h.seed||'')+':study-cat-nap')hash=Math.imul(hash^c.charCodeAt(0),16777619);
     const choice=(hash^(hash>>>16))>>>0;
-    if(choice%5>=2)return null;
+    if(sun&&choice%5>=2)return null;
     return (both?Math.floor(choice/5)%2:i)===0?'painter':'reader';
   }
   function settle(h,g,slot,entry,away){
