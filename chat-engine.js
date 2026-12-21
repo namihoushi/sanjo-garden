@@ -85,17 +85,22 @@
       moonUp: g.moon.alt > 5 && g.weather.kind === 'clear' && (g.period === 'night' || g.period === 'dusk'),
     };
   }
+  // Revalidate current activities between subtitle beats, without reapplying
+  // the cooldown that talk() has just recorded.
+  function activitiesFit(t,c) {
+    return Object.entries(t.when?.activities || {}).every(([who,id]) => {
+      const actor=c.life?.actors?.[who];
+      const allowed=Array.isArray(id)?id:[id];
+      return typeof actor?.id==='string' && allowed.includes(actor.id) &&
+        actor.status==='active' && actor.scene===c.scene &&
+        !s.away?.[who==='尊氏'?'bro':'tada'];
+    });
+  }
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
     if (w.periods && !w.periods.includes(c.g.period)) return false;
-    // Present activities, not inferred from room or a past diary entry.
-    if (w.activities && !Object.entries(w.activities).every(([who,id]) => {
-      const actor = c.life?.actors?.[who];
-      const allowed = Array.isArray(id) ? id : [id];
-      return typeof actor?.id === 'string' && allowed.includes(actor.id) && actor.status === 'active' && actor.scene === c.scene &&
-        !s.away?.[who === '尊氏' ? 'bro' : 'tada'];
-    })) return false;
+    if (!activitiesFit(t, c)) return false;
     if (w.weather && !w.weather.includes(c.g.weather.kind)) return false;
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
@@ -438,6 +443,7 @@
     function step() {
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
