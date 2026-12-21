@@ -601,8 +601,7 @@
     if(people.some(w=>actors[w]?.id==="nap"))return;
     Depth.observe(h,g,slot,day,random,entry);
     if(!people.some(w=>actors[w]?.intent==="routine"))Culture.daylight(h,g,day,slot,entry,random);
-    if (h.pathMeeting!==g.date && people.every(who=>actors[who].scene==='pines') &&
-        Math.abs(actors[people[0]].since-actors[people[1]].since)===1) {
+    if (pathEncounter(h,g,slot)) {
       h.pathMeeting=g.date;
       entry(h,g,slot,{id:'path-meeting',text:'两人各自上了松径，在拐弯处碰见，便顺道走了一段。',
         participants:people,fact:'path-encounter',scene:'pines'});
@@ -614,6 +613,19 @@
       entry(h,g,slot,{id:'cat-watch',text:'两人看见猫伏在廊边，松枝一动，它却扑向了落叶。',
         participants:people,fact:'cat-leaf'});
     }
+  }
+
+  // Ordinary pine walks last exactly one slot. A genuine independent overlap
+  // therefore has two current starts, not two starts one slot apart.
+  function pathEncounter(h,g,slot) {
+    return h?.pathMeeting!==g?.date && Number.isSafeInteger(slot) && slot>=0 &&
+      ['morning','noon','afternoon'].includes(g?.period) &&
+      ['clear','cloudy'].includes(g?.weather?.kind) && !h?.invitation &&
+      people.every(who=>{
+        const a=h?.actors?.[who];
+        return a?.id==='pine-watch' && a.scene==='pines' && a.status==='active' &&
+          a.intent==='rest' && a.since===slot && a.until>slot;
+      });
   }
 
   function advance(state, from, to, env, blocked = () => false) {
@@ -651,7 +663,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,pathEncounter,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
