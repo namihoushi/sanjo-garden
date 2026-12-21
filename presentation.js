@@ -223,12 +223,15 @@
     const plant=look==='plant';
     const inspect=look==='inspect';
     const down=look==='cat'||plant||inspect;
-    neck.style.rotate=look==='still'?'':(side*(up?(busy?-15:-4):plant?10:inspect?7:down?(busy?5:14):0))+'deg';
+    // The desk cat may be behind the default facing. Convert its scene side to
+    // the mirrored scroll rig's local coordinates, without turning the desk.
+    const deskSide=look==='cat'&&p.studyCatSide?p.studyCatSide*(p.toward===side?1:-1):0;
+    neck.style.rotate=look==='still'?'':(deskSide?deskSide*8:side*(up?(busy?-15:-4):plant?10:inspect?7:down?(busy?5:14):0))+'deg';
     ink.style.display=look==='still'||p.amused?'none':'';
     const show=!!p.amused&&!artwork[p.id]?.[p.pose]?.expression;
     smile.style.display=show?'':'none';
     if(mouth)mouth.style.display=show?'none':'';
-    ink.style.transform='translate('+(inspect?0:plant?side:down?Math.sign(cat.x-p.x):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
+    ink.style.transform='translate('+(inspect?0:plant?side:down?(deskSide||Math.sign(cat.x-p.x)):up?side:0)+'px,'+(down?1.5:up?-.6:0)+'px)';
   }
 
   const symbols={
@@ -646,7 +649,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -660,7 +663,7 @@
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1045,6 +1048,7 @@
       const curiousLook=quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       const studyLook=studyCatLook&&window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond);
       p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook)&&!artwork[p.id]?.[p.pose]?.expression;
+      p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       move(rigs[p.id],p,scene);
     }
