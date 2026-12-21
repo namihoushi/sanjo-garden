@@ -133,6 +133,24 @@
     return phase>=start&&phase<start+6;
   }
 
+  // The cat selected a real study nap anchor; only its current desk companion
+  // may notice it. A brief glance never moves the cat or changes the work.
+  function studyNapObserver(h,p,cat,second){
+    if(!Number.isSafeInteger(second)||second<0||!p?.visible||p.company||p.amused||p.outdoor||
+       !['bro','tada'].includes(p.id)||!['read','write','paint'].includes(p.pose)||
+       !cat?.visible||cat.action!=='sleep'||![p.x,p.y,cat.x,cat.y].every(Number.isFinite))return false;
+    const slot=Math.floor(second/900),animal=h?.garden?.cat,nap=h?.keepsakes?.nap;
+    const bro=p.id==='bro',actor=h?.actors?.[bro?'尊氏':'直义'];
+    if(h?.cursor!==slot||h.invitation||animal?.scene!=='study'||animal.action!=='sleep'||
+       !Number.isSafeInteger(animal.changed)||animal.changed>slot||nap?.since!==animal.changed||
+       nap.spot!==(bro?'painter':'reader')||actor?.status!=='active'||actor.scene!=='study'||
+       actor.intent!=='project'||!['reading','sutra','jizo'].includes(actor.id)||
+       !(actor.since<=slot&&actor.until>slot)||p.token!==actor.since||
+       Math.abs(cat.x-p.x)>82||cat.y-p.y<0||cat.y-p.y>85)return false;
+    const phase=(second+nap.since%23+(bro?0:13))%83;
+    return phase>=34&&phase<44;
+  }
+
   // A companion may notice the other's tea without asking for a response.
   // When both have tea, the second look is offset, rather than synchronized.
   // This is only a visual beat: no new drink, invitation, or shared memory.
@@ -294,7 +312,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
