@@ -123,7 +123,7 @@
     const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
     return roll(key+'cat-paw')<.55;
   }
-  // One brother notices a real watching cat; the other may follow his
+  // One brother notices a real watching or nearby cat; the other may follow his
   // attention, or carry on resting. Pure presentation, no invitation state.
   function sharedCatAttention(s,g,people,cat,ms){
     if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==7||
@@ -132,9 +132,13 @@
     const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
     if(h?.cursor!==slot||h.invitation||age<420000||age>=438000)return null;
     const animal=h.garden?.cat;
-    if(animal?.scene!=='veranda'||animal.action!=='watch'||
+    if(animal?.scene!=='veranda'||!['watch','near'].includes(animal.action)||
        !Number.isSafeInteger(animal.changed)||animal.changed>slot||
-       !cat?.visible||cat.action!=='watch'||![cat.x,cat.y].every(Number.isFinite))return null;
+       !cat?.visible||cat.action!==animal.action||![cat.x,cat.y].every(Number.isFinite))return null;
+    // A near-cat must actually have chosen the inward-facing seat beside Tada.
+    // The renderer places near cats to the right of their chosen companion.
+    const friend=h.quiet?.cat;
+    if(animal.action==='near'&&(friend?.id!=='tada'||friend.scene!=='veranda'||friend.changed!==animal.changed))return null;
     if(people?.length!==2)return null;
     const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
     for(const [p,name,dir] of [[bro,'尊氏',-1],[tada,'直义',1]]){
@@ -142,11 +146,13 @@
       if(!p?.visible||p.company||p.amused||p.outdoor||p.toward!==dir||
          ![p.x,p.y].every(Number.isFinite)||
          a?.status!=='active'||a.scene!=='veranda'||!['rest','birds'].includes(a.id)||
-         a.intent!=='rest'||!Number.isSafeInteger(a.since)||a.since>slot||a.until<=slot||
+         !(a.intent==='rest'||(name==='尊氏'&&a.id==='birds'&&a.intent==='project'))||
+         !Number.isSafeInteger(a.since)||a.since>slot||a.until<=slot||
          p.token!==a.since||p.pose!==(a.id==='rest'?'sit':'watch')||
          Math.abs(cat.y-p.y)>35)return null;
       const dx=(cat.x-p.x)*dir;
       if(dx<48||dx>110)return null;
+      if(animal.action==='near'&&name==='直义'&&(dx!==56||cat.y!==p.y+14))return null;
     }
     const key=(h.seed||'')+':'+slot+':shared-cat-attention';
     if(roll(key)>=.35)return null;
