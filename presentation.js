@@ -1005,7 +1005,16 @@
       cast.people.filter(p=>p.visible).length===1&&
       cast.people.some(p=>p.id===friend.id&&p.visible&&!p.outdoor&&!p.company&&
         ['sit','watch'].includes(p.pose)&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25);
-    if(daily&&!studyNapSeated&&!verandaPaperClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // A small paper at x150 does not occupy the space between two seated people.
+    // Keep the actual cat anchor for the whole visit, not just the attention beat.
+    const sharedCatPaperClear=scene==='veranda'&&!!paperProps&&!routineProps&&
+      SanjoLife.visible(s)&&cat.visible&&['watch','near'].includes(cat.action)&&
+      story?.garden?.cat?.scene==='veranda'&&story.garden.cat.action===cat.action&&
+      cast.people.length===2&&cast.people.every(p=>p.visible&&!p.outdoor&&!p.company&&
+        ['sit','watch'].includes(p.pose)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
+        (cat.x-p.x)*(p.id==='bro'?-1:1)>=48&&(cat.x-p.x)*(p.id==='bro'?-1:1)<=110&&
+        Math.abs(cat.y-p.y)<=35)&&cat.x>=280&&cat.x<=420;
+    if(daily&&!studyNapSeated&&!verandaPaperClear&&!sharedCatPaperClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
@@ -1026,7 +1035,7 @@
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       M.sketchCue(scene,story,light,simMs(),cast.people);
     const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people):'';
-    const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
+    const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&(!daily||sharedCatPaperClear)&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     // Study naps are chosen by Keepsakes; the matching worker can glance
     // without interrupting the other worker or the cat's sleep.
