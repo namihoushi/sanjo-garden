@@ -25,9 +25,11 @@ for(const id of ['bro','tada']){
     assert.equal(call(f,74999),null);
     assert.deepEqual(call(f,75000),{paw:true,observer:null});
     assert.deepEqual(call(f,78999),{paw:true,observer:null});
-    assert.deepEqual(call(f,83000),{paw:false,observer:r.observer});
-    assert.deepEqual(call(f,86999),{paw:false,observer:r.observer});
-    assert.equal(call(f,87000),null);
+    assert.deepEqual(call(f,83000),{paw:true,observer:r.observer});
+    assert.deepEqual(call(f,86999),{paw:true,observer:r.observer});
+    assert.deepEqual(call(f,87000),r.observer?{paw:false,observer:id}:null);
+    assert.deepEqual(call(f,104999),r.observer?{paw:false,observer:id}:null);
+    assert.equal(call(f,105000),null);
     assert.equal(call(f,900000+79000),null);
     assert.equal(call(f,79000,{period:'night'}),null);
     assert.equal(JSON.stringify(f),before);

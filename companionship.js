@@ -124,7 +124,7 @@
     if(!Number.isSafeInteger(ms)||ms<0||s.story||s.storyCaption||
        Object.keys(s.away||{}).length||!['morning','noon','afternoon'].includes(g?.period))return null;
     const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
-    if(h?.cursor!==slot||h.invitation||age<75000||age>=87000)return null;
+    if(h?.cursor!==slot||h.invitation||age<75000||age>=105000)return null;
     const animal=h.garden?.cat,friend=h.quiet?.cat;
     if(animal?.scene!=='veranda'||animal.action!=='near'||animal.changed!==slot||
        friend?.scene!=='veranda'||friend.changed!==slot||!cat?.visible||cat.action!=='near')return null;
@@ -140,7 +140,11 @@
        cat.x-p.x<42||cat.x-p.x>82||Math.abs(cat.y-p.y)>25)return null;
     const key=(h.seed||'')+':'+slot+':solo-cat';
     if(roll(key)>=.5)return null;
-    return {paw:age<83000,observer:age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null};
+    // A brief paw, then a longer optional glance, without occupying the
+    // ordinary attention channel when the person has chosen not to respond.
+    const paw=age<87000;
+    const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
+    return paw||observer?{paw,observer}:null;
   }
   const api={current,townNews,afterPlay,catPaw,catObserver,soloCatCue};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
