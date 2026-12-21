@@ -1019,6 +1019,11 @@
     const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people):'';
     const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
+    // Study naps are chosen by Keepsakes; the matching worker can glance
+    // without interrupting the other worker or the cat's sleep.
+    const studyCatLook=studyNapSeated&&calm&&!voice&&!manualScene&&!reduced.matches&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.();
     const greeting=calm&&!voice&&!manualScene&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
@@ -1038,7 +1043,8 @@
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
       const curiousLook=quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
-      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook)&&!artwork[p.id]?.[p.pose]?.expression;
+      const studyLook=studyCatLook&&window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond);
+      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook)&&!artwork[p.id]?.[p.pose]?.expression;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       move(rigs[p.id],p,scene);
     }
