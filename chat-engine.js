@@ -147,10 +147,15 @@
     if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
     return true;
   }
-  function pick(list) {
-    const tot = list.reduce((a, t) => a + (t.weight || 1), 0);
+  // A fresh, activity-bound subject can be fleeting. Give it a modest advantage
+  // over scene-only small talk, without forcing it or altering the silent/compose gates.
+  // Reprises, player pokes and shared moments retain their original weights.
+  function pick(list, contextual = false) {
+    const weight = t => (t.weight || 1) *
+      (contextual && Object.keys(t.when?.activities || {}).length ? 3 : 1);
+    const tot = list.reduce((a, t) => a + weight(t), 0);
     let r = Math.random() * tot;
-    for (const t of list) { r -= t.weight || 1; if (r <= 0) return t; }
+    for (const t of list) { r -= weight(t); if (r <= 0) return t; }
     return list[list.length - 1];
   }
   function fill(str, c) { return str.replace(/\{(\w+)\}/g, (_, k) => (c[k] ?? '')); }
@@ -530,10 +535,11 @@
     }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
-    if (!ok.length) ok = reprise(c);
+    const fresh = ok.length > 0;
+    if (!fresh) ok = reprise(c);
     if(Math.random()<0.35){const generated=compose(c);if(generated&&fits(generated,c)){talk(generated,c);return;}}
     if (Math.random() < 0.15 || !ok.length) { nextAt = Date.now() + 15e3; return; } // sometimes they just sit
-    talk(pick(ok), c);
+    talk(pick(ok, fresh), c);
   }
   setInterval(tick, 5000);
   function pokeFeedback(message) {
