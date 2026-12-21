@@ -103,6 +103,34 @@
     return {bro:{pose:'stand',toward:-1,bow:bow==='bro'},tada:{pose:'stand',toward:1,bow:bow==='tada'}};
   }
 
+  // Close an accepted shared walk without predicting the next activity.
+  // This is presentation only: the scheduler remains free to keep them together.
+  function pathFarewell(scene,h,g,ms,people){
+    if(scene!=='pines'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000), elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<880000||elapsed>=896000)return null;
+    const response=h.response;
+    if(response?.accepted!==true||response.slot!==slot||
+       !['尊氏','直义'].includes(response.from)||!['尊氏','直义'].includes(response.to)||
+       response.from===response.to)return null;
+    const valid=(who,intent)=>{
+      const a=h.actors?.[who];
+      return a?.id==='pine-watch'&&a.scene===scene&&a.status==='active'&&
+        a.intent===intent&&a.since===slot-1&&a.until===slot+1;
+    };
+    if(!valid(response.to,'share')||!valid(response.from,'join'))return null;
+    if(people?.length!==2||!people.every(p=>p.visible&&p.outdoor&&!p.company&&!p.amused&&
+       p.pose==='walk'&&p.token===slot-1&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    if(!bro||!tada||bro.x-tada.x<100||bro.x-tada.x>210||Math.abs(bro.y-tada.y)>35)return null;
+    // The guest acknowledges the walk first; the inviter returns the nod.
+    const first=response.from==='尊氏'?'bro':'tada',second=first==='bro'?'tada':'bro';
+    const bow=elapsed>=882000&&elapsed<886000?first:elapsed>=888000&&elapsed<892000?second:null;
+    return {bro:{pose:'stand',toward:-1,bow:bow==='bro'},tada:{pose:'stand',toward:1,bow:bow==='tada'}};
+  }
+
   function crop(rect){
     const [x,y,w,h]=rect;
     const width=Math.min(800,Math.max(230,w*1.75,h*1.75*16/9));
@@ -157,7 +185,7 @@
     return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?inkMotifs[subject]:
       'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1';
   }
-  const api={spaces,objectSites,labels,poses,layout,pathGreeting,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
