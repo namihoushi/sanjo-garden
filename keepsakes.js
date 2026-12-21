@@ -67,7 +67,7 @@
     log(id,lines[choice],names.slice());
   }
   // When the cat independently starts a study nap, it can choose the
-  // floor beside a solitary worker instead of the sun patch. Never change
+  // floor beside a worker instead of the sun patch, even if both work. Never change
   // a nap that has already begun, or make the worker stop.
   function studyNapSpot(h,g,slot,away=false){
     const cat=h?.garden?.cat;
@@ -77,13 +77,18 @@
        g.weather?.kind!=='clear'||g.season?.name==='夏')return null;
     const actors=names.map(w=>h.actors?.[w]);
     if(!actors.every(a=>a?.status==='active'&&a.since<=slot&&a.until>slot))return null;
-    const i=actors.findIndex(a=>a.scene==='study');
-    if(i<0||actors[1-i].scene==='study')return null;
-    const a=actors[i];
-    if(a.intent!=='project'||!['reading','sutra','jizo'].includes(a.id))return null;
+    const workers=actors.map(a=>a.scene==='study'&&a.intent==='project'&&['reading','sutra','jizo'].includes(a.id));
+    const i=workers.indexOf(true);
+    if(i<0)return null;
+    // Independent work in the same room need not be a shared activity.
+    // At the start of a nap the cat can choose either working companion.
+    const both=workers.every(Boolean);
+    if(!both&&actors[1-i].scene==='study')return null;
     let hash=slot^0x811c9dc5;
     for(const c of (h.seed||'')+':study-cat-nap')hash=Math.imul(hash^c.charCodeAt(0),16777619);
-    return ((hash^(hash>>>16))>>>0)%5<2?(i===0?'painter':'reader'):null;
+    const choice=(hash^(hash>>>16))>>>0;
+    if(choice%5>=2)return null;
+    return (both?Math.floor(choice/5)%2:i)===0?'painter':'reader';
   }
   function settle(h,g,slot,entry,away){
     const [b,t]=names.map(n=>h.actors[n]);
