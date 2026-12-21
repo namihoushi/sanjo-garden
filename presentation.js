@@ -542,7 +542,7 @@
     if(head){
       head.querySelector('[data-warm-cloth]')?.remove();
       if(p.cloth)head.append(make('path',{'data-warm-cloth':'',d:'M315 264Q305 230 331 229Q352 227 354 248Q331 240 315 264L308 284L303 280Z',fill:'#797a75',stroke:'#363632'}));
-      const tilt=p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
+      const tilt=p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -649,7 +649,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -663,7 +663,7 @@
     const pose=scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1053,8 +1053,15 @@
     const sharedCat=quietCatLook&&!manualScene&&!window.SanjoFestivalPlaying?.()&&
       !window.SanjoHistoricalPlaying?.()&&cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.sharedCatAttention(s,light,cast.people,cat,simMs());
+    // Keep standing garden appreciation separate from seated companionship.
+    const gardenNod=scene==='veranda'&&calm&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
+      !sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
+      window.SanjoCompanionship.gardenNod(s,light,cast.people,simMs());
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
+      p.gardenNod=p.id===gardenNod;
       p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
       p.sketchSubject=sketchSubject;
       p.shootWatch=!!shootWatch;
@@ -1076,7 +1083,7 @@
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
-      !voice && !sharedCat && SanjoLife.visible(s) && cast.people.length===2 &&
+      !voice && !sharedCat && !gardenNod && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);
     if(scene==='bedroom'&&window.SanjoQuiet){

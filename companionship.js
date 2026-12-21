@@ -164,6 +164,31 @@
     // Keep an empty cue in the tail to avoid replaying a generic cat glance.
     return {first,observers};
   }
+  // A brief nod while both are actually standing in the garden. A response
+  // is optional; neither person's activity, gaze target or foot anchor changes.
+  function gardenNod(s,g,people,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==8||
+       !['morning','noon','afternoon'].includes(g.period)||
+       !['clear','cloudy'].includes(g.weather?.kind)||s.story||s.storyCaption||
+       Object.keys(s.away||{}).length)return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||age<480000||age>=495000||people?.length!==2)return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    for(const [p,who] of [[bro,'尊氏'],[tada,'直义']]){
+      const a=h.actors?.[who];
+      if(!p?.visible||!p.outdoor||p.pose!=='flowers'||p.toward!==1||p.company||p.amused||
+         ![p.x,p.y].every(Number.isFinite)||a?.status!=='active'||a.scene!=='veranda'||a.id!=='look'||
+         !['rest','share','join'].includes(a.intent)||!Number.isSafeInteger(a.since)||
+         a.since>slot||!Number.isSafeInteger(a.until)||a.until<=slot||p.token!==a.since)return null;
+    }
+    if(bro.x-tada.x<100||bro.x-tada.x>160||Math.abs(bro.y-tada.y)>20)return null;
+    const key=(h.seed||'')+':'+slot+':garden-nod';
+    if(roll(key)>=.22)return null;
+    const first=roll(key+':first')<.5?'bro':'tada';
+    if(age<486000)return first;
+    if(age>=489000&&roll(key+':reply')<.6)return first==='bro'?'tada':'bro';
+    return null;
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
   function catObserver(s,g,people,cat){
@@ -204,7 +229,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);

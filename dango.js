@@ -78,7 +78,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -105,7 +105,7 @@
     if(walk)body+=group('class="dg-step"',path('M-44 -49Q-67 -15 -44 -13L-29 -19L-28 -44',cloth));
     // Keep the book, brush and body in place while glancing at the sleeping cat.
     const deskLook=catWatch&&(pen||book)&&Math.abs(studyCatSide)===1;
-    const tilt=deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
+    const tilt=gardenNod?12*dir:deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
     const headFacing=(b?-1:1)*(deskLook?studyCatSide*dir:1);
     const face=group(`${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
     body+=group('class="'+(deskLook?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
