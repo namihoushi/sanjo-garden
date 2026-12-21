@@ -123,6 +123,41 @@
     const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
     return roll(key+'cat-paw')<.55;
   }
+  // One brother notices a real watching cat; the other may follow his
+  // attention, or carry on resting. Pure presentation, no invitation state.
+  function sharedCatAttention(s,g,people,cat,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==7||
+       !['morning','noon','afternoon'].includes(g.period)||
+       s.story||s.storyCaption||s.away?.bro||s.away?.tada||s.away?.cat)return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||age<420000||age>=438000)return null;
+    const animal=h.garden?.cat;
+    if(animal?.scene!=='veranda'||animal.action!=='watch'||
+       !Number.isSafeInteger(animal.changed)||animal.changed>slot||
+       !cat?.visible||cat.action!=='watch'||![cat.x,cat.y].every(Number.isFinite))return null;
+    if(people?.length!==2)return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    for(const [p,name,dir] of [[bro,'尊氏',-1],[tada,'直义',1]]){
+      const a=h.actors?.[name];
+      if(!p?.visible||p.company||p.amused||p.outdoor||p.toward!==dir||
+         ![p.x,p.y].every(Number.isFinite)||
+         a?.status!=='active'||a.scene!=='veranda'||!['rest','birds'].includes(a.id)||
+         a.intent!=='rest'||!Number.isSafeInteger(a.since)||a.since>slot||a.until<=slot||
+         p.token!==a.since||p.pose!==(a.id==='rest'?'sit':'watch')||
+         Math.abs(cat.y-p.y)>35)return null;
+      const dx=(cat.x-p.x)*dir;
+      if(dx<48||dx>110)return null;
+    }
+    const key=(h.seed||'')+':'+slot+':shared-cat-attention';
+    if(roll(key)>=.35)return null;
+    const first=roll(key+':first')<.5?'bro':'tada';
+    const second=first==='bro'?'tada':'bro';
+    const observers=[];
+    if(age<431000)observers.push(first);
+    if(age>=425000&&roll(key+':follow')<.55)observers.push(second);
+    // Keep an empty cue in the tail to avoid replaying a generic cat glance.
+    return {first,observers};
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
   function catObserver(s,g,people,cat){
@@ -163,7 +198,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);

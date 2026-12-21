@@ -1039,6 +1039,11 @@
       (M.pathGreeting(scene,story,light,simMs(),cast.people)||
        M.pathFarewell(scene,story,light,simMs(),cast.people));
     if(greeting)for(const p of cast.people)Object.assign(p,greeting[p.id]);
+    // A real, independently watching cat can draw staggered attention.
+    // Do not replace an existing scene, custom face, or the reduced-motion choice.
+    const sharedCat=quietCatLook&&!manualScene&&!window.SanjoFestivalPlaying?.()&&
+      !window.SanjoHistoricalPlaying?.()&&cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
+      window.SanjoCompanionship.sharedCatAttention(s,light,cast.people,cat,simMs());
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
@@ -1051,9 +1056,9 @@
       // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
-      const curiousLook=quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
+      const curiousLook=!sharedCat&&quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       const studyLook=studyCatLook&&window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond);
-      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook)&&!artwork[p.id]?.[p.pose]?.expression;
+      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook||sharedCat?.observers.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       move(rigs[p.id],p,scene);
@@ -1062,7 +1067,7 @@
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
-      !voice && SanjoLife.visible(s) && cast.people.length===2 &&
+      !voice && !sharedCat && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);
     if(scene==='bedroom'&&window.SanjoQuiet){
