@@ -315,6 +315,33 @@
     return .08;
   }
 
+  // Notice a familiar outing only after actually choosing it independently.
+  // Repeated accepted invitations support familiarity, not a claim of causation.
+  function noticeBorrowedHabit(h,who,actor,g,slot,roll,entry) {
+    const scenes={look:'veranda',listen:'stream','pine-watch':'pines'};
+    if (!['尊氏','直义'].includes(who)||!Object.hasOwn(scenes,actor.id)||
+        actor.scene!==scenes[actor.id]||actor.status!=='active'||actor.intent!=='rest'||
+        actor.since!==slot||!(actor.until>slot)||h.invitation||
+        !['morning','noon','afternoon'].includes(g.period)||
+        !['clear','cloudy'].includes(g.weather?.kind)) return;
+    const other=who==='尊氏'?'直义':'尊氏';
+    const companion=h.actors[other];
+    if (companion?.status!=='active'||companion.scene===actor.scene||!companion.scene) return;
+    if (!borrowedHabits(h,who,slot)[actor.id]) return;
+    const last=h.depth.habitReflections?.[who];
+    if (last!=null&&(!Number.isSafeInteger(last)||slot-last<14*DAY_SLOTS)) return;
+    // Ordinary sensory notices may coexist; a more specific reflection takes priority.
+    if (h.recent?.some(row=>row.slot===slot&&row.participants?.includes(who)&&
+        !['notice-bird','notice-plant'].includes(row.id))) return;
+    if (random(h,slot,who+'-borrowed-reflection',roll)>=.20) return;
+    const subject={look:'在廊下看庭院',listen:'去溪边听水','pine-watch':'沿松径看树梢'}[actor.id];
+    const text=who==='尊氏'
+      ? '尊氏想起前些日子弟弟几次相邀'+subject+'。今日独自也来了，便照自己的兴致待上一会儿。'
+      : '直义想起前些日子兄长几次相邀'+subject+'。今日自己也起了兴致，不必特意约人。';
+    (h.depth.habitReflections ||= {})[who]=slot;
+    entry(h,g,slot,{id:'borrowed-habit-reflection',text,participants:[who],scene:actor.scene});
+  }
+
   function observe(h, g, slot, day, roll, entry) {
     const d=h.depth;
     // Let an unanswered question lapse without creating a chore or an observation.
@@ -334,6 +361,7 @@
         }
       }
       note(h,who,observations(h,actor,g,slot,day),actor,g,slot,roll,entry);
+      noticeBorrowedHabit(h,who,actor,g,slot,roll,entry);
     }
     if (!Object.values(h.actors).every(a=>a.status==='active')) return;
     const year=Number(g.date.slice(0,4));
