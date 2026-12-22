@@ -2,7 +2,7 @@
 // Local only: no network, no API keys, nothing uploaded.
 //
 // Corpus format (window.SanjoChatTopics = [...]):
-//   { id, weight?: 1, cooldownDays?: 3,
+//   { id, weight?: 1, cooldownDays?: 3, cooldownWith?: ['other-topic-id'], // alternative outcomes share existing seen dates
 //     when?: { scenes?: ['veranda'], periods?: ['night'], weather?: ['rain'], seasons?: ['冬'],
 //              activities?: {'尊氏':'jizo','直义':['reading','sutra']}, // active in this scene; alternatives per actor
 //              needs?: 'yearAgo' | 'moonUp' | 'item:河石' },
@@ -37,7 +37,7 @@
     return (a + Math.random() * (b - a)) * 1000 * (opening ? 1.5 : 1);
   }
   function reprise(c) {
-    const old = SanjoChatTopics.filter(t => fits(t, c, true) && Date.now() - (saidAt[t.id] || 0) > REPRISE)
+    const old = SanjoChatTopics.filter(t => fits(t, c, true) && (!t.cooldownWith?.length || fits(t,c)) && Date.now() - (saidAt[t.id] || 0) > REPRISE)
       .sort((x, y) => (saidAt[x.id] || 0) - (saidAt[y.id] || 0));
     return old.slice(0, 5);
   }
@@ -144,8 +144,12 @@
       if ([...distinct.values()].filter(scene => scene === c.scene).length < w.recentCatNaps) return false;
     }
     if (w.needs && w.needs.startsWith('item:') && !c.items.includes(w.needs.slice(5))) return false;
-    const seen = (s.chatSeen || {})[t.id];
-    if (seen && !ignoreCooldown && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3)) return false;
+    // Alternative outcomes are one invitation, not independent opportunities to ask again.
+    // Reuse the actual topic's existing chatSeen date; no group key or save migration.
+    if (!ignoreCooldown && [t.id, ...(t.cooldownWith || [])].some(id => {
+      const seen = (s.chatSeen || {})[id];
+      return seen && (Date.parse(c.g.date) - Date.parse(seen)) / 864e5 < (t.cooldownDays ?? 3);
+    })) return false;
     return true;
   }
   // A fresh, activity-bound subject can be fleeting. Give it a modest advantage
