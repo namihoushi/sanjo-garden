@@ -152,19 +152,25 @@
   }
 
   // An awake cat has chosen this particular reader, not merely the room.
-  // The rendered anchor must still be within sight; never move it to make a cue.
-  function studyVisitObserver(h,p,cat,second){
-    if(!Number.isSafeInteger(second)||second<0||p?.id!=='tada'||!p.visible||p.company||p.amused||p.outdoor||
-       p.pose!=='read'||!Number.isSafeInteger(p.token)||p.token<=0||p.token%3!==0||
+  // The anchor belongs to the whole visit, not the brief attention window.
+  function studyVisitAnchor(h,p,cat,slot){
+    if(!Number.isSafeInteger(slot)||slot<0||p?.id!=='tada'||!p.visible||p.company||p.amused||p.outdoor||
+       p.pose!=='read'||!Number.isSafeInteger(p.token)||p.token<=0||
        !cat?.visible||cat.action!=='near'||![p.x,p.y,cat.x,cat.y].every(Number.isFinite))return false;
-    const slot=Math.floor(second/900),animal=h?.garden?.cat,visit=h?.quiet?.cat,actor=h?.actors?.['直义'];
+    const animal=h?.garden?.cat,visit=h?.quiet?.cat,actor=h?.actors?.['直义'];
     if(h?.cursor!==slot||h.invitation||animal?.scene!=='study'||animal.action!=='near'||
-       !Number.isSafeInteger(animal.changed)||animal.changed>slot||
+       !Number.isSafeInteger(animal.changed)||animal.changed<0||animal.changed>slot||
        visit?.id!=='tada'||visit.scene!=='study'||visit.changed!==animal.changed||
        actor?.status!=='active'||actor.scene!=='study'||actor.intent!=='project'||actor.id!=='reading'||
        !(actor.since<=slot&&actor.until>slot)||p.token!==actor.since||
        cat.x-p.x<42||cat.x-p.x>72||cat.y-p.y<0||cat.y-p.y>85)return false;
-    const phase=(second+animal.changed%23+13)%67;
+    return true;
+  }
+
+  function studyVisitObserver(h,p,cat,second){
+    if(!Number.isSafeInteger(second)||second<0||p?.token%3!==0||
+       !studyVisitAnchor(h,p,cat,Math.floor(second/900)))return false;
+    const phase=(second+h.garden.cat.changed%23+13)%67;
     return phase>=21&&phase<29;
   }
 
@@ -335,7 +341,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);

@@ -1037,7 +1037,13 @@
         ['sit','watch'].includes(p.pose)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
         (cat.x-p.x)*(p.id==='bro'?-1:1)>=48&&(cat.x-p.x)*(p.id==='bro'?-1:1)<=110&&
         Math.abs(cat.y-p.y)<=35)&&cat.x>=280&&cat.x<=420;
-    if(daily&&!studyNapSeated&&!verandaPaperClear&&!sharedCatPaperClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // The study's small manuscript is on the desk at (452,354).
+    // A confirmed reader-side visitor on the floor can stay there even
+    // between glances; it must not jump to the door whenever paper is out.
+    const studyVisitClear=scene==='study'&&!!paperProps&&!routineProps&&
+      SanjoLife.visible(s)&&cat.y===409&&cat.x>=260&&cat.x<=410&&
+      cast.people.some(p=>window.SanjoQuiet?.studyVisitAnchor?.(story,p,cat,Math.floor(simMs()/900000)));
+    if(daily&&!studyNapSeated&&!verandaPaperClear&&!sharedCatPaperClear&&!studyVisitClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
     const voice=manualScene?null:talker();
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
