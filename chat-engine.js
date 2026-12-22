@@ -98,7 +98,7 @@
     });
   }
   // Present-tense animal talk must not outlive the animal's presence.
-  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-study-floor']);
+  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-study-floor','cat-study-visitor']);
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
@@ -134,6 +134,19 @@
         const visible = model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat;
         if (!visible?.visible || visible.action !== action) return false;
       }
+    }
+    // A current visit is not proof of contact or of the cat's intentions.
+    if (w.needs === 'cat-study-visitor') {
+      const h=c.life, cat=h?.garden?.cat, visit=h?.quiet?.cat;
+      if (c.scene!=='study' || !['morning','noon','afternoon'].includes(c.g.period) ||
+          !SanjoLife.visible(s) || s.story || s.storyCaption || h?.invitation ||
+          cat?.scene!=='study' || cat.action!=='near' ||
+          !Number.isSafeInteger(h?.cursor) || !Number.isSafeInteger(cat.changed) ||
+          cat.changed<0 || cat.changed>h.cursor || visit?.id!=='tada' ||
+          visit.scene!=='study' || visit.changed!==cat.changed) return false;
+      const layout=window.SanjoStageModel?.layout(c.scene,s,{browse:!!window.SanjoPresentation?.browsing()});
+      if (!layout?.shared || !layout.cat?.visible || layout.cat.action!=='near' ||
+          !layout.people.every(p=>p.visible && !s.away?.[p.id])) return false;
     }
     // A floor nap beside the reader is an actual keepsake anchor, not a cat on a book.
     if (w.needs === 'cat-study-floor') {
