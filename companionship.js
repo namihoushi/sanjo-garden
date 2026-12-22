@@ -220,6 +220,22 @@
     if(age>=732000&&roll(key+':echo')<.4)return first==='bro'?'tada':'bro';
     return null;
   }
+  // Explicitly accepted help uses established close-seat anchors.
+  // Never displace a cat or interfere with an existing activity.
+  function sleeveHelp(s,g,people,cat,helper){
+    if(!['bro','tada'].includes(helper)||!['morning','noon','afternoon'].includes(g?.period)||
+       s.story||s.storyCaption||Object.keys(s.away||{}).length||s.livingHistory?.invitation||
+       people?.length!==2||!['bro','tada'].every(id=>people.some(p=>p.id===id))||
+       (cat?.visible&&(!Number.isFinite(cat.x)||cat.x>=260&&cat.x<=520)))return null;
+    for(const p of people){
+      const a=s.livingHistory?.actors?.[p.id==='bro'?'尊氏':'直义'];
+      if(!p.visible||p.outdoor||p.company||p.amused||!['sit','talk','turn'].includes(p.pose)||
+         !Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.y-376)>18||
+         a?.status!=='active'||a.scene!=='veranda'||a.id!=='rest'||p.token!==a.since)return null;
+    }
+    return Object.fromEntries(people.map(p=>[p.id,{x:p.id==='bro'?438:353,pose:'turn',
+      toward:p.id==='bro'?-1:1,company:'sleeve',companyBy:helper}]));
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
   function catObserver(s,g,people,cat){
@@ -260,7 +276,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
