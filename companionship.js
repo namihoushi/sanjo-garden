@@ -240,6 +240,27 @@
     return Object.fromEntries(people.map(p=>[p.id,{x:p.id==='bro'?438:353,pose:'turn',
       toward:p.id==='bro'?-1:1,...(phase==='contact'?{company:'sleeve',companyBy:helper}:{})}]));
   }
+  // Presentation-only continuity: never reach after a missed approach, a
+  // hidden tab, a conflicting scene, or a long gap between actual paints.
+  // A regular one-second paint can follow the existing 740ms ground movement.
+  function createSleeveHelpContinuity(){
+    let run=null;
+    return function(token,phase,now){
+      if(token==null||!['approach','contact','return'].includes(phase)||!Number.isFinite(now)){
+        run=null;return false;
+      }
+      if(run&&(run.token!==token||now<run.last||now-run.last>1500))run=null;
+      if(phase==='approach'){
+        if(run&&run.phase!=='approach'){run=null;return false;}
+        if(!run)run={token,first:now,last:now,phase};
+        run.last=now;return true;
+      }
+      if(!run||now-run.first<740||(phase==='contact'&&run.phase==='return')){
+        run=null;return false;
+      }
+      run.last=now;run.phase=phase;return true;
+    };
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
   function catObserver(s,g,people,cat){
@@ -280,7 +301,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
