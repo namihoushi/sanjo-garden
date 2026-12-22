@@ -462,7 +462,9 @@
       // Only a recipient's explicit acceptance authorizes the visual cue.
       if (i===2 && beat.who==='B' && beat.gesture==='accept-sleeve-help' &&
           t.beats[0]?.gesture==='offer-sleeve-help' && t.when?.activities)
-        liveGesture={helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
+        liveGesture={kind:'sleeve',helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      if (i===3 && A==='直義' && beat.who==='A' && beat.gesture==='show-study-book' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-reading' && c.scene==='study' && t.when?.activities)
+        liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       // Leave time for approaching, touching the sleeve, and returning before the next line.
       timer = setTimeout(step, liveGesture ? 6500 : 4200 + Math.random() * 2800);
@@ -579,13 +581,22 @@
     manual = 0;
     talk(pick(choices),c,who); return true;
   }
-  function acceptedSleeveHelp(){
+  function validLiveGesture(kind){
     const cue=liveGesture;
+    if(cue?.kind!==kind)return null;
     if(!cue||!talking||!writable()||box()?.textContent!==cue.line||s.story||s.storyCaption||
        Object.keys(s.away||{}).length||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||
        window.SanjoMetaPlaying?.()||Date.now()<manual)return null;
     const c=ctx();
-    return c.scene===cue.scene&&together(c.scene)&&fits(cue.topic,c,true)?cue.helper:null;
+    return c.scene===cue.scene&&together(c.scene)&&fits(cue.topic,c,true)?cue:null;
+  }
+  function acceptedSleeveHelp(){return validLiveGesture('sleeve')?.helper||null;}
+  // Presentation only; never transfers ownership or records a completed action.
+  function studyBookShow(){
+    const cue=validLiveGesture('book');
+    if(!cue||!SanjoLife.visible(s)||window.SanjoPresentation?.browsing())return false;
+    const age=Date.now()-cue.started;
+    return age>=0&&age<6500;
   }
   function acceptedSleeveHelpPhase(){
     if(!acceptedSleeveHelp())return null;
@@ -595,5 +606,5 @@
   }
   // A new conversation must not inherit a previous offer's visual continuity.
   function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
-  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();

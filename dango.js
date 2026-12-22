@@ -78,7 +78,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -109,10 +109,14 @@
     const headFacing=(b?-1:1)*(peerLook?peerLook*dir:deskLook?studyCatSide*dir:1);
     const face=group(`${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
     body+=group('class="'+(deskLook?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
-    if(book||pen)body+=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
+    const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
+    if(book||pen){
+      const sheet=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
+      body+=bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):sheet;
+    }
     if(pose==='paint')body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);
     if(pen)body+=group(deskLook?'data-desk-pen-paused=""':'class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
-    else if(book)body+=hand(49,-24);
+    else if(book){if(!bookRaised)body+=hand(49,-24);}
     else if(drink)body+=group('class="dg-tea"',path('M-7 -34Q-4 -10 20 -16Q33 -17 33 -34Z',b?'#b8cfbd':'#ae5540')+oval(13,-34,20,4,pose==='tea'?'#9c854c':white)+hand(-7,-27)+hand(32,-27));
     else if(pray)body+=group('class="dg-nod"',oval(7,-50,6,14,skin)+oval(16,-50,5,14,skin));
     else if(sketchView==='show')body+=group('data-sketch-view="show"',path('M31 -51Q56 -39 63 -39L62 -20Q30 -13 25 -32',cloth)+hand(64,-33)+path('M47 -63h35v27H47Z','#f4ead0',1)+group('transform="translate(64 -50)"',path(window.SanjoStageModel?.sketchInk(sketchSubject)||'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1','none',1)));
