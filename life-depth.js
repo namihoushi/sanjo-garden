@@ -88,6 +88,14 @@
           r('cat-settle-after-stretch') < .55) {
         scene = cat.scene;
       }
+      // After stretching, a cat that chooses to watch may stay where it is.
+      // Keep the independently selected action; neither a person nor a
+      // favourite nap site is required. Invalid/closed places still lose.
+      if (!catAway && cat.action === 'stretch' && Number.isInteger(cat.changed) &&
+          slot - cat.changed === 1 && action === 'watch' && choices.includes(cat.scene) &&
+          r('cat-watch-after-stretch') < .50) {
+        scene = cat.scene;
+      }
       Object.assign(cat,{scene,action,changed:slot});
       if (!catAway && action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;

@@ -186,3 +186,49 @@ const nearStretch=stretched();nearStretch.actors={'直义':{scene:'study',status
 settleStep(nearStretch,9601,{act:.99});assert.equal(nearStretch.garden.cat.scene,'study');
 assert.equal(nearStretch.garden.cat.action,'near');
 console.log('cat settling after stretch ok');
+
+ // The cat may also simply sit and look around after stretching. The
+ // choice is optional and must not record a nap or require companionship.
+const watchStep=(x,slot=9601,{chance=.1,act=.99,wet=false,away=false}={})=>
+  Depth.daylight(x,g,slot,100,wet,(_,salt)=>salt.endsWith('cat-watch-after-stretch')?chance:
+    salt.endsWith('cat-act')?act:salt.endsWith('cat-placeveranda')?.1:.9,()=>{},away);
+const watching=stretched();
+watchStep(watching,9600);
+assert.equal(watching.garden.cat.action,'stretch');
+const saved=JSON.parse(JSON.stringify(watching));
+watchStep(watching);watchStep(saved);
+assert.deepEqual(watching,saved);
+assert.deepEqual(watching.garden.cat,{scene:'veranda',action:'watch',changed:9601});
+assert.equal(watching.depth.catNaps,undefined);
+assert.deepEqual(watching.depth.catSpots,{});
+assert.deepEqual(watching.actors,{});
+assert.deepEqual(watching.household,{});
+const still=JSON.stringify(watching);
+watchStep(watching,9602);
+assert.equal(JSON.stringify(watching),still,'watch retains its ordinary two-slot duration');
+for(const chance of [0,.4999,.5,.99]){
+  const x=stretched();watchStep(x,9601,{chance});
+  assert.equal(x.garden.cat.scene,chance<.5?'veranda':'study');
+  assert.equal(x.garden.cat.action,'watch');
+}
+for(const opts of [{wet:true},{away:true}]){
+  const x=stretched();watchStep(x,9601,opts);
+  assert.equal(x.garden.cat.scene,opts.away?'study':'veranda');
+  assert.equal(x.garden.cat.action,'watch');
+}
+const warmWatch=stretched('robata');
+warmWatch.actors={'尊氏':{scene:'robata',status:'active'}};
+// Choose study and watch, while hearth remains available.
+Depth.daylight(warmWatch,g,9601,100,false,(_,salt)=>salt.endsWith('cat-watch-after-stretch')?.1:
+ salt.endsWith('cat-act')?.99:salt.endsWith('cat-placestudy')?.99:0,()=>{});
+assert.equal(warmWatch.garden.cat.scene,'robata');
+assert.equal(warmWatch.garden.cat.action,'watch');
+for(const x of [stretched('robata'),stretched('pines'),stretched('veranda',9599)]){
+  watchStep(x);assert.equal(x.garden.cat.scene,'study');assert.equal(x.garden.cat.action,'watch');
+}
+const oldWatch=stretched();delete oldWatch.garden.cat.changed;
+watchStep(oldWatch);assert.equal(oldWatch.garden.cat.scene,'study');
+const nearWatch=stretched();nearWatch.actors={'直义':{scene:'study',status:'active'}};
+watchStep(nearWatch);assert.equal(nearWatch.garden.cat.action,'near');
+assert.equal(nearWatch.garden.cat.scene,'study');
+console.log('cat watching after stretch ok');
