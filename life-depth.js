@@ -130,7 +130,7 @@
     return 'quiet';
   }
 
-  function observations(h, actor, g, slot, day) {
+  function observations(h, actor, g, slot, day, catAway) {
     switch (actor.id) {
       case 'birds': case 'pine-watch':
         return ['bird', birdFact(h,g,slot), h.garden.bird.day ?? day];
@@ -142,7 +142,7 @@
         if (slot % 3===0) return ['plant',h.garden.plant.stage,h.garden.plant.year || g.date.slice(0,4)];
         // A quiet verandah can turn into a cat observation instead.
       case 'rest': case 'reading':
-        if (actor.scene === h.garden.cat.scene) return ['cat',h.garden.cat.action,g.date.slice(0,4)];
+        if (!catAway && actor.scene === h.garden.cat.scene) return ['cat',h.garden.cat.action,g.date.slice(0,4)];
         return null;
       default: return null;
     }
@@ -364,7 +364,7 @@
     entry(h,g,slot,{id:'borrowed-habit-reflection',text,participants:[who],scene:actor.scene});
   }
 
-  function observe(h, g, slot, day, roll, entry) {
+  function observe(h, g, slot, day, roll, entry, catAway=false) {
     const d=h.depth;
     // Let an unanswered question lapse without creating a chore or an observation.
     const plant=d.notes['直义']?.plant?.question;
@@ -382,7 +382,7 @@
           revisitPlantNote(h,who,actor,g,slot,roll,entry);
         }
       }
-      note(h,who,observations(h,actor,g,slot,day),actor,g,slot,roll,entry);
+      note(h,who,observations(h,actor,g,slot,day,catAway),actor,g,slot,roll,entry);
       noticeBorrowedHabit(h,who,actor,g,slot,roll,entry);
     }
     if (!Object.values(h.actors).every(a=>a.status==='active')) return;

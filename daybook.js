@@ -208,13 +208,13 @@ function capturePlantSketch(draft,row){
       row.fact===row.plantSketch && plantSketch(row.plantSketch))
     draft.plantSketch=row.plantSketch;
 }
-function collect(h,g,draft,slot){
+function collect(h,g,draft,slot,catAway){
   const cat=h.garden.cat;
   writers.forEach((who,i)=>{
     const a=h.actors[who], seen=draft.seen[i];
     if(a?.status==='active'){
       seen[a.id]??=g.minutes;
-      if(a.id!=='nap'&&cat.scene===a.scene && cats.includes(cat.action))seen[cat.action]??=g.minutes;
+      if(!catAway&&a.id!=='nap'&&cat.scene===a.scene && cats.includes(cat.action))seen[cat.action]??=g.minutes;
     }
     for(let k=h.recent.length-1;k>=0&&h.recent[k].slot===slot;k--){
       const e=h.recent[k];
@@ -341,7 +341,7 @@ function observe(state,h,g,slot){
   const book=state.daybook;
   if(!book||g.date<book.start||g.date<=book.last)return;
   if(!book.draft||book.draft.date!==g.date)book.draft={date:g.date,weather:g.weather.kind,seen:[{},{}]};
-  collect(h,g,book.draft,slot);
+  collect(h,g,book.draft,slot,!!state.away?.cat);
   if(g.minutes>=1260){
     finish(book,book.draft,h);
     delete book.draft;
