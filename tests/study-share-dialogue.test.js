@@ -23,18 +23,24 @@ const ids=['gpt-study-read-aloud','gpt-study-read-later'];
 const pair=ids.map(id=>corpus.find(t=>t.id===id));
 for(const [i,t] of pair.entries()){
  const other=pair[1-i]; assert.ok(t&&other); assert.equal(t.opener,'直義'); assert.equal(t.cooldownDays,2);
- assert.deepEqual(t.cooldownWith,[other.id]); assert.ok(t.beats.every(b=>b.ja&&b.zh&&!b.gesture));
+ assert.deepEqual(t.cooldownWith,[other.id]); assert.ok(t.beats.every(b=>b.ja&&b.zh));
+ assert.deepEqual(t.beats.filter(b=>b.gesture).map(b=>b.gesture),i===0?['accept-study-reading','show-study-book']:[]);
  const f=fixture(t), before=JSON.stringify(f.s.livingHistory);
  assert.ok(f.api.fits(t,f.api.ctx())); assert.ok(f.api.fits(other,f.api.ctx()));
- assert.equal(f.api.poke('直義'),true); assert.ok(f.box.textContent.includes(t.beats[0].ja));
+ assert.equal(f.api.poke('直義'),true); assert.ok(f.box.textContent.includes(t.beats[0].ja)); assert.equal(f.api.studyBookShow(),false);
  assert.equal(f.api.fits(other,f.api.ctx()),false);
  assert.equal(f.api.fits(other,f.api.ctx(),true),true);
  assert.equal(f.api.reprise(f.api.ctx()).length,0);
  assert.deepEqual(Object.keys(f.s.chatSeen),[t.id]);
- f.advance(); assert.ok(f.box.textContent.includes(t.beats[1].ja));
- f.advance(); assert.ok(f.box.textContent.includes(t.beats[2].ja));
+ f.advance(); assert.ok(f.box.textContent.includes(t.beats[1].ja)); assert.equal(f.api.studyBookShow(),false);
+ f.advance(); assert.ok(f.box.textContent.includes(t.beats[2].ja)); assert.equal(f.api.studyBookShow(),i===0);
  assert.equal(JSON.stringify(f.s.livingHistory),before);
  assert.equal(f.api.acceptedSleeveHelp(),null);
+ const savedLine=f.box.textContent; f.box.textContent='external'; assert.equal(f.api.studyBookShow(),false); f.box.textContent=savedLine;
+ f.view.dataset.scene='veranda'; assert.equal(f.api.studyBookShow(),false); f.view.dataset.scene='study';
+ f.s.away.bro=true; assert.equal(f.api.studyBookShow(),false); delete f.s.away.bro;
+ f.s.livingHistory.actors['直义'].id='sutra'; assert.equal(f.api.studyBookShow(),false); f.s.livingHistory.actors['直义'].id='reading';
+ f.advance(); assert.equal(f.api.studyBookShow(),false);
  f.g.date='1353-04-02'; assert.equal(f.api.fits(other,f.api.ctx()),false);
  f.g.date='1353-04-03'; assert.equal(f.api.fits(other,f.api.ctx()),true);
  for(const change of [
@@ -56,3 +62,16 @@ const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
 assert.ok(/sw\.js\?v=\d+/.test(html));
 console.log('study sharing: two alternatives, linked cooldown, reprise, interruption, no new save keys');
+
+const document={createElement:()=>({}),head:{append(){}}};
+new Function('window','document','localStorage',read('dango.js'))(window,document,{getItem:()=>null});
+const D=window.SanjoDango, look={palette:['#789','#456'],v:[0,0,0,0,0],trim:'#abc'};
+for(const id of ['tada','bro'])for(const pose of ['read','paint']){
+ const args=[id,pose,look,1,'',false,false,false,'','',0,false,0];
+ const plain=D.person(...args), raised=D.person(...args,true);
+ assert.equal(raised.includes('data-study-book-show'),id==='tada'&&pose==='read');
+ if(id==='tada'&&pose==='read')assert.ok(raised!==plain);else assert.equal(raised,plain);
+ assert.equal(D.person(...args,false),plain);
+}
+const presentation=read('presentation.js');
+for(const part of ['data-study-book-show','p.studyBookShow].join', 'p.peerLook,p.studyBookShow)', 'window.SanjoChat?.studyBookShow?.()'])assert.ok(presentation.includes(part),part);
