@@ -542,7 +542,7 @@
     if(head){
       head.querySelector('[data-warm-cloth]')?.remove();
       if(p.cloth)head.append(make('path',{'data-warm-cloth':'',d:'M315 264Q305 230 331 229Q352 227 354 248Q331 240 315 264L308 284L303 280Z',fill:'#797a75',stroke:'#363632'}));
-      const tilt=p.peerLook?facing*4:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
+      const tilt=p.studyPaintShow==='look'?0:p.peerLook?facing*4:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -627,6 +627,12 @@
       r.added.innerHTML=arm(x,y)+prop('book',x,y-5)+hand(x-13,y);
       if(p.studyBookShow)r.added.innerHTML='<g data-study-book-show="">'+r.added.innerHTML+'</g>';
     }
+    else if(p.pose==='paint'&&p.studyPaintShow==='show'){
+      const x=near*1.65,y=-46;
+      // Unfinished face on one sheet; the brush stays in his other hand, at rest.
+      r.added.innerHTML='<g data-study-paint-show="">'+arm(x,y)+
+        '<g transform="translate('+x+' '+(y-16)+')"><path d="M-23 -17h46v34h-46Z" fill="#f4ead0" stroke="#927e5f"/><path d="M-10 -2Q-13 -15 0 -14Q13 -15 10 -2Q7 9 0 10Q-7 9 -10 -2M-7 -3q3 3 6 0m2 0q3 3 6 0M-2 4h4M-12 15Q0 8 12 15" fill="none" stroke="#77786b" stroke-width="1.1"/></g>'+hand(-near*.45,-20)+prop('brush',-near*.45,-20)+'</g>';
+    }
     else if(p.pose==='write'||p.pose==='paint')r.added.innerHTML=
       prop('paper',near,-10)+'<g class="brush-arm" style="transform-origin:'+near+'px -49px">'+arm(near,-23)+prop('brush',near+3,-25)+'</g>';
     else if(p.pose==='eat'){
@@ -659,7 +665,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -673,7 +679,7 @@
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1099,9 +1105,15 @@
       cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
       cast.people.some(p=>p.id==='bro'&&p.pose==='paint')&&window.SanjoChat?.studyBookShow?.();
+    const studyPaintShow=scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
+      !greeting&&!sketchView&&!studyCatLook&&!studyBookShow&&SanjoLife.visible(s)&&cast.people.length===2&&
+      cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
+      cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
+      cast.people.some(p=>p.id==='bro'&&p.pose==='paint'&&p.toward===-1)&&window.SanjoChat?.studyPaintShow?.();
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
+      p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
       p.sleeveCare=p.id===sleeveCare;
       p.gardenNod=p.id===gardenNod;
       p.peerLook=peerLook?.observers.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):0;
