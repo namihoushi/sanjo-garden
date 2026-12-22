@@ -82,7 +82,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -116,9 +116,12 @@
     body+=group('class="'+(deskLook||paintLook||paintRaised?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
     const bookLowered=studyReadingPause&&deskLook&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
+    const bookOffer=bookLowered&&studyCatOffer&&dir===1;
     if(!paintRaised&&(book||pen)){
       const sheet=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
       body+=bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):
+        bookOffer?group('data-study-cat-offer=""',group('transform="translate(-24 9)"',sheet)+
+          path('M31 -51Q49 -30 56 -22L53 -8Q35 -9 25 -32Z',cloth)+hand(56,-10)):
         bookLowered?group('data-study-reading-pause="" transform="translate(0 9)"',sheet+hand(49,-24)):sheet;
     }
     if(pose==='paint'&&!paintRaised)body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);

@@ -625,7 +625,11 @@
     else if(p.pose==='read'){
       const x=p.studyBookShow?near*1.6:near,y=p.studyBookShow?-59:p.studyReadingPause?-31:-42;
       r.added.innerHTML=arm(x,y)+prop('book',x,y-5)+hand(x-13,y);
-      if(p.studyBookShow)r.added.innerHTML='<g data-study-book-show="">'+r.added.innerHTML+'</g>';
+      if(p.studyCatOffer&&p.studyReadingPause&&!p.studyBookShow){
+        // Left hand keeps the book open; the other is offered low, not touching the cat.
+        r.added.innerHTML='<g data-study-cat-offer="">'+arm(48,-9)+prop('book',-12,-36)+hand(-14,-31)+'</g>';
+      }
+      else if(p.studyBookShow)r.added.innerHTML='<g data-study-book-show="">'+r.added.innerHTML+'</g>';
       else if(p.studyReadingPause)r.added.innerHTML='<g data-study-reading-pause="">'+r.added.innerHTML+'</g>';
     }
     else if(p.pose==='paint'&&p.studyPaintShow==='show'){
@@ -666,7 +670,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyReadingPause].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -680,7 +684,7 @@
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1148,6 +1152,7 @@
       p.studyReadingPause=!!(studyLook&&p.catWatch&&!document.hidden&&!p.studyBookShow&&!p.studyPaintShow&&
         !p.peerLook&&!p.sleeveCare&&!p.sketchView&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyReadingPause?.(story,p,cat,quietSecond));
+      p.studyCatOffer=!!(p.studyReadingPause&&window.SanjoQuiet?.studyCatOffer?.(story,p,cat,quietSecond));
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
