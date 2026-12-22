@@ -183,6 +183,17 @@
     return phase>=24&&phase<27;
   }
 
+  // The visitor may investigate the offered hand, or simply ignore it.
+  // The cat's own activity token, not the reader's, selects the response.
+  // A visual lean only: feet, activity, memory and contact stay unchanged.
+  function studyCatCuriosity(h,p,cat,second){
+    if(p?.studyCatOffer!==true||!studyCatOffer(h,p,cat,second))return false;
+    const visit=h.garden.cat.changed;
+    if(visit%3===1)return false;
+    const phase=(second+visit%23+13)%67;
+    return phase>=25&&phase<27;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -350,7 +361,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);

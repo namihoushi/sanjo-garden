@@ -670,7 +670,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -690,13 +690,17 @@
     else if(p.company==='lean'&&mode)
       r.doll.setAttribute('transform','scale(.88)');
     else r.doll.removeAttribute('transform');
-    if(id==='cat')r.doll.setAttribute('transform',p.pose==='stretch'?'scale(1.1 .86)':p.pose==='pounce'?'rotate(-7)':'');
+    // Keep the visitor's floor anchor fixed. A slight forward lean is not contact.
+    const catShape=p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':
+      p.pose==='near'&&p.studyCatCurious?'skewX(12)':'';
+    if(id==='cat')r.doll.setAttribute('transform',catShape);
     const ground='translate('+p.x+' '+p.y+') scale('+p.scale+')';
     r.ground.setAttribute('transform',ground);
     r.actor.toggleAttribute('data-peeking',!!p.peek);
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
-      r.body.setAttribute('transform',p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':'');
+      r.body.setAttribute('transform',catShape);
+      r.actor.toggleAttribute('data-study-cat-curious',p.pose==='near'&&!!p.studyCatCurious);
       // 猫のひと遊び: while the paw is out the cat half wakes — the eye on the paw's side opens (amber, slit pupil,
       // as in the 鳥獣戯画-like ink cats), the other stays a closed 引目. Native eyes at (298|309,352) → ground (-29|-18,-27).
       const paw=p.pose==='paw';
@@ -1157,7 +1161,9 @@
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
-    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1},scene);
+    const studyCatCurious=scene==='study'&&!catPawBeat&&cast.people.some(p=>
+      window.SanjoQuiet?.studyCatCuriosity?.(story,p,cat,quietSecond));
+    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && !help && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
