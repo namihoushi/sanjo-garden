@@ -1075,6 +1075,13 @@
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       window.SanjoCompanionship.gardenSleeve(s,light,cast.people,simMs());
+    // Only a live accepted offer may borrow the existing close-seat rig.
+    const acceptedHelper=scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!smileBeat&&!pawBeat&&
+      !shootWatch&&!sketchView&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+      cast.people.every(p=>![p.pose,'turn'].some(pose=>['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
+      window.SanjoChat?.acceptedSleeveHelp?.();
+    const help=acceptedHelper&&window.SanjoCompanionship.sleeveHelp(s,light,cast.people,cat,acceptedHelper);
+    if(help)for(const p of cast.people)Object.assign(p,help[p.id]);
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.sleeveCare=p.id===sleeveCare;
@@ -1101,7 +1108,7 @@
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
-      !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && SanjoLife.visible(s) && cast.people.length===2 &&
+      !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && !help && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
       story,light,cat.visible);
     if(scene==='bedroom'&&window.SanjoQuiet){

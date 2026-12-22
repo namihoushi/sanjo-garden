@@ -20,6 +20,7 @@
   const INIT = { '尊氏': 0.5, '直義': 0.5 }; // either may open (Character Protocol: no fixed initiative)
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
   let advance = null, chatGeneration = 0;
+  let liveGesture = null;
   let talking = false, nextAt = Date.now() + 5e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
@@ -439,7 +440,7 @@
 
   function talk(t, c, starter) {
     const generation = ++chatGeneration;
-    talking = true; mine = '';
+    talking = true; mine = ''; liveGesture = null;
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
     s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
@@ -449,17 +450,22 @@
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
+      liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
+      // Only a recipient's explicit acceptance authorizes the visual cue.
+      if (i===2 && beat.who==='B' && beat.gesture==='accept-sleeve-help' &&
+          t.beats[0]?.gesture==='offer-sleeve-help' && t.when?.activities)
+        liveGesture={helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       timer = setTimeout(step, 4200 + Math.random() * 2800);
     }
     advance = () => { clearTimeout(timer); step(); return talking; };
     step();
     function finish() {
-      talking = false; advance = null; clearTimeout(timer);
+      talking = false; liveGesture = null; advance = null; clearTimeout(timer);
       const last = mine; mine = '';
       setTimeout(() => { const b = box(); if (generation === chatGeneration && !talking && last && b && b.textContent === last) b.textContent = ''; }, 5000);
       nextAt = Date.now() + gap();
@@ -568,5 +574,13 @@
     manual = 0;
     talk(pick(choices),c,who); return true;
   }
-  window.SanjoChat = { poke, compose, tick, reprise, gap, force: () => { nextAt = 0; talking = false; tick(); }, ctx, fits };
+  function acceptedSleeveHelp(){
+    const cue=liveGesture;
+    if(!cue||!talking||!writable()||box()?.textContent!==cue.line||s.story||s.storyCaption||
+       Object.keys(s.away||{}).length||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||
+       window.SanjoMetaPlaying?.()||Date.now()<manual)return null;
+    const c=ctx();
+    return c.scene===cue.scene&&together(c.scene)&&fits(cue.topic,c,true)?cue.helper:null;
+  }
+  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();
