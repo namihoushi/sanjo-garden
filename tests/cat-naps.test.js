@@ -232,3 +232,56 @@ const nearWatch=stretched();nearWatch.actors={'直义':{scene:'study',status:'ac
 watchStep(nearWatch);assert.equal(nearWatch.garden.cat.action,'near');
 assert.equal(nearWatch.garden.cat.scene,'study');
 console.log('cat watching after stretch ok');
+
+  // A real one-slot visit to an active reader can end in a floor nap.
+  const Keepsakes=require('../keepsakes.js');
+  function readerVisit(){
+    const x=h();
+    x.garden.cat={scene:'study',action:'near',changed:9600};
+    x.quiet={cat:{id:'tada',scene:'study',changed:9600}};
+    x.actors={'直义':{id:'reading',scene:'study',status:'active',intent:'project',since:9600,until:9602}};
+    return x;
+  }
+  const doze=(x,{chance=.1,away=false,slot=9601,wet=false}={})=>
+    Depth.daylight(x,g,slot,100,wet,(_,salt)=>salt.endsWith('cat-reader-doze')?chance:.9,()=>{},away);
+  const readerCat=readerVisit(), beforeReader=JSON.parse(JSON.stringify(readerCat.actors));
+  doze(readerCat);
+  assert.deepEqual(readerCat.garden.cat,{scene:'study',action:'sleep',changed:9601});
+  assert.deepEqual(readerCat.keepsakes.nap,{since:9601,spot:'reader'});
+  assert.deepEqual(readerCat.depth.catNaps,[{day:100,scene:'study'}]);
+  assert.deepEqual(readerCat.actors,beforeReader);
+  assert.equal(readerCat.depth.catSpots.study,1);
+  const floor={visible:true,action:'sleep',x:530,y:381};
+  assert.equal(Keepsakes.seat(readerCat,floor),true);
+  assert.deepEqual([floor.x,floor.y],[289,409]);
+  doze(readerCat);
+  assert.equal(readerCat.depth.catSpots.study,1);
+  delete readerCat.actors['直义'];
+  doze(readerCat,{slot:9602});
+  assert.deepEqual(readerCat.keepsakes.nap,{since:9601,spot:'reader'});
+  assert.equal(readerCat.garden.cat.action,'sleep');
+  const reloaded=readerVisit(), copy=JSON.parse(JSON.stringify(reloaded));
+  doze(reloaded);doze(copy);assert.deepEqual(reloaded,copy);
+  for(const change of [
+    x=>{x.quiet.cat.id='bro'},x=>{x.quiet.cat.changed=9599},
+    x=>{delete x.quiet},x=>{x.actors['直义'].until=9601},
+    x=>{x.actors['直义'].scene='veranda'},x=>{x.actors['直义'].id='sutra'},
+    x=>{x.actors['直义'].status='interrupted'},x=>{x.invitation={}},
+    x=>{x.garden.cat.changed=9601},x=>{x.garden.cat.scene='veranda'}
+  ]){
+    const x=readerVisit();change(x);doze(x);
+    assert.equal(x.garden.cat.action,'near');
+    assert.equal(x.keepsakes,undefined);
+  }
+  for(const opts of [{chance:.30},{chance:.99},{away:true},{slot:9600}]){
+    const x=readerVisit();doze(x,opts);assert.equal(x.garden.cat.action,'near');
+    assert.equal(x.keepsakes,undefined);
+  }
+  const rainReader=readerVisit();doze(rainReader,{wet:true});
+  assert.equal(rainReader.keepsakes.nap.spot,'reader');
+  const priorNap=readerVisit();priorNap.depth.catRestDay=100;
+  priorNap.depth.catNaps=[{day:100,scene:'veranda'}];priorNap.depth.catSpots.veranda=1;
+  doze(priorNap);
+  assert.deepEqual(priorNap.depth.catNaps,[{day:100,scene:'veranda'}]);
+  assert.deepEqual(priorNap.depth.catSpots,{veranda:1});
+  console.log('cat reader visit to nap ok');
