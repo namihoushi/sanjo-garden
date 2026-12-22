@@ -164,6 +164,23 @@
       return;
     }
     const first=q.first;
+    // Revisiting an old note is a different question from answering it.
+    // Preserve the original lapse and keep the new observation private.
+    if(q.status==='ended' && q.fieldRevisit==null &&
+       Number.isSafeInteger(q.closed)&&Number.isSafeInteger(q.revisited)&&
+       q.revisited-q.closed>=3*DAY_SLOTS&&q.revisited-q.closed<=60*DAY_SLOTS&&
+       slot>q.revisited&&slot-q.revisited<=7*DAY_SLOTS&&
+       first&&['shoot','leaf','flower','fruit'].includes(first.fact)&&
+       Number.isSafeInteger(first.slot)&&first.slot<q.closed&&
+       typeof first.date==='string'&&Number.isFinite(Date.parse(first.date))&&date>first.date){
+      q.fieldRevisit={fact,date,slot};
+      entry(h,g,slot,{id:'plant-note-field-revisit',
+        text:first.fact===fact?
+          '直义又去看了山茶，眼前形态与旧札记相同。中间有无变化，依旧不知道。':
+          '直义又去看了山茶，眼前形态已与旧札记不同。至于何时变的，仍不知道。',
+        participants:[who],scene:'veranda'});
+      return;
+    }
     if(q.status!=='open'||!first||!['shoot','leaf','flower','fruit'].includes(first.fact)||
        !Number.isInteger(first.slot)||slot<=first.slot||slot-first.slot>14*DAY_SLOTS||
        !Number.isFinite(Date.parse(first.date))||date<=first.date)return;
@@ -331,7 +348,7 @@
   function plantRevisitInterest(h, who, entity, date, slot) {
     if(who!=='直义'||entity!=='plant')return 0;
     const n=h.depth?.notes?.[who]?.plant, q=n?.question;
-    if(q?.kind!=='plant-duration'||q.status!=='ended'||n.latest?.date===date||
+    if(q?.kind!=='plant-duration'||q.status!=='ended'||q.fieldRevisit!=null||n.latest?.date===date||
        !Number.isInteger(q.revisited)||!Number.isInteger(q.closed)||q.revisited<q.closed+3*DAY_SLOTS||
        q.revisited>q.closed+60*DAY_SLOTS||slot<=q.revisited||slot-q.revisited>7*DAY_SLOTS)return 0;
     return .08;

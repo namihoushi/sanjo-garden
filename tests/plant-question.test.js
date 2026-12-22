@@ -114,3 +114,46 @@ h=shelved();priorScroll(h);assert.equal(events(read(h,76).rows,'reread-plant-not
 h=shelved();priorScroll(h);delete q(h).first;assert.equal(events(read(h,18).rows,'reread-plant-note').length,0);
 h=shelved();priorScroll(h);q(h).status='supported';assert.equal(events(read(h,18).rows,'reread-plant-note').length,0);
 console.log('private rereading: optional, bounded, no new evidence, no sharing, replay OK');
+
+ // The optional field revisit is new evidence, not retroactive closure.
+ function returned(stage='leaf',day=20,patch={}){
+   const h=shelved();priorScroll(h);const rr=read(h,18);
+   h.actors['直义']={id:'flowers',scene:'veranda',status:'active',...patch};
+   return {h,rr,rows:run(h,day,stage)};
+ }
+ for(const stage of ['shoot','leaf','flower','fruit']){
+   const {h,rr,rows}=returned(stage);
+   const question=q(h), record=question.fieldRevisit;
+   assert.equal(events(rows,'plant-note-field-revisit').length,1);
+   assert.deepEqual(events(rows,'plant-note-field-revisit')[0].participants,['直义']);
+   assert.equal(events(rows,'plant-note-field-revisit')[0].scene,'veranda');
+   assert.equal(question.status,'ended');
+   assert.equal(question.second,undefined);
+   assert.equal(question.first.fact,'shoot');
+   assert.equal(record.fact,stage);
+   assert.ok(record.slot>rr.slot);
+   assert.ok(events(rows,'plant-note-field-revisit')[0].text.includes(stage==='shoot'?'形态与旧札记相同':'形态已与旧札记不同'));
+   assert.equal(Depth.plantRevisitInterest(h,'直义','plant','2027-10-24',rr.slot+5*96),0);
+   assert.equal(events(run(h,21,'fruit'),'plant-note-field-revisit').length,0);
+   assert.deepEqual(q(h).fieldRevisit,record);
+   assert.equal(Object.keys(h.depth.heard).length,0);
+ }
+ for(const patch of [{id:'look'},{scene:'study'},{status:'ended'}]){
+   const {h,rows}=returned('leaf',20,patch);
+   assert.equal(events(rows,'plant-note-field-revisit').length,0);
+   assert.equal(q(h).fieldRevisit,undefined);
+ }
+ for(const day of [18,26]){
+   const {h,rows}=returned('leaf',day);
+   assert.equal(events(rows,'plant-note-field-revisit').length,0);
+   assert.equal(q(h).fieldRevisit,undefined);
+ }
+ const atLimit=returned('leaf',25);
+ assert.equal(events(atLimit.rows,'plant-note-field-revisit').length,1);
+ h=shelved();priorScroll(h);read(h,18);h.actors['直义']={id:'flowers',scene:'veranda',status:'active'};
+ const beforeField=JSON.parse(JSON.stringify(h));
+ assert.deepEqual(run(h,20,'flower'),run(beforeField,20,'flower'));
+ assert.deepEqual(h,beforeField);
+ h=shelved();h.actors['直义']={id:'flowers',scene:'veranda',status:'active'};
+ assert.equal(events(run(h,20,'leaf'),'plant-note-field-revisit').length,0);
+ console.log('plant field revisit: actual new observation, original lapse retained, no repeat, bounded interest, replay OK');
