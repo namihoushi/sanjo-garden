@@ -222,7 +222,8 @@
   }
   // Explicitly accepted help uses established close-seat anchors.
   // Never displace a cat or interfere with an existing activity.
-  function sleeveHelp(s,g,people,cat,helper){
+  function sleeveHelp(s,g,people,cat,helper,phase='contact'){
+    if(!['approach','contact','return'].includes(phase))return null;
     if(!['bro','tada'].includes(helper)||!['morning','noon','afternoon'].includes(g?.period)||
        s.story||s.storyCaption||Object.keys(s.away||{}).length||s.livingHistory?.invitation||
        people?.length!==2||!['bro','tada'].every(id=>people.some(p=>p.id===id))||
@@ -233,8 +234,11 @@
          !Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.y-376)>18||
          a?.status!=='active'||a.scene!=='veranda'||a.id!=='rest'||p.token!==a.since)return null;
     }
+    // No reaching arm while moving. The return phase uses the original cast anchors;
+    // presentation's existing ground animation handles both moves without a new save field.
+    if(phase==='return')return Object.fromEntries(people.map(p=>[p.id,{}]));
     return Object.fromEntries(people.map(p=>[p.id,{x:p.id==='bro'?438:353,pose:'turn',
-      toward:p.id==='bro'?-1:1,company:'sleeve',companyBy:helper}]));
+      toward:p.id==='bro'?-1:1,...(phase==='contact'?{company:'sleeve',companyBy:helper}:{})}]));
   }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.

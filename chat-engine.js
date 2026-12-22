@@ -458,9 +458,10 @@
       // Only a recipient's explicit acceptance authorizes the visual cue.
       if (i===2 && beat.who==='B' && beat.gesture==='accept-sleeve-help' &&
           t.beats[0]?.gesture==='offer-sleeve-help' && t.when?.activities)
-        liveGesture={helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine};
+        liveGesture={helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
-      timer = setTimeout(step, 4200 + Math.random() * 2800);
+      // Leave time for approaching, touching the sleeve, and returning before the next line.
+      timer = setTimeout(step, liveGesture ? 6500 : 4200 + Math.random() * 2800);
     }
     advance = () => { clearTimeout(timer); step(); return talking; };
     step();
@@ -582,5 +583,11 @@
     const c=ctx();
     return c.scene===cue.scene&&together(c.scene)&&fits(cue.topic,c,true)?cue.helper:null;
   }
-  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  function acceptedSleeveHelpPhase(){
+    if(!acceptedSleeveHelp())return null;
+    const age=Date.now()-liveGesture.started;
+    if(age<0||age>=6500)return null;
+    return age<2000?'approach':age<4500?'contact':'return';
+  }
+  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, acceptedSleeveHelpPhase, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();

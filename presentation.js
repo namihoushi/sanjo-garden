@@ -1080,7 +1080,8 @@
       !shootWatch&&!sketchView&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       cast.people.every(p=>![p.pose,'turn'].some(pose=>['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
       window.SanjoChat?.acceptedSleeveHelp?.();
-    const help=acceptedHelper&&window.SanjoCompanionship.sleeveHelp(s,light,cast.people,cat,acceptedHelper);
+    const helpPhase=acceptedHelper&&window.SanjoChat?.acceptedSleeveHelpPhase?.();
+    const help=helpPhase&&window.SanjoCompanionship.sleeveHelp(s,light,cast.people,cat,acceptedHelper,helpPhase);
     if(help)for(const p of cast.people)Object.assign(p,help[p.id]);
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
