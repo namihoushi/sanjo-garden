@@ -44,5 +44,5 @@ for(const topic of pair){
  }
 }
 assert.equal(new Set(w0.SanjoChatTopics.map(t=>t.id)).size,w0.SanjoChatTopics.length);
-assert.ok(read('index.html').includes('chat-topics.js?v=45')&&read('sw.js').includes('chat-topics.js?v=45'));
+const version = read('index.html').match(/content\/chat-topics\.js\?v=(\d+)/); assert.ok(version && Number(version[1])>=45 && read('sw.js').includes('content/chat-topics.js?v='+version[1]));
 console.log('veranda: two views, free refusal, shared cooldown, live activity interruption passed');
