@@ -74,6 +74,10 @@
       path('M-38 -41L-23 -33L-35 -24Z','#d78336',0)+
       (shut?path('M-33 -21q4 4 8 0M-16 -21q4 4 8 0'):oval(-29,-21,2,3,ink)+oval(-12,-21,2,3,ink))+
       path('M-23 -16l3 2 3 -2')+
+      (pose==='stretch'?group('data-cat-stretch=""',
+        path('M-17 -9Q-32 -5 -49 -8Q-57 -9 -58 -4Q-58 0 -49 1L-24 0Z','#eadbc0',1.5)+
+        path('M-22 -15Q-37 -9 -54 -12Q-63 -13 -63 -7Q-63 -3 -54 -3L-25 -4Z','#fffaeb',1.5)+
+        path('M-58 -7l3 2m3 -2 3 2','none',1)):'')+
       (pose==='paw'?group('data-cat-paw="" class="dg-paw"',
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
