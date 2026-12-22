@@ -97,6 +97,8 @@
         !s.away?.[who==='尊氏'?'bro':'tada'];
     });
   }
+  // Present-tense animal talk must not outlive the animal's presence.
+  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching']);
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
@@ -106,6 +108,7 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    if (catNeeds.has(w.needs) && s.away?.cat) return false;
     // Match the close-up renderer, including interrupted activities and manual room browsing.
     if (w.needs === 'cat-here' || w.needs === 'cat-asleep') {
       const model = window.SanjoStageModel;
@@ -117,8 +120,8 @@
       if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
     // Only speak about a visible, current movement, not an inferred earlier nap.
-    if (w.needs === 'cat-stretching' || w.needs === 'cat-pouncing') {
-      const action = w.needs === 'cat-stretching' ? 'stretch' : 'pounce';
+    if (['cat-stretching','cat-pouncing','cat-watching'].includes(w.needs)) {
+      const action = { 'cat-stretching':'stretch', 'cat-pouncing':'pounce', 'cat-watching':'watch' }[w.needs];
       const cat = c.life?.garden?.cat;
       if (s.away?.cat || cat?.scene !== c.scene || cat.action !== action) return false;
       if (!['尊氏','直义'].every(who => {
@@ -454,6 +457,7 @@
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
+      if (catNeeds.has(t.when?.needs) && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
@@ -511,8 +515,8 @@
       {id:'horse-recall',scene:'study',text:'尊氏指着新画的马问：「这回不像驴了吧？」直义笑了。',needs:'horse-joke'},
       {id:'learn-brush',scene:'study',text:'尊氏记得直义洗笔的做法，自己照样洗了笔。',habit:'brush-care'},
       {id:'learn-rest',scene:'study',text:'直义写坏一字，看看纸，决定留下这一张。'},
-      {id:'cat-cord',scene:'veranda',text:'猫挣脱红绳，钻到廊下。尊氏蹲下来等它自己出来，直义把绳收好。'},
-      {id:'cat-recall',scene:'veranda',text:'直义见猫又往廊下钻，笑道：「这回倒不必解绳了。」',needs:'cat-cord'},
+      {id:'cat-cord',scene:'veranda',catHere:true,text:'猫挣脱红绳，钻到廊下。尊氏蹲下来等它自己出来，直义把绳收好。'},
+      {id:'cat-recall',scene:'veranda',catHere:true,text:'直义见猫又往廊下钻，笑道：「这回倒不必解绳了。」',needs:'cat-cord'},
       {id:'tea-recall',scene:'veranda',text:'尊氏记得弟弟上回泡的茶，今日也照那个浓淡沏了一壶。',habit:'tea-care'},
       {id:'bird-nest',scene:'veranda',nest:true,text:'尊氏发现松枝间有鸟衔草，便招呼直义远远看着。',trace:'birds'},
       {id:'flower-share',scene:'veranda',text:'直义请哥哥一同看看自己观察过的植株。',trace:'flowers'}
