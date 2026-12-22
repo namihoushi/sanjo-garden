@@ -699,7 +699,11 @@
       if(eyes)eyes.style.display=paw?'none':'';
       r.added.innerHTML=paw?'<g data-cat-paw="" pointer-events="none"><path d="M-13 -9Q-29 -10 -44 -23Q-51 -25 -53 -19Q-48 -8 -23 0Z" fill="#fff5df" stroke="#8b745a" stroke-width="1.5"/></g>'+
         '<g data-cat-eye="" pointer-events="none"><path d="M-29.6 -26.4Q-26.2 -29.4 -22.6 -26.4Q-26.2 -24.2 -29.6 -26.4Z" fill="#e3c25c" stroke="#2a2622" stroke-width="1" stroke-linejoin="round"/>'+
-        '<ellipse cx="-26.1" cy="-26.5" rx=".7" ry="1.4" fill="#2a2622"/><path d="M-18 -27q3 2 6 0" fill="none" stroke="#2a2622" stroke-width="1" stroke-linecap="round"/></g>':'';
+        '<ellipse cx="-26.1" cy="-26.5" rx=".7" ry="1.4" fill="#2a2622"/><path d="M-18 -27q3 2 6 0" fill="none" stroke="#2a2622" stroke-width="1" stroke-linecap="round"/></g>':p.pose==='stretch'?
+        '<g data-cat-stretch="" pointer-events="none" stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">'+
+        '<path d="M-14 -9Q-30 -5 -46 -7Q-55 -9 -56 -4Q-56 0 -47 1L-23 0Z" fill="#e5ded0"/>'+
+        '<path d="M-21 -15Q-38 -9 -53 -12Q-62 -13 -63 -7Q-63 -3 -54 -3L-25 -4Z" fill="#f6f1e6"/>'+
+        '<path d="M-58 -7l3 2m3 -2 3 2" fill="none" stroke-width=".9"/></g>':'';
     }else poseArt(r,p,id);
     if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
         (r.last.x!==p.x || r.last.y!==p.y || p.pose==='walk' && r.last.token!==p.token)){
