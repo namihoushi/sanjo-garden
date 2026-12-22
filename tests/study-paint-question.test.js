@@ -91,4 +91,4 @@ for(const id of ['tada','bro'])for(const pose of ['read','paint']){
  assert.equal(D.person(...args,''),plain);
 }
 const presentation=read('presentation.js');
-for(const part of ['data-study-paint-show','p.studyPaintShow].join','p.studyBookShow,p.studyPaintShow);','window.SanjoChat?.studyPaintShow?.()','p.studyPaintShow===\'look\'?0'])assert.ok(presentation.includes(part),part);
+for(const part of ['data-study-paint-show','p.studyPaintShow,p.studyReadingPause].join','p.studyBookShow,p.studyPaintShow,p.studyReadingPause);','window.SanjoChat?.studyPaintShow?.()','p.studyPaintShow===\'look\'?0'])assert.ok(presentation.includes(part),part);

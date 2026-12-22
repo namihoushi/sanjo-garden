@@ -151,6 +151,12 @@
     return phase>=34&&phase<44;
   }
 
+  // A reader may lower the open book for a quiet look at the actual sleeping cat.
+  function studyReadingPause(h,p,cat,second){
+    return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
+      p.token%3===0&&studyNapObserver(h,p,cat,second);
+  }
+
   // A companion may notice the other's tea without asking for a response.
   // When both have tea, the second look is offset, rather than synchronized.
   // This is only a visual beat: no new drink, invitation, or shared memory.
@@ -312,7 +318,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
