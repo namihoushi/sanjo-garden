@@ -28,20 +28,30 @@ for(const [i,t] of pair.entries()){
  assert.deepEqual(t.cooldownWith,[other.id]);
  assert.equal(t.cooldownDays,2);
  assert.deepEqual(t.beats[0],other.beats[0]);
- assert.ok(t.beats.every(b=>b.ja&&b.zh&&!b.gesture));
+ assert.ok(t.beats.every(b=>b.ja&&b.zh));
+ assert.deepEqual(t.beats.filter(b=>b.gesture).map(b=>b.gesture),i===0?['accept-study-paint','show-study-paint']:[]);
  const f=fixture(t), before=JSON.stringify(f.s.livingHistory);
  assert.ok(f.api.fits(t,f.api.ctx()));
  assert.equal(f.api.poke('尊氏'),true);
  assert.ok(f.box.textContent.includes(t.beats[0].ja));
+ assert.equal(f.api.studyPaintShow(),false);
  assert.equal(f.api.fits(other,f.api.ctx()),false);
  assert.equal(f.api.reprise(f.api.ctx()).length,0);
  assert.deepEqual(Object.keys(f.s.chatSeen),[t.id]);
  for(let j=1;j<3;j++){
   f.advance();assert.ok(f.box.textContent.includes(t.beats[j].ja));
   assert.equal(f.api.studyBookShow(),false);
+  assert.equal(f.api.studyPaintShow(),i===0&&j===2);
   assert.equal(f.api.acceptedSleeveHelp(),null);
  }
- if(i===0){f.advance();assert.ok(f.box.textContent.includes(t.beats[3].ja));}
+ if(i===0){
+  const line=f.box.textContent;
+  f.box.textContent='external';assert.equal(f.api.studyPaintShow(),false);f.box.textContent=line;
+  f.view.dataset.scene='veranda';assert.equal(f.api.studyPaintShow(),false);f.view.dataset.scene='study';
+  f.s.away.tada=true;assert.equal(f.api.studyPaintShow(),false);delete f.s.away.tada;
+  f.s.livingHistory.actors['尊氏'].id='sutra';assert.equal(f.api.studyPaintShow(),false);f.s.livingHistory.actors['尊氏'].id='jizo';
+  f.advance();assert.ok(f.box.textContent.includes(t.beats[3].ja));assert.equal(f.api.studyPaintShow(),false);
+ }
  assert.equal(JSON.stringify(f.s.livingHistory),before);
  f.g.date='1353-04-02';assert.equal(f.api.fits(other,f.api.ctx()),false);
  f.g.date='1353-04-03';assert.equal(f.api.fits(other,f.api.ctx()),true);
@@ -67,3 +77,18 @@ const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
 assert.ok(/sw\.js\?v=\d+/.test(html));
 console.log('study painting: reverse initiative, independent opinions, shared cooldown, activity interruption');
+
+const document={createElement:()=>({}),head:{append(){}}};
+new Function('window','document','localStorage',read('dango.js'))(window,document,{getItem:()=>null});
+const D=window.SanjoDango, look={palette:['#789','#456'],v:[0,0,0,0,0],trim:'#abc'};
+for(const id of ['tada','bro'])for(const pose of ['read','paint']){
+ const args=[id,pose,look,id==='bro'?-1:1,'',false,false,false,'','',0,false,0,false];
+ const plain=D.person(...args), shown=D.person(...args,'show'), glanced=D.person(...args,'look');
+ assert.equal(shown.includes('data-study-paint-show'),id==='bro'&&pose==='paint');
+ assert.equal(glanced.includes('data-study-paint-look'),id==='tada'&&pose==='read');
+ if(id==='bro'&&pose==='paint'){assert.ok(shown!==plain);assert.ok(!shown.includes('class="dg-pen"'));}else assert.equal(shown,plain);
+ if(id==='tada'&&pose==='read')assert.ok(glanced!==plain);else assert.equal(glanced,plain);
+ assert.equal(D.person(...args,''),plain);
+}
+const presentation=read('presentation.js');
+for(const part of ['data-study-paint-show','p.studyPaintShow].join','p.studyBookShow,p.studyPaintShow);','window.SanjoChat?.studyPaintShow?.()','p.studyPaintShow===\'look\'?0'])assert.ok(presentation.includes(part),part);

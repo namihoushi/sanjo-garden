@@ -74,4 +74,4 @@ for(const id of ['tada','bro'])for(const pose of ['read','paint']){
  assert.equal(D.person(...args,false),plain);
 }
 const presentation=read('presentation.js');
-for(const part of ['data-study-book-show','p.studyBookShow].join', 'p.peerLook,p.studyBookShow)', 'window.SanjoChat?.studyBookShow?.()'])assert.ok(presentation.includes(part),part);
+for(const part of ['data-study-book-show','p.studyBookShow,p.studyPaintShow].join', 'p.peerLook,p.studyBookShow,p.studyPaintShow)', 'window.SanjoChat?.studyBookShow?.()'])assert.ok(presentation.includes(part),part);
