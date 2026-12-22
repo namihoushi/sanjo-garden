@@ -562,8 +562,8 @@
           id === 'incense' ? '两人在小佛堂并坐，焚了一炉香，在地藏前合掌片刻。' : '兄弟一同在廊下看了一会儿庭院。';
         h.habits[id+'-together'] = (h.habits[id+'-together'] || 0) + 1;
         entry(h,g,slot,{id:id+'-together',text,participants:[from,to],fact:id});
-        Depth.observe(h,g,slot,day,random,entry);
-        Culture.daylight(h,g,day,slot,entry,random);
+        Depth.observe(h,g,slot,day,random,entry,catAway);
+        Culture.daylight(h,g,day,slot,entry,random,catAway);
         return;
       }
       entry(h,g,slot,{id:'decline',text:to+'想先做自己的事，'+from+'便自行去了。',participants:[from,to]});
@@ -599,14 +599,14 @@
       }
     }
     if(people.some(w=>actors[w]?.id==="nap"))return;
-    Depth.observe(h,g,slot,day,random,entry);
-    if(!people.some(w=>actors[w]?.intent==="routine"))Culture.daylight(h,g,day,slot,entry,random);
+    Depth.observe(h,g,slot,day,random,entry,catAway);
+    if(!people.some(w=>actors[w]?.intent==="routine"))Culture.daylight(h,g,day,slot,entry,random,catAway);
     if (pathEncounter(h,g,slot)) {
       h.pathMeeting=g.date;
       entry(h,g,slot,{id:'path-meeting',text:'两人各自上了松径，在拐弯处碰见，便顺道走了一段。',
         participants:people,fact:'path-encounter',scene:'pines'});
     }
-    if (h.garden.cat.scene==='veranda' && h.garden.cat.action === 'pounce' && people.every(who => actors[who].scene === 'veranda') &&
+    if (!catAway && h.garden.cat.scene==='veranda' && h.garden.cat.action === 'pounce' && people.every(who => actors[who].scene === 'veranda') &&
         (h.lastCatDay ?? -Infinity) + 3 < day && h.garden.bird.stage !== 'away') {
       h.lastCatDay = day;
       h.habits['cat-watch'] = (h.habits['cat-watch'] || 0) + 1;

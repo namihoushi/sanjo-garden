@@ -82,7 +82,7 @@
     m.detail=detail;
   }
 
-  function daylight(h,g,day,slot,record,roll) {
+  function daylight(h,g,day,slot,record,roll,catAway=false) {
     const a=h.actors['直义'], b=h.actors['尊氏'];
     if (a?.status!=='active' || b?.status!=='active') return;
     const c=book(h), same=a.scene===b.scene;
@@ -130,12 +130,12 @@
     }
     waka(h,g,day,slot,record,roll,a,b);
     // Fictional recollections of repaired interaction bugs; no story lock or new save schema.
-    if (same && veranda && h.garden.cat.scene==='veranda' && rare(h,day,'bug-cat',roll,.012))
+    if (!catAway && same && veranda && h.garden.cat.scene==='veranda' && rare(h,day,'bug-cat',roll,.012))
       open(h,g,slot,record,'bug-cat','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#41 f5f2a7c'});
     if (same && veranda && a.id==='tea' && b.id==='tea' && h.teaStoryCompleted && rare(h,day,'bug-tea',roll,.012))
       open(h,g,slot,record,'bug-tea','veranda',['直义','尊氏'],{kind:'fictional-bug-recollection',fix:'#42 #43'});
 
-    if (veranda && h.garden.cat.action==='watch' && h.garden.cat.scene==='veranda' && rare(h,day,'cat',roll,.075))
+    if (!catAway && veranda && h.garden.cat.action==='watch' && h.garden.cat.scene==='veranda' && rare(h,day,'cat',roll,.075))
       open(h,g,slot,record,'cat','veranda',['直义'],{action:'watch',slot});
     if (a.scene==='study' && h.depth?.items.painting?.placed && g.period==='afternoon' && rare(h,day,'jizo',roll,.08))
       open(h,g,slot,record,'jizo','study',['直义'],{painting:h.depth.items.painting.slot});
@@ -157,7 +157,9 @@
           !rare(h,day,'check-'+id,roll,.42)) continue;
       if ((id==='tea'||id==='woman'||id==='jizo'||id==='sutra'||id.startsWith('bug-'))&&!same) continue;
       if (id==='moon') continue; // Only inspect a reflection with the moon actually up.
-      if (id==='cat' && h.garden.cat.scene!=='veranda') continue;
+      // These trials describe a cat in the scene; absence must not become evidence.
+      if (['cat','bug-cat','bug-tea','bug-echo'].includes(id) &&
+          (catAway || h.garden.cat.scene!==k.scene)) continue;
       addNote(h,g,slot,record,id,k,same?['直义','尊氏']:['直义']);
     }
   }
