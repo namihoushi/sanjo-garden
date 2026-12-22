@@ -174,6 +174,15 @@
     return phase>=21&&phase<29;
   }
 
+  // An invitation, not a stroke: the cat can stay on the floor or leave.
+  // A shorter, rarer beat within the live visitor glance, with no contact claim.
+  function studyCatOffer(h,p,cat,second){
+    if(!studyVisitObserver(h,p,cat,second)||p.token%6!==3||p.toward!==1||
+       cat.y!==409||cat.x-p.x<52||cat.x-p.x>60)return false;
+    const phase=(second+h.garden.cat.changed%23+13)%67;
+    return phase>=24&&phase<27;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -341,7 +350,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
