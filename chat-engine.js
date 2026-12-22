@@ -98,7 +98,7 @@
     });
   }
   // Present-tense animal talk must not outlive the animal's presence.
-  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching']);
+  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-study-floor']);
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
@@ -134,6 +134,23 @@
         const visible = model.layout(c.scene, s, {browse:!!window.SanjoPresentation?.browsing()}).cat;
         if (!visible?.visible || visible.action !== action) return false;
       }
+    }
+    // A floor nap beside the reader is an actual keepsake anchor, not a cat on a book.
+    if (w.needs === 'cat-study-floor') {
+      const cat=c.life?.garden?.cat, nap=c.life?.keepsakes?.nap;
+      if (c.scene!=='study' || !['morning','noon','afternoon'].includes(c.g.period) ||
+          !SanjoLife.visible(s) || s.story || s.storyCaption ||
+          cat?.scene!=='study' || cat.action!=='sleep' || nap?.spot!=='reader' ||
+          !Number.isSafeInteger(cat.changed) || cat.changed<0 || nap.since!==cat.changed) return false;
+      if (!['尊氏','直义'].every(who=>{
+        const a=c.life?.actors?.[who];
+        return a?.scene==='study' && a.status==='active' && a.id!=='nap' &&
+          !s.away?.[who==='尊氏'?'bro':'tada'];
+      })) return false;
+      const layout=window.SanjoStageModel?.layout(c.scene,s,{browse:!!window.SanjoPresentation?.browsing()});
+      const drawn=layout?.cat && {...layout.cat};
+      if (!drawn?.visible || drawn.action!=='sleep' ||
+          !window.SanjoKeepsakes?.seat(c.life,drawn)) return false;
     }
     // A recurring nap is a selection hint, not a witnessed memory of either brother.
     // Match life-depth's dated, deduplicated fourteen-day window; today's nap alone is not a habit.
