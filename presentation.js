@@ -851,6 +851,8 @@
     // sleeve / play: the reaching arm is drawn on the figure itself (poseArt, 袖を引く)
   }
 
+  const sleeveContinuity=window.SanjoCompanionship.createSleeveHelpContinuity();
+  document.addEventListener('visibilitychange',()=>sleeveContinuity(null,null,performance.now()));
   const before=paint;
   paint=function(){
     before();
@@ -1081,7 +1083,11 @@
       cast.people.every(p=>![p.pose,'turn'].some(pose=>['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
       window.SanjoChat?.acceptedSleeveHelp?.();
     const helpPhase=acceptedHelper&&window.SanjoChat?.acceptedSleeveHelpPhase?.();
-    const help=helpPhase&&window.SanjoCompanionship.sleeveHelp(s,light,cast.people,cat,acceptedHelper,helpPhase);
+    const helpCandidate=helpPhase&&window.SanjoCompanionship.sleeveHelp(s,light,cast.people,cat,acceptedHelper,helpPhase);
+    const helpToken=helpCandidate&&!document.hidden?window.SanjoChat?.acceptedSleeveHelpToken?.():null;
+    // Changing art style also breaks the visible approach. Always call the gate,
+    // even on ineligible frames, so removing an obstruction cannot resume contact.
+    const help=sleeveContinuity(helpToken==null?null:helpToken+':'+D.on,helpPhase,performance.now())?helpCandidate:null;
     if(help)for(const p of cast.people)Object.assign(p,help[p.id]);
     const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){

@@ -589,5 +589,7 @@
     if(age<0||age>=6500)return null;
     return age<2000?'approach':age<4500?'contact':'return';
   }
-  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, acceptedSleeveHelpPhase, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  // A new conversation must not inherit a previous offer's visual continuity.
+  function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
+  window.SanjoChat = { poke, compose, tick, reprise, gap, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();
