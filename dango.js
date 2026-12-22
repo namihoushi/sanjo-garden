@@ -116,6 +116,10 @@
     else if(drink)body+=group('class="dg-tea"',path('M-7 -34Q-4 -10 20 -16Q33 -17 33 -34Z',b?'#b8cfbd':'#ae5540')+oval(13,-34,20,4,pose==='tea'?'#9c854c':white)+hand(-7,-27)+hand(32,-27));
     else if(pray)body+=group('class="dg-nod"',oval(7,-50,6,14,skin)+oval(16,-50,5,14,skin));
     else if(sketchView==='show')body+=group('data-sketch-view="show"',path('M31 -51Q56 -39 63 -39L62 -20Q30 -13 25 -32',cloth)+hand(64,-33)+path('M47 -63h35v27H47Z','#f4ead0',1)+group('transform="translate(64 -50)"',path(window.SanjoStageModel?.sketchInk(sketchSubject)||'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1','none',1)));
+    else if(pose==='adjust-sleeve')body+=group('data-sleeve-care=""',
+      path('M-36 -49Q-25 -26 4 -28L8 -15Q-22 -8 -38 -24Z',cloth)+
+      hand(7,-22)+path('M34 -48Q22 -31 10 -30L4 -18Q28 -9 42 -26Z',cloth)+
+      path('M10 -30L4 -18',white,2)+hand(5,-25));
     else if(reach)body+=group('class="dg-paw"',path('M31 -51Q56 -39 72 -34L69 -16Q30 -13 25 -32',cloth)+hand(74,-29)+(pose==='offer'?oval(78,-39,7,6,'#dc8990'):''));
     else body+=hand(-8,-25)+hand(7,-24);
     if(pray||b&&token===1)for(let i=0;i<9;i++)body+=oval(12+8*Math.cos(i*.7),(pray?-37:-22)+9*Math.sin(i*.7),2,2,'#be9059',1);

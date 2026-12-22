@@ -208,6 +208,18 @@
     if(age>=604000&&roll(key+':reply')<.55)observers.push(second);
     return {first,observers};
   }
+  // An unhurried adjustment of one's own sleeve, occasionally echoed by
+  // the other brother. No inferred acceptance, cross-body reach or new memory.
+  function gardenSleeve(s,g,people,ms){
+    const pair=gardenPair(s,g,people,ms,12);
+    if(!pair||pair.age<720000||pair.age>=740000)return null;
+    const {slot,age,seed}=pair,key=seed+':'+slot+':garden-sleeve';
+    if(roll(key)>=.24)return null;
+    const first=roll(key+':first')<.5?'bro':'tada';
+    if(age<728000)return first;
+    if(age>=732000&&roll(key+':echo')<.4)return first==='bro'?'tada':'bro';
+    return null;
+  }
   function townNews(seed,date){return roll((seed||'')+date+':two-cats')<.12;}
   // The nearest seated companion may notice the cat, or leave it to play.
   function catObserver(s,g,people,cat){
@@ -248,7 +260,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook};
+  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
