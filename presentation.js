@@ -1062,7 +1062,9 @@
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     // Study naps are chosen by Keepsakes; the matching worker can glance
     // without interrupting the other worker or the cat's sleep.
-    const studyCatLook=studyNapSeated&&calm&&!voice&&!manualScene&&!reduced.matches&&
+    const quietSecond=Math.floor(simMs()/1000);
+    const studyVisitLook=scene==='study'&&cast.people.some(p=>window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
+    const studyCatLook=(studyNapSeated||studyVisitLook)&&calm&&!voice&&!manualScene&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.();
     const greeting=calm&&!voice&&!manualScene&&!reduced.matches&&
@@ -1115,7 +1117,6 @@
       cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
       cast.people.some(p=>p.id==='bro'&&p.pose==='paint'&&p.toward===-1)&&window.SanjoChat?.studyPaintShow?.();
-    const quietSecond=Math.floor(simMs()/1000);
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
       p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
@@ -1133,7 +1134,8 @@
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
       const curiousLook=!sharedCat&&quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
-      const studyLook=studyCatLook&&window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond);
+      const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
+         window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
       p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook||sharedCat?.observers.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;

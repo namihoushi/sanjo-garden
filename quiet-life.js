@@ -151,10 +151,27 @@
     return phase>=34&&phase<44;
   }
 
-  // A reader may lower the open book for a quiet look at the actual sleeping cat.
+  // An awake cat has chosen this particular reader, not merely the room.
+  // The rendered anchor must still be within sight; never move it to make a cue.
+  function studyVisitObserver(h,p,cat,second){
+    if(!Number.isSafeInteger(second)||second<0||p?.id!=='tada'||!p.visible||p.company||p.amused||p.outdoor||
+       p.pose!=='read'||!Number.isSafeInteger(p.token)||p.token<=0||p.token%3!==0||
+       !cat?.visible||cat.action!=='near'||![p.x,p.y,cat.x,cat.y].every(Number.isFinite))return false;
+    const slot=Math.floor(second/900),animal=h?.garden?.cat,visit=h?.quiet?.cat,actor=h?.actors?.['直义'];
+    if(h?.cursor!==slot||h.invitation||animal?.scene!=='study'||animal.action!=='near'||
+       !Number.isSafeInteger(animal.changed)||animal.changed>slot||
+       visit?.id!=='tada'||visit.scene!=='study'||visit.changed!==animal.changed||
+       actor?.status!=='active'||actor.scene!=='study'||actor.intent!=='project'||actor.id!=='reading'||
+       !(actor.since<=slot&&actor.until>slot)||p.token!==actor.since||
+       cat.x-p.x<42||cat.x-p.x>72||cat.y-p.y<0||cat.y-p.y>85)return false;
+    const phase=(second+animal.changed%23+13)%67;
+    return phase>=21&&phase<29;
+  }
+
+  // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
-      p.token%3===0&&studyNapObserver(h,p,cat,second);
+      p.token%3===0&&(studyNapObserver(h,p,cat,second)||studyVisitObserver(h,p,cat,second));
   }
 
   // A companion may notice the other's tea without asking for a response.
@@ -318,7 +335,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitObserver,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
