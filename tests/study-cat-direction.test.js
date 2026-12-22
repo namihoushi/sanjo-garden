@@ -30,6 +30,6 @@ for(const side of [-1,1])for(const dir of [-1,1])for(const target of [-1,1]){
  assert.equal(rotate({...p,studyCatSide:0},'cat',side,false,true,false,false,true,{style:{}}),side*5+'deg');
 }
 assert.ok(source.includes('p.catWatch,p.studyCatSide,p.shootWatch'));
-assert.ok(source.includes('p.sketchSubject,p.studyCatSide);'));
+assert.ok(source.includes('p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause);'));
 assert.ok(source.includes('p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;'));
 console.log('study cat direction: 24 dango combinations, 8 scroll combinations');
