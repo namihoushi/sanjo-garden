@@ -113,6 +113,46 @@
     }
   }
 
+  // A real veranda nap can claim the other, vacant round cushion.
+  // The cat's own nap token selects it, not the resting person's attention.
+  // Keep the choice through the nap while the seat remains free; if its
+  // owner returns, use the ordinary floor anchor rather than displace anyone.
+  function verandaNapSeat(h,cast,slot){
+    const cat=cast?.cat,animal=h?.garden?.cat;
+    if(!Number.isSafeInteger(slot)||h?.cursor!==slot||h.invitation||
+       !cat?.visible||cat.action!=='sleep'||animal?.scene!=='veranda'||animal.action!=='sleep'||
+       !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot||
+       animal.changed%3!==0||cast.people?.length!==2)return null;
+    const here=cast.people.filter(p=>p.visible);
+    if(here.length!==1)return null;
+    const p=here[0],bro=p.id==='bro';
+    if(!['bro','tada'].includes(p.id)||p.company||p.outdoor||
+       !['sit','watch'].includes(p.pose)||![p.x,p.y].every(Number.isFinite))return null;
+    const other=cast.people.find(q=>q.id===(bro?'tada':'bro'));
+    const a=h.actors?.[bro?'尊氏':'直义'],peer=h.actors?.[bro?'直义':'尊氏'];
+    if(!other||other.visible||peer?.status!=='active'||!peer.scene||peer.scene==='veranda'||
+       !(peer.since<=slot&&peer.until>slot)||a?.status!=='active'||a.scene!=='veranda'||
+       !['rest','birds'].includes(a.id)||!Number.isSafeInteger(a.since)||
+       a.since>animal.changed||a.until<=slot||a.since!==p.token)return null;
+    const seat={x:bro?291:440,y:bro?381:382};
+    return Math.abs(p.x-seat.x)>=110&&Math.abs(p.y-seat.y)<=30?seat:null;
+  }
+
+  // A solitary sitter may notice the cat on the other cushion, but the
+  // cat need not wake or receive any contact. No synchronized response.
+  function verandaNapObserver(p,cat,second){
+    if(!p?.visible||p.company||p.amused||p.outdoor||p.peerLook||p.gardenNod||p.sketchView||
+       !['bro','tada'].includes(p.id)||!['sit','watch'].includes(p.pose)||
+       !Number.isSafeInteger(p.token)||p.token<=0||p.token%2!==0||
+       !Number.isSafeInteger(second)||second<0||cat?.action!=='sleep'||!cat.visible||
+       ![p.x,p.y,cat.x,cat.y].every(Number.isFinite))return false;
+    const bro=p.id==='bro',distance=(cat.x-p.x)*(bro?-1:1);
+    if(cat.x!==(bro?291:440)||cat.y!==(bro?381:382)||distance<110||
+       distance>200||Math.abs(p.y-cat.y)>30)return false;
+    const phase=(second+p.token%23+(bro?0:13))%89;
+    return phase>=49&&phase<55;
+  }
+
   // A pure visual cue: no request, touch, position change or shared memory.
   function sleepingCatObserver(p,peer,cat,second){
     if(!cat?.visible||cat.action!=='sleep'||!Number.isFinite(cat.x)||!Number.isFinite(cat.y)||
@@ -386,7 +426,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
