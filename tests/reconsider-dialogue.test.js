@@ -46,5 +46,5 @@ for(const [id,scene,activity,opener] of [
 }
 const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
-assert.ok(html.includes('sw.js?v=215'));
+assert.ok(/sw\.js\?v=\d+/.test(html));
 console.log('reconsider dialogue: both directions, subtitle correction, interruption, cooldown and offline references');

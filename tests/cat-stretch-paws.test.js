@@ -9,7 +9,7 @@ const start=src.indexOf('  function move(r,p,scene){'),end=src.indexOf('  functi
 assert.ok(start>=0&&end>start);
 const moveSource=src.slice(start,end);
 function node(){
- return {style:{},dataset:{},attrs:{},innerHTML:'',setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},toggleAttribute(){},append(){},querySelector(){return this.eyes||(this.eyes={style:{}});}};
+ return {style:{},dataset:{},attrs:{},innerHTML:'',setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},toggleAttribute(){},append(){},querySelector(sel){this.found=this.found||{};if(sel==='[data-cat-eyes]')return this.eyes||(this.eyes={style:{}});return this.found[sel]||(this.found[sel]=node());},querySelectorAll(){return [];}};
 }
 for(const mode of [false,true]){
  const actor=node();actor.id='cat';

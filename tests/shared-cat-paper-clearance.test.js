@@ -3,7 +3,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
 const M=require('../stage-model.js'),C=require('../companionship.js');
 const src=read('presentation.js');
-const gate=src.slice(src.indexOf('    const sharedCatPaperClear='),src.indexOf('    const voice=manualScene'));
+// The gate itself plus the daily-props relocation it protects (the study visitor
+// clearance added later is a separate scene and is false on the veranda).
+const relocate=src.match(/\n    if\(daily&&!studyNapSeated&&[^\n]*\n/)?.[0];
+assert.ok(relocate&&relocate.includes('!sharedCatPaperClear')&&relocate.includes('cat.x=195'));
+const gate=require('./source-shape').statement(src,'    const sharedCatPaperClear=')+'\nconst studyVisitClear=false;'+relocate;
 const clear=new Function('scene','paperProps','routineProps','SanjoLife','s','cat','story','cast','daily','studyNapSeated','verandaPaperClear',gate+'\nreturn sharedCatPaperClear;');
 let n=0;
 for(let i=0;i<1000;i++){

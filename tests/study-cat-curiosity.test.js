@@ -40,7 +40,7 @@ const win={},doc={createElement:()=>({}),head:{append(){}}};
 new Function('window','document','localStorage',read('dango.js'))(win,doc,{getItem:()=>null});
 function node(id){return {id,style:{},attrs:{},dataset:{},setAttribute(k,v){this.attrs[k]=v;},
   removeAttribute(k){delete this.attrs[k];},toggleAttribute(k,on){if(on)this.attrs[k]='';else delete this.attrs[k];},
-  querySelector(){return null;},append(){}};}
+  querySelector(){return null;},querySelectorAll(){return [];},append(){}};}
 for(const mode of [false,true]){
   const D={on:mode,cat:win.SanjoDango.cat},r={actor:node('cat'),body:node(),native:node(),added:node(),ground:node(),doll:node()};
   const move=new Function('D','SanjoWardrobe','s','garden','artwork','make','reduced',src.slice(start,end)+'return move;')(

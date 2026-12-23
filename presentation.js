@@ -1174,7 +1174,7 @@
       p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
       p.sleeveCare=p.id===sleeveCare;
       p.gardenNod=p.id===gardenNod;
-      p.peerLook=peerLook?.observers.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):0;
+      p.peerLook=peerLook?.observers?.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):0;
       p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
       p.sketchSubject=sketchSubject;
       p.shootWatch=!!shootWatch;
@@ -1190,7 +1190,7 @@
       const curiousLook=!sharedCat&&quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
          window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
-      p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
+      p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers?.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       p.studyReadingPause=!!(studyLook&&p.catWatch&&!document.hidden&&!p.studyBookShow&&!p.studyPaintShow&&

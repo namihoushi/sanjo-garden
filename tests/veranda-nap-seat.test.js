@@ -52,7 +52,7 @@ assert.ok(source.includes('if(napSeat)Object.assign(cat,napSeat);'));
 assert.ok(source.indexOf('if(napSeat)Object.assign(cat,napSeat);')<source.indexOf('const pawBeat='));
 assert.ok(source.includes('vacantSeatLook=napSeat&&quietCatLook&&!manualScene&&!document.hidden'));
 assert.ok(source.includes('sleepyLook||vacantSeatLook||curiousLook'));
-assert.ok(source.includes('move(rigs.cat,{...cat,pose:'));
+assert.ok(/move\(rigs\.cat,\{\.\.\.cat,[^}]*\bpose:/.test(source));
 const html=read('index.html'),sw=read('sw.js');
 for(const name of ['quiet-life.js','presentation.js']){
   const version=html.match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
