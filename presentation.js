@@ -131,7 +131,8 @@
     native.append(...actor.childNodes);
     if(id==='cat'){
       const ears=native.querySelector('path[d^="M294 330L304 336"]');
-      if(ears)ears.classList.add('sanjo-dream-ear');
+      if(ears){ears.classList.add('sanjo-dream-ear');ears.setAttribute('data-cat-ear-patch','');}
+      native.querySelector('path[d^="M291 360Q286 346"]')?.setAttribute('data-cat-head-outline','');
       // 片目 (Claude, 2026-12-19): the closed 引目 of the sleeping cat; hidden only while it bats at the air
       native.querySelector('path[d^="M298 352q3 2 6 0"]')?.setAttribute('data-cat-eyes','');
       for(const tail of native.querySelectorAll('path[d="M352 372Q392 380 388 356Q384 342 370 348"]'))
@@ -674,7 +675,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.catNapShape].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -687,7 +688,7 @@
     }
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
-    r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)'):
+    r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
@@ -704,6 +705,12 @@
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
       r.body.setAttribute('transform',catShape);
+      // Move the actual ear outline and its patch together, keeping the face and anchor fixed.
+      const ear=p.pose==='watch'?p.catWatchEar:0;
+      const outline=r.native.querySelector('[data-cat-head-outline]');
+      const patch=r.native.querySelector('[data-cat-ear-patch]');
+      if(outline)outline.setAttribute('d',ear===-1?'M291 360Q286 346 296 340L289 331L304 336Q310 334 316 336L322 326L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z':ear===1?'M291 360Q286 346 296 340L294 328L304 336Q310 334 316 336L329 331L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z':'M291 360Q286 346 296 340L294 328L304 336Q310 334 316 336L322 326L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z');
+      if(patch)patch.setAttribute('d',ear===-1?'M291 332L304 336Q300 342 296 340Z':'M294 330L304 336Q300 342 296 340Z');
       // Both ink outline and white inner stroke follow the same tucked tail.
       const tucked=p.pose==='sleep'&&p.catNapShape==='scale(.92 1)';
       for(const tail of r.native.querySelectorAll('[data-cat-nap-tail]'))
@@ -1189,7 +1196,11 @@
       !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       window.SanjoQuiet?.catNapShape?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond,!!napSeat);
-    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious,catNapShape},scene);
+    const catWatchEar=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat&&
+      !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      window.SanjoQuiet?.catWatchEar?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond);
+    move(rigs.cat,{...cat,catWatchEar,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious,catNapShape},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && !help && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),

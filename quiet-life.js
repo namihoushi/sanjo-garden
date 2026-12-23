@@ -154,6 +154,20 @@
     return token%4===1||token%4===3||onCushion?'scale(.92 1)':'scale(1.04 .91)';
   }
 
+  // A watching cat may turn one ear, without inventing a sound or changing its activity.
+  function catWatchEar(h,cat,scene,slot,second){
+    const animal=h?.garden?.cat;
+    if(!['veranda','study'].includes(scene)||h?.cursor!==slot||
+       !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
+       !cat?.visible||cat.action!=='watch'||animal?.scene!==scene||animal.action!=='watch'||
+       !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return 0;
+    const token=animal.changed;
+    if(token%3===0)return 0;
+    const phase=(second%79+token%79)%79;
+    if(phase<26||phase>=30)return 0;
+    return token%2===0?-1:1;
+  }
+
   // A solitary sitter may notice the cat on the other cushion, but the
   // cat need not wake or receive any contact. No synchronized response.
   function verandaNapObserver(p,cat,second){
@@ -442,7 +456,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
