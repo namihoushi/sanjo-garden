@@ -138,6 +138,22 @@
     return Math.abs(p.x-seat.x)>=110&&Math.abs(p.y-seat.y)<=30?seat:null;
   }
 
+  // Quietly change the silhouette of a real nap, without waking the cat
+  // or moving its floor anchor. No memory or additional random draws.
+  function catNapShape(h,cat,scene,slot,second,onCushion=false){
+    const animal=h?.garden?.cat;
+    if(!['veranda','study'].includes(scene)||h?.cursor!==slot||
+       !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
+       !cat?.visible||cat.action!=='sleep'||animal?.scene!==scene||animal.action!=='sleep'||
+       !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return '';
+    const token=animal.changed;
+    if(token%4===0)return '';
+    const phase=(second%101+token%101)%101;
+    if(phase<31||phase>=71)return '';
+    // The cushion must never gain a wider footprint.
+    return token%4===1||token%4===3||onCushion?'scale(.92 1)':'scale(1.04 .91)';
+  }
+
   // A solitary sitter may notice the cat on the other cushion, but the
   // cat need not wake or receive any contact. No synchronized response.
   function verandaNapObserver(p,cat,second){
@@ -426,7 +442,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
