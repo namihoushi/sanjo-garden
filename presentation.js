@@ -134,6 +134,8 @@
       if(ears)ears.classList.add('sanjo-dream-ear');
       // 片目 (Claude, 2026-12-19): the closed 引目 of the sleeping cat; hidden only while it bats at the air
       native.querySelector('path[d^="M298 352q3 2 6 0"]')?.setAttribute('data-cat-eyes','');
+      for(const tail of native.querySelectorAll('path[d="M352 372Q392 380 388 356Q384 342 370 348"]'))
+        tail.setAttribute('data-cat-nap-tail','');
     }
     costume.append(native);
     body.append(hem,costume,added,art);
@@ -685,7 +687,7 @@
     }
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
-    r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
+    r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)'):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
@@ -702,6 +704,10 @@
     r.actor.dataset.action=p.pose;
     if(id==='cat'){
       r.body.setAttribute('transform',catShape);
+      // Both ink outline and white inner stroke follow the same tucked tail.
+      const tucked=p.pose==='sleep'&&p.catNapShape==='scale(.92 1)';
+      for(const tail of r.native.querySelectorAll('[data-cat-nap-tail]'))
+        tail.setAttribute('d',tucked?'M352 372Q372 379 373 368Q373 359 362 359':'M352 372Q392 380 388 356Q384 342 370 348');
       r.actor.toggleAttribute('data-study-cat-curious',p.pose==='near'&&!!p.studyCatCurious);
       // 猫のひと遊び: while the paw is out the cat half wakes — the eye on the paw's side opens (amber, slit pupil,
       // as in the 鳥獣戯画-like ink cats), the other stays a closed 引目. Native eyes at (298|309,352) → ground (-29|-18,-27).
