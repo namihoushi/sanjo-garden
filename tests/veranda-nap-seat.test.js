@@ -50,7 +50,7 @@ const source=read('presentation.js');
 assert.ok(source.includes("const napSeat=scene==='veranda'&&calm&&!daily&&!water&&!winterReading"));
 assert.ok(source.includes('if(napSeat)Object.assign(cat,napSeat);'));
 assert.ok(source.indexOf('if(napSeat)Object.assign(cat,napSeat);')<source.indexOf('const pawBeat='));
-assert.ok(source.includes('vacantSeatLook=napSeat&&quietCatLook&&!manualScene&&!document.hidden'));
+assert.ok(source.includes('vacantSeatLook=napSeat&&quietCatLook&&!isBrowsing()&&!document.hidden'));
 assert.ok(source.includes('sleepyLook||vacantSeatLook||curiousLook'));
 assert.ok(/move\(rigs\.cat,\{\.\.\.cat,[^}]*\bpose:/.test(source));
 const html=read('index.html'),sw=read('sw.js');

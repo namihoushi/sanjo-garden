@@ -47,7 +47,7 @@ assert.ok(src.includes('p.gassho,p.bow,p.gardenNod,p.peerLook,scene'));
  const params=Shape.callArgs(read('dango.js'),'function person(').map(x=>x.split('=')[0]);
  assert.equal(args.indexOf('p.gardenNod'),params.indexOf('gardenNod'),'gardenNod reaches the dango renderer');
 }
-assert.ok(src.includes('!sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting'));
+assert.ok(src.includes('!sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting'));
 const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
 console.log('standing nods:',starts,'responses:',replies);

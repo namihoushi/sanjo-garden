@@ -1100,7 +1100,7 @@
       window.SanjoQuiet?.verandaNapSeat?.(story,cast,Math.floor(simMs()/900000));
     if(napSeat)Object.assign(cat,napSeat);
     const voice=isBrowsing()?null:talker();
-    const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
+    const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&!isBrowsing()&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
       window.SanjoCompanionship.catPaw(s,light);
     // Only a visibly drawn paw beat can prompt this optional response.
@@ -1226,7 +1226,7 @@
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
-    const studyCatCurious=scene==='study'&&!catPawBeat&&cast.people.some(p=>
+    const studyCatCurious=scene==='study'&&!catPawBeat&&!isBrowsing()&&SanjoLife.visible(s)&&cast.people.some(p=>
       window.SanjoQuiet?.studyCatCuriosity?.(story,p,cat,quietSecond));
     const catNapShape=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat&&
       !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&

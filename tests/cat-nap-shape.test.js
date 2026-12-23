@@ -43,7 +43,7 @@ Shape.includesAll(Shape.arrayItems(p,'const key=['),['p.catNapShape'],'render ke
 assert.ok(p.includes("p.pose==='sleep'?(p.catNapShape||''):''"));
 assert.ok(p.includes("if(id==='cat')r.doll.setAttribute('transform',catShape)"));
 assert.ok(p.includes("r.body.setAttribute('transform',catShape)"));
-assert.ok(p.includes('const catNapShape=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat'));
+assert.ok(p.includes('const catNapShape=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat'));
 assert.ok(p.includes('studyCatCurious,catNapShape},scene)'));
 const html=read('index.html'),sw=read('sw.js');
 for(const name of ['quiet-life.js','presentation.js']){

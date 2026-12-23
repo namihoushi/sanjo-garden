@@ -36,7 +36,7 @@ for(let i=0;i<5000;i++){
 assert.ok(count.smile>0&&count.rest>0&&count.contact>0);assert.equal(seen.size,2);
 const source=read('presentation.js');
 const snippet=source.slice(source.indexOf('    const sharedSmile='),source.indexOf("    if(scene==='veranda'&&s.livingHistory?.practice?.clothDay"));
-const run=new Function('scene','winterReading','SanjoLife','s','cast','talker','window','garden','calm','manualScene','simMs',snippet+'\nreturn smileBeat;');
+const run=new Function('scene','winterReading','SanjoLife','s','cast','talker','window','garden','calm','browsing','simMs','const isBrowsing=()=>browsing;\n'+snippet+'\nreturn smileBeat;');
 for(const recipient of ['bro','tada'])for(const block of ['none','manual','voice','festival','historical','hidden','busy','company','winter','outdoor','not-calm','not-live']){
   const people=['bro','tada'].map(id=>({id,visible:true,pose:'sit'})),cast={people};
   if(block==='hidden')people[0].visible=false;
