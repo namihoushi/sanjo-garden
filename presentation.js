@@ -404,6 +404,11 @@
   stage.insertBefore(bay,furniture);
   const desk=make('g',{id:'quietDesk','pointer-events':'none'});
   stage.insertBefore(desk,furniture);
+  // The paperweight sits at the front edge of the desk, nearer the viewer than
+  // the seated reader's hem; keep it above the figures so his sleeve never swallows it.
+  const deskFront=make('g',{id:'quietDeskFront','pointer-events':'none'});
+  dailyProps.before(deskFront);
+  const deskItem=selector=>desk.querySelector(selector)||deskFront.querySelector(selector);
   // the bay's paper panels: map-light.js keeps them right on the scene art, under the shoji light and the plum shadow
   const bayPaper=make('g',{id:'studyBayPaper','pointer-events':'none'});
   stage.insertBefore(bayPaper,bay);
@@ -905,7 +910,7 @@
     dress();
     const scene=stage.dataset.scene || 'veranda';
     bay.style.display=bayPaper.style.display=scene==='study'?'':'none';
-    desk.style.display=scene==='study'?'':'none';
+    desk.style.display=deskFront.style.display=scene==='study'?'':'none';
     if(scene==='study'&&window.SanjoQuiet){
       const detail=SanjoQuiet.detail(s.livingHistory);
       detail.slide=detail.slide&&!s.story&&SanjoLife.visible(s);
@@ -915,12 +920,13 @@
       const key=JSON.stringify(detail);
       if(desk.dataset.key!==key){
         desk.innerHTML=SanjoQuiet.desk(detail);
+        deskFront.replaceChildren(...desk.querySelectorAll('[data-paperweight]'));
         if(detail.slide&&!reduced.matches){
-          desk.querySelector('[data-paperweight]')?.animate([{translate:'76px 16px'},{translate:'0px 0px'}],{duration:1700,easing:'ease-out'});
-          desk.querySelector('[data-manuscript]')?.animate([{translate:'-36px 0px'},{translate:'0px 0px'}],{duration:1250});
+          deskItem('[data-paperweight]')?.animate([{translate:'76px 16px'},{translate:'0px 0px'}],{duration:1700,easing:'ease-out'});
+          deskItem('[data-manuscript]')?.animate([{translate:'-36px 0px'},{translate:'0px 0px'}],{duration:1250});
         }
         for(const {selector,dx,dy} of marginMotion){
-          desk.querySelector(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+          deskItem(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
             {duration:1100,easing:'ease-in-out'});
         }
         desk.dataset.key=key;
