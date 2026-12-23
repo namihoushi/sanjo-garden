@@ -58,8 +58,7 @@ async def main():
                 if not all(entered):
                     failures.append(f'{t} {style}: scene not entered {entered}')
                 # Rare desk courtesies (#283/#285): every recorded margin stage must paint
-                # without errors; leave-margin must show the moved inkstone. Which stages keep
-                # it afterwards is pinned by tests/study-leave-margin.test.js.
+                # without errors; leave-margin must show the moved inkstone, and the later courtesy must retain it.
                 desk = []
                 if await pg.evaluate(ENTER, 'study'):
                     for margin in [None, 'bro', 'tada']:
@@ -68,7 +67,7 @@ async def main():
                         desk.append(await pg.evaluate("document.querySelectorAll('#quietDesk [data-inkstone]').length"))
                     await pg.evaluate(LEAVE)
                     await run(2000)
-                if len(desk) != 3 or desk[:2] != [0, 1]:
+                if desk != [0, 1, 1]:
                     failures.append(f'{t} {style}: desk margin inkstones {desk}')
                 if errors:
                     failures.append(f'{t} {style}: {sorted(set(errors))[:3]}')
