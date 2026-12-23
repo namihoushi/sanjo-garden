@@ -35,8 +35,8 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
 const src=read('presentation.js');
 assert.ok(src.includes('window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond)'));
 assert.ok(src.includes('!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help'));
-assert.ok(src.includes("p.studyCatOffer,p.studyBrushRest].join(':')"));
-assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest);'));
+assert.ok(src.includes("p.studyCatOffer,p.studyBrushRest,p.studyWindowLook].join(':')"));
+assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);'));
 assert.ok(src.includes("prop('paper',near,-10)+'<g data-study-brush-rest"));
 const html=read('index.html'),sw=read('sw.js');
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
@@ -44,3 +44,49 @@ for(const name of ['quiet-life.js','presentation.js','dango.js']){
   assert.ok(version&&sw.includes(version));
 }
 console.log('study brush rest passed');
+
+const bayWindow={};new Function('globalThis',read('study-bay.js'))(bayWindow);
+const g={sun:{alt:10},weather:{kind:'clear'},light:{sky:'#eee'}};
+const open=bayWindow.SanjoBay.arrange([{id:'tada',zone:'study',pose:'write'}],g);
+const closed=bayWindow.SanjoBay.arrange([{id:'tada',zone:'study',pose:'write'}],{...g,weather:{kind:'rain'}});
+assert.equal(open.open,true);assert.equal(closed.open,false);
+for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['tada','直义',104,'write','sutra']]){
+  const h={cursor:110,actors:{[who]:{status:'active',scene:'study',intent:'project',id:project,since:token,until:120}}};
+  const p={id,visible:true,pose,token,x:300,y:350};
+  const before=JSON.stringify({h,p,open});
+  const times=Array.from({length:113},(_,i)=>99000+i).filter(t=>Q.studyWindowLook(h,p,t,open)===-1);
+  assert.equal(times.length,3);
+  assert.equal(times[2]-times[0],2);
+  assert.equal(Q.studyWindowLook(h,p,times[0]-1,open),0);
+  assert.equal(Q.studyWindowLook(h,p,times[2]+1,open),0);
+  for(const t of times){
+    assert.equal(Q.studyBrushRest(h,p,t),true);
+    assert.equal(Q.studyWindowLook(h,p,t,closed),0);
+    assert.equal(Q.studyWindowLook(h,p,t,null),0);
+    assert.equal(Q.studyWindowLook(h,{...p,x:168},t,open),0);
+    assert.equal(Q.studyWindowLook(h,{...p,catWatch:true},t,open),0);
+    assert.equal(Q.studyWindowLook(h,{...p,visible:false},t,open),0);
+    assert.equal(Q.studyWindowLook({...h,invitation:{}},p,t,open),0);
+  }
+  const alternate={...p,token:token+5};
+  const h2={...h,actors:{[who]:{...h.actors[who],since:token+5}}};
+  assert.equal(Array.from({length:113},(_,i)=>99000+i).filter(t=>Q.studyBrushRest(h2,alternate,t)).length,5);
+  assert.equal(Array.from({length:113},(_,i)=>99000+i).filter(t=>Q.studyWindowLook(h2,alternate,t,open)).length,0);
+  assert.equal(JSON.stringify({h,p,open}),before);
+  for(const dir of [-1,1]){
+    const args=[id,pose,look,dir,'',false,false,false,'','',0,false,0,false,'',false,false,true];
+    const a=w.SanjoDango.person(...args,-1),b=w.SanjoDango.person(...args,0);
+    assert.ok(a.includes('data-study-window-look="" transform="translate(0 -80) rotate(0) scale('+((id==='bro'?-1:1)*-dir)+' 1)"'));
+    assert.ok(a.includes('data-study-brush-rest'));
+    assert.ok(!a.includes('class="dg-pen"'));
+    assert.ok(!b.includes('data-study-window-look'));
+    assert.ok(b.includes('data-study-brush-rest'));
+  }
+}
+assert.ok(src.includes('studyBayState=state;'));
+assert.ok(src.includes('p.studyWindowLook=p.studyBrushRest?'));
+assert.ok(src.includes('studyWindowLook?.(story,p,quietSecond,studyBayState)'));
+assert.ok(src.includes("const tilt=p.studyWindowLook?0:"));
+assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':"));
+assert.ok(src.includes('(p.studyWindowLook||p.peerLook)!==p.toward'));
+console.log('study window glance passed');
