@@ -411,6 +411,7 @@
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
   let liveDeskDetail=null;
+  document.addEventListener('visibilitychange',()=>{liveDeskDetail=null;});
   let frame='0 0 800 450';
   const time=()=>performance.now();
   function follow(actors){

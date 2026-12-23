@@ -31,6 +31,7 @@ assert.ok(b.includes('data-paperweight="" transform="translate(319 353)"'));
 const p=read('presentation.js');
 assert.ok(p.includes('live?SanjoQuiet.deskMarginMotion(s.livingHistory,liveDeskDetail,detail):[]'));
 assert.ok(p.includes('liveDeskDetail=live?detail:null'));
+assert.ok(p.includes("document.addEventListener('visibilitychange',()=>{liveDeskDetail=null;});"));
 assert.ok(p.includes('}else liveDeskDetail=null;'));
 assert.ok(p.includes('!manualScene&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)'));
 assert.ok(p.includes("desk.querySelector(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}]"));
