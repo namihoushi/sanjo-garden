@@ -410,6 +410,7 @@
   let inspected=null, manualScene='', watching=false;
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
+  let liveDeskDetail=null;
   let frame='0 0 800 450';
   const time=()=>performance.now();
   function follow(actors){
@@ -907,6 +908,9 @@
     if(scene==='study'&&window.SanjoQuiet){
       const detail=SanjoQuiet.detail(s.livingHistory);
       detail.slide=detail.slide&&!s.story&&SanjoLife.visible(s);
+      const live=!manualScene&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s);
+      const marginMotion=live?SanjoQuiet.deskMarginMotion(s.livingHistory,liveDeskDetail,detail):[];
+      liveDeskDetail=live?detail:null;
       const key=JSON.stringify(detail);
       if(desk.dataset.key!==key){
         desk.innerHTML=SanjoQuiet.desk(detail);
@@ -914,9 +918,13 @@
           desk.querySelector('[data-paperweight]')?.animate([{translate:'76px 16px'},{translate:'0px 0px'}],{duration:1700,easing:'ease-out'});
           desk.querySelector('[data-manuscript]')?.animate([{translate:'-36px 0px'},{translate:'0px 0px'}],{duration:1250});
         }
+        for(const {selector,dx,dy} of marginMotion){
+          desk.querySelector(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+            {duration:1100,easing:'ease-in-out'});
+        }
         desk.dataset.key=key;
       }
-    }
+    }else liveDeskDetail=null;
     let studyBayState=null;
     if(scene==='study' && window.SanjoBay && window.SanjoMountainModel){
       const g=garden(), state=SanjoBay.arrange(SanjoMountainModel.cast(s,g),g);

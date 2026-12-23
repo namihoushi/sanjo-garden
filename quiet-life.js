@@ -441,6 +441,25 @@
     return {position,slide:h?.keepsakes?.slide!=null&&h.keepsakes.slide===h.cursor,bro:q?.papers.bro,tada:q?.papers.tada,stone:items?.stone?.place==='study',
       margin:q?.margin,hung:!!items?.painting?.placed};
   }
+  // Animate only a live, recorded return of desk space, never a restored
+  // layout on opening the room. The paperweight follows only if on the paper.
+  function deskMarginMotion(h,previous,next){
+    if(!previous||!next||previous.margin!=='bro'||next.margin!=='tada'||
+       previous.slide||next.slide||!previous.tada||!next.tada||
+       previous.tada.kind!==next.tada.kind||h?.invitation||
+       !Number.isSafeInteger(h?.cursor)||h.cursor<0||
+       !names.every(name=>{
+         const a=h.actors?.[name];
+         return a?.status==='active'&&a.scene==='study'&&work.includes(a.id)&&
+           a.since<=h.cursor&&a.until>h.cursor;
+       })||
+       !h.recent?.some(e=>e.id==='return-margin'&&e.slot===h.cursor&&
+         e.scene==='study'&&names.every(name=>e.participants?.includes(name))))return [];
+    const motion=[{selector:'[data-manuscript]',dx:12,dy:0}];
+    if(previous.stone&&next.stone&&previous.position==='paper'&&next.position==='paper')
+      motion.push({selector:'[data-paperweight]',dx:12,dy:0});
+    return motion;
+  }
   function desk({bro,tada,stone,margin,hung,position,slide}){
     const x=margin==='bro'?16:0, y=slide?36:margin==='tada'?-12:0;
     // Low desk, rolled sheets and a hanging work board on the side of the room.
@@ -499,7 +518,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
