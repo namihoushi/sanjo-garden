@@ -65,10 +65,10 @@
     }
     return group('transform="scale(.49) translate('+(b?'-482 -230':'-305 -264')+')"',face);
   }
-  function cat(pose){
+  function cat(pose,tucked=false){
     const shut=pose==='sleep';
     return wrap(group('class="dg-breath"',
-      path('M18 -9Q58 -5 42 -39Q37 -45 34 -38Q41 -20 20 -23','#bd7646')+
+      path(shut&&tucked?'M18 -9Q45 0 46 -19Q45 -28 29 -23':'M18 -9Q58 -5 42 -39Q37 -45 34 -38Q41 -20 20 -23','#bd7646')+
       oval(5,-18,34,18,'#fffaeb')+oval(16,-26,12,9,'#db8743',0)+
       path('M-39 -21L-41 -46L-27 -35L-10 -36L2 -46L1 -24C8 2 -46 2 -39 -21','#fff8e5')+
       path('M-38 -41L-23 -33L-35 -24Z','#d78336',0)+
