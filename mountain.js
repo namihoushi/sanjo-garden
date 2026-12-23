@@ -159,7 +159,7 @@
     backBar.hidden=false;
     oldStage.removeAttribute('aria-hidden');
     roomLabel.textContent=M.sites[id].label;
-    window.SanjoPresentation.openScene(id);
+    window.SanjoPresentation.openScene(id,{follow:true});
     if(entry)backButton.focus();
   }
   backButton.addEventListener('click',closeRoom);
