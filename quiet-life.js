@@ -441,20 +441,24 @@
     return {position,slide:h?.keepsakes?.slide!=null&&h.keepsakes.slide===h.cursor,bro:q?.papers.bro,tada:q?.papers.tada,stone:items?.stone?.place==='study',
       margin:q?.margin,hung:!!items?.painting?.placed};
   }
-  // Animate only a live, recorded return of desk space, never a restored
-  // layout on opening the room. The paperweight follows only if on the paper.
+  // Animate recorded desk courtesies only while live. Restored layouts
+  // show the final positions without reenacting either brother's gesture.
   function deskMarginMotion(h,previous,next){
-    if(!previous||!next||previous.margin!=='bro'||next.margin!=='tada'||
-       previous.slide||next.slide||!previous.tada||!next.tada||
-       previous.tada.kind!==next.tada.kind||h?.invitation||
+    if(!previous||!next||previous.slide||next.slide||h?.invitation||
        !Number.isSafeInteger(h?.cursor)||h.cursor<0||
        !names.every(name=>{
          const a=h.actors?.[name];
          return a?.status==='active'&&a.scene==='study'&&work.includes(a.id)&&
            a.since<=h.cursor&&a.until>h.cursor;
-       })||
-       !h.recent?.some(e=>e.id==='return-margin'&&e.slot===h.cursor&&
-         e.scene==='study'&&names.every(name=>e.participants?.includes(name))))return [];
+       }))return [];
+    const recorded=id=>h.recent?.some(e=>e.id===id&&e.slot===h.cursor&&
+      e.scene==='study'&&names.every(name=>e.participants?.includes(name)));
+    // Base print inkstone x=478, y=350 (roomPrint shifts y by -10).
+    // The existing lacquer tray covers it; the live inkstone ends at x=492.
+    if(previous.margin==null&&next.margin==='bro'&&recorded('leave-margin'))
+      return [{selector:'[data-inkstone]',dx:-14,dy:0}];
+    if(previous.margin!=='bro'||next.margin!=='tada'||!previous.tada||!next.tada||
+       previous.tada.kind!==next.tada.kind||!recorded('return-margin'))return [];
     const motion=[{selector:'[data-manuscript]',dx:12,dy:0}];
     if(previous.stone&&next.stone&&previous.position==='paper'&&next.position==='paper')
       motion.push({selector:'[data-paperweight]',dx:12,dy:0});
