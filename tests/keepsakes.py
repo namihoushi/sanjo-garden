@@ -52,7 +52,8 @@ async def main():
         await pg.evaluate("""()=>{
           const t=Date.parse('2027-01-01T00:00+09:00'),state={};
           SanjoDaybook.enable(state,t,Env.at);
-          SanjoLife.advance(state,t,t+35*864e5,Env.at);
+          // Allow both independent drawings to emerge from the actual schedule.
+          SanjoLife.advance(state,t,t+90*864e5,Env.at);
           for(const d of document.querySelectorAll('details'))if(d.contains(document.querySelector('#daybook')))d.open=true;
           s.daybook=state.daybook;renderDaybook(s)
         }""")
