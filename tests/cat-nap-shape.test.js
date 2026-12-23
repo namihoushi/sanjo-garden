@@ -38,7 +38,8 @@ for(const scene of ['veranda','study']){
   }
 }
 const p=read('presentation.js');
-assert.ok(p.includes('p.studyWindowLook,p.catNapShape].join'));
+const Shape=require('./source-shape');
+Shape.includesAll(Shape.arrayItems(p,'const key=['),['p.catNapShape'],'render key');
 assert.ok(p.includes("p.pose==='sleep'?(p.catNapShape||''):''"));
 assert.ok(p.includes("if(id==='cat')r.doll.setAttribute('transform',catShape)"));
 assert.ok(p.includes("r.body.setAttribute('transform',catShape)"));

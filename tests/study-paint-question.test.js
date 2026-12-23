@@ -91,4 +91,10 @@ for(const id of ['tada','bro'])for(const pose of ['read','paint']){
  assert.equal(D.person(...args,''),plain);
 }
 const presentation=read('presentation.js');
-for(const part of ['data-study-paint-show','p.studyPaintShow,p.studyReadingPause].join','p.studyBookShow,p.studyPaintShow,p.studyReadingPause);','window.SanjoChat?.studyPaintShow?.()','p.studyPaintShow===\'look\'?0'])assert.ok(presentation.includes(part),part);
+for(const part of ['data-study-paint-show','window.SanjoChat?.studyPaintShow?.()','p.studyPaintShow===\'look\'?0'])assert.ok(presentation.includes(part),part);
+{
+ const Shape=require('./source-shape'),args=Shape.callArgs(presentation,'D.person(');
+ const params=Shape.callArgs(fs.readFileSync(path.join(__dirname,'..','dango.js'),'utf8'),'function person(').map(x=>x.split('=')[0]);
+ Shape.includesAll(Shape.arrayItems(presentation,'const key=['),['p.studyPaintShow','p.studyReadingPause'],'render key');
+ for(const n of ['studyBookShow','studyPaintShow','studyReadingPause'])assert.equal(args.indexOf('p.'+n),params.indexOf(n),n+' reaches the dango renderer');
+}

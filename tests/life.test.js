@@ -46,8 +46,9 @@ const win = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../chat-engine.js'),'utf8'),
   {window:win,garden(){},SanjoLife:Life,setInterval(){},s:{}});
 // Exercise the original milestone callback independently of the newer
-// cultural notebook, which can also offer a witnessed cat conversation.
-const ctx={scene:'veranda',g:{date:'2027-06-22'},life:{...h,culture:undefined}};
+// cultural notebook, which can also offer a witnessed cat conversation, and of
+// the depth-grounded memories (a sprouted seed etc.) that open before it.
+const ctx={scene:'veranda',g:{date:'2027-06-22'},life:{...h,culture:undefined,depth:undefined}};
 const callback=win.SanjoChat.compose(ctx,()=>0.01);
 assert.equal(callback.beats[0].act,'recall');
 assert.equal(callback.beats[0].status,'witnessed');

@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const Q=require('../quiet-life.js'),M=require('../stage-model.js'),K=require('../keepsakes.js');
 const source=fs.readFileSync(path.join(__dirname,'../presentation.js'),'utf8');
 const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j);};
-const render=new Function('studyNapSeated','calm','voice','manualScene','reduced','s','SanjoLife','window','story','p','cat','quietSecond','observer','sleepyLook','curiousLook','artwork','sharedCat',
+const render=new Function('studyNapSeated','calm','voice','manualScene','reduced','s','SanjoLife','window','story','p','cat','quietSecond','observer','sleepyLook','curiousLook','artwork','sharedCat','vacantSeatLook','studyVisitLook',
  part('    const studyCatLook=','    const greeting=')+
  part('      const studyLook=','      if(soloCat?.observer')+
  '\nreturn p.catWatch;');

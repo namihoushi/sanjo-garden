@@ -74,7 +74,11 @@ assert.equal(Object.keys(h.culture.cases).length,8);
   const before=t.recent.length;
   Culture.daylight(t,clear('2026-12-08'),day+1,42,row,roll);
   assert.ok(!t.recent.slice(before).some(e=>e.id==='odd-bug-tea'),'茶碗の怪 opens only once');
+  // #259: the second half describes the cat sniffing the bowl, so it waits for the cat.
   Culture.daylight(t,clear('2026-12-09'),day+2,43,row,roll);
+  assert.ok(!t.culture.cases['bug-tea'].notes?.length,'no 茶碗の怪 trial while the cat sleeps in the study');
+  t.garden.cat={action:'watch',scene:'veranda'};
+  Culture.daylight(t,clear('2026-12-10'),day+3,44,row,roll);
   assert.ok(t.culture.cases['bug-tea'].notes.length,'the second half is told on a later day with both present');
   assert.deepEqual(t.culture.cases['bug-tea'].notes[0].witness,['直义','尊氏']);
 }

@@ -46,9 +46,16 @@ for(const [id,side] of [['bro',-1],['tada',1]]){
   assert.equal(D.person(...args,0),plain);
 }
 const src=read('presentation.js');
-assert.ok(src.includes("p.peerLook&&p.peerLook!==p.toward?' translate('+(2*r.x)+' 0) scale(-1 1)'"));
-assert.ok(src.includes('p.gardenNod,p.peerLook,scene'));
-assert.ok(src.includes('p.studyCatSide,p.gardenNod,p.peerLook);'));
+const Shape=require('./source-shape');
+// The native head flips toward the peer whenever peerLook differs from the body facing
+// (#272 shares the same flip with studyWindowLook).
+assert.ok(/\(?[^;]*p\.peerLook\)?&&\(?[^;]*p\.peerLook\)?!==p\.toward\?' translate\('\+\(2\*r\.x\)\+' 0\) scale\(-1 1\)'/.test(src));
+Shape.includesAll(Shape.arrayItems(src,'const key=['),['p.gardenNod','p.peerLook','scene'],'render key');
+const personArgs=Shape.callArgs(src,'D.person(');
+assert.equal(personArgs.indexOf('p.peerLook'),personArgs.indexOf('p.gardenNod')+1);
+const params=Shape.callArgs(read('dango.js'),'function person(').map(x=>x.split('=')[0]);
+assert.equal(personArgs.indexOf('p.gardenNod'),params.indexOf('gardenNod'),'gardenNod lands on the dango parameter');
+assert.equal(personArgs.indexOf('p.peerLook'),params.indexOf('peerLook'),'peerLook lands on the dango parameter');
 assert.ok(src.includes('!voice && !sharedCat && !gardenNod && !peerLook'));
 const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);

@@ -34,7 +34,7 @@ for(const patch of [{visible:false},{action:'sleep'},{x:600},{y:450}])assert.equ
 for(const id of ['bro','tada'])for(const patch of [{visible:false},{company:'lean'},{amused:true},{outdoor:true},{pose:'tea'},{token:-1},{toward:0},{x:NaN}])assert.equal(at(s,g,people.map(p=>p.id===id?{...p,...patch}:p)),null);
 for(const name of ['尊氏','直义'])for(const patch of [{status:'idle'},{scene:'study'},{id:'tea'},{intent:'join'},{until:s.livingHistory.cursor}])assert.equal(at({livingHistory:{...s.livingHistory,actors:{...s.livingHistory.actors,[name]:{...s.livingHistory.actors[name],...patch}}}}),null);
 const src=read('presentation.js');
-const gate=src.slice(src.indexOf('    const sharedCat='),src.indexOf('    const quietSecond='));
+const gate=require('./source-shape').statement(src,'    const sharedCat=');
 const call=new Function('quietCatLook','manualScene','window','cast','artwork','s','light','cat','simMs',gate+'\nreturn sharedCat;');
 for(const block of ['none','manual','quiet','festival','historical','art']){
  const win={SanjoCompanionship:C,SanjoFestivalPlaying:()=>block==='festival',SanjoHistoricalPlaying:()=>block==='historical'};
@@ -42,8 +42,8 @@ for(const block of ['none','manual','quiet','festival','historical','art']){
  assert.equal(!!call(block!=='quiet',block==='manual',win,{people},art,s,g,cat,()=>ms+425000),block==='none');
 }
 assert.ok(src.includes('!sharedCat&&quietCatLook'));
-assert.ok(src.includes('sharedCat?.observers.includes(p.id)'));
-assert.ok(src.includes('!voice && !sharedCat && SanjoLife.visible(s)'));
+assert.ok(src.includes('sharedCat?.observers?.includes(p.id)'));
+assert.ok(/!voice && !sharedCat && [^;]*SanjoLife\.visible\(s\)/.test(src),'shared cat attention still suppresses companionship gestures');
 const html=read('index.html'),sw=read('sw.js');
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
 console.log('Shared attention:',counts);

@@ -1,0 +1,62 @@
+"""Browser smoke test: the page paints without uncaught errors.
+
+#240 / #244 let `false?.observers.includes(..)` throw inside presentation.paint();
+the exception escaped every later paint wrapper, so the overview froze without
+light or people while all node tests (which slice the source) stayed green.
+This loads the real page in Chromium at several dates/hours, enters the veranda
+and study close-ups and lets the clock run, failing on any pageerror.
+
+  python3 tests/paint-smoke.py
+"""
+import asyncio, functools, http.server, os, threading
+from playwright.async_api import async_playwright
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+ENTER = '''(scene)=>{const r=document.querySelector('.mountain-roof[data-cover="'+scene+'"]');
+  if(!r)return false;
+  r.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
+  if(!b)return false;b.click();return true}'''
+LEAVE = '''()=>{const b=[...document.querySelectorAll('button')].find(x=>/全景|返回|山居/.test(x.textContent)&&x.offsetParent);if(b)b.click()}'''
+TIMES = ['2026-12-23T10:00:00+09:00', '2027-01-13T13:05:00+09:00', '2027-04-02T06:20:00+09:00',
+         '2027-07-20T18:40:00+09:00', '2027-10-15T22:30:00+09:00']
+
+async def main():
+    failures = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        for t in TIMES:
+            for style in ['scroll', 'dango']:
+                pg = await b.new_page(viewport={'width': 950, 'height': 1050}, service_workers='block')
+                errors = []
+                pg.on('pageerror', lambda e: errors.append(str(e).split('\n')[0]))
+                if style == 'dango':
+                    await pg.add_init_script("try{localStorage.setItem('sanjo-dango','1')}catch(e){}")
+                await pg.clock.install(time=t)
+                await pg.goto(URL)
+                async def run(ms):
+                    try: await pg.clock.run_for(ms)
+                    except Exception as e: errors.append('run_for: ' + str(e).split('\n')[0][:160])
+                await run(6000)
+                entered = []
+                for scene in ['veranda', 'study']:
+                    ok = await pg.evaluate(ENTER, scene)
+                    entered.append(ok)
+                    await run(20000)
+                    await pg.evaluate(LEAVE)
+                    await run(3000)
+                await run(30000)
+                if errors:
+                    failures.append(f'{t} {style}: {sorted(set(errors))[:3]}')
+                print(t, style, 'entered', entered, 'errors', len(errors))
+                await pg.close()
+        await b.close()
+    assert not failures, '\n'.join(failures)
+    print('paint smoke: no uncaught errors in', len(TIMES) * 2, 'runs')
+
+asyncio.run(main())
