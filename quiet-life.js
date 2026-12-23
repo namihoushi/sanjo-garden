@@ -465,7 +465,9 @@
     return motion;
   }
   function desk({bro,tada,stone,margin,hung,position,slide}){
-    const x=margin==='bro'?16:0, y=slide?36:margin==='tada'?-12:0;
+    // return-margin follows leave-margin; the second courtesy does not undo the first.
+    const inkMoved=margin==='bro'||margin==='tada';
+    const x=inkMoved?16:0, y=slide?36:margin==='tada'?-12:0;
     // Low desk, rolled sheets and a hanging work board on the side of the room.
     let out='';
     const dy=position==='paper'?3:-10;
@@ -477,7 +479,7 @@
     }
     const spot=position==='floor'?'238 390':position==='brush'?'443 356':(331+y)+' '+(350+dy);
     if(stone)out+='<g data-paperweight="" transform="translate('+spot+')"><ellipse cy="4" rx="12" ry="4" opacity=".3"/><path fill="#687572" stroke="#394547" d="M-10 2Q-9-6 1-6Q10-6 10 1Q6 7-10 2Z"/><path d="M-6-2q3-3 9-1" stroke="#cfceaa" fill="none"/></g>';
-    if(margin==='bro'){
+    if(inkMoved){
       // The base study artwork also contains the inkstone. Place a lacquered tray
       // over its old footprint before moving it along the desk.
       out+='<path d="M475 339h52l7 11h-59Z" fill="#705037" stroke="#513821"/>'+
