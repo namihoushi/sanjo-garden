@@ -672,7 +672,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.catNapShape].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -694,7 +694,7 @@
     else r.doll.removeAttribute('transform');
     // Keep the visitor's floor anchor fixed. A slight forward lean is not contact.
     const catShape=p.pose==='stretch'?'scale(1.10 .86)':p.pose==='pounce'?'rotate(-7)':
-      p.pose==='near'&&p.studyCatCurious?'skewX(12)':'';
+      p.pose==='near'&&p.studyCatCurious?'skewX(12)':p.pose==='sleep'?(p.catNapShape||''):'';
     if(id==='cat')r.doll.setAttribute('transform',catShape);
     const ground='translate('+p.x+' '+p.y+') scale('+p.scale+')';
     r.ground.setAttribute('transform',ground);
@@ -1179,7 +1179,11 @@
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     const studyCatCurious=scene==='study'&&!catPawBeat&&cast.people.some(p=>
       window.SanjoQuiet?.studyCatCuriosity?.(story,p,cat,quietSecond));
-    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious},scene);
+    const catNapShape=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat&&
+      !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      window.SanjoQuiet?.catNapShape?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond,!!napSeat);
+    move(rigs.cat,{...cat,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious,catNapShape},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && !help && SanjoLife.visible(s) && cast.people.length===2 &&
       cast.people.every(p=>p.visible&&!p.company) && window.SanjoMountain?.indoor(),
