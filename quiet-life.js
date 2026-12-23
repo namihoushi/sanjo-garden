@@ -289,6 +289,22 @@
     return phase>=79?-1:0;
   }
 
+  // A reader may rest the open manuscript lower for a few seconds, independently
+  // of the cat or his brother. Keep the real project and page unchanged.
+  function studyReadingRest(h,p,second){
+    if(!Number.isSafeInteger(second)||second<0||p?.id!=='tada'||!p.visible||
+       p.pose!=='read'||p.company||p.amused||p.outdoor||p.catWatch||p.peerLook||
+       p.sleeveCare||p.sketchView||p.studyBookShow||p.studyPaintShow||
+       !Number.isSafeInteger(p.token)||p.token<=0||p.token%5!==1||
+       ![p.x,p.y].every(Number.isFinite))return false;
+    const slot=Math.floor(second/900),actor=h?.actors?.['直义'];
+    if(h?.cursor!==slot||h.invitation||actor?.status!=='active'||actor.scene!=='study'||
+       actor.intent!=='project'||actor.id!=='reading'||actor.since!==p.token||
+       !(actor.since<=slot&&actor.until>slot))return false;
+    const phase=(second+p.token%31)%127;
+    return phase>=84&&phase<90;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -456,7 +472,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingRest,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);

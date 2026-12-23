@@ -116,8 +116,8 @@
     const face=group(`${studyWindowLook?'data-study-window-look="" ':''}${paintLook?'data-study-paint-look="" ':''}${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
     body+=group('class="'+(studyWindowLook||deskLook||paintLook||paintRaised?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
-    const bookLowered=studyReadingPause&&deskLook&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
-    const bookOffer=bookLowered&&studyCatOffer&&dir===1;
+    const bookLowered=studyReadingPause&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
+    const bookOffer=bookLowered&&deskLook&&studyCatOffer&&dir===1;
     if(!paintRaised&&(book||pen)){
       const sheet=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
       body+=bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):
