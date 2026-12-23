@@ -24,6 +24,16 @@ for(const change of [{recent:[]},{cursor:111},{invitation:{}},{recent:[{...h.rec
 assert.equal(JSON.stringify({h,old,next}),before);
 assert.ok(!Q.desk(old).includes('data-inkstone'));
 assert.ok(Q.desk(next).includes('data-inkstone="" transform="translate(492 340)"'));
+// The later courtesy shifts Tadayoshi's manuscript, not Takauji's inkstone back.
+const returned={...next,margin:'tada'};
+const returnHistory={...h,recent:[{...h.recent[0],id:'return-margin'}]};
+const restored=Q.desk(returned);
+assert.ok(restored.includes('data-inkstone="" transform="translate(492 340)"'));
+assert.ok(restored.includes('data-manuscript="reading" transform="translate(-12 -10)"'));
+assert.ok(restored.includes('<g transform="translate(16 -10)"><path d="M401 355'));
+assert.deepEqual(Q.deskMarginMotion(returnHistory,next,returned),[{selector:'[data-manuscript]',dx:12,dy:0}]);
+assert.deepEqual(Q.deskMarginMotion(returnHistory,null,returned),[]);
+assert.ok(!Q.desk({...old,margin:'unknown'}).includes('data-inkstone'));
 const art=read('assets/study.svg');
 assert.ok(art.includes('<rect x="478" y="350"'));
 assert.ok(read('presentation.js').includes("id:'roomPrint',transform:'translate(0 -10)'"));
