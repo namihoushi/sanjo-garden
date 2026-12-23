@@ -31,6 +31,20 @@ assert.ok(src.includes('p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAd
 assert.ok(src.includes('p.catNapShape,p.studyReadingAdjust].join'));
 assert.ok(src.includes('p.studyWindowLook,p.studyReadingAdjust);'));
 assert.ok(src.includes('data-study-reading-adjust="" transform="rotate('));
+// Exercise the production scroll read branch with its rendering primitives stubbed.
+const start=src.indexOf("    else if(p.pose==='read'){"),end=src.indexOf("    else if(p.pose==='paint'",start);
+assert.ok(start>=0&&end>start);
+const scroll=new Function('p','r','near','arm','prop','hand','if(false){}\n'+src.slice(start,end)+'return r.added.innerHTML;');
+for(const near of [-23,23]){
+  const draw=p=>scroll(p,{added:{}},near,(x,y)=>'arm '+x+' '+y,(n,x,y)=>n+' '+x+' '+y,(x,y)=>'hand '+x+' '+y);
+  const flags={pose:'read',studyReadingPause:true,studyReadingAdjust:true};
+  const svg=draw(flags);
+  assert.ok(svg.includes('data-study-reading-adjust="" transform="rotate('+(near>0?-6:6)+' '+near+' -31)"'));
+  assert.ok(svg.includes('arm '+near+' -31'));
+  assert.ok(!draw({...flags,studyReadingAdjust:false}).includes('data-study-reading-adjust'));
+  assert.ok(!draw({...flags,studyCatOffer:true}).includes('data-study-reading-adjust'));
+  assert.ok(!draw({...flags,studyBookShow:true}).includes('data-study-reading-adjust'));
+}
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
   const v=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
   assert.ok(v&&read('sw.js').includes(v));
