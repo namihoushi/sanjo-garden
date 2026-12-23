@@ -210,6 +210,15 @@
     return phase>=77&&phase<82;
   }
 
+  // During some real brush rests, look toward the open left-hand study bay.
+  // No new activity, movement, or recollection is inferred from a glance.
+  function studyWindowLook(h,p,second,bay){
+    if(bay?.open!==true||!studyBrushRest(h,p,second)||p.x<=168||
+       Math.floor(p.token/5)%2!==0)return 0;
+    const phase=(second+p.token%29+(p.id==='bro'?0:19))%113;
+    return phase>=79?-1:0;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -377,7 +386,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
