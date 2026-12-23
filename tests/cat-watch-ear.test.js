@@ -1,0 +1,54 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const Q=require('../quiet-life');
+const w={},doc={createElement:()=>({}),head:{append(){}}};
+vm.runInNewContext(read('dango.js'),{window:w,document:doc,localStorage:{getItem:()=>null}});
+const D=w.SanjoDango;
+for(const scene of ['veranda','study']){
+  for(let token=100;token<=111;token++){
+    const h={cursor:112,garden:{cat:{scene,action:'watch',changed:token}}};
+    const cat={visible:true,action:'watch'};
+    const before=JSON.stringify({h,cat});
+    let n=0;
+    for(let second=0;second<79;second++){
+      const ear=Q.catWatchEar(h,cat,scene,112,second);
+      assert.equal(ear,Q.catWatchEar(h,cat,scene,112,second+79));
+      if(ear){n++;assert.equal(ear,token%2===0?-1:1);}
+      assert.equal(Q.catWatchEar(h,{...cat,action:'sleep'},scene,112,second),0);
+      const svg=D.cat('watch',false,ear);
+      assert.equal(svg.includes('L-47 -42'),ear===-1);
+      assert.equal(svg.includes('L8 -42'),ear===1);
+    }
+    assert.equal(n,token%3===0?0:4);
+    assert.equal(JSON.stringify({h,cat}),before);
+    const second=(105-token%79)%79;
+    for(const change of [
+      (h,c)=>h.cursor=111,(h,c)=>delete h.garden.cat.changed,
+      (h,c)=>h.garden.cat.changed=113,(h,c)=>h.garden.cat.action='near',
+      (h,c)=>h.garden.cat.scene='bedroom',(h,c)=>c.visible=false,
+      (h,c)=>c.action='paw'
+    ]){
+      const v=JSON.parse(before);change(v.h,v.cat);
+      assert.equal(Q.catWatchEar(v.h,v.cat,scene,112,second),0);
+    }
+    assert.equal(Q.catWatchEar(h,cat,'bedroom',112,second),0);
+    assert.equal(Q.catWatchEar(h,cat,scene,112,-1),0);
+  }
+}
+for(const pose of ['sleep','stretch','near','paw','pounce'])for(const ear of [-1,1])
+  assert.equal(D.cat(pose,false,ear),D.cat(pose));
+assert.equal(D.cat('sleep',true,-1),D.cat('sleep',true));
+const p=read('presentation.js'),fig=read('figures.js');
+assert.ok(fig.includes('M291 360Q286 346 296 340L294 328L304 336'));
+assert.ok(p.includes("p.pose==='watch'?p.catWatchEar:0"));
+assert.ok(p.includes("p.studyBrushRest,p.catWatchEar,p.studyWindowLook"));
+assert.ok(p.includes('catWatchEar=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat'));
+assert.ok(p.includes('L289 331L304 336')&&p.includes('L329 331L324 342'));
+assert.ok(p.includes('data-cat-ear-patch')&&p.includes('data-cat-head-outline'));
+for(const name of ['quiet-life.js','presentation.js','dango.js']){
+  const html=read('index.html'),sw=read('sw.js');
+  const version=html.match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
+  assert.ok(version&&sw.includes(version));
+}
+console.log('watch ear turns passed');
