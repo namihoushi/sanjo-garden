@@ -26,9 +26,9 @@ assert.equal(fig.split(native).length-1,2);
 assert.ok(p.includes('path[d="'+native+'"]'));
 assert.ok(p.includes("tucked?'M352 372Q372 379 373 368Q373 359 362 359':'"+native+"'"));
 assert.ok(p.includes("p.pose==='sleep'&&p.catNapShape==='scale(.92 1)'"));
-assert.ok(p.includes("D.cat(pose,p.catNapShape==='scale(.92 1)')"));
+assert.ok(p.includes("D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar)"));
 assert.ok(p.includes('p.studyWindowLook,p.catNapShape].join'));
-for(const resource of ['dango.js?v=18','presentation.js?v=108']){
+for(const resource of ['dango.js?v=19','presentation.js?v=109']){
   assert.ok(read('index.html').includes(resource));
   assert.ok(read('sw.js').includes(resource));
 }
