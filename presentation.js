@@ -213,7 +213,7 @@
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
     const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
-      p.peerLook&&!speaker?'peer':p.sketchView&&!speaker?'inspect':p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+      p.studyWindowLook&&!speaker?'window':p.peerLook&&!speaker?'peer':p.sketchView&&!speaker?'inspect':p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
@@ -226,7 +226,7 @@
     // The desk cat may be behind the default facing. Convert its scene side to
     // the mirrored scroll rig's local coordinates, without turning the desk.
     const deskSide=look==='cat'&&p.studyCatSide?p.studyCatSide*(p.toward===side?1:-1):0;
-    neck.style.rotate=look==='still'||look==='peer'?'':(deskSide?deskSide*8:side*(up?(busy?-15:-4):plant?10:inspect?7:down?(busy?5:14):0))+'deg';
+    neck.style.rotate=look==='still'||look==='peer'||look==='window'?'':(deskSide?deskSide*8:side*(up?(busy?-15:-4):plant?10:inspect?7:down?(busy?5:14):0))+'deg';
     ink.style.display=look==='still'||p.amused?'none':'';
     const show=!!p.amused&&!artwork[p.id]?.[p.pose]?.expression;
     smile.style.display=show?'':'none';
@@ -542,13 +542,13 @@
     if(head){
       head.querySelector('[data-warm-cloth]')?.remove();
       if(p.cloth)head.append(make('path',{'data-warm-cloth':'',d:'M315 264Q305 230 331 229Q352 227 354 248Q331 240 315 264L308 284L303 280Z',fill:'#797a75',stroke:'#363632'}));
-      const tilt=p.studyPaintShow==='look'?0:p.peerLook?facing*4:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
+      const tilt=p.studyWindowLook?0:p.studyPaintShow==='look'?0:p.peerLook?facing*4:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
         'translate(0 91) rotate('+(facing*-18)+' '+r.x+' 265)':
         carry+'rotate('+tilt+' '+r.x+' '+(leaner?284:274)+')'+
-        (p.peerLook&&p.peerLook!==p.toward?' translate('+(2*r.x)+' 0) scale(-1 1)':''));
+        ((p.studyWindowLook||p.peerLook)&&(p.studyWindowLook||p.peerLook)!==p.toward?' translate('+(2*r.x)+' 0) scale(-1 1)':''));
     }
     if(eyes)eyes.setAttribute('opacity',p.pose==='recline'?'.6':'1');
     // 大袖の手 (Claude, 2026-12-14): an arm that reaches for a book, a bowl or the brush is the near arm itself, so its
@@ -672,7 +672,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -686,7 +686,7 @@
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -898,8 +898,10 @@
         desk.dataset.key=key;
       }
     }
+    let studyBayState=null;
     if(scene==='study' && window.SanjoBay && window.SanjoMountainModel){
       const g=garden(), state=SanjoBay.arrange(SanjoMountainModel.cast(s,g),g);
+      studyBayState=state;
       const key=JSON.stringify(state);
       if(bay.dataset.state!==key){
         bay.innerHTML=SanjoBay.render(state);
@@ -1162,6 +1164,7 @@
       p.studyBrushRest=!!(scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));
+      p.studyWindowLook=p.studyBrushRest?(window.SanjoQuiet?.studyWindowLook?.(story,p,quietSecond,studyBayState)||0):0;
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
