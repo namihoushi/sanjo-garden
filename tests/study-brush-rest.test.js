@@ -35,7 +35,7 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
 const src=read('presentation.js');
 assert.ok(src.includes('window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond)'));
 assert.ok(src.includes('!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help'));
-assert.ok(src.includes("p.studyCatOffer,p.studyBrushRest,p.studyWindowLook].join(':')"));
+assert.ok(src.includes("p.studyCatOffer,p.studyBrushRest")&&/const key=\[[^\n]*p\.studyWindowLook[^\n]*\]\.join/.test(src));
 assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);'));
 assert.ok(src.includes("prop('paper',near,-10)+'<g data-study-brush-rest"));
 const html=read('index.html'),sw=read('sw.js');
