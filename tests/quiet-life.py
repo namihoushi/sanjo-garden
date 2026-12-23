@@ -57,7 +57,7 @@ async def main():
         await capture('work')
         await attached()
         assert await pg.locator('#quietDesk [data-sketch="3"]').count()==1
-        assert await pg.locator('#quietDesk [data-paperweight]').count()==1
+        assert await pg.locator('#quietDeskFront [data-paperweight]').count()==1
         assert await pg.locator('path[d^="M320 360q6-10"]').count()==0
         assert await pg.locator("#quietDesk [data-inkstone]").count()==1
         await pose(11)
@@ -74,6 +74,7 @@ async def main():
         assert await pg.evaluate("document.querySelector('#bro').style.opacity==='0'")
         await pg.evaluate("SanjoPresentation.openScene('veranda');paint()")
         assert not await pg.locator('#quietDesk').is_visible()
+        assert not await pg.locator('#quietDeskFront').is_visible()
         await pg.evaluate("SanjoPresentation.openScene('bedroom');paint()")
         assert await pg.locator('[data-quilt]').count()==2
         await capture('folded')

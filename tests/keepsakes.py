@@ -42,7 +42,7 @@ async def main():
               h.garden.cat.action=phase==='floor'?'pounce':'watch';
               paint()
             }""",phase)
-            assert await pg.locator('#quietDesk [data-paperweight]').get_attribute('transform')=='translate('+pos+')'
+            assert await pg.locator('#quietDeskFront [data-paperweight]').get_attribute('transform')=='translate('+pos+')'
             await pg.wait_for_timeout(1900)
             if OUT: await pg.locator('main > svg').screenshot(path=os.path.join(OUT,phase+'.png'))
         assert await pg.locator('#bro [data-company="pass-stone"]').count()==1
