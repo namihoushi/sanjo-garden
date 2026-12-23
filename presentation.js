@@ -1182,6 +1182,11 @@
         !p.peerLook&&!p.sleeveCare&&!p.sketchView&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyReadingPause?.(story,p,cat,quietSecond));
       p.studyCatOffer=!!(p.studyReadingPause&&window.SanjoQuiet?.studyCatOffer?.(story,p,cat,quietSecond));
+      // Reuse the open-book pose for an independent reading pause; never offer a hand to an absent cat.
+      if(!p.studyReadingPause&&scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
+         !voice&&!greeting&&!help&&SanjoLife.visible(s)&&
+         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))
+        p.studyReadingPause=!!window.SanjoQuiet?.studyReadingRest?.(story,p,quietSecond);
       p.studyBrushRest=!!(scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));
