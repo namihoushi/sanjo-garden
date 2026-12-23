@@ -1056,6 +1056,12 @@
       SanjoLife.visible(s)&&cat.y===409&&cat.x>=260&&cat.x<=410&&
       cast.people.some(p=>window.SanjoQuiet?.studyVisitAnchor?.(story,p,cat,Math.floor(simMs()/900000)));
     if(daily&&!studyNapSeated&&!verandaPaperClear&&!sharedCatPaperClear&&!studyVisitClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // Only an unobstructed, real nap can occupy a vacant round cushion.
+    const napSeat=scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&
+      !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoFestivalPlaying?.()&&
+      !window.SanjoHistoricalPlaying?.()&&
+      window.SanjoQuiet?.verandaNapSeat?.(story,cast,Math.floor(simMs()/900000));
+    if(napSeat)Object.assign(cat,napSeat);
     const voice=manualScene?null:talker();
     const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
@@ -1151,10 +1157,12 @@
       // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
+      const vacantSeatLook=napSeat&&quietCatLook&&!manualScene&&!document.hidden&&
+        window.SanjoQuiet?.verandaNapObserver?.(p,cat,quietSecond);
       const curiousLook=!sharedCat&&quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
          window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
-      p.catWatch=!!(p.id===observer||sleepyLook||curiousLook||studyLook||sharedCat?.observers.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
+      p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       p.studyReadingPause=!!(studyLook&&p.catWatch&&!document.hidden&&!p.studyBookShow&&!p.studyPaintShow&&
