@@ -5,7 +5,7 @@ const Q=require('../quiet-life');
 const w={},doc={createElement:()=>({}),head:{append(){}}};
 vm.runInNewContext(read('dango.js'),{window:w,document:doc,localStorage:{getItem:()=>null}});
 const D=w.SanjoDango;
-for(const scene of ['veranda','study']){
+for(const scene of ['veranda','study','robata']){
   for(let token=100;token<=111;token++){
     const h={cursor:112,garden:{cat:{scene,action:'watch',changed:token}}};
     const cat={visible:true,action:'watch'};

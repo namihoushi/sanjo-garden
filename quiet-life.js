@@ -142,7 +142,7 @@
   // or moving its floor anchor. No memory or additional random draws.
   function catNapShape(h,cat,scene,slot,second,onCushion=false){
     const animal=h?.garden?.cat;
-    if(!['veranda','study'].includes(scene)||h?.cursor!==slot||
+    if(!['veranda','study','robata'].includes(scene)||h?.cursor!==slot||
        !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
        !cat?.visible||cat.action!=='sleep'||animal?.scene!==scene||animal.action!=='sleep'||
        !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return '';
@@ -150,14 +150,14 @@
     if(token%4===0)return '';
     const phase=(second%101+token%101)%101;
     if(phase<31||phase>=71)return '';
-    // The cushion must never gain a wider footprint.
-    return token%4===1||token%4===3||onCushion?'scale(.92 1)':'scale(1.04 .91)';
+    // The cushion and hearth-side floor must never gain a wider footprint.
+    return token%4===1||token%4===3||onCushion||scene==='robata'?'scale(.92 1)':'scale(1.04 .91)';
   }
 
   // A watching cat may turn one ear, without inventing a sound or changing its activity.
   function catWatchEar(h,cat,scene,slot,second){
     const animal=h?.garden?.cat;
-    if(!['veranda','study'].includes(scene)||h?.cursor!==slot||
+    if(!['veranda','study','robata'].includes(scene)||h?.cursor!==slot||
        !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
        !cat?.visible||cat.action!=='watch'||animal?.scene!==scene||animal.action!=='watch'||
        !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return 0;
