@@ -147,11 +147,11 @@
        !cat?.visible||cat.action!=='sleep'||animal?.scene!==scene||animal.action!=='sleep'||
        !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return '';
     const token=animal.changed;
-    if(token%3===0)return '';
+    if(token%4===0)return '';
     const phase=(second%101+token%101)%101;
     if(phase<31||phase>=71)return '';
     // The cushion must never gain a wider footprint.
-    return token%3===1||onCushion?'scale(.92 1)':'scale(1.04 .91)';
+    return token%4===1||token%4===3||onCushion?'scale(.92 1)':'scale(1.04 .91)';
   }
 
   // A solitary sitter may notice the cat on the other cushion, but the
