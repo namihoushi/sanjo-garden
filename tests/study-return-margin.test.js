@@ -34,7 +34,7 @@ assert.ok(p.includes('liveDeskDetail=live?detail:null'));
 assert.ok(p.includes("document.addEventListener('visibilitychange',()=>{liveDeskDetail=null;});"));
 assert.ok(p.includes('}else liveDeskDetail=null;'));
 assert.ok(p.includes('!manualScene&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)'));
-assert.ok(p.includes("desk.querySelector(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}]"));
+assert.ok(p.includes("deskItem(selector)?.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}]"));
 for(const n of ['quiet-life.js','presentation.js']){
  const v=read('index.html').match(new RegExp(n.replace('.','\\.')+'\\?v=\\d+'))?.[0];
  assert.ok(v&&read('sw.js').includes(v));

@@ -153,7 +153,7 @@
       if(!k.brow){
         k.brow=g.date;
         log('first-brow','尊氏在余纸上勾了直义低头读书的侧影。',names.slice());
-      }else if(!k.finished&&k.brow<g.date){
+      }else if(!k.finished&&k.brow<g.date&&k.cat!==g.date&&!today.sketch){
         k.finished=g.date;
         today.sketch='brow';
         log('finish-brow','尊氏给那幅小像补上了眉眼。',[names[0]]);
@@ -161,7 +161,11 @@
         k.memory=g.date;
         log('young-scroll','两人同看一卷，直义伸手压住了将要翻过去的纸。',names.slice());
       }
-    }else if(art&&here&&cat.action==='sleep'&&!k.cat){
+    }
+    // A sleeping cat can catch the painter's eye even while his brother reads.
+    // Keep the existing one-sketch-per-day archive and never replace a day's drawing.
+    if(art&&here&&cat.action==='sleep'&&!k.cat&&k.finished!==g.date&&!today.sketch&&
+       !h.invitation&&!h.recent?.some(e=>e.slot===slot)){
       k.cat=g.date;
       today.sketch='cat';
       log('sleeping-paw','猫在书斋睡着，尊氏在纸边画了它。',[names[0]]);
