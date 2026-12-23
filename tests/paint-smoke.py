@@ -23,6 +23,10 @@ ENTER = '''(scene)=>{const r=document.querySelector('.mountain-roof[data-cover="
   const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
   if(!b)return false;b.click();return true}'''
 LEAVE = '''()=>{const b=[...document.querySelectorAll('button')].find(x=>/全景|返回|山居/.test(x.textContent)&&x.offsetParent);if(b)b.click()}'''
+DESK = """m=>{s.away={};s.story=null;s.storyCaption='';const h=s.livingHistory;
+  h.actors={'尊氏':{id:'jizo',scene:'study',status:'active'},'直义':{id:'reading',scene:'study',status:'active'}};
+  h.quiet={...(h.quiet||{}),papers:{bro:{kind:'jizo',step:3},tada:{kind:'reading',step:2}},margin:m};
+  SanjoPresentation.openScene('study');paint()}"""
 TIMES = ['2026-12-23T10:00:00+09:00', '2027-01-13T13:05:00+09:00', '2027-04-02T06:20:00+09:00',
          '2027-07-20T18:40:00+09:00', '2027-10-15T22:30:00+09:00']
 
@@ -51,9 +55,24 @@ async def main():
                     await pg.evaluate(LEAVE)
                     await run(3000)
                 await run(30000)
+                if not all(entered):
+                    failures.append(f'{t} {style}: scene not entered {entered}')
+                # Rare desk courtesies (#283/#285): every recorded margin stage must paint
+                # without errors; leave-margin must show the moved inkstone. Which stages keep
+                # it afterwards is pinned by tests/study-leave-margin.test.js.
+                desk = []
+                if await pg.evaluate(ENTER, 'study'):
+                    for margin in [None, 'bro', 'tada']:
+                        await pg.evaluate(DESK, margin)
+                        await run(2500)
+                        desk.append(await pg.evaluate("document.querySelectorAll('#quietDesk [data-inkstone]').length"))
+                    await pg.evaluate(LEAVE)
+                    await run(2000)
+                if len(desk) != 3 or desk[:2] != [0, 1]:
+                    failures.append(f'{t} {style}: desk margin inkstones {desk}')
                 if errors:
                     failures.append(f'{t} {style}: {sorted(set(errors))[:3]}')
-                print(t, style, 'entered', entered, 'errors', len(errors))
+                print(t, style, 'entered', entered, 'desk', desk, 'errors', len(errors))
                 await pg.close()
         await b.close()
     assert not failures, '\n'.join(failures)
