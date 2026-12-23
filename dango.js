@@ -83,7 +83,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0,studyReadingAdjust=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -123,7 +123,8 @@
       body+=bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):
         bookOffer?group('data-study-cat-offer=""',group('transform="translate(-24 9)"',sheet)+
           path('M31 -51Q49 -30 56 -22L53 -8Q35 -9 25 -32Z',cloth)+hand(56,-10)):
-        bookLowered?group('data-study-reading-pause="" transform="translate(0 9)"',sheet+hand(49,-24)):sheet;
+        bookLowered?group('data-study-reading-pause="" transform="translate(0 9)"',
+          studyReadingAdjust&&!studyCatOffer&&!deskLook?group('data-study-reading-adjust="" transform="rotate(-6 -25 -25)"',sheet+hand(49,-24)):sheet+hand(49,-24)):sheet;
     }
     if(pose==='paint'&&!paintRaised)body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);
     if(paintRaised)body+=group('data-study-paint-show=""',path('M13 -51Q35 -42 45 -44L50 -28Q24 -19 13 -34',cloth)+path('M18 -65h45v32H18Z',white,1)+path('M32 -50Q30 -62 40 -62Q50 -62 49 -50Q47 -42 40 -42Q33 -42 32 -50M34 -51q3 3 5 0m3 0q3 3 5 0M38 -46h4M31 -37Q40 -43 50 -37','none',1)+hand(53,-34)+path('M-18 -51L-7 -18','none',3)+hand(-12,-32));

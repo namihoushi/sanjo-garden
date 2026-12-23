@@ -633,7 +633,13 @@
         r.added.innerHTML='<g data-study-cat-offer="">'+arm(48,-9)+prop('book',-12,-36)+hand(-14,-31)+'</g>';
       }
       else if(p.studyBookShow)r.added.innerHTML='<g data-study-book-show="">'+r.added.innerHTML+'</g>';
-      else if(p.studyReadingPause)r.added.innerHTML='<g data-study-reading-pause="">'+r.added.innerHTML+'</g>';
+      else if(p.studyReadingPause){
+        if(p.studyReadingAdjust){
+          // Rotate the book and supporting hand around the other hand, not the torso.
+          r.added.innerHTML=arm(x,y)+'<g data-study-reading-adjust="" transform="rotate('+(near>0?-6:6)+' '+x+' '+y+')">'+prop('book',x,y-5)+hand(x-13,y)+'</g>';
+        }
+        r.added.innerHTML='<g data-study-reading-pause="">'+r.added.innerHTML+'</g>';
+      }
     }
     else if(p.pose==='paint'&&p.studyPaintShow==='show'){
       const x=near*1.65,y=-46;
@@ -675,7 +681,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust].join(':');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -689,7 +695,7 @@
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
       p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar):
-      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook);
+      D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1183,10 +1189,14 @@
         window.SanjoQuiet?.studyReadingPause?.(story,p,cat,quietSecond));
       p.studyCatOffer=!!(p.studyReadingPause&&window.SanjoQuiet?.studyCatOffer?.(story,p,cat,quietSecond));
       // Reuse the open-book pose for an independent reading pause; never offer a hand to an absent cat.
+      p.studyReadingAdjust=false;
       if(!p.studyReadingPause&&scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
          !voice&&!greeting&&!help&&SanjoLife.visible(s)&&
          !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))
+      {
         p.studyReadingPause=!!window.SanjoQuiet?.studyReadingRest?.(story,p,quietSecond);
+        p.studyReadingAdjust=p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAdjust?.(story,p,quietSecond);
+      }
       p.studyBrushRest=!!(scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));

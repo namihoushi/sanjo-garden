@@ -305,6 +305,14 @@
     return phase>=84&&phase<90;
   }
 
+  // On the latter half of his own reading rest, adjust the open book's angle.
+  // A cat-directed pause or other shared action never borrows this gesture.
+  function studyReadingAdjust(h,p,second){
+    if(!studyReadingRest(h,p,second)||p.studyCatOffer)return false;
+    const phase=(second+p.token%31)%127;
+    return phase>=87&&phase<90;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -472,7 +480,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingRest,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
