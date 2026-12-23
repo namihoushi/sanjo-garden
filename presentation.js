@@ -216,7 +216,7 @@
     collar.style.display=(winter||season==='夏')&&!p.company?'':'none';
     const look=p.pose==='doze'||reduced.matches||scene==='bedroom'||scene==='shrine'||!window.SanjoQuiet||
       artwork[p.id]?.[p.pose]?.expression?'still':
-      p.studyWindowLook&&!speaker?'window':p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest&&!speaker?'inspect':p.peerLook&&!speaker?'peer':p.sketchView&&!speaker?'inspect':p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
+      p.studyWindowLook&&!speaker?'window':p.peerLook&&!speaker?'peer':p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest&&!speaker?'inspect':p.sketchView&&!speaker?'inspect':p.shootWatch&&!speaker?'plant':p.catWatch&&!speaker?'cat':SanjoQuiet.attention(p,peer,cat,Math.floor(simMs()/1000),speaker);
     r.actor.dataset.attention=look;
     const up=look==='pause'||look==='listen'||look==='glance';
     const busy=['read','paint','write'].includes(p.pose);
@@ -545,7 +545,7 @@
     if(head){
       head.querySelector('[data-warm-cloth]')?.remove();
       if(p.cloth)head.append(make('path',{'data-warm-cloth':'',d:'M315 264Q305 230 331 229Q352 227 354 248Q331 240 315 264L308 284L303 280Z',fill:'#797a75',stroke:'#363632'}));
-      const tilt=p.studyWindowLook?0:p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest?facing*18:p.studyPaintShow==='look'?0:p.peerLook?facing*4:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
+      const tilt=p.studyWindowLook?0:p.peerLook?facing*4:p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest?facing*18:p.studyPaintShow==='look'?0:p.gardenNod?facing*16:p.bow?facing*26:p.gassho?facing*10:p.pose==='doze'?facing*22:p.pose==='eat'?facing*8:leaning?facing*(leaner?LEAN_HEAD:LEAN_ANSWER):['read','write','paint','gather'].includes(p.pose)?(facing*12):p.pose==='flowers'?(p.shootWatch?0:-facing*8):
         ['talk','turn'].includes(p.pose)?(facing*6):0;
       const carry=leaner?'translate('+(shear*(neck-r.y)).toFixed(1)+' 6) ':'';
       head.setAttribute('transform',lying?
@@ -1201,6 +1201,9 @@
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));
       p.studyWindowLook=p.studyBrushRest?(window.SanjoQuiet?.studyWindowLook?.(story,p,quietSecond,studyBayState)||0):0;
+      // Reuse the head-only peer pose; the resting brush and both desks stay put.
+      if(p.studyBrushRest&&!p.studyWindowLook&&!p.peerLook)
+        p.peerLook=window.SanjoQuiet?.studyPeerGlance?.(story,p,cast.people.find(q=>q.id!==p.id),quietSecond)||0;
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;

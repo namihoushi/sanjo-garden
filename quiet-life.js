@@ -289,6 +289,25 @@
     return phase>=79?-1:0;
   }
 
+  // A quiet glance at the other worker during one's own brush rest.
+  // No response, repositioning, reading of private text, or shared memory is inferred.
+  function studyPeerGlance(h,p,peer,second){
+    if(!studyBrushRest(h,p,second)||p.studyWindowLook||Math.floor(p.token/5)%2!==1||
+       !peer?.visible||peer.company||peer.amused||peer.outdoor||
+       ![peer.x,peer.y].every(Number.isFinite))return 0;
+    const bro=p.id==='bro', other=bro?'tada':'bro';
+    if(peer.id!==other||!Number.isSafeInteger(peer.token)||peer.token<=0)return 0;
+    const a=h.actors?.[bro?'直义':'尊氏'],slot=Math.floor(second/900);
+    const expected=bro?({reading:'read',sutra:'write'})[a?.id]:a?.id==='jizo'?'paint':null;
+    if(!expected||peer.pose!==expected||a.status!=='active'||a.scene!=='study'||
+       a.intent!=='project'||a.since!==peer.token||!(a.since<=slot&&a.until>slot))return 0;
+    const dx=peer.x-p.x;
+    if(Math.abs(dx)<90||Math.abs(dx)>235||Math.abs(peer.y-p.y)>45||
+       Math.sign(dx)!==(bro?-1:1))return 0;
+    const phase=(second+p.token%29+(bro?0:19))%113;
+    return phase>=79?Math.sign(dx):0;
+  }
+
   // A reader may rest the open manuscript lower for a few seconds, independently
   // of the cat or his brother. Keep the real project and page unchanged.
   function studyReadingRest(h,p,second){
@@ -480,7 +499,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
+  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);

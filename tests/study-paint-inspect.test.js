@@ -17,8 +17,8 @@ for(const dir of [-1,1]){
   assert.ok(draw('bro','paint',true,-1).includes('data-study-window-look'));
 }
 const p=read('presentation.js');
-assert.ok(p.includes("p.studyWindowLook&&!speaker?'window':p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest&&!speaker?'inspect'"));
-assert.ok(p.includes("p.studyWindowLook?0:p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest?facing*18:"));
+assert.ok(p.includes("p.studyWindowLook&&!speaker?'window':p.peerLook&&!speaker?'peer':p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest&&!speaker?'inspect'"));
+assert.ok(p.includes("p.studyWindowLook?0:p.peerLook?facing*4:p.id==='bro'&&p.pose==='paint'&&p.studyBrushRest?facing*18:"));
 assert.ok(p.includes("p.studyBrushRest,p.catWatchEar,p.studyWindowLook"));
 for(const n of ['dango.js','presentation.js']){
   const v=read('index.html').match(new RegExp(n.replace('.','\\.')+'\\?v=\\d+'))?.[0];

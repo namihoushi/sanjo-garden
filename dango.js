@@ -112,11 +112,11 @@
     const deskLook=catWatch&&(pen||book)&&Math.abs(studyCatSide)===1;
     const paintRaised=studyPaintShow==='show'&&b&&pose==='paint', paintLook=studyPaintShow==='look'&&!b&&pose==='read';
     // When not looking out the window, appraise the sheet during his own brush rest.
-    const paintInspect=b&&pose==='paint'&&studyBrushRest&&!studyWindowLook&&!paintRaised&&!deskLook;
+    const paintInspect=b&&pose==='paint'&&studyBrushRest&&!studyWindowLook&&!peerLook&&!paintRaised&&!deskLook;
     const tilt=studyWindowLook?0:paintInspect?12:paintLook?0:peerLook?4*peerLook*dir:gardenNod?12*dir:deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
     const headFacing=(b?-1:1)*(studyWindowLook?studyWindowLook*dir:peerLook?peerLook*dir:deskLook?studyCatSide*dir:1);
     const face=group(`${studyWindowLook?'data-study-window-look="" ':''}${paintInspect?'data-study-paint-inspect="" ':''}${paintLook?'data-study-paint-look="" ':''}${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
-    body+=group('class="'+(studyWindowLook||deskLook||paintLook||paintRaised||paintInspect?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
+    body+=group('class="'+(studyWindowLook||deskLook||paintLook||paintRaised||paintInspect||(peerLook&&studyBrushRest)?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
     const bookLowered=studyReadingPause&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
     const bookOffer=bookLowered&&deskLook&&studyCatOffer&&dir===1;
