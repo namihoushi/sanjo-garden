@@ -46,6 +46,7 @@ assert.equal(new Set(topics.SanjoChatTopics.map(t=>t.id)).size,topics.SanjoChatT
 const other={};new Function('window',read('content/chat-topics-claude.js'))(other);
 const all=topics.SanjoChatTopics.concat(other.SanjoChatTopics||[]);
 assert.equal(new Set(all.map(t=>t.id)).size,all.length);
-assert.ok(read('index.html').includes('content/chat-topics.js?v=59'));
-assert.ok(read('sw.js').includes('content/chat-topics.js?v=59'));
+// 缓存版本只要求不低于本话题加入时的 59，并且 index.html 与 sw.js 一致（与其他话题测试相同），后续话题升版本时不必改这里。
+const version=read('index.html').match(/content\/chat-topics\.js\?v=(\d+)/);
+assert.ok(version&&Number(version[1])>=59&&read('sw.js').includes('content/chat-topics.js?v='+version[1]));
 console.log('hearth ink fire: conditional dialogue, shared cooldown, weather independence and bedtime guards passed');
