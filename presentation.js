@@ -1235,6 +1235,14 @@
     const hearthPeer=hearthSeats&&!talker()&&!document.hidden&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&
       window.SanjoQuiet?.hearthPeerGlance?.(cast.people,quietSecond);
+    // Both seats must already have been drawn at their current anchors. Do not
+    // interrupt the 0.6s seat transition by changing a rig's pose key.
+    const hearthCuff=hearthSeats&&!talker()&&!document.hidden&&!reduced.matches&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&!window.SanjoMetaPlaying?.()&&
+      cast.people.every(p=>rigs[p.id]?.last?.scene==='robata'&&rigs[p.id].last.visible&&
+        rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&
+        rigs[p.id].animation?.playState!=='running')&&
+      window.SanjoQuiet?.hearthCuff?.(cast.people,quietSecond);
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
       p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
@@ -1257,6 +1265,7 @@
       const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
          window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
       p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers?.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
+      if(hearthCuff===p.id&&!p.catWatch&&!p.peerLook&&!p.peek&&!p.bow&&!p.gassho)p.sleeveCare=true;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
       p.studyReadingPause=!!(studyLook&&p.catWatch&&!document.hidden&&!p.studyBookShow&&!p.studyPaintShow&&
@@ -1283,7 +1292,7 @@
       // scheduler has stopped. Static scout stays static.
       p.hearthLook=!!(scene==='robata'&&winterEvening&&calm&&
         (!manualScene||liveRoom&&window.SanjoMountain?.indoor())&&
-        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.peerLook&&
+        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.peerLook&&!p.sleeveCare&&
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.hearthGlance?.(p,quietSecond));
