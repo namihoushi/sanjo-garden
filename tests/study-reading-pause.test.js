@@ -50,6 +50,6 @@ assert.ok(render({pose:'read',studyReadingPause:true}).includes('book 23 -36'));
 assert.ok(render({pose:'read',studyReadingPause:true}).includes('data-study-reading-pause'));
 assert.ok(!render({pose:'read'}).includes('data-study-reading-pause'));
 assert.ok(!render({pose:'read',studyReadingPause:true,studyBookShow:true}).includes('data-study-reading-pause'));
-for(const s of ['studyLook&&p.catWatch&&!document.hidden','!p.studyBookShow&&!p.studyPaintShow','studyReadingPause?.(story,p,cat,quietSecond)','p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest','p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook);'])assert.ok(src.includes(s),s);
+for(const s of ['studyLook&&p.catWatch&&!document.hidden','!p.studyBookShow&&!p.studyPaintShow','studyReadingPause?.(story,p,cat,quietSecond)','p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest','p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide);'])assert.ok(src.includes(s),s);
 for(const [,url] of read('index.html').matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(read('sw.js').includes("'"+url+"'"),url);
 console.log('reader pause: live anchor, independent choice, both renderers and restoration passed');
