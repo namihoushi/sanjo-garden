@@ -28,8 +28,8 @@ for(const dir of [-1,1]){
 const src=read('presentation.js');
 assert.ok(src.includes('p.studyReadingAdjust=false;'));
 assert.ok(src.includes('p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAdjust?.(story,p,quietSecond)'));
-assert.ok(src.includes('p.catNapShape,p.studyReadingAdjust].join'));
-assert.ok(src.includes('p.studyWindowLook,p.studyReadingAdjust);'));
+assert.ok(src.includes('p.catNapShape,p.studyReadingAdjust,p.hearthLook].join'));
+assert.ok(src.includes('p.studyWindowLook,p.studyReadingAdjust,p.hearthLook);'));
 assert.ok(src.includes('data-study-reading-adjust="" transform="rotate('));
 // Exercise the production scroll read branch with its rendering primitives stubbed.
 const start=src.indexOf("    else if(p.pose==='read'){"),end=src.indexOf("    else if(p.pose==='paint'",start);
