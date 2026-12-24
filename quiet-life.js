@@ -443,6 +443,23 @@
     return Math.floor(cycle/4)%2===0?'tada':'bro';
   }
 
+  // A real floor nap catches one brother's attention; the other may follow.
+  // Pure presentation cue, with no changes to the cat, their seats or history.
+  function hearthCatAttention(people,cat,second){
+    if(people?.length!==2||!Number.isSafeInteger(second)||second<0||
+       !cat?.visible||cat.action!=='sleep'||cat.x!==632||cat.y!==412)return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    if(![bro,tada].every(p=>p?.visible&&!p.company&&!p.amused&&!p.outdoor&&
+       p.pose==='sit'&&p.toward===-1&&[p.x,p.y].every(Number.isFinite)))return null;
+    if(bro.x!==574||bro.y!==374||tada.x!==704||tada.y!==350)return null;
+    const clock=second+Math.floor(second/900)%29,cycle=Math.floor(clock/113),phase=clock%113;
+    if(cycle%3!==1)return null;
+    const first=cycle%2===0?'tada':'bro',other=first==='bro'?'tada':'bro',cue={};
+    if(phase>=99&&phase<105)cue[first]=first==='bro'?1:-1;
+    if(cycle%4!==1&&phase>=103&&phase<110)cue[other]=other==='bro'?1:-1;
+    return Object.keys(cue).length?cue:null;
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -590,7 +607,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,hearthCuff,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
+  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,hearthCuff,hearthCatAttention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
