@@ -46,5 +46,5 @@ assert.ok(!draw({pose:'read',studyCatOffer:true}).includes('data-study-cat-offer
 assert.ok(!draw({pose:'read',studyReadingPause:true,studyCatOffer:true,studyBookShow:true}).includes('data-study-cat-offer'));
 assert.ok(src.includes('p.studyCatOffer=!!(p.studyReadingPause&&'));
 assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest'));
-assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust);'));
+assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook);'));
 console.log('study cat offer: live visitor, rare short beat, no mutation, both rigs, restoration passed');
