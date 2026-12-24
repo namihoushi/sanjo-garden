@@ -1214,8 +1214,10 @@
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
       cast.people.some(p=>p.id==='bro'&&p.pose==='paint'&&p.toward===-1)&&window.SanjoChat?.studyPaintShow?.();
     // The alternate seating has already been projected. Reuse the head-only
-    // peer rig, never the close-contact or movement rigs.
-    const hearthPeer=hearthSeats&&!voice&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
+    // peer rig, never the close-contact or movement rigs. Live winter rooms can
+    // have interrupted life actors; the seat gate already excludes static browsing.
+    // Use the actual subtitle speaker, as for the other hearth gestures.
+    const hearthPeer=hearthSeats&&!talker()&&!document.hidden&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&
       window.SanjoQuiet?.hearthPeerGlance?.(cast.people,quietSecond);
     for(const p of cast.people){
