@@ -791,8 +791,7 @@
     hit.append(button);
   }
   function catNote(){
-    const action=rigs.cat.last?.pose;
-    return ({sleep:'猫把尾巴拢在身旁，正睡得安稳。',watch:'猫伏着，听廊外的动静。',stretch:'猫把前爪往前伸了伸。',pounce:'猫正留意脚边的落叶。',near:'猫挨着人坐了一会儿。',paw:'猫自己伸出前爪，拨了拨身边的空气。'})[action] || '白底黑褐斑的猫系着红首綱。';
+    return M.catInspectionNote(rigs.cat.last);
   }
 
   function syncTargets(scene,state,cast){
@@ -807,6 +806,7 @@
     if(key!==lastHit){
       lastHit=key;
       if(inspected&&!sites[inspected])clearInspection();
+      if(inspected==='cat'&&sites.cat)camera(sites.cat);
       // Preserve keyboard focus across geometry updates of other objects.
       const existing=new Map([...hit.children].map(n=>[n.getAttribute('aria-label'),n]));
       for(const [name,rect] of Object.entries(sites)){
@@ -816,6 +816,12 @@
         else target(name,rect);
       }
       for(const old of existing.values())old.remove();
+    }
+    // While the close-up is open, describe the current rendered pose, including
+    // brief autonomous gestures. Do not repeatedly announce unchanged text.
+    if(inspected==='cat'&&sites.cat){
+      const note=catNote();
+      if(label.textContent!==note)label.textContent=note;
     }
   }
 
