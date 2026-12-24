@@ -43,7 +43,7 @@ const p=read('presentation.js'),fig=read('figures.js');
 assert.ok(fig.includes('M291 360Q286 346 296 340L294 328L304 336'));
 assert.ok(p.includes("p.pose==='watch'?p.catWatchEar:0"));
 assert.ok(p.includes("p.studyBrushRest,p.catWatchEar,p.studyWindowLook"));
-assert.ok(p.includes('catWatchEar=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat'));
+assert.ok(p.includes('catWatchEar=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat'));
 assert.ok(p.includes('L289 331L304 336')&&p.includes('L329 331L324 342'));
 assert.ok(p.includes('data-cat-ear-patch')&&p.includes('data-cat-head-outline'));
 for(const name of ['quiet-life.js','presentation.js','dango.js']){

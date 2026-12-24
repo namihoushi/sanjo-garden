@@ -26,7 +26,7 @@ LEAVE = '''()=>{const b=[...document.querySelectorAll('button')].find(x=>/全景
 DESK = """m=>{s.away={};s.story=null;s.storyCaption='';const h=s.livingHistory;
   h.actors={'尊氏':{id:'jizo',scene:'study',status:'active'},'直义':{id:'reading',scene:'study',status:'active'}};
   h.quiet={...(h.quiet||{}),papers:{bro:{kind:'jizo',step:3},tada:{kind:'reading',step:2}},margin:m};
-  SanjoPresentation.openScene('study');paint()}"""
+  paint()}"""
 TIMES = ['2026-12-23T10:00:00+09:00', '2027-01-13T13:05:00+09:00', '2027-04-02T06:20:00+09:00',
          '2027-07-20T18:40:00+09:00', '2027-10-15T22:30:00+09:00']
 
@@ -61,10 +61,44 @@ async def main():
                 # without errors; leave-margin must show the moved inkstone, and the later courtesy must retain it.
                 desk = []
                 if await pg.evaluate(ENTER, 'study'):
+                    # A real map-room entry must keep the camera pinned without disabling live selectors.
+                    await pg.evaluate(DESK, None)
+                    live = await pg.evaluate("""()=>{let calls=0;const fn=SanjoQuiet.deskMarginMotion;
+                      SanjoQuiet.deskMarginMotion=(...args)=>{calls++;return fn(...args)};
+                      try {paint();const roomLive=!SanjoPresentation.browsing()&&SanjoPresentation.scene()==='study'&&calls>0;
+                        calls=0;SanjoPresentation.openScene('study');
+                        const staticScout=SanjoPresentation.browsing()&&calls===0;
+                        calls=0;SanjoPresentation.openScene('study',{follow:true});
+                        const resumed=!SanjoPresentation.browsing()&&calls>0;
+                        return [roomLive,staticScout,resumed];
+                      } finally {SanjoQuiet.deskMarginMotion=fn}}""")
+                    if live != [True, True, True]:
+                        failures.append(f'{t} {style}: room live gate {live}')
                     for margin in [None, 'bro', 'tada']:
                         await pg.evaluate(DESK, margin)
                         await run(2500)
                         desk.append(await pg.evaluate("document.querySelectorAll('#quietDesk [data-inkstone]').length"))
+                    if t == TIMES[0] and style == 'scroll':
+                        # Real map entry to an empty hearth must not leak invitations or replies.
+                        await pg.evaluate(LEAVE)
+                        if not await pg.evaluate(ENTER, 'robata'):
+                            failures.append('invitation regression: hearth not entered')
+                        else:
+                            voices = await pg.evaluate("""()=>{const h=s.livingHistory;
+                              const saved={actors:h.actors,invitation:h.invitation,response:h.response,scene:s.scene,manual};
+                              const lines=[];
+                              try {
+                                manual=0;s.scene=['',''];h.actors={'尊氏':{id:'jizo',scene:'study',status:'active'},'直义':{id:'reading',scene:'study',status:'active'}};
+                                for(const accepted of [undefined,true,false]){
+                                  h.invitation=accepted===undefined?{from:'尊氏',id:'tea',slot:Math.floor(simMs()/SanjoLife.SLOT)}:null;
+                                  h.response=accepted===undefined?null:{from:'直义',accepted,slot:Math.floor(simMs()/SanjoLife.SLOT)};
+                                  paint();lines.push(document.getElementById('dialog').textContent);
+                                }
+                                return {live:!SanjoPresentation.browsing(),room:SanjoPresentation.scene(),lines};
+                              } finally {h.actors=saved.actors;h.invitation=saved.invitation;h.response=saved.response;s.scene=saved.scene;manual=saved.manual;paint()}
+                            }""")
+                            if not voices['live'] or voices['room'] != 'robata' or any('尊氏 ·' in line or '直義 ·' in line for line in voices['lines']):
+                                failures.append(f'invitation regression: {voices}')
                     await pg.evaluate(LEAVE)
                     await run(2000)
                 if desk != [0, 1, 1]:

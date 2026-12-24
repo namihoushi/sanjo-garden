@@ -62,6 +62,6 @@ for(const mode of [false,true]){
     assert.ok(!Object.hasOwn(r.actor.attrs,'data-study-cat-curious'));
   }
 }
-assert.ok(src.includes("scene==='study'&&!catPawBeat&&cast.people.some"));
+assert.ok(src.includes("scene==='study'&&!catPawBeat&&!isBrowsing()&&SanjoLife.visible(s)&&cast.people.some"));
 assert.ok(src.includes('studyCatCuriosity?.(story,p,cat,quietSecond)'));
 console.log('study cat curiosity: optional independent response, fixed floor, both rigs and restoration passed');

@@ -412,7 +412,10 @@
   // the bay's paper panels: map-light.js keeps them right on the scene art, under the shoji light and the plum shadow
   const bayPaper=make('g',{id:'studyBayPaper','pointer-events':'none'});
   stage.insertBefore(bayPaper,bay);
-  let inspected=null, manualScene='', watching=false;
+  let inspected=null, manualScene='', liveRoom=false, watching=false;
+  // A pinned room is a live window, not the legacy static scene scout.
+  // Retain static browsing behavior when autonomous life is suspended.
+  const isBrowsing=()=>Boolean(manualScene)&&(!liveRoom||!SanjoLife.visible(s));
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
   let liveDeskDetail=null;
@@ -452,7 +455,7 @@
     if(on)window.scrollTo({top:0,behavior:'instant'});
   }
   scout.addEventListener('change',()=>{
-    manualScene=scout.value;clearInspection();paint();
+    liveRoom=false;manualScene=scout.value;liveDeskDetail=null;clearInspection();paint();
   });
   full.addEventListener('click',clearInspection);
   pure.addEventListener('click',()=>setWatching(!watching));
@@ -460,12 +463,12 @@
     if(event.key==='Escape'){
       if(inspected)clearInspection();
       else if(watching)setWatching(false);
-      else if(manualScene){manualScene='';scout.value='';paint();}
+      else if(manualScene){manualScene='';liveRoom=false;liveDeskDetail=null;scout.value='';paint();}
     }
   });
   document.getElementById('livingViews')?.addEventListener('click',event=>{
     if(!event.target.closest('button'))return;
-    manualScene='';scout.value='';clearInspection();paint();
+    manualScene='';liveRoom=false;liveDeskDetail=null;scout.value='';clearInspection();paint();
   });
 
   const STAND_LIFT=92;
@@ -914,7 +917,7 @@
     if(scene==='study'&&window.SanjoQuiet){
       const detail=SanjoQuiet.detail(s.livingHistory);
       detail.slide=detail.slide&&!s.story&&SanjoLife.visible(s);
-      const live=!manualScene&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s);
+      const live=!isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s);
       const marginMotion=live?SanjoQuiet.deskMarginMotion(s.livingHistory,liveDeskDetail,detail):[];
       liveDeskDetail=live?detail:null;
       const key=JSON.stringify(detail);
@@ -950,7 +953,7 @@
     const event=s.livingHistory?.recent?.at(-1);
     const cue=event && ['plum-branch','waka-exchange','show-plum'].includes(event.id) &&
       simMs()-event.slot*SanjoLife.SLOT<24000?(event.participants?.[0]==='尊氏'?'bro':'tada'):null;
-    const cast=M.layout(scene,s,{browse:!!manualScene,speaker:manualScene?null:talker(),cue});
+    const cast=M.layout(scene,s,{browse:!!manualScene,speaker:isBrowsing()?null:talker(),cue});
     if(window.SanjoMountain?.indoor() && !SanjoLife.visible(s)){
       const occupants=window.SanjoMountainModel.cast(s,garden());
       for(const person of cast.people)
@@ -1011,7 +1014,7 @@
       cast.people.length===2&&cast.people.every(p=>p.visible)&&
       !talker()&&window.SanjoCompanionship.afterPlay(s,garden());
     // Optional smile-only reply; neither resting pose nor anchor changes.
-    const quietSmile=scene==='veranda'&&calm&&!winterReading&&!manualScene&&!talker()&&
+    const quietSmile=scene==='veranda'&&calm&&!winterReading&&!isBrowsing()&&!talker()&&
       SanjoLife.visible(s)&&!window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.length===2&&cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&p.pose==='sit')&&
       window.SanjoCompanionship.quietPlaySmile(s,garden(),simMs());
@@ -1096,13 +1099,13 @@
       !window.SanjoHistoricalPlaying?.()&&
       window.SanjoQuiet?.verandaNapSeat?.(story,cast,Math.floor(simMs()/900000));
     if(napSeat)Object.assign(cat,napSeat);
-    const voice=manualScene?null:talker();
-    const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&SanjoLife.visible(s)&&
+    const voice=isBrowsing()?null:talker();
+    const pawBeat=scene==='veranda'&&!daily&&!winterReading&&!voice&&!isBrowsing()&&SanjoLife.visible(s)&&
       cat.visible&&cast.people.some(p=>p.visible&&!p.company&&cat.x-p.x>=42&&cat.x-p.x<=82&&Math.abs(cat.y-p.y)<=25)&&
       window.SanjoCompanionship.catPaw(s,light);
     // Only a visibly drawn paw beat can prompt this optional response.
     const soloCat=scene==='veranda'&&calm&&(!daily||verandaPaperClear)&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&
-      !manualScene&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)&&
+      !isBrowsing()&&!reduced.matches&&!s.story&&!s.storyCaption&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       window.SanjoCompanionship.soloCatCue(s,light,cast.people,cat,simMs());
     const observer=soloCat?.observer||(pawBeat&&!reduced.matches?
@@ -1111,7 +1114,7 @@
     const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       M.shootCue(scene,story,light,liveCaption,cast.people);
-    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&!manualScene&&
+    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&!isBrowsing()&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       M.sketchCue(scene,story,light,simMs(),cast.people);
@@ -1122,10 +1125,10 @@
     // without interrupting the other worker or the cat's sleep.
     const quietSecond=Math.floor(simMs()/1000);
     const studyVisitLook=scene==='study'&&cast.people.some(p=>window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
-    const studyCatLook=(studyNapSeated||studyVisitLook)&&calm&&!voice&&!manualScene&&!reduced.matches&&
+    const studyCatLook=(studyNapSeated||studyVisitLook)&&calm&&!voice&&!isBrowsing()&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.();
-    const greeting=calm&&!voice&&!manualScene&&!reduced.matches&&
+    const greeting=calm&&!voice&&!isBrowsing()&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       (M.pathGreeting(scene,story,light,simMs(),cast.people)||
@@ -1133,28 +1136,28 @@
     if(greeting)for(const p of cast.people)Object.assign(p,greeting[p.id]);
     // A real, independently watching cat can draw staggered attention.
     // Do not replace an existing scene, custom face, or the reduced-motion choice.
-    const sharedCat=quietCatLook&&!manualScene&&!window.SanjoFestivalPlaying?.()&&
+    const sharedCat=quietCatLook&&!isBrowsing()&&!window.SanjoFestivalPlaying?.()&&
       !window.SanjoHistoricalPlaying?.()&&cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.sharedCatAttention(s,light,cast.people,cat,simMs());
     // Keep standing garden appreciation separate from seated companionship.
     const gardenNod=scene==='veranda'&&calm&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
-      !sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+      !sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.gardenNod(s,light,cast.people,simMs());
-    const peerLook=scene==='veranda'&&calm&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
-      !sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+    const peerLook=!sharedCat&&!gardenNod&&scene==='veranda'&&calm&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
+      !sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.gardenPeerLook(s,light,cast.people,simMs());
     const sleeveCare=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
-      !sketchView&&!voice&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+      !sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       window.SanjoCompanionship.gardenSleeve(s,light,cast.people,simMs());
     // Only a live accepted offer may borrow the existing close-seat rig.
     const acceptedHelper=scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!smileBeat&&!pawBeat&&
-      !shootWatch&&!sketchView&&!manualScene&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
+      !shootWatch&&!sketchView&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       cast.people.every(p=>![p.pose,'turn'].some(pose=>['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
       window.SanjoChat?.acceptedSleeveHelp?.();
     const helpPhase=acceptedHelper&&window.SanjoChat?.acceptedSleeveHelpPhase?.();
@@ -1165,12 +1168,12 @@
     const help=sleeveContinuity(helpToken==null?null:helpToken+':'+D.on,helpPhase,performance.now())?helpCandidate:null;
     if(help)for(const p of cast.people)Object.assign(p,help[p.id]);
     // Keep the book in its reader's hands, without moving either worker or the cat.
-    const studyBookShow=scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
+    const studyBookShow=scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
       !greeting&&!sketchView&&SanjoLife.visible(s)&&cast.people.length===2&&
       cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
       cast.people.some(p=>p.id==='bro'&&p.pose==='paint')&&window.SanjoChat?.studyBookShow?.();
-    const studyPaintShow=scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
+    const studyPaintShow=scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
       !greeting&&!sketchView&&!studyCatLook&&!studyBookShow&&SanjoLife.visible(s)&&cast.people.length===2&&
       cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
@@ -1191,9 +1194,9 @@
       // (both down in the garden) the hand would land on his brother's sleeve, so then they only look.
       p.shootPoint=!!shootWatch&&p.id==='tada'&&!cast.people.some(q=>q.id==='bro'&&q.pose==='flowers'&&q.x>p.x&&q.x<SHOOT[0]);
       const sleepyLook=quietCatLook&&window.SanjoQuiet?.sleepingCatObserver?.(p,cast.people.find(q=>q.id!==p.id),cat,quietSecond);
-      const vacantSeatLook=napSeat&&quietCatLook&&!manualScene&&!document.hidden&&
+      const vacantSeatLook=napSeat&&quietCatLook&&!isBrowsing()&&!document.hidden&&
         window.SanjoQuiet?.verandaNapObserver?.(p,cat,quietSecond);
-      const curiousLook=!sharedCat&&quietCatLook&&!manualScene&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
+      const curiousLook=!sharedCat&&quietCatLook&&!isBrowsing()&&window.SanjoQuiet?.watchingCatObserver?.(p,cat,quietSecond);
       const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
          window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
       p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers?.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
@@ -1205,14 +1208,14 @@
       p.studyCatOffer=!!(p.studyReadingPause&&window.SanjoQuiet?.studyCatOffer?.(story,p,cat,quietSecond));
       // Reuse the open-book pose for an independent reading pause; never offer a hand to an absent cat.
       p.studyReadingAdjust=false;
-      if(!p.studyReadingPause&&scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&
+      if(!p.studyReadingPause&&scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
          !voice&&!greeting&&!help&&SanjoLife.visible(s)&&
          !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))
       {
         p.studyReadingPause=!!window.SanjoQuiet?.studyReadingRest?.(story,p,quietSecond);
         p.studyReadingAdjust=p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAdjust?.(story,p,quietSecond);
       }
-      p.studyBrushRest=!!(scene==='study'&&calm&&!manualScene&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
+      p.studyBrushRest=!!(scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));
       p.studyWindowLook=p.studyBrushRest?(window.SanjoQuiet?.studyWindowLook?.(story,p,quietSecond,studyBayState)||0):0;
@@ -1223,13 +1226,13 @@
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
-    const studyCatCurious=scene==='study'&&!catPawBeat&&cast.people.some(p=>
+    const studyCatCurious=scene==='study'&&!catPawBeat&&!isBrowsing()&&SanjoLife.visible(s)&&cast.people.some(p=>
       window.SanjoQuiet?.studyCatCuriosity?.(story,p,cat,quietSecond));
-    const catNapShape=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat&&
+    const catNapShape=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat&&
       !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       window.SanjoQuiet?.catNapShape?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond,!!napSeat);
-    const catWatchEar=calm&&!manualScene&&!reduced.matches&&!document.hidden&&!catPawBeat&&
+    const catWatchEar=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat&&
       !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       window.SanjoQuiet?.catWatchEar?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond);
@@ -1256,11 +1259,13 @@
 
   window.SanjoPresentation={
     follow,
-    browsing:()=>Boolean(manualScene),
+    browsing:isBrowsing,
     scene:()=>manualScene,
-    openScene(scene){
+    openScene(scene,{follow=false}={}){
       if(scene && !Object.hasOwn(M.spaces,scene))return;
       manualScene=scene || '';
+      liveRoom=!!manualScene&&follow===true;
+      liveDeskDetail=null;
       scout.value=manualScene;
       clearInspection();
       paint();

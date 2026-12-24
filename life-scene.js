@@ -96,7 +96,9 @@
         brother?['よかろう。','好啊。']:['ええ、兄上。','好，兄长。']:
         brother?['今は手が離せぬ。また後でな。','我现在腾不出手，晚些吧。']:
           ['兄上、今は手が離せませぬ。','兄长，我现在腾不出手。'];
-      if (line) document.getElementById('dialog').textContent=(brother?'尊氏':'直義')+' · '+line[0]+' / '+line[1];
+      // A pinned live room can be different from the brothers' actual location.
+      // Responses use the responder as `from`, not the original inviter.
+      if (line && h.actors?.[from]?.scene===scene) document.getElementById('dialog').textContent=(brother?'尊氏':'直義')+' · '+line[0]+' / '+line[1];
     }
     const lines = Object.entries(h.actors).map(([who,actor])=>{
       const name=SanjoLife.projects.find(p=>p.id===actor.id)?.name || SanjoLife.ordinary[actor.id]?.name;

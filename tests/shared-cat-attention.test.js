@@ -35,7 +35,7 @@ for(const id of ['bro','tada'])for(const patch of [{visible:false},{company:'lea
 for(const name of ['尊氏','直义'])for(const patch of [{status:'idle'},{scene:'study'},{id:'tea'},{intent:'join'},{until:s.livingHistory.cursor}])assert.equal(at({livingHistory:{...s.livingHistory,actors:{...s.livingHistory.actors,[name]:{...s.livingHistory.actors[name],...patch}}}}),null);
 const src=read('presentation.js');
 const gate=require('./source-shape').statement(src,'    const sharedCat=');
-const call=new Function('quietCatLook','manualScene','window','cast','artwork','s','light','cat','simMs',gate+'\nreturn sharedCat;');
+const call=new Function('quietCatLook','browsing','window','cast','artwork','s','light','cat','simMs','const isBrowsing=()=>browsing;\n'+gate+'\nreturn sharedCat;');
 for(const block of ['none','manual','quiet','festival','historical','art']){
  const win={SanjoCompanionship:C,SanjoFestivalPlaying:()=>block==='festival',SanjoHistoricalPlaying:()=>block==='historical'};
  const art=block==='art'?{bro:{[people.find(p=>p.id==='bro').pose]:{expression:'custom'}}}:{};

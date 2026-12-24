@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path');
 const C=require('../companionship.js'), M=require('../stage-model.js'), Inner=require('../inner-life.js'), Everyday=require('../everyday.js');
 const source=fs.readFileSync(path.join(__dirname,'../presentation.js'),'utf8');
 const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j);};
-const render=new Function('scene','s','story','cast','cat','light','simMs','garden','SanjoInner','SanjoEveryday','SanjoLife','window','manualScene','reduced','winterReading','smileBeat','calm','talker','studyNapSeated','water',
- part('    const paperProps=','    if(dailyProps.lastMarkup')+
+const render=new Function('scene','s','story','cast','cat','light','simMs','garden','SanjoInner','SanjoEveryday','SanjoLife','window','browsing','reduced','winterReading','smileBeat','calm','talker','studyNapSeated','water',
+ 'const isBrowsing=()=>browsing;\n'+part('    const paperProps=','    if(dailyProps.lastMarkup')+
  part('    const friend=story?.quiet?.cat;','    const observer=soloCat')+
  '\nreturn {soloCat,verandaPaperClear,cat};');
 const g={period:'morning',minutes:481,date:'2026-12-21',weather:{kind:'clear'},season:{name:'冬'}};

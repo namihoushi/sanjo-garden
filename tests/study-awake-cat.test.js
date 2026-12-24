@@ -40,7 +40,7 @@ for(const change of [
 const f=fixture();assert.equal(check(f,NaN),false);
 const src=fs.readFileSync(path.join(__dirname,'..','presentation.js'),'utf8');
 assert.ok(src.indexOf('const studyVisitLook=')>src.indexOf('if(daily&&!studyNapSeated'));
-assert.ok(src.includes('const studyCatLook=(studyNapSeated||studyVisitLook)&&calm&&!voice&&!manualScene&&!reduced.matches'));
+assert.ok(src.includes('const studyCatLook=(studyNapSeated||studyVisitLook)&&calm&&!voice&&!isBrowsing()&&!reduced.matches'));
 assert.ok(src.includes('studyVisitObserver?.(story,p,cat,quietSecond)'));
 assert.ok(src.includes('studyLook&&p.catWatch&&!document.hidden'));
 assert.ok(src.includes('!p.studyBookShow&&!p.studyPaintShow'));
