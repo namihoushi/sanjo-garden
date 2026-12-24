@@ -81,6 +81,31 @@
       action:autonomous?cat?.action:'sleep',x:cx,y:cy,scale},shared};
   }
 
+  // A short alternate seating arrangement on wet winter evenings. The inner
+  // seat is the existing, browser-checked brother's cushion; the outer seat
+  // is deliberately well clear of the fire and the other seated figure.
+  // This is a projection only: no actor, cat, activity or save is modified.
+  const hearthOuterSeat=Object.freeze([704,350,.75]);
+  function hearthSideSeats(g,cast){
+    if(g?.period!=='night'||!Number.isFinite(g.minutes)||g.minutes<1170||g.minutes>=1185||
+       !['rain','snow'].includes(g.weather?.kind)||cast?.people?.length!==2)return null;
+    const bro=cast.people.find(p=>p.id==='bro'),tada=cast.people.find(p=>p.id==='tada');
+    if(![bro,tada].every(p=>p?.visible&&!p.company&&!p.outdoor&&
+       ['sit','talk','turn'].includes(p.pose)))return null;
+    // Keep the normal arrangement if a cat is active or seeking someone's
+    // side. A sleeping cat at the original floor anchor stays untouched.
+    const cat=cast.cat;
+    if(cat?.visible&&(cat.action!=='sleep'||cat.x!==spaces.robata.cat[0]||cat.y!==spaces.robata.cat[1]))return null;
+    if(bro.x!==spaces.robata.bro[0]||bro.y!==spaces.robata.bro[1]||
+       tada.x!==spaces.robata.tada[0]||tada.y!==spaces.robata.tada[1])return null;
+    return {tada:{x:hearthOuterSeat[0],y:hearthOuterSeat[1],scale:hearthOuterSeat[2],toward:-1}};
+  }
+  // Do not interpolate a seating change across the hot hearth.
+  function hearthSeatCrossing(scene,old,p){
+    return scene==='robata'&&p?.id==='tada'&&Number.isFinite(old?.x)&&Number.isFinite(p.x)&&
+      (old.x<278&&p.x>522||old.x>522&&p.x<278);
+  }
+
   // A one-off visual greeting when two independent walks actually overlap.
   // No event, invitation, movement of the anchors or memory is manufactured.
   function pathGreeting(scene,h,g,ms,people){
@@ -204,7 +229,7 @@
     }
   }
 
-  const api={catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
