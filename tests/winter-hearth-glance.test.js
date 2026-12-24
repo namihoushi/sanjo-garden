@@ -39,7 +39,7 @@ assert.ok(p.includes("scene==='robata'&&winterEvening&&calm"));
 assert.ok(p.includes('(!manualScene||liveRoom&&window.SanjoMountain?.indoor())'));
 assert.ok(p.includes('!talker()&&!document.hidden&&!reduced.matches&&!p.catWatch'));
 assert.ok(p.includes("p.hearthLook&&!speaker?'hearth'"));
-assert.ok(p.includes('p.studyReadingAdjust,p.hearthLook);'));
+assert.ok(p.includes('p.studyReadingAdjust,p.hearthLook,'));
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
   const version=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
   assert.ok(version&&read('sw.js').includes(version));

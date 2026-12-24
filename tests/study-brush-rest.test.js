@@ -36,7 +36,7 @@ const src=read('presentation.js');
 assert.ok(src.includes('window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond)'));
 assert.ok(src.includes('!isBrowsing()&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help'));
 assert.ok(src.includes("p.studyCatOffer,p.studyBrushRest")&&/const key=\[[^\n]*p\.studyWindowLook[^\n]*\]\.join/.test(src));
-assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook);'));
+assert.ok(src.includes('p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook,'));
 assert.ok(src.includes("prop('paper',near,-10)+'<g data-study-brush-rest"));
 const html=read('index.html'),sw=read('sw.js');
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
@@ -86,7 +86,7 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
 assert.ok(src.includes('studyBayState=state;'));
 assert.ok(src.includes('p.studyWindowLook=p.studyBrushRest?'));
 assert.ok(src.includes('studyWindowLook?.(story,p,quietSecond,studyBayState)'));
-assert.ok(src.includes("const tilt=p.hearthLook?facing*10:p.studyWindowLook?0:"));
+assert.ok(src.includes("p.hearthLook?facing*10:p.studyWindowLook?0:"));
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':"));
-assert.ok(src.includes('(p.studyWindowLook||p.peerLook)!==p.toward'));
+assert.ok(src.includes('p.studyWindowLook||p.peerLook)!==p.toward'));
 console.log('study window glance passed');
