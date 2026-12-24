@@ -46,7 +46,9 @@
   // The winter evening cast is seated even when the legacy pose says sleep.
   function winterHearth(g) {
     const M=window.SanjoMountainModel;
-    return !!M?.winterEvening(s,g) && ['bro','tada'].every(id=>M.cast(s,g).some(p=>p.id===id && p.zone==='robata' && p.pose==='sit' && !p.away));
+    if (!M?.winterEvening?.(s,g)) return false;
+    const cast=M.cast(s,g);
+    return ['bro','tada'].every(id=>cast.some(p=>p.id===id && p.zone==='robata' && p.pose==='sit' && !p.away));
   }
   function asleep() {
     const g = garden(), company = window.SanjoCompanionship?.current(s, g);
