@@ -185,7 +185,25 @@
     return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?inkMotifs[subject]:
       'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1';
   }
-  const api={spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  // Inspect the displayed cat, not an inferred sound, object or intention.
+  // No clock, random draw, interaction or save mutation is involved.
+  function catInspectionNote(cat){
+    if(!cat?.visible)return '这会儿猫不在眼前。';
+    switch(cat.pose){
+      case 'sleep':
+        if(cat.catNapShape==='scale(.92 1)')return '猫蜷成一团，仍睡得安稳。';
+        if(cat.catNapShape==='scale(1.04 .91)')return '猫睡得舒展，身子伏得低低的。';
+        return cat.scene==='robata'?'猫在炉旁睡着，尾巴拢在身边。':'猫把尾巴拢在身旁，正睡得安稳。';
+      case 'watch':return cat.catWatchEar?'猫伏着，一只耳朵微微转了转。':'猫伏着，静静望着前方。';
+      case 'stretch':return '猫把前爪往前伸了伸。';
+      case 'pounce':return '猫身子压低，微微向前倾。';
+      case 'near':return '猫在这里坐着，尚未起身。';
+      case 'paw':return '猫自己伸出前爪，拨了拨身边的空气。';
+      default:return '白底黑褐斑的猫系着红首綱。';
+    }
+  }
+
+  const api={catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
