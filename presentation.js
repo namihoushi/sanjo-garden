@@ -991,6 +991,14 @@
       simMs()-event.slot*SanjoLife.SLOT<24000?(event.participants?.[0]==='尊氏'?'bro':'tada'):null;
     const cast=M.layout(scene,s,{browse:!!manualScene,speaker:isBrowsing()?null:talker(),cue});
     const winterEvening=window.SanjoMountainModel?.winterEvening(s,garden());
+    // Night actors are interrupted, so layout's legacy fallback cannot locate
+    // the cat in a pinned live room. Use the same animal state as the map.
+    // Static scouting remains static; no animal or save is altered here.
+    if(winterEvening && (!manualScene || liveRoom&&window.SanjoMountain?.indoor())){
+      const animal=s.livingHistory?.garden?.cat;
+      cast.cat.visible=!s.away?.cat&&(animal?.scene||'veranda')===scene;
+      cast.cat.action=animal?.action||'sleep';
+    }
     if((window.SanjoMountain?.indoor() && !SanjoLife.visible(s)) ||
        (winterEvening && (!manualScene || window.SanjoMountain?.indoor()))){
       const occupants=window.SanjoMountainModel.cast(s,garden());
