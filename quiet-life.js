@@ -428,6 +428,21 @@
     return Object.keys(cue).length?cue:null;
   }
 
+  // A brief, independent adjustment of one's own cuff on the adjacent hearth seats.
+  // No contact or response is requested; leave the peer and the cat in place.
+  function hearthCuff(people,second){
+    if(people?.length!==2||!Number.isSafeInteger(second)||second<0)return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    if(![bro,tada].every(p=>p?.visible&&!p.company&&!p.amused&&!p.outdoor&&
+       p.pose==='sit'&&p.toward===-1&&[p.x,p.y].every(Number.isFinite)))return null;
+    if(bro.x<550||bro.x>610||tada.x<670||tada.x>730||
+       tada.x-bro.x<110||tada.x-bro.x>160||Math.abs(tada.y-bro.y)>35)return null;
+    const clock=second+Math.floor(second/900)%29;
+    const cycle=Math.floor(clock/113),phase=clock%113;
+    if(cycle%4!==1||phase<58||phase>=64)return null;
+    return Math.floor(cycle/4)%2===0?'tada':'bro';
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -575,7 +590,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
+  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,hearthCuff,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
