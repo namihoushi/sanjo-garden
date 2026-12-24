@@ -1203,12 +1203,17 @@
       cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       cast.people.some(p=>p.id==='tada'&&p.pose==='read'&&p.toward===1)&&
       cast.people.some(p=>p.id==='bro'&&p.pose==='paint'&&p.toward===-1)&&window.SanjoChat?.studyPaintShow?.();
+    // The alternate seating has already been projected. Reuse the head-only
+    // peer rig, never the close-contact or movement rigs.
+    const hearthPeer=hearthSeats&&!voice&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
+      !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&
+      window.SanjoQuiet?.hearthPeerGlance?.(cast.people,quietSecond);
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
       p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
       p.sleeveCare=p.id===sleeveCare;
       p.gardenNod=p.id===gardenNod;
-      p.peerLook=peerLook?.observers?.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):0;
+      p.peerLook=peerLook?.observers?.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):hearthPeer?.[p.id]||0;
       p.sketchView=sketchView?(p.id==='tada'?'show':'look'):'';
       p.sketchSubject=sketchSubject;
       p.shootWatch=!!shootWatch;
@@ -1251,13 +1256,13 @@
       // scheduler has stopped. Static scout stays static.
       p.hearthLook=!!(scene==='robata'&&winterEvening&&calm&&
         (!manualScene||liveRoom&&window.SanjoMountain?.indoor())&&
-        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&
+        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.peerLook&&
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.hearthGlance?.(p,quietSecond));
       p.hearthWarm=!!(scene==='robata'&&winterEvening&&calm&&
         (!manualScene||liveRoom&&window.SanjoMountain?.indoor())&&
-        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.hearthLook&&
+        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.hearthLook&&!p.peerLook&&
         !p.sleeveCare&&!p.peek&&!p.bow&&!p.gassho&&
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
