@@ -1291,9 +1291,8 @@
     }else if(scene!==lastFurniture){
       lastFurniture=scene;
       furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
-        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':
-        scene==='robata'?'<g data-hearth-outer-seat="" transform="translate('+M.hearthOuterSeat[0]+' '+(M.hearthOuterSeat[1]+6)+')">'+
-        '<ellipse cx="1" cy="3" rx="45" ry="10" fill="#3f3227" opacity=".18"/><ellipse rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cy="-1" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/></g>':'';
+        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
+      // 炉端の第三の円座 (#309) is painted in assets/robata.svg (Claude, 2026-12-24), not drawn here.
     }
     companyArt(company,scene,inBed);
     syncTargets(scene,s,cast);

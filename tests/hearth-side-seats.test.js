@@ -42,8 +42,9 @@ const p=read('presentation.js');
 assert.ok(p.includes("scene==='robata'&&winterEvening&&calm&&"));
 assert.ok(p.includes("M.hearthSideSeats(garden(),cast)"));
 assert.ok(p.includes("!M.hearthSeatCrossing(scene,r.last,p)"));
-assert.ok(p.includes('data-hearth-outer-seat'));
-assert.ok(p.includes('M.hearthOuterSeat[1]+6'));
+// The outer 円座 is painted in assets/robata.svg (Claude, 2026-12-24), centred 6 below the anchor, and no longer drawn twice.
+assert.ok(!p.includes('data-hearth-outer-seat'));
+assert.ok(read('assets/robata.svg').includes('<ellipse cx="'+M.hearthOuterSeat[0]+'" cy="'+(M.hearthOuterSeat[1]+6+10)+'" rx="44" ry="11"'));
 for(const name of ['stage-model.js','presentation.js']){
  const version=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
  assert.ok(version&&read('sw.js').includes(version));

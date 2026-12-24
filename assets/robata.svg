@@ -30,6 +30,8 @@
 <!-- 炉端の円座 (Claude, 2026-12-20): the same straw 円座 as the shrine under the seats in stage-model.js (robata tada 222/376 since 2026-12-24 炉端の座, bro 574/374; the art sits at y −10), clear of the hearth frame (x 278–522); a faint board shadow under each -->
 <ellipse cx="223" cy="395" rx="45" ry="10" fill="#3f3227" opacity=".18"/><ellipse cx="222" cy="392" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="222" cy="391" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
 <ellipse cx="575" cy="393" rx="45" ry="10" fill="#3f3227" opacity=".18"/><ellipse cx="574" cy="390" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="574" cy="389" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
+<!-- 第三の円座 (Claude, 2026-12-24): the outer right seat of 炉端の隣座 (#309, stage-model.js hearthOuterSeat 704/350), moved here from presentation.js's furniture layer; in front of the woodpile, clear of the hearth frame -->
+<ellipse cx="705" cy="369" rx="45" ry="10" fill="#3f3227" opacity=".18"/><ellipse cx="704" cy="366" rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cx="704" cy="365" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/>
 <path d="M700 300l78 0l6 52h-90Z" fill="#8a6f4f" opacity=".0"/>
 <g stroke="#5e4a35" stroke-width="1.4"><path d="M706 318l84-4v18l-84 4Z" fill="#8f7352"/><path d="M702 300l86-5v18l-86 5Z" fill="#9a7d5a"/><path d="M710 284l76-4v16l-76 4Z" fill="#8a6c4c"/></g>
 <g fill="#c9b28c" stroke="#5e4a35" stroke-width="1"><ellipse cx="706" cy="327" rx="4" ry="8"/><ellipse cx="702" cy="310" rx="4" ry="8"/><ellipse cx="710" cy="292" rx="4" ry="8"/></g>
