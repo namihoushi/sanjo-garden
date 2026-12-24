@@ -5,6 +5,9 @@
 #   2. 冬日午后两人围炉：白天不另加火影（0），原来的火苗、热气照旧；
 #   3. 夏夜：炉里是灰，没有火影；
 #   4. 离开炉端（夜里的廊下）：火影为 0；全程无页面报错。
+#   5. 冬の宵は炉端（#294 之后，2026-12-24 补）：冬夜 19 时不注入作息，兄弟俩按 cast() 自然坐在炉端——
+#      近景两人都在、火影是看火时的 cfPoolFire（.8，rx 260），有火苗；山居图上炉端的灯亮（.6×dark），寝所、廊下不亮；
+#   6. 同一夜 21 时半进了寝所：炉端回到埋み火（.5），山居图炉端的灯熄。
 # 给了输出目录就把近景截图存下来（含去掉火影的对照图，看图检查用）。只读：每次全新的浏览器上下文，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -32,7 +35,11 @@ LOOK = '''()=>{const st=document.querySelector('main > svg'),P=document.getEleme
   f=document.getElementById('closeFire'),d=n=>!!f&&!!f.querySelector(n)&&f.querySelector(n).style.display!=='none',kids=[...st.children];
   return {scene:st.dataset.scene,pool:P?+P.getAttribute('opacity'):-1,fill:P?P.getAttribute('fill'):'',rx:P?+P.getAttribute('rx'):0,
     blend:P?P.style.mixBlendMode:'',overShade:!!P&&!!sh&&kids.indexOf(P)>kids.indexOf(sh),shade:sh?+sh.getAttribute('opacity'):-1,
-    flame:d('.cf-flame'),steam:d('.cf-steam'),ash:d('.cf-ash')}}'''
+    flame:d('.cf-flame'),steam:d('.cf-steam'),ash:d('.cf-ash'),
+    cast:SanjoMountainModel.cast(s,garden()).map(p=>p.zone+'/'+p.pose).join(','),
+    people:['bro','tada'].filter(id=>{const e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'}).length,
+    lamp:(()=>{const cast=SanjoMountainModel.cast(s,garden()),sl=cast.every(p=>p.away||p.pose==='sleep');
+      return SanjoMapLight.lampPlan(1,cast,sl)})()}}'''
 
 async def visit(b, t, scene, sit, name):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
@@ -73,6 +80,16 @@ async def main():
         check(not errs, '无页面报错 ' + str(errs))
         e, i, errs = await visit(b, '2026-12-12T22:00:00+09:00', 'veranda', False, 'veranda-night'); print('  冬夜 22 时，廊下：', i)
         check(i['scene'] == 'veranda' and i['pool'] == 0, f'离开炉端后没有火影（{i["pool"]}）')
+        check(not errs, '无页面报错 ' + str(errs))
+        e, i, errs = await visit(b, '2026-12-24T19:00:00+09:00', 'robata', False, 'winter-evening'); print('  冬の宵 19 时，不注入作息：', i)
+        check(i['cast'] == 'robata/sit,robata/sit' and i['people'] == 2, f'兄弟俩按 cast() 坐在炉端，近景两人都在（{i["cast"]}，{i["people"]}）')
+        check(abs(i['pool'] - .8) < .01 and i['fill'] == 'url(#cfPoolFire)' and i['rx'] == 260 and i['flame'], f'看火的火影：cfPoolFire，强度 .8，有火苗（{i["pool"]}）')
+        L = i['lamp']; check(L['robata'] == .6 and L['bedroom'] == 0 and L['veranda'] == 0, f'山居图：炉端亮，寝所、廊下不亮（{L}）')
+        check(not errs, '无页面报错 ' + str(errs))
+        e, i, errs = await visit(b, '2026-12-24T21:30:00+09:00', 'robata', False, 'winter-bedtime'); print('  同夜 21 时半：', i)
+        check('robata' not in i['cast'] and abs(i['pool'] - .5) < .01 and i['fill'] == 'url(#cfPoolEmber)', f'进了寝所，炉端回到埋み火 .5（{i["cast"]}）')
+        check(i['people'] == 0, f'近景炉端没人（{i["people"]}）')
+        check(i['lamp']['robata'] == 0, f'山居图炉端的灯熄（{i["lamp"]}）')
         check(not errs, '无页面报错 ' + str(errs))
         await b.close()
     print('robata-hokage：', '全部通过' if not fails else f'{fails} 项未通过')
