@@ -419,7 +419,16 @@
   const isBrowsing=()=>Boolean(manualScene)&&(!liveRoom||!SanjoLife.visible(s));
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
-  let liveDeskDetail=null;
+  let liveDeskDetail=null, hearthSeatStamp=null;
+  const hearthStamp=g=>[g.date,g.minutes,g.weather.kind].join('/');
+  // Only a currently painted, settled pair of neighboring seats may speak about proximity.
+  function hearthNeighbor(){
+    const g=garden();
+    return !document.hidden&&stage.dataset.scene==='robata'&&window.SanjoMountain?.indoor()&&
+      (!manualScene||liveRoom)&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&!window.SanjoMetaPlaying?.()&&
+      hearthSeatStamp===hearthStamp(g)&&rigs.tada?.animation?.playState!=='running';
+  }
   document.addEventListener('visibilitychange',()=>{liveDeskDetail=null;});
   let frame='0 0 800 450';
   const time=()=>performance.now();
@@ -1055,6 +1064,7 @@
       cast.people.every(p=>!['sit','talk','turn'].some(pose=>
         ['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
       M.hearthSideSeats(garden(),cast);
+    hearthSeatStamp=hearthSeats?hearthStamp(garden()):null;
     if(hearthSeats)for(const p of cast.people)if(hearthSeats[p.id])Object.assign(p,hearthSeats[p.id]);
     updateHall(cast,scene);
     const {cat}=cast;
@@ -1318,6 +1328,7 @@
   window.SanjoPresentation={
     follow,
     browsing:isBrowsing,
+    hearthNeighbor,
     scene:()=>manualScene,
     openScene(scene,{follow=false}={}){
       if(scene && !Object.hasOwn(M.spaces,scene))return;
