@@ -43,9 +43,16 @@
   }
 
   function box() { const d = document.getElementById('dialog'); return d && d.nextElementSibling; }
+  // The winter evening cast is seated even when the legacy pose says sleep.
+  function winterHearth(g) {
+    const M=window.SanjoMountainModel;
+    if (!M?.winterEvening?.(s,g)) return false;
+    const cast=M.cast(s,g);
+    return ['bro','tada'].every(id=>cast.some(p=>p.id===id && p.zone==='robata' && p.pose==='sit' && !p.away));
+  }
   function asleep() {
     const g = garden(), company = window.SanjoCompanionship?.current(s, g);
-    return !!(company?.sleep?.bro || company?.sleep?.tada || (s.pose === 'sleep' && g.period === 'night'));
+    return !!(company?.sleep?.bro || company?.sleep?.tada || (s.pose === 'sleep' && g.period === 'night' && !winterHearth(g)));
   }
   function idle() {
     const b = box();
@@ -69,6 +76,7 @@
     return !(company?.room === scene && company.sleep && (company.sleep.bro || company.sleep.tada));
   }
   function together(scene) {
+    if (winterHearth(garden())) return scene==='robata';
     const actors = s.livingHistory?.actors;
     return !SanjoLife.visible(s) || Object.values(actors).every(actor => actor.scene === scene && actor.id!=='nap');
   }
@@ -108,6 +116,7 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    if (w.needs === 'winter-hearth' && (c.scene!=='robata' || !winterHearth(c.g))) return false;
     if (catNeeds.has(w.needs) && s.away?.cat) return false;
     // Match the close-up renderer, including interrupted activities and manual room browsing.
     if (w.needs === 'cat-here' || w.needs === 'cat-asleep') {
@@ -487,7 +496,7 @@
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
-      if (catNeeds.has(t.when?.needs) && !fits(t, ctx(), true)) return finish();
+      if ((catNeeds.has(t.when?.needs) || t.when?.needs==='winter-hearth') && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
