@@ -33,7 +33,7 @@ for(const p of people){
  assert.ok(glance.includes('scale(1 1)'));
 }
 const p=read('presentation.js');
-assert.ok(p.includes('const hearthPeer=hearthSeats&&!voice&&!isBrowsing()&&!document.hidden&&!reduced.matches'));
+assert.ok(p.includes('const hearthPeer=hearthSeats&&!talker()&&!document.hidden&&!reduced.matches'));
 assert.ok(p.includes('hearthPeerGlance?.(cast.people,quietSecond)'));
 assert.ok(p.includes('hearthPeer?.[p.id]||0'));
 assert.ok(p.includes('!p.catWatch&&!p.hearthLook&&!p.peerLook'));
@@ -41,3 +41,29 @@ for(const name of ['quiet-life.js','presentation.js']){
  const version=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
  assert.ok(version&&read('sw.js').includes(version));
 }
+
+ // Exercise the actual presentation predicates together, not just the gesture selector.
+ // Nighttime life actors may be interrupted even when the live room is visible.
+ const seatsExpr=p.match(/const hearthSeats=([\s\S]*?);/)[1];
+ const peerExpr=p.match(/const hearthPeer=([\s\S]*?);/)[1];
+ const evaluate=(expr,ctx)=>vm.runInNewContext(expr,ctx);
+ const seatContext={scene:'robata',winterEvening:true,calm:true,manualScene:true,liveRoom:true,
+   window:{SanjoMountain:{indoor:()=>true}},cast:{people},artwork:{},
+   M:{hearthSideSeats:()=>({tada:{x:704,y:350,scale:.72,toward:-1}})},garden:()=>({})};
+ const seatGate=(patch={})=>evaluate(seatsExpr,{...seatContext,...patch});
+ assert.ok(seatGate());
+ assert.ok(!seatGate({liveRoom:false}));
+ assert.ok(!seatGate({scene:'study'}));
+ assert.ok(!seatGate({winterEvening:false}));
+ assert.ok(!seatGate({window:{...seatContext.window,SanjoFestivalPlaying:()=>true}}));
+ let calls=0;
+ const ctx={hearthSeats:seatGate(),voice:null,isBrowsing:()=>true,talker:()=>null,
+   document:{hidden:false},reduced:{matches:false},s:{},cast:{people},quietSecond:example,
+   window:{SanjoQuiet:{hearthPeerGlance:(...args)=>{calls++;return Q.hearthPeerGlance(...args)}}}};
+ assert.deepEqual(evaluate(peerExpr,ctx),Q.hearthPeerGlance(people,example));
+ assert.equal(calls,1);
+ for(const patch of [{hearthSeats:seatGate({liveRoom:false})},{talker:()=> 'bro'},
+   {talker:()=> 'tada'},{document:{hidden:true}},{reduced:{matches:true}},
+   {s:{story:true}},{s:{storyCaption:'text'}},{s:{away:{bro:true}}}])
+   assert.ok(!evaluate(peerExpr,{...ctx,...patch}));
+ assert.equal(calls,1);
