@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const Q=require('../quiet-life.js'),M=require('../stage-model.js'),K=require('../keepsakes.js');
 const source=fs.readFileSync(path.join(__dirname,'../presentation.js'),'utf8');
 const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j);};
-const render=new Function('studyNapSeated','calm','voice','browsing','reduced','s','SanjoLife','window','story','p','cat','quietSecond','observer','sleepyLook','curiousLook','artwork','sharedCat','vacantSeatLook','studyVisitLook',
+const render=new Function('studyNapSeated','calm','voice','browsing','reduced','s','SanjoLife','window','story','p','cat','quietSecond','observer','sleepyLook','curiousLook','artwork','sharedCat','vacantSeatLook','studyVisitLook','hearthCuff',
  'const isBrowsing=()=>browsing;\n'+part('    const studyCatLook=','    const greeting=')+
  part('      const studyLook=','      if(soloCat?.observer')+
  '\nreturn p.catWatch;');
@@ -22,7 +22,7 @@ function fixture(id){
 function call(f,second,options={}){
  const {seated=true,calm=true,voice=null,manual=false,reduced=false,visible=true,festival=false,historical=false,artwork={}}=options;
  return render(seated,calm,voice,manual,{matches:reduced},f.s,{visible:()=>visible},
- {SanjoQuiet:Q,SanjoFestivalPlaying:()=>festival,SanjoHistoricalPlaying:()=>historical},f.h,f.p,f.cat,second,null,false,false,artwork);
+ {SanjoQuiet:Q,SanjoFestivalPlaying:()=>festival,SanjoHistoricalPlaying:()=>historical},f.h,f.p,f.cat,second,null,false,false,artwork,undefined,false,false,null);
 }
 for(const id of ['bro','tada']){
  const f=fixture(id),before=JSON.stringify({h:f.h,cat:f.cat}),start=slot*900;
