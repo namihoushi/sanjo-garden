@@ -578,7 +578,7 @@
     const reach=p.sleeveCare||p.sketchView==='show'||p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=p.sleeveCare||p.gassho||['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
-    if(sleeve)sleeve.setAttribute('opacity',reach?'0':'1');
+    if(sleeve)sleeve.setAttribute('opacity',reach||p.hearthWarm?'0':'1');
     for(const node of r.native.querySelectorAll('[data-layer="hand"],[data-layer="juzu"]'))node.setAttribute('opacity',both?'0':'1');
     const skin='#f4ede0',cloth=id==='bro'?'#8e4a3a':'#3a3632',fold=id==='bro'?'#b56b55':'#5c5751',
       lining=id==='bro'?'#f2ede2':'#efe8d8',line='stroke="#1f1b18" stroke-width="1.5" stroke-linejoin="round"';
@@ -607,6 +607,10 @@
     if(tug){
       const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
+    }
+    else if(p.hearthWarm){
+      // Warm one hand above the lap; the other remains at rest.
+      r.added.innerHTML='<g data-hearth-warm="">'+arm(near*2,-38)+'</g>';
     }
     else if(p.sleeveCare){
       // Both hands meet at the owner's cuff, not at the other person's sleeve.
@@ -692,7 +696,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook].join(':');
+    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook].join(':')+(p.hearthWarm?':warm':'');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -704,7 +708,7 @@
       r.ground.append(r.doll);
     }
     const pose=p.sleeveCare?'adjust-sleeve':scene==='shrine'&&p.pose==='sit'?'pray':
-      p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.pose;
+      p.companyBy===id&&['play','sleeve','pass-stone'].includes(p.company)?(p.company==='pass-stone'?'sleeve':p.company):p.hearthWarm?'hearth-warm':p.pose;
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
@@ -1235,6 +1239,13 @@
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.hearthGlance?.(p,quietSecond));
+      p.hearthWarm=!!(scene==='robata'&&winterEvening&&calm&&
+        (!manualScene||liveRoom&&window.SanjoMountain?.indoor())&&
+        !talker()&&!document.hidden&&!reduced.matches&&!p.catWatch&&!p.hearthLook&&
+        !p.sleeveCare&&!p.peek&&!p.bow&&!p.gassho&&
+        !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+        !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
+        window.SanjoQuiet?.hearthWarm?.(p,quietSecond));
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
