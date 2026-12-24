@@ -526,7 +526,15 @@
     if (!blocked) Culture.twilight(h,g,day,slot,entry,random);
     const daylight = ['morning','noon','afternoon'].includes(g.period);
     const wet = ['rain','snow'].includes(g.weather.kind);
-    if (!daylight) Object.assign(h.garden.cat,{action:'sleep',scene:'veranda'});
+    if (!daylight) {
+      // The cat chooses a sheltered warm floor on some wet, cold evenings.
+      // One deterministic choice per JST day, independent of conversation and
+      // player presence. Retain the ordinary veranda sleep and 21:00 bedtime.
+      const warm = !blocked && !catAway && wet && hearthSeason(g) &&
+        g.period==='night' && Number.isFinite(g.minutes) && g.minutes>=12*60 && g.minutes<21*60 &&
+        random(day,'cat-winter-hearth')<.78;
+      Object.assign(h.garden.cat,{action:'sleep',scene:warm?'robata':'veranda'});
+    }
     else if (!blocked) Depth.daylight(h,g,slot,day,wet,random,entry,catAway);
     const actors = h.actors;
     if (blocked || !daylight) {
