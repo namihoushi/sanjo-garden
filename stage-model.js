@@ -11,8 +11,9 @@
       stone:[472,328,.5]},
     pines:{name:'松径',bro:[406,355,.63],tada:[280,377,.70],cat:[493,389,.57]},
     bedroom:{name:'寝所',bro:[482,390,.73],tada:[286,390,.73],cat:[540,414,.57]},
-    // 炉端 (Claude): the two sit either side of the sunken hearth (assets/robata.svg), the cat by the warm ash
-    robata:{name:'炉端',bro:[574,374,.75],tada:[228,376,.75],cat:[632,412,.58]},
+    // 炉端 (Claude): the two sit either side of the sunken hearth (assets/robata.svg), the cat by the warm ash.
+    // 炉端の座 (Claude, 2026-12-24): tada 228→222 so the やまと絵 robe clears the hearth frame's lower-left corner (tests/robata-seki.py)
+    robata:{name:'炉端',bro:[574,374,.75],tada:[222,376,.75],cat:[632,412,.58]},
     // 小佛堂 (Claude): the two kneel on the round 円座 either side of the incense table, facing the 厨子 (assets/shrine.svg)
     shrine:{name:'小佛堂',bro:[574,374,.75],tada:[228,376,.75],cat:[690,412,.58]}
   };

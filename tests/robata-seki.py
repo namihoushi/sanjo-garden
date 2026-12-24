@@ -1,0 +1,93 @@
+# 运行：python3 tests/robata-seki.py [输出目录]   （需要 playwright 和 chromium）
+# 炉端の座（Claude，2026-12-24）：炉端坐席与地炉框的真实浏览器边界检查，为 GPT 计划的「炉端同侧坐席」留一道护栏。
+# 2026-12-24（雨夜）19:14:30 起，从山居图「进入炉端」（自主生活的固定镜头），两种画风各检查一次：
+#   1. 人物（#bro、#tada）实际涂色的形状不落在地炉框里：assets/robata.svg 的炉框梯形
+#      (294,336)(506,336)(522,398)(278,398)，图层在舞台上 y −10，向内收 3 个单位，按 4 单位网格做 SVG 命中测试；
+#      伸手取暖的手臂（[data-hearth-warm]，#301）本来就伸向火，不算；
+#   2. 坐席锚点（stage-model.js 的 robata.bro / robata.tada）与画里的円座中心相差不超过 8 个单位：
+#      改坐席时请同时改 assets/robata.svg 的円座（第 30–32 行），或在 Issue #1 请 Claude 改图；
+#   3. 负对照：把直义的锚点临时移到 x 300（坐进炉框），检查 1 必须报出重叠，证明这个测试抓得到问题；
+#   4. 全程无页面报错。
+# 只读：每次全新的浏览器上下文，不保留存档。给了输出目录就存截图，并打印每人与炉框的最小水平间隙。
+import asyncio, functools, http.server, json, os, re, sys, threading
+from playwright.async_api import async_playwright
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT = sys.argv[1] if len(sys.argv) > 1 else None
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+fails = 0
+def check(cond, label):
+    global fails
+    if not cond: fails += 1
+    print(('  ok ' if cond else '  NG ') + label)
+
+# 画里的円座中心（舞台坐标 = 图层坐标 + (0, −10)）
+art = open(os.path.join(ROOT, 'assets', 'robata.svg'), encoding='utf-8').read()
+CUSHIONS = [(float(x), float(y) - 10) for x, y in re.findall(r'<ellipse cx="(\d+)" cy="(\d+)" rx="44" ry="11"', art)]
+
+ENTER = '''(()=>{const r=document.querySelector('.mountain-roof[data-cover="robata"]');if(!r)return 'no-roof';
+  r.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const b=[...document.querySelectorAll('.mountain-context button')].find(x=>x.textContent==='进入炉端');
+  if(!b)return 'no-button';b.click();return SanjoMountain.indoor()})()'''
+# 只让人物可被命中，然后在炉框梯形里按网格取点
+PROBE = r'''()=>{const sv=document.querySelector('main > svg'),r=sv.getBoundingClientRect(),vb=sv.viewBox.baseVal,k=r.width/vb.width;
+  let st=document.getElementById('seki-probe');if(!st){st=document.createElement('style');st.id='seki-probe';document.head.appendChild(st)}
+  st.textContent='main > svg, main > svg *{pointer-events:none!important} #bro *, #tada *{pointer-events:visiblePainted!important}';
+  const inset=3,y0=326+inset,y1=388-inset,hits={bro:0,tada:0},gap={};
+  for(let y=y0;y<=y1;y+=4){const t=(y-326)/62,xl=294-16*t+inset,xr=506+16*t-inset;
+    for(let x=xl;x<=xr;x+=4){const n=document.elementFromPoint(r.left+(x-vb.x)*k,r.top+(y-vb.y)*k);
+      const who=n&&n.closest&&n.closest('#bro,#tada');if(who&&!n.closest('[data-hearth-warm]'))hits[who.id]++}}
+  for(const id of ['bro','tada']){const e=document.getElementById(id);if(!e)continue;const b=e.getBoundingClientRect();
+    const L=(b.left-r.left)/k+vb.x,R=(b.right-r.left)/k+vb.x;gap[id]=id==='tada'?Math.round(278-R):Math.round(L-522)}
+  st.textContent='';
+  const sp=SanjoStageModel.spaces.robata;
+  return {hits,gap,scene:sv.dataset.scene,bro:sp.bro,tada:sp.tada,
+    cast:SanjoMountainModel.cast(s,garden()).map(p=>p.zone+'/'+p.pose).join(','),
+    shown:['bro','tada'].filter(id=>{const e=document.getElementById(id);return !!e&&getComputedStyle(e).opacity!=='0'}).length}}'''
+
+async def visit(b, dango, nudge=None):
+    ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
+    pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.clock.install(time='2026-12-24T19:14:30+09:00')
+    await pg.goto(URL); await pg.clock.run_for(2000)
+    if dango: await pg.evaluate("document.querySelector('.mountain-zoom button').click()")
+    entered = await pg.evaluate(ENTER)
+    await pg.evaluate("()=>{if(s.pose!=='rest'){s.pose='rest'}}")
+    if nudge: await pg.evaluate(f"()=>{{Object.assign(SanjoStageModel.spaces.robata,{json.dumps(nudge)})}}")
+    await pg.evaluate("()=>paint()")
+    await pg.clock.run_for(2500); await pg.wait_for_timeout(1300)   # 等透明度、位移过渡走完
+    st = await pg.evaluate(PROBE)
+    if OUT:
+        os.makedirs(OUT, exist_ok=True)
+        await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'seki-{"dango" if dango else "emaki"}{"-nudge" if nudge else ""}.png'))
+    await ctx.close()
+    return entered, st, errs
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if 'CHROMIUM_PATH' in os.environ else {}))
+        check(len(CUSHIONS) == 2, f'robata.svg 里找到两个円座：{CUSHIONS}')
+        for dango in (False, True):
+            style = '团子' if dango else '绘卷'
+            entered, st, errs = await visit(b, dango)
+            print(f'{style}：{st["cast"]}，与炉框的水平间隙 {st["gap"]}，命中 {st["hits"]}')
+            check(entered == 'robata' and st['scene'] == 'robata' and st['shown'] == 2, f'{style}：进入炉端，两人都在画面里')
+            check(st['hits'] == {'bro': 0, 'tada': 0}, f'{style}：人物形状不落在地炉框里')
+            check(not errs, f'{style}：无页面报错 {errs[:2]}')
+            if not dango:
+                for id in ('bro', 'tada'):
+                    x, y = st[id][0], st[id][1]
+                    near = min(((abs(x - cx) + abs(y - cy)), (cx, cy)) for cx, cy in CUSHIONS) if CUSHIONS else (999, None)
+                    check(near[0] <= 8, f'{id} 锚点 ({x},{y}) 坐在画里的円座 {near[1]} 上（差 {near[0]:.0f}）')
+            entered, st, errs = await visit(b, dango, {'tada': [300, 376, .75]})
+            check(st['hits']['tada'] > 0, f'{style} 负对照：直义锚点移到 x 300 时报出重叠（命中 {st["hits"]["tada"]}）')
+        await b.close()
+    print('robata-seki：' + ('全部通过' if not fails else f'{fails} 项失败'))
+    sys.exit(1 if fails else 0)
+
+asyncio.run(main())
