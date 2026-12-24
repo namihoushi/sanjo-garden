@@ -954,10 +954,14 @@
     const cue=event && ['plum-branch','waka-exchange','show-plum'].includes(event.id) &&
       simMs()-event.slot*SanjoLife.SLOT<24000?(event.participants?.[0]==='尊氏'?'bro':'tada'):null;
     const cast=M.layout(scene,s,{browse:!!manualScene,speaker:isBrowsing()?null:talker(),cue});
-    if(window.SanjoMountain?.indoor() && !SanjoLife.visible(s)){
+    const winterEvening=window.SanjoMountainModel?.winterEvening(s,garden());
+    if((window.SanjoMountain?.indoor() && !SanjoLife.visible(s)) ||
+       (winterEvening && (!manualScene || window.SanjoMountain?.indoor()))){
       const occupants=window.SanjoMountainModel.cast(s,garden());
-      for(const person of cast.people)
+      for(const person of cast.people){
         person.visible=occupants.some(p=>p.id===person.id && p.zone===scene && !p.away);
+        if(winterEvening && person.visible && scene==='robata')person.pose='sit';
+      }
     }
 
     // Match the live shared-life caption; do not persist or replay a pose from memory.
