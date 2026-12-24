@@ -116,8 +116,9 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
-    if (['winter-hearth','hearth-neighbor'].includes(w.needs) && (c.scene!=='robata' || !winterHearth(c.g))) return false;
+    if (['winter-hearth','hearth-neighbor','hearth-neighbor-cat'].includes(w.needs) && (c.scene!=='robata' || !winterHearth(c.g))) return false;
     if (w.needs === 'hearth-neighbor' && !window.SanjoPresentation?.hearthNeighbor?.()) return false;
+    if (w.needs === 'hearth-neighbor-cat' && !window.SanjoPresentation?.hearthNeighborCat?.()) return false;
     if (catNeeds.has(w.needs) && s.away?.cat) return false;
     // Match the close-up renderer, including interrupted activities and manual room browsing.
     if (w.needs === 'cat-here' || w.needs === 'cat-asleep') {
@@ -497,7 +498,7 @@
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
-      if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
+      if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
