@@ -57,6 +57,14 @@
     const w=Math.max(326,Math.min(W,width)),h=Math.max(200,Math.min(H,height));
     return {x:Math.max(0,Math.min(W-w,x)),y:Math.max(0,Math.min(H-h,y)),w,h};
   }
+  // A cold evening is not yet bedtime. Keep this derived from the clock,
+  // not from a new saved activity; preserve the story and the 21:00 bedroom.
+  function winterEvening(s,g){
+    return !s.story && !s.storyCaption && !s.away?.bro && !s.away?.tada &&
+      ['rest','sleep'].includes(s.pose) && g.period==='night' &&
+      Number.isFinite(g.minutes) && g.minutes>=12*60 && g.minutes<21*60 &&
+      (g.season?.name==='冬'||['立春','雨水','啓蟄'].includes(g.season?.sekki));
+  }
   function cast(s,g){
     const actors=s.livingHistory?.actors;
     const company=Company.current(s,g);
@@ -69,6 +77,7 @@
       else if (s.story){zone='veranda';action='在廊下相伴';}
       else if(company?.sleep?.[id]){zone='bedroom';pose='sleep';action='歇息';}
       else if(company?.room==='bedroom' && company.sleep && g.minutes>=21*60){zone='bedroom';pose='sit';action='就寝前';}
+      else if (winterEvening(s,g)){zone='robata';pose='sit';action='围炉';}
       else if (s.pose==='sleep' && !company?.sleep && g.period==='night'){zone='bedroom';pose='sleep';action='歇息';}
       else if (awake && actor?.status==='active' && sites[actor.scene]){
         zone=actor.scene;
@@ -91,7 +100,7 @@
       return {id,who:i?'直义':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }
-  const api={W,H,sites,routes,route,travel,sample,camera,cast};
+  const api={W,H,sites,routes,route,travel,sample,camera,cast,winterEvening};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoMountainModel=api;
 })(globalThis);
