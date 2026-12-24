@@ -85,7 +85,8 @@
   // seat is the existing, browser-checked brother's cushion; the outer seat
   // is deliberately well clear of the fire and the other seated figure.
   // This is a projection only: no actor, cat, activity or save is modified.
-  const hearthOuterSeat=Object.freeze([704,350,.75]);
+  // .72: the outer 円座 sits further back (y 350) than the inner one (y 374).
+  const hearthOuterSeat=Object.freeze([704,350,.72]);
   function hearthSideSeats(g,cast){
     if(g?.period!=='night'||!Number.isFinite(g.minutes)||g.minutes<1170||g.minutes>=1185||
        !['rain','snow'].includes(g.weather?.kind)||cast?.people?.length!==2)return null;

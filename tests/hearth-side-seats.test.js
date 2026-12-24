@@ -15,7 +15,7 @@ for(const kind of ['rain','snow','clear','cloudy']){
   const expected=['rain','snow'].includes(kind)&&minutes>=1170&&minutes<1185;
   assert.equal(!!plan,expected);
   if(plan){
-   assert.deepEqual(plan,{tada:{x:704,y:350,scale:.75,toward:-1}});
+   assert.deepEqual(plan,{tada:{x:704,y:350,scale:.72,toward:-1}});
    assert.ok(plan.tada.x-bx>=120); // conservative painted widths from #308
    assert.ok(plan.tada.x-60>522&&plan.tada.x+60<800);
    assert.ok(!Object.hasOwn(plan,'bro')&&!Object.hasOwn(plan,'cat'));
@@ -42,6 +42,10 @@ const p=read('presentation.js');
 assert.ok(p.includes("scene==='robata'&&winterEvening&&calm&&"));
 assert.ok(p.includes("M.hearthSideSeats(garden(),cast)"));
 assert.ok(p.includes("!M.hearthSeatCrossing(scene,r.last,p)"));
+// A crossing fades out in place and back in on the new seat (Claude, 2026-12-24); no transform keyframe ever lies between the two seats.
+const fade=p.slice(p.indexOf("M.hearthSeatCrossing(scene,r.last,p)){"));
+assert.ok(fade.includes("opacity:0,offset:.5}")&&fade.includes("duration:600"));
+assert.equal((fade.slice(0,fade.indexOf('duration:600')).match(/transform:css\(/g)||[]).length,4);
 // The outer 円座 is painted in assets/robata.svg (Claude, 2026-12-24), centred 6 below the anchor, and no longer drawn twice.
 assert.ok(!p.includes('data-hearth-outer-seat'));
 assert.ok(read('assets/robata.svg').includes('<ellipse cx="'+M.hearthOuterSeat[0]+'" cy="'+(M.hearthOuterSeat[1]+6+10)+'" rx="44" ry="11"'));

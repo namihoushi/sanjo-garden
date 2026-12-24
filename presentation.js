@@ -757,6 +757,16 @@
       const css=(x,y,s)=>'translate('+x+'px,'+y+'px) scale('+s+')';
       r.animation=r.ground.animate([{transform:css(old.x,old.y,old.scale)},{transform:css(p.x,p.y-3,p.scale),offset:.65},
         {transform:css(p.x,p.y,p.scale)}],{duration:740,easing:'ease-in-out'});
+    }else if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
+        M.hearthSeatCrossing(scene,r.last,p)){
+      // 席替えの淡入淡出 (Claude, 2026-12-24): a seat change across the hearth
+      // fades out in place and back in on the new 円座 (0.6s), never sliding over the fire.
+      const old=r.last;
+      const css=(x,y,s)=>'translate('+x+'px,'+y+'px) scale('+s+')';
+      r.animation=r.ground.animate([{transform:css(old.x,old.y,old.scale),opacity:1},
+        {transform:css(old.x,old.y,old.scale),opacity:0,offset:.5},
+        {transform:css(p.x,p.y,p.scale),opacity:0,offset:.5},
+        {transform:css(p.x,p.y,p.scale),opacity:1}],{duration:600,easing:'ease-in-out'});
     }
     r.last={...p,key,scene};
   }

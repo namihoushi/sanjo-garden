@@ -10,6 +10,8 @@
 #   4. 全程无页面报错；
 #   5. 第三の円座（2026-12-24，#309 炉端の隣座）：19:31 雨夜直义坐到右侧第三席 hearthOuterSeat，两种画风下
 #      仍不落在炉框里，与尊氏的涂色范围不重叠，锚点坐在画里的第三个円座上（円座画在 robata.svg，不再动态重复绘制）。
+#   6. 席替えの淡入淡出（2026-12-24）：19:29:50 进入炉端、走过 19:30，直义换到第三席时只有一段 0.6 秒的淡出淡入，
+#      关键帧只出现两个座位（先在原座淡出、再在新座淡入），中途透明度为 0，没有任何一帧落在炉子上方；第三席缩放 .72。
 # 只读：每次全新的浏览器上下文，不保留存档。给了输出目录就存截图，并打印每人与炉框的最小水平间隙。
 import asyncio, functools, http.server, json, os, re, sys, threading
 from playwright.async_api import async_playwright
@@ -70,6 +72,27 @@ async def visit(b, dango, nudge=None, at='2026-12-24T19:14:30+09:00', tag=''):
     await ctx.close()
     return entered, st, errs
 
+async def crossing(b, dango):
+    ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
+    pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.clock.install(time='2026-12-24T19:29:50+09:00')
+    await pg.goto(URL); await pg.clock.run_for(2000)
+    if dango: await pg.evaluate("document.querySelector('.mountain-zoom button').click()")
+    await pg.evaluate(ENTER); await pg.clock.run_for(2000)
+    before = await pg.evaluate("document.querySelector('#tada .figure-ground').getAttribute('transform')")
+    # 换席的那一刻（g.minutes 跨过 1170）取第一次位置变化时的动画；最多等 40 秒
+    for _ in range(46):
+        await pg.clock.run_for(1000)
+        if await pg.evaluate("document.querySelector('#tada .figure-ground').getAttribute('transform')") != before: break
+    st = await pg.evaluate('''()=>{const g=document.querySelector('#tada .figure-ground');
+      return {t:g.getAttribute('transform'),frames:g.getAnimations().map(a=>({d:a.effect.getTiming().duration,
+        k:a.effect.getKeyframes().map(k=>[k.transform,k.opacity])}))}}''')
+    # 偶尔会碰上随机的故事画面把两人整体隐去（与换席无关），这时换一个全新的上下文重试
+    shown = await pg.evaluate("['bro','tada'].every(id=>getComputedStyle(document.getElementById(id)).opacity!=='0')")
+    await ctx.close()
+    return before, st, errs, shown
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if 'CHROMIUM_PATH' in os.environ else {}))
@@ -96,6 +119,15 @@ async def main():
                 x, y = st['outer'][0], st['outer'][1]
                 near = min(((abs(x - cx) + abs(y - cy)), (cx, cy)) for cx, cy in CUSHIONS)
                 check(near[0] <= 8, f'第三席锚点 ({x},{y}) 坐在画里的円座 {near[1]} 上（差 {near[0]:.0f}）')
+            for _ in range(3):
+                before, st, errs, shown = await crossing(b, dango)
+                if shown: break
+            fr = st['frames'][-1] if st['frames'] else {'d': 0, 'k': []}
+            xs = sorted({float(re.match(r'translate\(([\d.]+)px', t).group(1)) for t, o in fr['k'] if t})
+            print(f'{style} 换席：{before} → {st["t"]}，关键帧 {fr["k"]}')
+            check(before.startswith('translate(222 ') and st['t'] == 'translate(704 350) scale(0.72)', f'{style}：19:30 直义从原座换到第三席，缩放 .72')
+            check(fr['d'] == 600 and xs == [222.0, 704.0] and ['0'] == sorted({o for t, o in fr['k'][1:3]}) and not errs,
+                  f'{style}：换席是 0.6 秒淡出淡入，只在两个座位上，中途全透明，无页面报错 {errs[:2]}')
             entered, st, errs = await visit(b, dango, {'tada': [300, 376, .75]})
             check(st['hits']['tada'] > 0, f'{style} 负对照：直义锚点移到 x 300 时报出重叠（命中 {st["hits"]["tada"]}）')
         await b.close()
