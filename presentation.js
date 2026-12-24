@@ -751,6 +751,7 @@
         '<path d="M-58 -7l3 2m3 -2 3 2" fill="none" stroke-width=".9"/></g>':'';
     }else poseArt(r,p,id);
     if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
+        !M.hearthSeatCrossing(scene,r.last,p) &&
         (r.last.x!==p.x || r.last.y!==p.y || p.pose==='walk' && r.last.token!==p.token)){
       const old=r.last;
       const css=(x,y,s)=>'translate('+x+'px,'+y+'px) scale('+s+')';
@@ -1036,6 +1037,15 @@
     const smileBeat=sharedSmile||!!quietSmile;
     if(smileBeat)for(const p of cast.people)if(sharedSmile||p.id===quietSmile)p.amused=true;
     if(scene==='veranda'&&s.livingHistory?.practice?.clothDay!=null&&s.livingHistory.practice.clothDay===s.livingHistory.ecologyDay)cast.people[1].cloth=true;
+    // Alternate right-hand seats only in the live wet winter hearth.
+    // Never move the cat, borrow a story pose or slide a figure over the fire.
+    const hearthSeats=scene==='robata'&&winterEvening&&calm&&
+      (!manualScene||liveRoom&&window.SanjoMountain?.indoor())&&
+      !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      cast.people.every(p=>!['sit','talk','turn'].some(pose=>
+        ['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[pose]?.[layer])))&&
+      M.hearthSideSeats(garden(),cast);
+    if(hearthSeats)for(const p of cast.people)if(hearthSeats[p.id])Object.assign(p,hearthSeats[p.id]);
     updateHall(cast,scene);
     const {cat}=cast;
     if(s.away?.cat)cat.visible=false;
@@ -1281,7 +1291,9 @@
     }else if(scene!==lastFurniture){
       lastFurniture=scene;
       furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
-        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
+        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':
+        scene==='robata'?'<g data-hearth-outer-seat="" transform="translate('+M.hearthOuterSeat[0]+' '+(M.hearthOuterSeat[1]+6)+')">'+
+        '<ellipse cx="1" cy="3" rx="45" ry="10" fill="#3f3227" opacity=".18"/><ellipse rx="44" ry="11" fill="#b49a62" stroke="#7a6440" stroke-width="1.5"/><ellipse cy="-1" rx="30" ry="7" fill="none" stroke="#8f7a4e" stroke-width="1.2"/></g>':'';
     }
     companyArt(company,scene,inBed);
     syncTargets(scene,s,cast);
