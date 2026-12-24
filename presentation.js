@@ -429,6 +429,11 @@
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&!window.SanjoMetaPlaying?.()&&
       hearthSeatStamp===hearthStamp(g)&&rigs.tada?.animation?.playState!=='running';
   }
+  // A sleeping cat must actually be drawn beside the seated brothers, not inferred from the schedule.
+  function hearthNeighborCat(){
+    const cat=rigs.cat?.last;
+    return !!(hearthNeighbor()&&!s.away?.cat&&cat?.visible&&cat.scene==='robata'&&cat.pose==='sleep');
+  }
   document.addEventListener('visibilitychange',()=>{liveDeskDetail=null;});
   let frame='0 0 800 450';
   const time=()=>performance.now();
@@ -1329,6 +1334,7 @@
     follow,
     browsing:isBrowsing,
     hearthNeighbor,
+    hearthNeighborCat,
     scene:()=>manualScene,
     openScene(scene,{follow=false}={}){
       if(scene && !Object.hasOwn(M.spaces,scene))return;
