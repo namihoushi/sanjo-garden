@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL } = require('../ambient.js');
+const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -213,5 +213,26 @@ console.log('炉端：炭のはぜる音与锅的微响（Claude）');
   ok(mix({ ...base, month: 12, room: 'robata', fire: 0 }).kama === 0 && mix({ ...base, month: 12, room: 'study', fire: 1 }).kama === 0 &&
      mix({ ...base, month: 12, view: FULL, fire: 1 }).kama === 0, '埋み火、别的房间、山居图上都没有锅声');
   ok(mix({ ...base, month: 12, room: 'robata' }).indoor === true, '炉端算屋里（溪声、风声减弱）');
+}
+console.log('軒の雨垂れ：雨天近景里檐下的单滴（Claude）');
+{
+  const o = { on: true, room: 'veranda', weather: 'rain' };
+  let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const per = room => { let n = 0, max = 0, lo = 1e9, hi = 0;
+    for (let i = 0; i < 720; i++) for (const d of amadarePlan({ ...o, room }, 0, AMADARE_WAIT + i * 5000, rnd)) {
+      n++; max = Math.max(max, d.vol); lo = Math.min(lo, d.f); hi = Math.max(hi, d.f);
+      if (!(d.at >= 0 && d.at < 5)) throw new Error('drop outside the 5 s tick'); }
+    return { perSec: n / 3600, max, lo, hi }; };
+  const v = per('veranda'), r = per('robata');
+  ok(v.perSec > 0.35 && v.perSec < 0.65, '廊下（檐下）平均每秒约半滴（' + v.perSec.toFixed(2) + '），不是连成一片');
+  ok(r.perSec > 0.2 && r.perSec < v.perSec, '屋里（炉端）稀一些（' + r.perSec.toFixed(2) + '）');
+  ok(v.max <= AMADARE_VOL && r.max <= AMADARE_VOL / 2 + 1e-9, '音量不超过 AMADARE_VOL，屋里减半');
+  ok(v.lo >= 700 && v.hi <= 1300, '比雪の玉水（1300–2200）低、圆一些');
+  ok(amadarePlan(o, 1000, 1000 + AMADARE_WAIT - 1, () => 0).length === 0, '开声音后 30 秒内不滴（不跟着点击出现）');
+  for (const [k, val] of [['weather', 'snow'], ['weather', 'clear'], ['weather', 'cloudy'], ['room', 'stream'], ['room', null], ['on', false]])
+    ok(amadarePlan({ ...o, [k]: val }, 0, AMADARE_WAIT, () => 0).length === 0, '不滴：' + k + '=' + val);
+  for (const room of ['study', 'bedroom', 'robata'])
+    ok(amadarePlan({ ...o, room }, 0, AMADARE_WAIT, () => 0).length === 10, room + '：下雨时也听得见');
+  ok(mix({ ...base, weather: 'rain', room: 'robata' }).rain > 0, '雨声层照旧（雨垂れ只是叠在上面）');
 }
 console.log(`ambient: ${checks} 项全部通过`);

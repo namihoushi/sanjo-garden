@@ -130,6 +130,19 @@
     const warm = clamp((o.sunAlt - 8) / 17);
     return warm ? +(0.08 + 0.3 * warm * clamp(o.yane * 2)).toFixed(3) : 0;
   }
+  // 軒の雨垂れ (Claude): while it rains, from inside a close-up room (or on the veranda, right under the eave) you hear,
+  // besides the hiss of rain on the roof and the garden (the rain layer), single drops falling from the eave into the
+  // 雨落ち — the stone gutter under the eaves. A lower, rounder plip than the melt-water 玉水 above, steady rather than
+  // たえだえ, never a patter. Not at the stream (no eave there), not on the mountain print (too far), not in snow,
+  // not in the first 30 s after the tap that starts the sound. Quieter behind the shoji. Nothing is recorded.
+  const AMADARE_VOL = 0.016, AMADARE_WAIT = 30e3, AMADARE_RATE = 0.5;   // drops per second, on average, at the eave
+  function amadarePlan(o, startedAt, now, rnd) {
+    if (!o.on || o.weather !== 'rain' || !o.room || o.room === 'stream' || now - startedAt < AMADARE_WAIT) return [];
+    const near = o.room === 'veranda', rate = AMADARE_RATE * (near ? 1 : 0.6), vol = AMADARE_VOL * (near ? 1 : 0.5);
+    const out = [];
+    for (let i = 0; i < 10; i++) if (rnd() < rate / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(700 + 600 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
+    return out;
+  }
   // the drops for the next 5 s tick: [{ at: seconds from now, f: pitch, vol }]
   function shizukuPlan(o, startedAt, now, rnd) {
     if (!o.on || now - startedAt < SHIZUKU_WAIT) return [];
@@ -141,7 +154,7 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -325,6 +338,14 @@
     const t0 = ctx.currentTime + 0.05;
     for (const d of plan) drop(t0 + d.at, d.f, d.vol);
   }
+  function maybeAmadare() {
+    let g; try { g = garden(); } catch (e) { return; }
+    if (!g) return;
+    const room = window.SanjoMountain ? window.SanjoMountain.indoor() : null;
+    const plan = amadarePlan({ on, room, weather: g.weather.kind }, started, Date.now(), Math.random);
+    const t0 = ctx.currentTime + 0.05;
+    for (const d of plan) drop(t0 + d.at, d.f, d.vol);
+  }
   // はぜ: one pop — a very short bright click with a little woody body under it
   function pop(when, f, vol) {
     const out = ctx.createGain(); out.gain.value = vol; out.connect(master);
@@ -360,7 +381,7 @@
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { paperSound(); maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeHaze(); }
+    if (on) { paperSound(); maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeAmadare(); maybeHaze(); }
   }
   function start() {
     if (!on) return;
