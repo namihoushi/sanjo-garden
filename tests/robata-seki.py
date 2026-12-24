@@ -7,7 +7,9 @@
 #   2. 坐席锚点（stage-model.js 的 robata.bro / robata.tada）与画里的円座中心相差不超过 8 个单位：
 #      改坐席时请同时改 assets/robata.svg 的円座（第 30–32 行），或在 Issue #1 请 Claude 改图；
 #   3. 负对照：把直义的锚点临时移到 x 300（坐进炉框），检查 1 必须报出重叠，证明这个测试抓得到问题；
-#   4. 全程无页面报错。
+#   4. 全程无页面报错；
+#   5. 第三の円座（2026-12-24，#309 炉端の隣座）：19:31 雨夜直义坐到右侧第三席 hearthOuterSeat，两种画风下
+#      仍不落在炉框里，与尊氏的涂色范围不重叠，锚点坐在画里的第三个円座上（円座画在 robata.svg，不再动态重复绘制）。
 # 只读：每次全新的浏览器上下文，不保留存档。给了输出目录就存截图，并打印每人与炉框的最小水平间隙。
 import asyncio, functools, http.server, json, os, re, sys, threading
 from playwright.async_api import async_playwright
@@ -42,18 +44,18 @@ PROBE = r'''()=>{const sv=document.querySelector('main > svg'),r=sv.getBoundingC
     for(let x=xl;x<=xr;x+=4){const n=document.elementFromPoint(r.left+(x-vb.x)*k,r.top+(y-vb.y)*k);
       const who=n&&n.closest&&n.closest('#bro,#tada');if(who&&!n.closest('[data-hearth-warm]'))hits[who.id]++}}
   for(const id of ['bro','tada']){const e=document.getElementById(id);if(!e)continue;const b=e.getBoundingClientRect();
-    const L=(b.left-r.left)/k+vb.x,R=(b.right-r.left)/k+vb.x;gap[id]=id==='tada'?Math.round(278-R):Math.round(L-522)}
+    const L=(b.left-r.left)/k+vb.x,R=(b.right-r.left)/k+vb.x;gap[id]=id==='tada'&&R<400?Math.round(278-R):Math.round(L-522);gap[id+'Box']=[Math.round(L),Math.round(R)]}
   st.textContent='';
   const sp=SanjoStageModel.spaces.robata;
-  return {hits,gap,scene:sv.dataset.scene,bro:sp.bro,tada:sp.tada,
+  return {outer:SanjoStageModel.hearthOuterSeat,seats:document.querySelectorAll('[data-hearth-outer-seat]').length,hits,gap,scene:sv.dataset.scene,bro:sp.bro,tada:sp.tada,
     cast:SanjoMountainModel.cast(s,garden()).map(p=>p.zone+'/'+p.pose).join(','),
     shown:['bro','tada'].filter(id=>{const e=document.getElementById(id);return !!e&&getComputedStyle(e).opacity!=='0'}).length}}'''
 
-async def visit(b, dango, nudge=None):
+async def visit(b, dango, nudge=None, at='2026-12-24T19:14:30+09:00', tag=''):
     ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.clock.install(time='2026-12-24T19:14:30+09:00')
+    await pg.clock.install(time=at)
     await pg.goto(URL); await pg.clock.run_for(2000)
     if dango: await pg.evaluate("document.querySelector('.mountain-zoom button').click()")
     entered = await pg.evaluate(ENTER)
@@ -64,14 +66,14 @@ async def visit(b, dango, nudge=None):
     st = await pg.evaluate(PROBE)
     if OUT:
         os.makedirs(OUT, exist_ok=True)
-        await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'seki-{"dango" if dango else "emaki"}{"-nudge" if nudge else ""}.png'))
+        await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'seki-{"dango" if dango else "emaki"}{"-nudge" if nudge else ""}{tag}.png'))
     await ctx.close()
     return entered, st, errs
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if 'CHROMIUM_PATH' in os.environ else {}))
-        check(len(CUSHIONS) == 2, f'robata.svg 里找到两个円座：{CUSHIONS}')
+        check(len(CUSHIONS) == 3, f'robata.svg 里找到三个円座（含 #309 的第三席）：{CUSHIONS}')
         for dango in (False, True):
             style = '团子' if dango else '绘卷'
             entered, st, errs = await visit(b, dango)
@@ -84,6 +86,16 @@ async def main():
                     x, y = st[id][0], st[id][1]
                     near = min(((abs(x - cx) + abs(y - cy)), (cx, cy)) for cx, cy in CUSHIONS) if CUSHIONS else (999, None)
                     check(near[0] <= 8, f'{id} 锚点 ({x},{y}) 坐在画里的円座 {near[1]} 上（差 {near[0]:.0f}）')
+            entered, st, errs = await visit(b, dango, at='2026-12-24T19:31:00+09:00', tag='-daisan')
+            tb, bb = st['gap']['tadaBox'], st['gap']['broBox']
+            print(f'{style} 19:31 第三席：直义 x {tb}，尊氏 x {bb}，命中 {st["hits"]}')
+            check(tb[0] > 522 and tb[0] >= bb[1], f'{style}：19:31 雨夜直义坐到右侧第三席，在尊氏外侧，涂色不重叠')
+            check(st['hits'] == {'bro': 0, 'tada': 0} and not errs, f'{style}：第三席也不压炉框，无页面报错 {errs[:2]}')
+            check(st['seats'] == 0, f'{style}：第三个円座只画在 robata.svg 里，不再动态重复绘制')
+            if not dango:
+                x, y = st['outer'][0], st['outer'][1]
+                near = min(((abs(x - cx) + abs(y - cy)), (cx, cy)) for cx, cy in CUSHIONS)
+                check(near[0] <= 8, f'第三席锚点 ({x},{y}) 坐在画里的円座 {near[1]} 上（差 {near[0]:.0f}）')
             entered, st, errs = await visit(b, dango, {'tada': [300, 376, .75]})
             check(st['hits']['tada'] > 0, f'{style} 负对照：直义锚点移到 x 300 时报出重叠（命中 {st["hits"]["tada"]}）')
         await b.close()

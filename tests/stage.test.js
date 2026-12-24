@@ -73,10 +73,13 @@ assert.ok(stage.objectSites.robata.irori && stage.labels.irori && stage.labels.p
 {
   const art=require('fs').readFileSync(require('path').join(__dirname,'..','assets','robata.svg'),'utf8');
   const seats=[...art.matchAll(/<ellipse cx="(\d+)" cy="(\d+)" rx="44" ry="11" fill="#b49a62"/g)].map(m=>[+m[1],+m[2]]);
-  assert.equal(seats.length,2,'two 円座 by the hearth');
+  assert.equal(seats.length,3,'two 円座 by the hearth, plus the outer 隣座 (#309)');
   assert.ok(seats.every(([cx])=>cx+44<278||cx-44>522),'no 円座 on the hearth frame');
   for(const p of warm.people)
     assert.ok(seats.some(([cx,cy])=>Math.abs(cx-p.x)<=4&&cy-10-p.y>=3&&cy-10-p.y<=12),p.id+' sits on a 円座');
+  // 第三の円座 (Claude, 2026-12-24): #309's outer seat is painted in the art too
+  const [ox,oy]=stage.hearthOuterSeat;
+  assert.ok(seats.some(([cx,cy])=>Math.abs(cx-ox)<=4&&cy-10-oy>=3&&cy-10-oy<=12),'the outer 隣座 sits on a 円座');
 }
 // 小佛堂 (Claude): both kneel on the 円座, never in front of the 厨子 and incense table (x 322–478 in assets/shrine.svg)
 const prayer={livingHistory:{actors:{
