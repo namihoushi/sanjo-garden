@@ -59,11 +59,20 @@
   }
   // A cold evening is not yet bedtime. Keep this derived from the clock,
   // not from a new saved activity; preserve the story and the 21:00 bedroom.
-  function winterEvening(s,g){
+  function winterNight(s,g){
     return !s.story && !s.storyCaption && !s.away?.bro && !s.away?.tada &&
-      ['rest','sleep'].includes(s.pose) && g.period==='night' &&
+      g.period==='night' &&
       Number.isFinite(g.minutes) && g.minutes>=12*60 && g.minutes<21*60 &&
       (g.season?.name==='冬'||['立春','雨水','啓蟄'].includes(g.season?.sekki));
+  }
+  // An ordinary proposed walk is deferred on cold, wet evenings.
+  // Also project old saves with a walk pose safely, without rewriting their history.
+  function winterWalkShelter(s,g){
+    return winterNight(s,g) && ['rain','snow'].includes(g.weather?.kind);
+  }
+  function winterEvening(s,g){
+    return winterNight(s,g) && (['rest','sleep'].includes(s.pose) ||
+      (s.pose==='walk' && winterWalkShelter(s,g)));
   }
   function cast(s,g){
     const actors=s.livingHistory?.actors;
@@ -100,7 +109,7 @@
       return {id,who:i?'直义':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }
-  const api={W,H,sites,routes,route,travel,sample,camera,cast,winterEvening};
+  const api={W,H,sites,routes,route,travel,sample,camera,cast,winterEvening,winterWalkShelter};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoMountainModel=api;
 })(globalThis);
