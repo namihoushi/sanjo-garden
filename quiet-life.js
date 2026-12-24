@@ -377,6 +377,22 @@
     return phase>=start&&phase<start+(bro?4:8);
   }
 
+  // A brief independent look at the hearth, not an invitation or an activity.
+  // Clock slots work even after the daytime activity scheduler has stopped.
+  function hearthGlance(p,second){
+    if(!p?.visible||p.company||p.amused||p.outdoor||p.pose!=='sit'||
+       !['bro','tada'].includes(p.id)||!Number.isSafeInteger(second)||second<0||
+       ![p.x,p.y].every(Number.isFinite))return false;
+    const bro=p.id==='bro',dx=400-p.x;
+    if(Math.sign(dx)!==(bro?-1:1)||p.toward!==Math.sign(dx)||
+       Math.abs(dx)<100||Math.abs(dx)>220||p.y<345||p.y>405)return false;
+    const slot=Math.floor(second/900);
+    if(slot%3===(bro?0:1))return false;
+    const phase=(second+slot%29)%113;
+    const start=bro?28:73;
+    return phase>=start&&phase<start+(bro?5:7);
+  }
+
   function attention(p,peer,cat,second,speaker){
     if(!p.visible||p.company||['walk','recline','gather','flowers'].includes(p.pose))return 'still';
     const workPoses=['read','write','paint'];
@@ -524,7 +540,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
+  const api={beddingState,covers,settle,seats,attention,hearthGlance,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);

@@ -83,7 +83,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0,studyReadingAdjust=false){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0,studyReadingAdjust=false,hearthLook=false){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -113,9 +113,9 @@
     const paintRaised=studyPaintShow==='show'&&b&&pose==='paint', paintLook=studyPaintShow==='look'&&!b&&pose==='read';
     // When not looking out the window, appraise the sheet during his own brush rest.
     const paintInspect=b&&pose==='paint'&&studyBrushRest&&!studyWindowLook&&!peerLook&&!paintRaised&&!deskLook;
-    const tilt=studyWindowLook?0:paintInspect?12:paintLook?0:peerLook?4*peerLook*dir:gardenNod?12*dir:deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
+    const tilt=hearthLook?10*dir:studyWindowLook?0:paintInspect?12:paintLook?0:peerLook?4*peerLook*dir:gardenNod?12*dir:deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
     const headFacing=(b?-1:1)*(studyWindowLook?studyWindowLook*dir:peerLook?peerLook*dir:deskLook?studyCatSide*dir:1);
-    const face=group(`${studyWindowLook?'data-study-window-look="" ':''}${paintInspect?'data-study-paint-inspect="" ':''}${paintLook?'data-study-paint-look="" ':''}${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch,amused));
+    const face=group(`${hearthLook?'data-hearth-look="" ':''}${studyWindowLook?'data-study-window-look="" ':''}${paintInspect?'data-study-paint-inspect="" ':''}${paintLook?'data-study-paint-look="" ':''}${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch||hearthLook,amused));
     body+=group('class="'+(studyWindowLook||deskLook||paintLook||paintRaised||paintInspect||(peerLook&&studyBrushRest)?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
     const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
     const bookLowered=studyReadingPause&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
