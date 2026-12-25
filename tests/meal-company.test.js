@@ -66,5 +66,7 @@ L.advance(batch,start,end,E.at);
 assert.deepEqual(batch,state);
 assert.deepEqual(state.diaries,initial.diaries);assert.deepEqual(state.log,initial.log);
 const restored=JSON.parse(JSON.stringify(state));L.advance(restored,start,end,E.at);
-assert.deepEqual(restored,state);
+// JSON saves omit optional undefined properties (e.g. household.chestnutYear).
+// Compare the persisted representation, while retaining strict batch/step equality above.
+assert.deepEqual(restored,JSON.parse(JSON.stringify(state)));
 console.log('meal company: '+seen.size+' natural days; first '+first+'; batch/step/reload identical');
