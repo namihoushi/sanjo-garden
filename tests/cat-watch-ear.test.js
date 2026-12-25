@@ -40,12 +40,32 @@ for(const scene of ['veranda','study','robata']){
     assert.equal(Q.catWatchEar(h,cat,scene,124,-1),0);
   }
 }
-for(const pose of ['sleep','stretch','near','paw','pounce'])for(const ear of [-1,1])
+for(const pose of ['sleep','stretch','paw','pounce'])for(const ear of [-1,1])
   assert.equal(D.cat(pose,false,ear),D.cat(pose));
 assert.equal(D.cat('sleep',true,-1),D.cat('sleep',true));
+// Independent awake study visit: no human attention or new state required.
+for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;token++){
+  const h={cursor:124,garden:{cat:{scene,action:'near',changed:token}}};
+  const cat={visible:true,action:'near'},before=JSON.stringify({h,cat});
+  let count=0;
+  for(let second=0;second<67;second++){
+    const phase=(second+token%23+13)%67;
+    const expected=scene==='study'&&token%3!==0&&phase>=46&&phase<49?(token%2===0?-1:1):0;
+    const ear=Q.catWatchEar(h,cat,scene,124,second);
+    assert.equal(ear,expected);
+    assert.equal(Q.catWatchEar(h,cat,scene,124,second+67),ear);
+    assert.equal(Q.catWatchEar({...h,invitation:{}},cat,scene,124,second),0);
+    const svg=D.cat('near',false,ear);
+    assert.equal(svg.includes('L-47 -42'),ear===-1);
+    assert.equal(svg.includes('L8 -42'),ear===1);
+    if(ear){count++;assert.ok(phase<21||phase>=29);}
+  }
+  assert.equal(count,scene==='study'&&token%3!==0?3:0);
+  assert.equal(JSON.stringify({h,cat}),before);
+}
 const p=read('presentation.js'),fig=read('figures.js');
 assert.ok(fig.includes('M291 360Q286 346 296 340L294 328L304 336'));
-assert.ok(p.includes("p.pose==='watch'?p.catWatchEar:0"));
+assert.ok(p.includes("(p.pose==='watch'||p.pose==='near')?p.catWatchEar:0"));
 assert.ok(p.includes("p.studyBrushRest,p.catWatchEar,p.studyWindowLook"));
 assert.ok(p.includes('catWatchEar=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat'));
 assert.ok(p.includes('L289 331L304 336')&&p.includes('L329 331L324 342'));

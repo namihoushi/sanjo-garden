@@ -741,7 +741,7 @@
     if(id==='cat'){
       r.body.setAttribute('transform',catShape);
       // Move the actual ear outline and its patch together, keeping the face and anchor fixed.
-      const ear=p.pose==='watch'?p.catWatchEar:0;
+      const ear=(p.pose==='watch'||p.pose==='near')?p.catWatchEar:0;
       const outline=r.native.querySelector('[data-cat-head-outline]');
       const patch=r.native.querySelector('[data-cat-ear-patch]');
       if(outline)outline.setAttribute('d',ear===-1?'M291 360Q286 346 296 340L289 331L304 336Q310 334 316 336L322 326L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z':ear===1?'M291 360Q286 346 296 340L294 328L304 336Q310 334 316 336L329 331L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z':'M291 360Q286 346 296 340L294 328L304 336Q310 334 316 336L322 326L324 342Q330 352 322 362Q312 370 300 368Q292 366 291 360Z');

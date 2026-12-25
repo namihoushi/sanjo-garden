@@ -67,7 +67,7 @@
   }
   function cat(pose,tucked=false,ear=0){
     const shut=pose==='sleep';
-    const turn=pose==='watch'?ear:0;
+    const turn=(pose==='watch'||pose==='near')?ear:0;
     return wrap(group('class="dg-breath"',
       path(shut&&tucked?'M18 -9Q45 0 46 -19Q45 -28 29 -23':'M18 -9Q58 -5 42 -39Q37 -45 34 -38Q41 -20 20 -23','#bd7646')+
       oval(5,-18,34,18,'#fffaeb')+oval(16,-26,12,9,'#db8743',0)+

@@ -164,10 +164,17 @@
     const animal=h?.garden?.cat;
     if(!['veranda','study','robata'].includes(scene)||h?.cursor!==slot||
        !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
-       !cat?.visible||cat.action!=='watch'||animal?.scene!==scene||animal.action!=='watch'||
+       !cat?.visible||animal?.scene!==scene||animal.action!==cat.action||
        !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot)return 0;
     const token=animal.changed;
-    if(token%3===0)return 0;
+    // A study visitor can attend to something of its own, even after a human's
+    // attention has returned to the desk. Separate from the 21–29s visit glance.
+    if(cat.action==='near'){
+      if(scene!=='study'||h.invitation||token%3===0)return 0;
+      const phase=(second%67+token%23+13)%67;
+      return phase>=46&&phase<49?(token%2===0?-1:1):0;
+    }
+    if(cat.action!=='watch'||token%3===0)return 0;
     const phase=(second%79+token%79)%79;
     const side=token%2===0?-1:1;
     if(phase>=26&&phase<30)return side;
