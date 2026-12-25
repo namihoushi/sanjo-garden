@@ -34,6 +34,9 @@ const unrelated=['「お揃いですね」','兄弟用收藏的茶碗一起喝�
 eq(M.hearthAmbientRow(unrelated,base,winter),unrelated);
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
 eq(html.includes("record(window.SanjoMountainModel?.hearthAmbientRow(row,s,garden())||row,'rest')"),true);
-eq(html.includes('mountain-model.js?v=38')&&sw.includes('mountain-model.js?v=38'),true);
-eq(html.includes('sw.js?v=305')&&sw.includes('sanjo-v337-nemonogatari-eyes'),true);
+const modelVersion=html.match(/mountain-model\.js\?v=\d+/)?.[0];
+eq(!!modelVersion&&sw.includes("'"+modelVersion+"'"),true);
+// Worker URL and cache namespace are separate version counters; neither belongs to this feature.
+eq(/serviceWorker\.register\('sw\.js\?v=\d+'\)/.test(html),true);
+eq(/const CACHE = 'sanjo-v\d+-[^']+';/.test(sw),true);
 console.log(count+' hearth ambient assertions passed');
