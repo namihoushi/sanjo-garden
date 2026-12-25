@@ -169,8 +169,12 @@
     const token=animal.changed;
     if(token%3===0)return 0;
     const phase=(second%79+token%79)%79;
-    if(phase<26||phase>=30)return 0;
-    return token%2===0?-1:1;
+    const side=token%2===0?-1:1;
+    if(phase>=26&&phase<30)return side;
+    // Some watch sessions have a second, opposite ear turn after a quiet pause.
+    // This is a visual detail, not evidence of a sound or a new intention.
+    if(token%4===1&&phase>=36&&phase<39)return -side;
+    return 0;
   }
 
   // A solitary sitter may notice the cat on the other cushion, but the
