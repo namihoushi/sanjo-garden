@@ -1074,7 +1074,8 @@
     const quietSmile=scene==='veranda'&&calm&&!winterReading&&!isBrowsing()&&!talker()&&
       SanjoLife.visible(s)&&!window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.length===2&&cast.people.every(p=>p.visible&&!p.company&&!p.outdoor&&p.pose==='sit')&&
-      window.SanjoCompanionship.quietPlaySmile(s,garden(),simMs());
+      (window.SanjoCompanionship.quietPlaySmile(s,garden(),simMs())||
+       window.SanjoCompanionship.quietSleeveSmile?.(s,garden(),simMs()));
     const smileBeat=sharedSmile||!!quietSmile;
     if(smileBeat)for(const p of cast.people)if(sharedSmile||p.id===quietSmile)p.amused=true;
     if(scene==='veranda'&&s.livingHistory?.practice?.clothDay!=null&&s.livingHistory.practice.clothDay===s.livingHistory.ecologyDay)cast.people[1].cloth=true;
