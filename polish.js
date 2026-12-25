@@ -17,9 +17,9 @@
       jizo.style.visibility = study ? 'visible' : '';
       jizo.setAttribute('transform', study ? 'translate(400 -40)' : '');
     }
-    // 風鈴 is a summer thing
+    // 風鈴: summer and residual heat, using the same boundary as the ambient row.
     if (bell && art) {
-      let summer = false; try { summer = garden().season.name === '夏'; } catch (e) {}
+      let summer = false; try { const info = garden().season; summer = typeof windChimeSeason === 'function' ? windChimeSeason(info) : info.name === '夏'; } catch (e) {}
       bell.style.display = scene === 'veranda' && summer ? '' : 'none';
     }
     if (oldCups) oldCups.style.display = art ? 'none' : '';
