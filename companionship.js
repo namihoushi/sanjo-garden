@@ -113,6 +113,23 @@
     const key=(h.seed||'')+g.date+':'+Math.floor(g.minutes/15);
     return roll(key+'quiet-play-smile-'+recipient)<.48?recipient:null;
   }
+  // After a brief sleeve touch, the resting recipient may smile, without
+  // touching back or changing seats. Derive only from this same live slot.
+  function quietSleeveSmile(s,g,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||!Number.isFinite(g?.minutes)||
+       g.minutes%15!==1||!['morning','noon','afternoon'].includes(g.period)||
+       s.story||s.storyCaption||s.away?.bro||s.away?.tada)return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||age<65000||age>=83000)return null;
+    const actors=['尊氏','直义'].map(w=>h.actors?.[w]);
+    if(!actors.every(a=>a?.status==='active'&&a.scene==='veranda'&&a.id==='rest'&&
+       Number.isSafeInteger(a.since)&&a.since<=slot&&Number.isSafeInteger(a.until)&&a.until>slot))return null;
+    const first=current(s,{...g,minutes:g.minutes-1});
+    if(first?.kind!=='sleeve'||!['nearby',undefined].includes(current(s,g)?.kind))return null;
+    const recipient=first.by==='bro'?'tada':'bro';
+    const key=(h.seed||'')+g.date+':'+Math.floor(g.minutes/15);
+    return roll(key+'quiet-sleeve-smile-'+recipient)<.42?recipient:null;
+  }
   // The cat has its own choice: only a real nearby cat may bat at the air
   // after a playful encounter. This is a visual beat, not a new activity.
   function catPaw(s,g){
@@ -305,7 +322,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
+  const api={current,townNews,afterPlay,quietPlaySmile,quietSleeveSmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
