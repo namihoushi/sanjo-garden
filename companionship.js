@@ -69,6 +69,10 @@
     if(roll(key+'bro')>.24 || roll(key+'tada')>.34)return joins?{room,kind:'nearby',cat:true}:null;
     const kind=['lean','sleeve','play'][Math.floor(roll(key+'kind')*3)];
     const by=roll(key+'who')<.5?'bro':'tada';
+    // A sleeve touch is a brief gesture, not a six-minute hold.
+    // End without requiring a reply, and yield to a pending invitation.
+    if(kind==='sleeve'&&(minutes%15>=1||s.livingHistory?.invitation))
+      return joins?{room,kind:'nearby',cat:true}:null;
     if(kind==='play'){
       // A little tease is an exchange, not a six-minute held pose.
       // The other brother can answer in kind, or simply go back to resting.

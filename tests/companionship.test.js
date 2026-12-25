@@ -54,10 +54,26 @@ console.log('Independent rest, rare shared dawn, cat choices, quiet gestures and
     const g={date,period:'noon',minutes:720};
     const first=C.current(s,g);
     const at=n=>C.current(s,{...g,minutes:g.minutes+n});
-    if(first?.kind==='lean'||first?.kind==='sleeve'){
-      if(first.kind==='lean')lean++;else sleeve++;
+    if(first?.kind==='lean'){
+      lean++;
       assert.deepEqual(at(5),first);
       assert.equal(at(6),null);
+    }
+    if(first?.kind==='sleeve'){
+      sleeve++;
+      assert.deepEqual(at(0),first);
+      for(let n=1;n<15;n++)assert.equal(at(n),null);
+      const catState={livingHistory:{...s.livingHistory,garden:{cat:{scene:'veranda',action:'near'}}}};
+      for(let n=1;n<15;n++)assert.deepEqual(C.current(catState,{...g,minutes:720+n}),{room:'veranda',kind:'nearby',cat:true});
+      assert.equal(C.current({livingHistory:{...s.livingHistory,invitation:{}}},g),null);
+      assert.equal(C.current({...s,away:{bro:true}},g),null);
+      assert.equal(C.current({...s,story:true},g),null);
+      const busy={livingHistory:{...s.livingHistory,actors:{...actors,'直义':{...actors['直义'],id:'reading'}}}};
+      assert.equal(C.current(busy,g),null);
+      // The overview follows the same short contact and returns to normal anchors.
+      const held=M.cast(s,g),released=M.cast(s,{...g,minutes:721});
+      assert.ok(held.every(p=>p.zone==='veranda'));
+      assert.notDeepEqual(held.map(p=>p.foot),released.map(p=>p.foot));
     }
     if(first?.kind!=='play')continue;
     plays++; firstBy.add(first.by);

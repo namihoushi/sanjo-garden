@@ -50,6 +50,7 @@ for(const [date,k,hasBell] of dates){
 }
 eq(/serviceWorker\.register\('sw\.js\?v=\d+'\)/.test(html),true);
 eq(/const CACHE = 'sanjo-v\d+-[^']+';/.test(sw),true);
-eq(html.includes('src="polish.js?v=2"'),true);
-eq(sw.includes("'polish.js?v=2'"),true);
+const polishUrl=html.match(/src="(polish\.js\?v=\d+)"/)?.[1];
+eq(Boolean(polishUrl),true);
+eq(sw.includes("'"+polishUrl+"'"),true);
 console.log(count+' seasonal ambient assertions passed');
