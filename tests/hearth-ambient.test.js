@@ -35,5 +35,5 @@ eq(M.hearthAmbientRow(unrelated,base,winter),unrelated);
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
 eq(html.includes("record(window.SanjoMountainModel?.hearthAmbientRow(row,s,garden())||row,'rest')"),true);
 eq(html.includes('mountain-model.js?v=38')&&sw.includes('mountain-model.js?v=38'),true);
-eq(html.includes('sw.js?v=303')&&sw.includes('sanjo-v335-hearth-ambient'),true);
+eq(html.includes('sw.js?v=304')&&sw.includes('sanjo-v336-nemonogatari-eyes'),true);
 console.log(count+' hearth ambient assertions passed');

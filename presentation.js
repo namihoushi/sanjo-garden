@@ -868,7 +868,8 @@
   // 寝物語 (Claude, 2026-12-16): from 21:00 until the first falls asleep both are in the bedroom awake. They were drawn
   // as the old lying figure (a brown block with the head laid on it), beside nothing. Now each lies under his own 衾 on
   // his own 括り枕, the same as asleep, but awake: the 引目 open with a point of ink, and the head turned a little more
-  // toward the other, as for talk in the dark. Falling asleep the eyes close and the head settles; the cover stays.
+  // toward the other, as for talk in the dark (2026-12-25: the open lids now arch up, against the closed lids' downward
+  // curve, and the 点睛 is heavier, so the two still read apart at the room's size). Falling asleep the eyes close and the head settles; the cover stays.
   function bedding(id,x,y,tilt,near,awake){
     const bro=id==='bro';
     const cloth=bro?'#8e4a3a':'#5f5a53', shade=bro?'#743a2e':'#4a4640', line=bro?'#b56b55':'#7c776f';
@@ -891,8 +892,8 @@
         '<path d="M-13 -9Q-13 -25 0 -25Q13 -25 13 -9Q13 4 0 6Q-13 4 -13 -9Z" fill="#f4ede0" stroke-width="1.3"/>'+
         '<path d="M-13 -10q-4 2-2 7q1 2 3 1M13 -10q4 2 2 7q-1 2-3 1" fill="#f4ede0" stroke-width="1"/>'+
         hair+
-        (awake?'<g data-layer="eyes" data-open="1"><path d="M-8 -9.4q3 .5 6 0M2 -9.4q3 .5 6 0" fill="none" stroke-width="1.3"/>'+
-          '<circle cx="-4" cy="-9.2" r=".8" fill="#1f1b18" stroke="none"/><circle cx="5.5" cy="-9.2" r=".8" fill="#1f1b18" stroke="none"/></g>':
+        (awake?'<g data-layer="eyes" data-open="1"><path d="M-8.5 -9q3.2 -1.8 6.5 -.3M2 -9.3q3.3 -1.5 6.5 .3" fill="none" stroke-width="1.3"/>'+
+          '<circle cx="-4.6" cy="-9.1" r="1.25" fill="#1f1b18" stroke="none"/><circle cx="5.4" cy="-9.1" r="1.25" fill="#1f1b18" stroke="none"/></g>':
           '<path data-layer="eyes" d="M-8 -9q3 1.6 6 0M2 -9q3 1.6 6 0" fill="none" stroke-width="1.2"/>')+
         '<path d="M1 -6q1.5 2.6-1.2 3.6" fill="none" stroke-width=".9"/>'+
         '<circle cx="0" cy="1" r="1.2" fill="#b5453a" stroke="none"/>'+
