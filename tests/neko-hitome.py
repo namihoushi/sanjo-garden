@@ -34,7 +34,7 @@ PUT = '''(paw)=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLO
   h.garden.cat={action:'near',scene:'veranda',changed:now};
   SanjoCompanionship.current=()=>({room:'veranda',kind:'nearby',cat:true});
   SanjoCompanionship.catPaw=()=>paw;SanjoCompanionship.catObserver=()=>null;
-  SanjoPresentation.openScene('veranda');paint();}'''
+  SanjoPresentation.openScene('veranda',{follow:true});paint();}'''
 LOOK = '''()=>{const m=document.querySelector('main > svg').getScreenCTM().inverse();
   const box=n=>{const b=n.getBoundingClientRect(),p=new DOMPoint(b.x,b.y).matrixTransform(m),q=new DOMPoint(b.right,b.bottom).matrixTransform(m);
     return [+p.x.toFixed(1),+p.y.toFixed(1),+q.x.toFixed(1),+q.y.toFixed(1)]};
