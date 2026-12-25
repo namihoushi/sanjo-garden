@@ -90,3 +90,30 @@ assert.ok(src.includes("p.hearthLook?facing*10:p.studyWindowLook?0:"));
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':"));
 assert.ok(src.includes('p.studyWindowLook||p.peerLook)!==p.toward'));
 console.log('study window glance passed');
+
+/* A longer rest returns the eyes to the work before the brush resumes. */
+for(const [id,who,pose,project,base] of [['bro','尊氏','paint','jizo',102],['tada','直义','write','sutra',104]]){
+  for(const token of [base,base+5,base+10,base+15]){
+    const isBro=id==='bro',slot=140,other=isBro?'直义':'尊氏';
+    const h={cursor:slot,actors:{[who]:{status:'active',scene:'study',intent:'project',id:project,since:token,until:slot+1},[other]:{status:'active',scene:'study',intent:'project',id:isBro?'sutra':'jizo',since:120,until:slot+1}}};
+    const p={id,visible:true,pose,token,x:isBro?437:281,y:350,toward:isBro?-1:1};
+    const peer={id:isBro?'tada':'bro',visible:true,pose:isBro?'write':'paint',token:120,x:isBro?281:437,y:350,toward:isBro?1:-1};
+    const before=JSON.stringify({h,p,peer});
+    for(let second=slot*900;second<slot*900+113;second++){
+      const phase=(second+token%29+(isBro?0:19))%113;
+      const resting=phase>=77&&phase<(token%20>=10?85:82);
+      const gaze=phase>=79&&phase<82;
+      const windowBranch=Math.floor(token/5)%2===0;
+      assert.equal(Q.studyBrushRest(h,p,second),resting);
+      assert.equal(Q.studyWindowLook(h,p,second,{open:true}),gaze&&windowBranch?-1:0);
+      assert.equal(Q.studyPeerGlance(h,p,peer,second),gaze&&!windowBranch?(isBro?-1:1):0);
+      if(resting){
+        assert.equal(Q.studyBrushRest({...h,invitation:{}},p,second),false);
+        assert.equal(Q.studyBrushRest(h,{...p,catWatch:true},second),false);
+        assert.equal(Q.studyBrushRest(h,{...p,studyPaintShow:'show'},second),false);
+      }
+    }
+    assert.equal(JSON.stringify({h,p,peer}),before);
+  }
+}
+console.log('independent long brush rest: both workers, neutral tail, unchanged gaze duration');

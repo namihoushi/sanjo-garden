@@ -286,7 +286,8 @@
        !(actor.since<=slot&&actor.until>slot)||p.token!==actor.since||
        p.token%5!==(bro?2:4))return false;
     const phase=(second+p.token%29+(bro?0:19))%113;
-    return phase>=77&&phase<82;
+    // Some project tokens allow a longer independent rest before resuming.
+    return phase>=77&&phase<(p.token%20>=10?85:82);
   }
 
   // During some real brush rests, look toward the open left-hand study bay.
@@ -295,7 +296,8 @@
     if(bay?.open!==true||!studyBrushRest(h,p,second)||p.x<=168||
        Math.floor(p.token/5)%2!==0)return 0;
     const phase=(second+p.token%29+(p.id==='bro'?0:19))%113;
-    return phase>=79?-1:0;
+    // The extra rest is for the work itself, not a longer look outside.
+    return phase>=79&&phase<82?-1:0;
   }
 
   // A quiet glance at the other worker during one's own brush rest.
@@ -314,7 +316,7 @@
     if(Math.abs(dx)<90||Math.abs(dx)>235||Math.abs(peer.y-p.y)>45||
        Math.sign(dx)!==(bro?-1:1))return 0;
     const phase=(second+p.token%29+(bro?0:19))%113;
-    return phase>=79?Math.sign(dx):0;
+    return phase>=79&&phase<82?Math.sign(dx):0;
   }
 
   // A reader may rest the open manuscript lower for a few seconds, independently
