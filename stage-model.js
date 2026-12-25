@@ -224,7 +224,7 @@
       case 'watch':return cat.catWatchEar?'猫伏着，一只耳朵微微转了转。':'猫伏着，静静望着前方。';
       case 'stretch':return '猫把前爪往前伸了伸。';
       case 'pounce':return '猫身子压低，微微向前倾。';
-      case 'near':return '猫在这里坐着，尚未起身。';
+      case 'near':return cat.catWatchEar?'猫坐着，一只耳朵微微转了转。':'猫在这里坐着，尚未起身。';
       case 'paw':return '猫自己伸出前爪，拨了拨身边的空气。';
       default:return '白底黑褐斑的猫系着红首綱。';
     }
