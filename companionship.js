@@ -217,16 +217,20 @@
     return null;
   }
   // At a separate time from nodding, either brother may look toward the
-  // other; an optional overlapping reply never changes the body's facing.
+  // other; a reply may overlap or follow a quiet pause. Neither changes body facing.
   function gardenPeerLook(s,g,people,ms){
     const pair=gardenPair(s,g,people,ms,10);
-    if(!pair||pair.age<600000||pair.age>=614000)return null;
+    if(!pair||pair.age<600000||pair.age>=622000)return null;
     const {slot,age,seed}=pair,key=seed+':'+slot+':garden-peer-look';
     if(roll(key)>=.18)return null;
     const first=roll(key+':first')<.5?'bro':'tada',second=first==='bro'?'tada':'bro';
+    const reply=roll(key+':reply')<.55;
+    const delayed=reply&&roll(key+':reply-timing')<.4;
+    if(!delayed&&age>=614000)return null;
     const observers=[];
     if(age<610000)observers.push(first);
-    if(age>=604000&&roll(key+':reply')<.55)observers.push(second);
+    // Delayed replies leave three seconds with neither looking at the other.
+    if(reply&&(delayed?age>=613000:age>=604000))observers.push(second);
     return {first,observers};
   }
   // An unhurried adjustment of one's own sleeve, occasionally echoed by
