@@ -715,7 +715,7 @@
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
     if(key===r.last?.key)return;
-    r.animation?.cancel();
+    r.animation?.cancel();r.fade?.cancel();r.fade=null;
     r.body.style.display=mode?'none':'';
     if(!r.doll){
       r.doll=make('g');
@@ -781,6 +781,14 @@
         {transform:css(old.x,old.y,old.scale),opacity:0,offset:.5},
         {transform:css(p.x,p.y,p.scale),opacity:0,offset:.5},
         {transform:css(p.x,p.y,p.scale),opacity:1}],{duration:600,easing:'ease-in-out'});
+    }
+    if(id==='cat'&&scene==='robata'&&!reduced.matches&&r.last?.visible&&!p.visible&&r.last.scene===scene){
+      // 炉端を離れる猫の淡出 (Claude, 2026-12-25): when the hearth cat's real schedule moves it away
+      // (21:00 back to the veranda, or an outing), the scene/eligibility change at once; only the picture
+      // lingers 0.6s at the old 円座 spot and fades, instead of blinking out.
+      const old=r.last;
+      r.ground.setAttribute('transform','translate('+old.x+' '+old.y+') scale('+old.scale+')');
+      r.fade=r.actor.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'});
     }
     r.last={...p,key,scene};
   }

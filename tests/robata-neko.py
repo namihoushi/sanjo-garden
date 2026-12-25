@@ -8,9 +8,10 @@
 #      #318 两个话题 SanjoChat.fits 为真；绘卷、团子两种画风都看；
 #   2. 对照夜（2026-12-24 雨，当天抽到廊下）：猫不画、hearthNeighborCat() 为假、话题不合资格；
 #   3. 资格消失：返回山居全图后、19:45 收席后都为假；21:00 以后猫回廊下，炉端不再画猫；
-#   4. 自然抽取：2026-12-31 19:30 起逐 2 秒走到 19:39:30，字幕里真的出现「猫はよく眠っておりますね」，
+#   4. 自然抽取：三个炉端夜依次从 19:30 起逐 2 秒走到 19:44:30，有一晚字幕里真的出现「猫はよく眠っておりますね」，
 #      出现后立刻返回山居全图，后续句子不再出现（话题被中断）；
-#   5. 全程无页面报错。
+#   5. 21:00 切换那一刻猫的 scene 与资格即时改变，画面只在原锚点 (632,412) 停留 0.6 秒淡出，之后不再画；
+#   6. 全程无页面报错。
 # 负对照：把 life.js 的 warm 判断改回 false（夜里猫一律廊下），1、4 会失败。
 # 只读：每次全新的浏览器上下文，不保留存档。给了输出目录就存炉端夜的截图。
 import asyncio, functools, http.server, os, sys, threading
@@ -41,6 +42,10 @@ STATE = '''()=>{const c=document.getElementById('cat'),fg=c&&c.querySelector('.f
     tada:seat('tada'),nb:SanjoPresentation.hearthNeighborCat(),
     fits:topics.length===2&&topics.every(t=>SanjoChat.fits(t,SanjoChat.ctx(),true)),
     weather:garden().weather.kind}}'''
+FADE = '''()=>{const c=document.getElementById('cat'),fg=c&&c.querySelector('.figure-ground');
+  return {scene:s.livingHistory.garden.cat.scene,nb:SanjoPresentation.hearthNeighborCat(),op:getComputedStyle(c).opacity,
+    pe:c.style.pointerEvents,at:fg?fg.getAttribute('transform'):'',
+    anims:c.getAnimations({subtree:false}).filter(a=>a.playState==='running'&&a.effect.getKeyframes().some(k=>'opacity' in k)).map(a=>a.effect.getTiming().duration)}}'''
 TXT = "()=>{const d=document.getElementById('dialog');return ((d.nextElementSibling&&d.nextElementSibling.textContent)||d.textContent).trim()}"
 HEARTH = ('2026-12-31', '2027-01-21', '2027-02-11')
 CONTROL = '2026-12-24'
@@ -90,23 +95,42 @@ async def main():
             check(st['scene'] == 'veranda' and st['op'] == '0', f'{style} 21:00 以后：猫回廊下，炉端不再画猫 {st["scene"]}/{st["op"]}')
             check(not errs, f'{style} 收席/就寝：无页面报错 {errs}')
             await ctx.close()
-        # 自然抽取与中断（绘卷）
-        ctx, pg, errs, entered = await page(b, f'{HEARTH[0]}T19:30:01+09:00', False)
-        heard = None; after = []
-        for i in range(285):
-            await pg.clock.run_for(2000)
-            tx = await pg.evaluate(TXT)
-            if '猫はよく眠っておりますね' in tx:
-                heard = await pg.evaluate("()=>new Date(Date.now()+9*3600e3).toISOString().slice(11,19)")
-                await pg.evaluate(LEAVE)
-                for j in range(15):
-                    await pg.clock.run_for(2000); after.append(await pg.evaluate(TXT))
-                break
-        check(heard is not None, f'自然抽取：{HEARTH[0]} 夜里字幕真的出现 #318 的话题（{heard} JST）')
+            # 21:00 淡出（Claude，2026-12-25）：猫的 scene 与资格即时切换，只有画面在原锚点停留 0.6 秒淡出
+            ctx, pg, errs, _ = await page(b, f'{HEARTH[0]}T20:59:50+09:00', dango)
+            fade = None
+            for i in range(30):
+                await pg.clock.run_for(1000)
+                fade = await pg.evaluate(FADE)
+                if fade['scene'] == 'veranda': break
+            check(fade and fade['scene'] == 'veranda' and not fade['nb'] and fade['anims'] == [600] and
+                  fade['at'].startswith('translate(632 412)') and fade['pe'] == 'none',
+                  f'{style} 21:00 切换那一刻：猫已回廊下、资格已关，画面在 (632,412) 做 0.6 秒淡出 {fade}')
+            await pg.wait_for_timeout(900)
+            fade = await pg.evaluate(FADE)
+            check(fade['op'] == '0' and fade['anims'] == [], f'{style} 淡出结束：炉端不再画猫 {fade["op"]}')
+            check(not errs, f'{style} 21:00 淡出：无页面报错 {errs}')
+            await ctx.close()
+        # 自然抽取与中断（绘卷）。话题抽签随语料增减而移动（#327 加了两条溪边话题后 12/31 当晚就没抽到），
+        # 所以不写死某一晚：依次走三个炉端夜，只要有一晚自然出现即可，出现后立刻离开检查中断。
+        heard = None; after = []; errs = []
+        for date in HEARTH:
+            ctx, pg, e, entered = await page(b, f'{date}T19:30:01+09:00', False)
+            for i in range(430):
+                await pg.clock.run_for(2000)
+                tx = await pg.evaluate(TXT)
+                if '猫はよく眠っておりますね' in tx:
+                    heard = date + ' ' + await pg.evaluate("()=>new Date(Date.now()+9*3600e3).toISOString().slice(11,19)")
+                    await pg.evaluate(LEAVE)
+                    for j in range(15):
+                        await pg.clock.run_for(2000); after.append(await pg.evaluate(TXT))
+                    break
+            errs += e
+            await ctx.close()
+            if heard: break
+        check(heard is not None, f'自然抽取：炉端夜里字幕真的出现 #318 的话题（{heard} JST）')
         rest = ('わしらも、もう少し静かに', '子守唄', '答えてはくれますまい', 'ええ。 /', 'そうじゃな')
         check(heard is not None and not any(k in t for t in after for k in rest), '返回山居全图后，#318 后续句子不再出现')
         check(not errs, f'自然抽取：无页面报错 {errs}')
-        await ctx.close()
         await b.close()
     print('robata-neko：', '全部通过' if not fails else f'{fails} 项未通过')
     sys.exit(1 if fails else 0)
