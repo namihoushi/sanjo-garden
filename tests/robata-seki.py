@@ -79,6 +79,10 @@ async def crossing(b, dango):
     await pg.clock.install(time='2026-12-24T19:29:50+09:00')
     await pg.goto(URL); await pg.clock.run_for(2000)
     if dango: await pg.evaluate("document.querySelector('.mountain-zoom button').click()")
+    # 19:30 这一刻常会抽到一条日常小事（index.html 的 record(row,pose)），其中 hug / pat 会把 s.pose 改掉，
+    # winterEvening() 随之为假，两人当晚改到廊下、炉端空了，换席就不会发生（2026-12-25 查明的偶发失败原因）。
+    # 这里只检查换席的画法，所以把 s.pose 固定为 rest；那条作息问题另在 Issue #1 提给 GPT。
+    await pg.evaluate("()=>Object.defineProperty(s,'pose',{get:()=>'rest',set:()=>{},configurable:true,enumerable:true})")
     await pg.evaluate(ENTER); await pg.clock.run_for(2000)
     before = await pg.evaluate("document.querySelector('#tada .figure-ground').getAttribute('transform')")
     # 换席的那一刻（g.minutes 跨过 1170）取第一次位置变化时的动画；最多等 40 秒
