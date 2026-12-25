@@ -76,6 +76,31 @@
     }
   }
 
+  // A staggered meal can share a place without synchronising two routines.
+  // A prior meal start is evidence of timing, not proof that the meal finished.
+  function mealCompany(h,g,slot,entry){
+    const d=h.household;
+    if(d?.date!==g.date||!Number.isSafeInteger(slot)||d.events.some(e=>e.id==='meal-company'))return false;
+    const quiet={rest:'歇息',look:'看庭院',tea:'沏茶'};
+    const here=who=>{
+      const a=h.actors[who];
+      return a?.status==='active'&&a.scene==='veranda'&&a.since<=slot&&slot<a.until?a:null;
+    };
+    for(const eater of names){
+      const other=names.find(w=>w!==eater),a=here(eater),b=here(other);
+      if(!a||!b||!['breakfast','supper'].includes(a.id)||a.intent!=='routine'||
+          b.intent!=='rest'||!Object.prototype.hasOwnProperty.call(quiet,b.id))continue;
+      const earlier=d.persons[other]?.[a.id];
+      if(!Number.isSafeInteger(earlier)||earlier+2>slot||d.persons[eater]?.[a.id]!==a.since)continue;
+      const text=eater+'仍在'+activities[a.id].name+'，'+other+'在廊下'+quiet[b.id]+'。';
+      const id='meal-company';
+      d.events.push({id,text});
+      entry(h,g,slot,{id,text,participants:[eater,other],scene:'veranda'});
+      return true;
+    }
+    return false;
+  }
+
   // Only retain witnessed changes, not every trip to the table.
   function leaf(h,date){
     const d=h.household;
@@ -218,6 +243,6 @@
       <path d="M207 130h14v17h-14zM210 133h7v10h-6v-6h9" stroke="#ad4933" stroke-width="2"/>
     </svg>`;
   }
-  const api={notes,studies,painting,begin,next,start,record,leaf,recap,veranda,activities};
+  const api={notes,studies,painting,begin,next,start,record,mealCompany,leaf,recap,veranda,activities};
   if(typeof module!=='undefined')module.exports=api;else root.SanjoEveryday=api;
 })(globalThis);

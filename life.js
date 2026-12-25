@@ -668,6 +668,7 @@
           participants:people,fact:'stream-parallel',scene:'stream'});
       }
       Daily.record(h,g,slot,entry,busy);
+      if(!busy&&!state.story&&!state.away?.bro&&!state.away?.tada)Daily.mealCompany(h,g,slot,entry);
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
