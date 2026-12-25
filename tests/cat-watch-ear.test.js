@@ -6,34 +6,38 @@ const w={},doc={createElement:()=>({}),head:{append(){}}};
 vm.runInNewContext(read('dango.js'),{window:w,document:doc,localStorage:{getItem:()=>null}});
 const D=w.SanjoDango;
 for(const scene of ['veranda','study','robata']){
-  for(let token=100;token<=111;token++){
-    const h={cursor:112,garden:{cat:{scene,action:'watch',changed:token}}};
+  for(let token=100;token<=123;token++){
+    const h={cursor:124,garden:{cat:{scene,action:'watch',changed:token}}};
     const cat={visible:true,action:'watch'};
     const before=JSON.stringify({h,cat});
     let n=0;
     for(let second=0;second<79;second++){
-      const ear=Q.catWatchEar(h,cat,scene,112,second);
-      assert.equal(ear,Q.catWatchEar(h,cat,scene,112,second+79));
-      if(ear){n++;assert.equal(ear,token%2===0?-1:1);}
-      assert.equal(Q.catWatchEar(h,{...cat,action:'sleep'},scene,112,second),0);
+      const ear=Q.catWatchEar(h,cat,scene,124,second);
+      assert.equal(ear,Q.catWatchEar(h,cat,scene,124,second+79));
+      const phase=(second+token%79)%79;
+      const side=token%2===0?-1:1;
+      const expected=token%3===0?0:phase>=26&&phase<30?side:token%4===1&&phase>=36&&phase<39?-side:0;
+      assert.equal(ear,expected);
+      if(ear)n++;
+      assert.equal(Q.catWatchEar(h,{...cat,action:'sleep'},scene,124,second),0);
       const svg=D.cat('watch',false,ear);
       assert.equal(svg.includes('L-47 -42'),ear===-1);
       assert.equal(svg.includes('L8 -42'),ear===1);
     }
-    assert.equal(n,token%3===0?0:4);
+    assert.equal(n,token%3===0?0:token%4===1?7:4);
     assert.equal(JSON.stringify({h,cat}),before);
     const second=(105-token%79)%79;
     for(const change of [
-      (h,c)=>h.cursor=111,(h,c)=>delete h.garden.cat.changed,
-      (h,c)=>h.garden.cat.changed=113,(h,c)=>h.garden.cat.action='near',
+      (h,c)=>h.cursor=123,(h,c)=>delete h.garden.cat.changed,
+      (h,c)=>h.garden.cat.changed=125,(h,c)=>h.garden.cat.action='near',
       (h,c)=>h.garden.cat.scene='bedroom',(h,c)=>c.visible=false,
       (h,c)=>c.action='paw'
     ]){
       const v=JSON.parse(before);change(v.h,v.cat);
-      assert.equal(Q.catWatchEar(v.h,v.cat,scene,112,second),0);
+      assert.equal(Q.catWatchEar(v.h,v.cat,scene,124,second),0);
     }
-    assert.equal(Q.catWatchEar(h,cat,'bedroom',112,second),0);
-    assert.equal(Q.catWatchEar(h,cat,scene,112,-1),0);
+    assert.equal(Q.catWatchEar(h,cat,'bedroom',124,second),0);
+    assert.equal(Q.catWatchEar(h,cat,scene,124,-1),0);
   }
 }
 for(const pose of ['sleep','stretch','near','paw','pounce'])for(const ear of [-1,1])
