@@ -335,12 +335,13 @@
     return phase>=84&&phase<90;
   }
 
-  // On the latter half of his own reading rest, adjust the open book's angle.
+  // Adjust the open book during his own reading rest. Some sessions settle it
+  // back into the neutral lowered position before returning to reading.
   // A cat-directed pause or other shared action never borrows this gesture.
   function studyReadingAdjust(h,p,second){
     if(!studyReadingRest(h,p,second)||p.studyCatOffer)return false;
     const phase=(second+p.token%31)%127;
-    return phase>=87&&phase<90;
+    return Math.floor(p.token/5)%2===1?phase>=85&&phase<88:phase>=87&&phase<90;
   }
 
   // A reader may lower the open book for a quiet look at a real cat companion.

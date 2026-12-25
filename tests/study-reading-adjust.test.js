@@ -12,6 +12,27 @@ const times=Array.from({length:127},(_,i)=>99000+i);
 const adjusted=times.filter(t=>Q.studyReadingAdjust(h,p,t));
 assert.equal(adjusted.length,3);
 for(const t of times)assert.equal(Q.studyReadingAdjust(h,p,t),Q.studyReadingRest(h,p,t)&&((t+101%31)%127>=87));
+// Alternate sessions adjust early, then settle the book without resuming reading.
+for(const token of [101,106,111,116]){
+  const pose={...p,token}, state={...h,cursor:130,actors:{'直义':{...h.actors['直义'],since:token,until:140}}};
+  const snapshot=JSON.stringify({state,pose});
+  const cycle=Array.from({length:127},(_,i)=>117000+i);
+  const early=Math.floor(token/5)%2===1;
+  const start=early?85:87;
+  let adjustments=0,rests=0;
+  for(const second of cycle){
+    const phase=(second+token%31)%127;
+    const rest=Q.studyReadingRest(state,pose,second),adjust=Q.studyReadingAdjust(state,pose,second);
+    assert.equal(rest,phase>=84&&phase<90);
+    assert.equal(adjust,phase>=start&&phase<start+3);
+    if(rest)rests++;
+    if(adjust)adjustments++;
+    assert.equal(Q.studyReadingAdjust(state,{...pose,studyCatOffer:true},second),false);
+  }
+  assert.equal(rests,6);
+  assert.equal(adjustments,3);
+  assert.equal(JSON.stringify({state,pose}),snapshot);
+}
 const t=adjusted[0];
 for(const patch of [{studyCatOffer:true},{catWatch:true},{studyBookShow:true},{studyPaintShow:'look'},{peerLook:1},{visible:false},{token:102},{pose:'write'}])assert.equal(Q.studyReadingAdjust(h,{...p,...patch},t),false);
 assert.equal(Q.studyReadingAdjust({...h,cursor:109},p,t),false);
