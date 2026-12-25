@@ -18,9 +18,16 @@ for(const scene of ['veranda','study','robata']){
       if(shape)normal.push(shape);
       if(seat)cushion.push(seat);
     }
-    assert.equal(normal.length,token%4===0?0:40);
-    assert.equal(cushion.length,normal.length);
-    assert.ok(normal.every(x=>x===(token%4===2&&scene!=='robata'?'scale(1.04 .91)':'scale(.92 1)')));
+    const alternating=token%4===2&&scene!=='robata';
+    assert.equal(normal.length,token%4===0?0:alternating?32:40);
+    assert.equal(cushion.length,token%4===0?0:40);
+    if(alternating){
+      assert.equal(normal.filter(x=>x==='scale(.92 1)').length,12);
+      assert.equal(normal.filter(x=>x==='scale(1.04 .91)').length,20);
+      const at=phase=>Q.catNapShape(h,cat,scene,110,(phase-token%101+101)%101);
+      for(const [phase,shape] of [[30,''],[31,'scale(.92 1)'],[42,'scale(.92 1)'],[43,''],[50,''],[51,'scale(1.04 .91)'],[70,'scale(1.04 .91)'],[71,'']])assert.equal(at(phase),shape);
+    }else assert.ok(normal.every(x=>x==='scale(.92 1)'));
+    assert.ok(cushion.every(x=>x==='scale(.92 1)'));
     assert.equal(JSON.stringify({h,cat}),before);
     const sec=(132-token)%101;
     for(const change of [

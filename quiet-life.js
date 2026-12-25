@@ -151,7 +151,12 @@
     const phase=(second%101+token%101)%101;
     if(phase<31||phase>=71)return '';
     // The cushion and hearth-side floor must never gain a wider footprint.
-    return token%4===1||token%4===3||onCushion||scene==='robata'?'scale(.92 1)':'scale(1.04 .91)';
+    if(token%4!==2||onCushion||scene==='robata')return 'scale(.92 1)';
+    // On an unobstructed floor, some naps change from curled to relaxed.
+    // Leave an ordinary silhouette between poses; never move the cat.
+    if(phase<43)return 'scale(.92 1)';
+    if(phase<51)return '';
+    return 'scale(1.04 .91)';
   }
 
   // A watching cat may turn one ear, without inventing a sound or changing its activity.
