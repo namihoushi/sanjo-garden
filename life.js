@@ -636,6 +636,20 @@
       });
   }
 
+  // A shared place need not mean a shared task. Record actual independent
+  // projects, never an invitation or a guessed memory.
+  function streamParallel(h,g,slot) {
+    return Number.isSafeInteger(slot) && slot>=0 &&
+      ['morning','noon','afternoon'].includes(g?.period) &&
+      ['clear','cloudy'].includes(g?.weather?.kind) &&
+      !(h?.milestones||[]).some(e=>e.id==='stream-parallel' && e.date===g.date) &&
+      people.every(who=>{
+        const a=h?.actors?.[who];
+        return a?.id===(who==='尊氏'?'stones':'stream') && a.scene==='stream' &&
+          a.status==='active' && a.intent==='project' && a.since<=slot && a.until>slot;
+      });
+  }
+
   function advance(state, from, to, env, blocked = () => false) {
     if (to < from) return;
     const h = history(state,from);
@@ -649,6 +663,10 @@
       Inner.begin(h,g,slot,random);
       Wardrobe.settle(h,g,random);
       tick(h,g,slot,busy,!!state.away?.cat);
+      if(!busy && !state.story && !state.away?.bro && !state.away?.tada && streamParallel(h,g,slot)){
+        entry(h,g,slot,{id:'stream-parallel',text:'尊氏沿溪寻石，直义在不远处观察水流。两人各自做着手边的事。',
+          participants:people,fact:'stream-parallel',scene:'stream'});
+      }
       Daily.record(h,g,slot,entry,busy);
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
@@ -671,7 +689,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,pathEncounter,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,pathEncounter,streamParallel,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
