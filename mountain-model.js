@@ -72,7 +72,18 @@
   }
   function winterEvening(s,g){
     return winterNight(s,g) && (['rest','sleep'].includes(s.pose) ||
-      (s.pose==='walk' && winterWalkShelter(s,g)));
+      (['walk','hug','pat','tea'].includes(s.pose) && winterWalkShelter(s,g)));
+  }
+  // Adapt only the spontaneous ambient text, before it becomes a memory.
+  // Never rewrite old logs, story text, or the cat's independent location.
+  function hearthAmbientRow(row,s,g){
+    if(!winterWalkShelter(s,g))return row;
+    const text={
+      '直义把哥哥的手拢在袖中，两个人一起看山茶。':'直义把哥哥的手拢在袖中，两人坐在炉边暖手。',
+      '哥哥和直义坐在廊下听雨，猫缩在两人之间。':'哥哥和直义坐在炉边听雨，偶尔听见柴火轻响。',
+      '直义伸手接住一片雪，哥哥把他的手拉回袖中。':'直义望了望外面的雪，哥哥将手往炉火旁伸了伸。'
+    }[row[1]];
+    return text?[row[0],text,...row.slice(2)]:row;
   }
   function cast(s,g){
     const actors=s.livingHistory?.actors;
@@ -109,7 +120,7 @@
       return {id,who:i?'直义':'尊氏',zone,pose,action,foot,away:Boolean(away)};
     });
   }
-  const api={W,H,sites,routes,route,travel,sample,camera,cast,winterEvening,winterWalkShelter};
+  const api={W,H,sites,routes,route,travel,sample,camera,cast,winterEvening,winterWalkShelter,hearthAmbientRow};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoMountainModel=api;
 })(globalThis);
