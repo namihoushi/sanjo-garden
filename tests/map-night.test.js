@@ -473,6 +473,26 @@ console.log('窓の山の端：炉端、小佛堂的窗里，日月从远山后�
   ok(/removeAttribute\('clip-path'\)/.test(src), '离开炉端、小佛堂时取消剪裁');
 }
 
+console.log('窓の方角：炉端、小佛堂的南窗只看见东南偏东到西南偏南');
+{
+  const fs = require('node:fs'), path = require('node:path'), Env = require('../env.js');
+  const { MADO, madoX, madoNoYama } = require('../map-light.js');
+  const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
+  ok(madoX(MADO.az[0]) === MADO.x0 && madoX(MADO.az[1]) === MADO.x1, '窗的左右边 = 方位 ' + MADO.az.join('°–') + '°');
+  ok(madoX(155) > 150 && madoX(155) < 160, '东南偏南（155°）在窗正中');
+  ok(madoX(60) + 37 < MADO.x0 && madoX(260) - 37 > MADO.x1, '东北偏东、西南偏西的日轮整个在墙后');
+  // 日轮（r 37）露在窗里：横向和窗有重叠，纵向在簾下沿（舞台 y 108）以下露出一部分，并在山脊以上（剪裁）
+  const inWin = (b, r = 37) => { if (b.alt < 2) return false; const x = madoX(b.az), y = madoNoYama('robata', x, b.alt, r, 0); return x + r > MADO.x0 && x - r < MADO.x1 && y + r > 108; };
+  const minutes = (m, d, pick) => { let n = 0; for (let t = 4 * 60; t < 20 * 60; t += 10) if (inWin(pick(Env.at(JST(2027, m, d, 0, t))))) n += 10; return n; };
+  const sun = g => g.sun;
+  ok(minutes(12, 21, sun) >= 60, '冬至的朝日在窗里升起（' + minutes(12, 21, sun) + ' 分钟）');
+  ok(minutes(6, 21, sun) === 0 && minutes(8, 7, sun) === 0, '夏至、立秋的太阳从不在南窗里（从东北偏东升起，之后已很高）');
+  const old = az => Math.max(70, Math.min(760, 400 + (az - 180) * 2.6)); // 原来按全天铺满舞台
+  ok(old(Env.at(JST(2027, 6, 21, 5, 30)).sun.az) + 37 > MADO.x0 && old(Env.at(JST(2027, 6, 21, 5, 30)).sun.az) - 37 < MADO.x1, '对照：原来的换算把夏至 5:30 东北偏东的太阳画在窗里（所以要改）');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(/mado\?SanjoMapLight\.madoX\(az\)/.test(html) && /SanjoMapLight\.MADO\.rooms\.includes\(st\.dataset\.scene\)/.test(html), 'index.html 的近景 skyPos 在炉端、小佛堂改用 madoX（日、月、月白都跟着）');
+}
+
 console.log('障子越しの日月：书斋、寝所的障子上，日月是晕开的一团光');
 {
   const fs = require('node:fs'), path = require('node:path');
