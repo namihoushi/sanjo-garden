@@ -490,7 +490,7 @@ console.log('窓の方角：炉端、小佛堂的南窗只看见东南偏东到�
   const old = az => Math.max(70, Math.min(760, 400 + (az - 180) * 2.6)); // 原来按全天铺满舞台
   ok(old(Env.at(JST(2027, 6, 21, 5, 30)).sun.az) + 37 > MADO.x0 && old(Env.at(JST(2027, 6, 21, 5, 30)).sun.az) - 37 < MADO.x1, '对照：原来的换算把夏至 5:30 东北偏东的太阳画在窗里（所以要改）');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/mado\?SanjoMapLight\.madoX\(az\)/.test(html) && /SanjoMapLight\.MADO\.rooms\.includes\(st\.dataset\.scene\)/.test(html), 'index.html 的近景 skyPos 在炉端、小佛堂改用 madoX（日、月、月白都跟着）');
+  ok(/mado\?SanjoMapLight\.madoX\(az\)/.test(html) && /SanjoMapLight\.MADO\.rooms\.includes\(scene\)/.test(html), 'index.html 的近景 skyPos 在炉端、小佛堂改用 madoX（日、月、月白都跟着）');
 }
 
 console.log('障子越しの日月：书斋、寝所的障子上，日月是晕开的一团光');
