@@ -105,10 +105,22 @@
         !s.away?.[who==='尊氏'?'bro':'tada'];
     });
   }
+  // A current rite, not the room itself, may call for silence. Use the same
+  // simulation clock and observance as presentation; stale/absent rites do not block.
+  function shrineQuiet(c) {
+    if (c.scene !== 'shrine' || typeof simMs !== 'function' || !SanjoLife.observance) return false;
+    const ms = simMs();
+    return ['尊氏','直义'].some(who => {
+      const a = c.life?.actors?.[who], rite = SanjoLife.observance(a, ms);
+      return !!rite && (rite.bow || rite.action === '焚香合掌' ||
+        ['sutra','still','beads','road'].includes(a.rite));
+    });
+  }
   // Present-tense animal talk must not outlive the animal's presence.
   const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-study-floor','cat-study-visitor']);
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
+    if (shrineQuiet(c)) return false;
     if (w.scenes && !w.scenes.includes(c.scene)) return false;
     if (w.periods && !w.periods.includes(c.g.period)) return false;
     if (!activitiesFit(t, c)) return false;
@@ -497,6 +509,7 @@
     function step() {
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (shrineQuiet(ctx())) return finish();
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
       if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
@@ -594,7 +607,7 @@
       lastViewedScene = view;
     }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
-    const c = ctx(); if (!together(c.scene)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
+    const c = ctx(); if (!together(c.scene) || shrineQuiet(c)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
     const fresh = ok.length > 0;
     if (!fresh) ok = reprise(c);
     if(Math.random()<0.35){const generated=compose(c);if(generated&&fits(generated,c)){talk(generated,c);return;}}
@@ -621,6 +634,7 @@
     if (talking && advance && advance()) return true;
     const c = ctx(), b = box();
     if (!b || b.querySelector('button') || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || !together(c.scene) || (s.away && Object.keys(s.away).length) || asleep()) return pokeFeedback('两人此刻不便交谈。');
+    if (shrineQuiet(c)) return pokeFeedback('此刻正在礼佛，且让他们安静片刻。');
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
     if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
     const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
