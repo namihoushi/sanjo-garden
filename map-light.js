@@ -247,6 +247,9 @@
   // from the art so the scenes themselves are never changed (tests/map-night.test.js checks they still match). far takes
   // the full tint, mid (the wooded ridge on the pine path) half; ground, gold 霞 and the pines in front stay untinted.
   const KASUMI = (x, y, w1, x2, w2) => `M${x}.0 ${y}H${x + w1}.0a13.0 13.0 0 0 1 0 26H${x}.0a13.0 13.0 0 0 1 0 -26ZM${x2}.0 ${y + 22}H${x2 + w2}.0a11.0 11.0 0 0 1 0 22H${x2}.0a11.0 11.0 0 0 1 0 -22Z`;
+  // what stands on the veranda garden of assets/veranda.svg (art coordinates): its five pines and the camellia's leaves
+  const ENGAWA_MATSU = ['translate(330 206) scale(0.55)', 'translate(520 212) scale(0.6)', 'translate(60 236) scale(0.8)', 'translate(255 240) scale(1.0)', 'translate(432 232) scale(0.82)'];
+  const ENGAWA_TSUBAKI = ['translate(726 126) rotate(117)', 'translate(780 116) rotate(105)', 'translate(714 115) rotate(75)', 'translate(700 172) rotate(149)', 'translate(794 207) rotate(105)', 'translate(753 167) rotate(176)', 'translate(751 123) rotate(75)', 'translate(703 152) rotate(147)', 'translate(701 197) rotate(34)', 'translate(750 111) rotate(11)', 'translate(745 190) rotate(140)', 'translate(754 177) rotate(54)', 'translate(767 141) rotate(103)', 'translate(744 158) rotate(81)', 'translate(736 229) rotate(27)', 'translate(736 264) rotate(14)', 'translate(753 249) rotate(56)', 'translate(729 184) rotate(143)', 'translate(742 213) rotate(11)', 'translate(724 198) rotate(123)', 'translate(721 166) rotate(120)', 'translate(793 160) rotate(110)', 'translate(696 231) rotate(23)', 'translate(734 256) rotate(89)', 'translate(739 193) rotate(159)', 'translate(785 147) rotate(75)', 'translate(765 165) rotate(42)', 'translate(709 139) rotate(42)', 'translate(781 131) rotate(51)', 'translate(736 163) rotate(102)', 'translate(766 188) rotate(111)', 'translate(771 178) rotate(157)', 'translate(778 167) rotate(72)', 'translate(743 168) rotate(34)', 'translate(738 119) rotate(108)', 'translate(701 162) rotate(5)', 'translate(758 125) rotate(45)', 'translate(756 181) rotate(21)', 'translate(799 179) rotate(87)', 'translate(706 227) rotate(133)', 'translate(781 127) rotate(4)', 'translate(730 217) rotate(165)', 'translate(723 209) rotate(16)'];
   const YAMA_ART = {
     stream: { far: 'M0 190Q180 20 400 170T800 90V450H0Z', ground: 'M0 260Q200 150 400 240T800 200V450H0Z', water: 'M800 235Q440 200 520 300T0 420V450H800Z',
       kasumi: KASUMI(343, 112, 464, 491, 258), matsu: ['translate(70 290) scale(2.1) rotate(8)'] },
@@ -710,7 +713,7 @@
     if (!closeYukiPool) return;
     const y = yukiakari(g, prev, scene, dark), shade = document.getElementById('shade');
     if (shade && !closeYukiPool.parentNode) shade.after(closeYukiPool);
-    if (y.glow) closeYukiPool.setAttribute('mask', scene === 'veranda' ? 'url(#csGarden)' : `url(#csYukiNiwa-${scene})`);
+    if (y.glow) closeYukiPool.setAttribute('mask', scene === 'veranda' ? 'url(#csYukiGarden)' : `url(#csYukiNiwa-${scene})`);
     closeYukiPool.setAttribute('opacity', y.glow);
   }
   function drawCloseShrine(on, g, cast, dark, prev) {
@@ -774,6 +777,14 @@
       // the open garden of veranda.svg: its ground, less the boards, the shoji (x 0–190) and the open-side post (x 440)
       '<mask id="csGarden" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="M0 250Q180 180 390 230T800 200V440H0Z"/>' +
       '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/></mask>' +
+      // 雪は幹に積もらない (Claude, 2026-12-26): the lying snow on the veranda garden, less what stands on it — the five pines
+      // (the art's #matsu, as csYukiNiwa-* leave out the pines of the stream and the path) and the camellia's trunk, boughs
+      // and leaves — so the snow wash no longer whitens their trunks where they meet the ground. Art coordinates (y −10).
+      '<mask id="csYukiGarden" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="M0 250Q180 180 390 230T800 200V440H0Z"/>' +
+      '<path fill="#000" d="M0 310H470L540 440H0Z M0 40H194V312H0Z M429 40H451V312H429Z"/><g transform="translate(0 -10)">' +
+      ENGAWA_MATSU.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') +
+      '<path d="M742 300q-6-60 10-110q6-30-6-70M748 220q20-14 40-18M750 170q-22-10-40-30M744 250q-18-8-34-6" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>' +
+      ENGAWA_TSUBAKI.map(t => `<path transform="${t}" d="M-10 0q10-7 20 0q-10 7-20 0Z" fill="#000" stroke="#000"/>`).join('') + '</g></mask>' +
       // veranda.svg coordinates (the art sits at y −10): far range white, near range grey, everything in front black
       '<mask id="csYama" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">' +
       '<path fill="#fff" d="M0 190Q100 60 200 135T400 110T600 125T800 80V290H0Z"/><path fill="#808080" d="M0 220Q110 130 220 190T430 155T640 180T800 130V300H0Z"/>' +
@@ -803,7 +814,7 @@
       '<path class="cs-sudare" fill="url(#csSudare)" filter="url(#csSharp)"/><path class="cs-sukima" fill="#fff0c4" filter="url(#csSharp)"/>' +
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
       '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
-      '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)"/></g>' +
+      '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)" mask="url(#csYukiGarden)"/></g>' +
       // 入り日の庭: its own masked group, multiplied as a whole (inside the group above a blend would only see the group)
       '<g class="cs-engawa cs-akane" mask="url(#csGarden)" opacity="0"><rect x="0" y="170" width="800" height="270" fill="#e39456"/></g>' +
       // 遠山の暮色: the two ranges of veranda.svg (the near one at half strength), less the gold 霞, garden, shoji, post and eave
