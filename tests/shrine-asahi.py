@@ -1,7 +1,7 @@
 # 运行：python3 tests/shrine-asahi.py [输出目录]   （需要 playwright 和 chromium）
 # 連子窓の朝日（Claude，2026-12-26）：小佛堂近景里，晴天阳光穿过南墙的连子窗，在地板上落下格子光（map-light.js madoHi）。
 #   1. 冬至前后晴天 8:30：.cs-hi 有格子、可见，且画在人物之下（closeShrine 在 #bro/#tada 之前）；
-#   2. 同日 12:00 也有格子光、离墙更近；夏至正午（高日被檐挡住）、阴天、夜里都没有；
+#   2. 同日 12:00 也有格子光（簾下三排，簾の下から）、离墙更近；夏至正午（高日被檐挡住）、阴天、夜里都没有；
 #   3. 灯台の影（Claude，2026-12-26）：格子光被须弥壇、香炉台、灯台竿和右边的架子挡住（#csHiMask）；两根灯台竿投出影子，
 #      夜里没有。冬晴 9:30 格子光落到左灯台竿上：竿上的像素在有遮罩时和去掉遮罩时不同（遮罩确实起作用），且不比去掉时更亮；
 #   4. 无页面报错。只读：全新的浏览器上下文，不保留存档。可选输出目录里存截图。
@@ -56,7 +56,7 @@ async def main():
         w, n = res['冬8:30'], res['冬12:00']
         check(w['scene'] == 'shrine' and w['has'] and w['n'] >= 5 and w['op'] > .2 and w['shown'] == 1, '冬晴 8:30：地板上有格子光')
         check(w['under'], '格子光画在兄弟俩之下')
-        check(n['n'] == 20 and n['nearY'] < w['nearY'], '冬晴正午：二十格，离墙更近')
+        check(n['n'] == 15 and n['nearY'] < w['nearY'], '冬晴正午：簾下三排十五格，离墙更近')
         for lab in ['夏12:00', '冬9:00阴', '冬21:00']:
             check(res[lab]['op'] == 0, f'{lab}：没有格子光')
         check(w['masked'] and w['kage'].count('M') == 2 and w['kage'].startswith('M262 384'), f'冬晴 8:30：格子光有遮罩，两根灯台投影 {w["kage"]}')

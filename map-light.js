@@ -384,20 +384,32 @@
   // (a morning sun in the south-east sends them right, toward the altar) and reaching nearer the wall as it climbs.
   // The high summer sun stays off it (the eave), and so does a sun round the side of the house. Heights use the study's
   // wall scale (px per metre) on this art; depth on the boards as the study's tatami (fy px per metre).
+  // 簾の下から (Claude, 2026-12-26): the rolled reed blind (room-scroll.js blind(), stage y 66 + its height, art y +10)
+  // hangs over the top of both windows; the sun comes in only below its hem (sudare, art y). In the 小佛堂 that hides
+  // the whole top row of the lattice (blind to art 112), so a clear winter noon now lays three rows, not four.
   const MADO_HI = { x: [[63, 96], [101, 134], [139, 172], [177, 210], [215, 247]], rows: [[72, 108], [113, 146], [151, 184], [189, 222]],
-    floor: 290, px: 109, fy: 55, depth: 3,
+    floor: 290, px: 109, fy: 55, depth: 3, sudare: 112,
     pole: { x: [262, 538], y: 384, h: 1.2 } };
-  function madoHi(g) {
+  // 炉端の連子 (Claude, 2026-12-26): the 炉端's window is the same opening in the same south wall (assets/robata.svg,
+  // frame 60–250 × 72–222, floor line 290), but a true 連子窓: upright slats only (x 72, 93 … 240, 7 wide), so the sun
+  // comes through as tall bars of light, one per gap, cut at the top by the blind (dry: stage 66+42 → art 118) or the
+  // eave's shadow, whichever is lower. The 金霞 band across the window is the painting's convention, not a rail.
+  const MADO_HI_ROBATA = { x: [[64, 72], [79, 93], [100, 114], [121, 135], [142, 156], [163, 177], [184, 198], [205, 219], [226, 240]],
+    rows: [[76, 218]], floor: 290, px: 109, fy: 55, depth: 3, sudare: 118 };
+  const MADO_HI_ROOMS = { shrine: MADO_HI, robata: MADO_HI_ROBATA };
+  function madoHi(g, room = 'shrine') {
     const none = { k: 0, cells: [], kage: [] };
+    const M = MADO_HI_ROOMS[room];
+    if (!M) return none;
     if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return none;
     const off = (g.sun.az - 180) * Math.PI / 180, cosd = Math.cos(off);
     if (cosd < .2) return none;
-    const tanP = Math.tan(g.sun.alt * Math.PI / 180) / cosd, slant = Math.tan(off), M = MADO_HI;
+    const tanP = Math.tan(g.sun.alt * Math.PI / 180) / cosd, slant = Math.tan(off);
     const line = SHOJI.eave - SHOJI.over * tanP; // the eave's shadow on the wall, in metres
     const h = y => (M.floor - y) / M.px, at = hm => Math.min(M.depth, hm / tanP);
     const cells = [];
     for (const [y0, y1] of M.rows) {
-      const top = Math.min(h(y0), line), bot = h(y1);
+      const top = Math.min(h(Math.max(y0, M.sudare || 0)), line), bot = h(y1);
       if (top <= bot) continue;
       const dn = at(bot), df = at(top);
       if (df - dn < .02) continue;
@@ -409,12 +421,13 @@
     // 灯台の影 (Claude, 2026-12-26): each 灯台 pole (art x 262 / 538, foot on the boards at y 384) throws a thin shadow
     // straight away from the sun, the same way the cells are thrown; it only shows where it crosses the lit cells
     // (drawCloseShrine cuts it out of them). Length on the boards = pole height / tan(alt), as the cells' depth.
+    if (!M.pole) return { k, cells, kage: [] };
     const L = M.pole.h / tanP, kage = M.pole.x.map(x => [x, M.pole.y, +(x - L * slant * M.px).toFixed(1), +(M.pole.y + L * M.fy).toFixed(1)]);
     return { k, cells, kage };
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -567,10 +580,17 @@
   if (closeFire) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<clipPath id="cfLattice"><rect x="64" y="75" width="8" height="144"/><rect x="79" y="72" width="14" height="150"/><rect x="100" y="72" width="14" height="150"/><rect x="121" y="72" width="14" height="150"/><rect x="142" y="72" width="14" height="150"/><rect x="163" y="72" width="14" height="150"/><rect x="184" y="72" width="14" height="150"/><rect x="205" y="72" width="14" height="150"/><rect x="226" y="72" width="14" height="150"/></clipPath>' +
+      // 炉端の連子の光 (Claude, 2026-12-26): the bars of sun lie on the boards, so the 壺 at left and the hanging pot and
+      // its 自在鉤 (all as drawn in assets/robata.svg, the pot group at y +18) hide them where they stand in front
+      '<filter id="cfHiSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>' +
+      '<mask id="cfHiMask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><rect width="800" height="450" fill="#fff"/>' +
+      '<g fill="#000" stroke="#000" stroke-width="2"><path d="M58 300q-4-26 18-30h26q22 4 18 30l-6 20h-50Z"/><ellipse cx="89" cy="272" rx="25" ry="6"/>' +
+      '<path d="M400 0V306" stroke-width="7"/><path d="M369 308h62v6h-3q-2 30-28 34q-26-4-28-34h-3Z"/></g></mask>' +
       '<radialGradient id="cfGlow"><stop stop-color="#f2b067" stop-opacity=".55"/><stop offset=".45" stop-color="#e8a060" stop-opacity=".22"/><stop offset="1" stop-color="#e8a060" stop-opacity="0"/></radialGradient>');
     closeFire.innerHTML = '<path class="cf-yuki" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
       '<ellipse class="cf-glow" cx="400" cy="352" rx="300" ry="150" fill="url(#cfGlow)"/>' +
       '<path class="cf-ash" d="M306 350H494L507 390H293Z" fill="#aaa396"/><path class="cf-ash" d="M330 380q70-14 140 0q-70 10-140 0Z" fill="#c2bcae" opacity=".6"/>' +
+      '<g mask="url(#cfHiMask)"><g class="cf-hi" filter="url(#cfHiSoft)"></g></g>' +
       '<path class="cf-steam" d="M390 300q-6-12 2-22q6-8 0-18M410 298q6-10-1-20q-5-8 2-16" fill="none" stroke="#efe7d6" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
       '<g class="cf-flame"><path d="M391 367q-4-12 6-22q1 8 5 11q2-7 0-12q11 9 6 23Z" fill="#f0a24e"/><path d="M396 367q-1-7 4-12q3 6 4 12Z" fill="#fbe1a0"/></g>';
     closeFire.querySelector('.cf-glow').style.mixBlendMode = 'screen';
@@ -719,6 +739,10 @@
       closeFirePool.setAttribute('fill', f.fire ? 'url(#cfPoolFire)' : 'url(#cfPoolEmber)');
       closeFirePool.setAttribute('opacity', rohiPool(f, dark));
     }
+    // 炉端の連子の光: the window's bars of sun on the boards, as the 小佛堂's lattice light (madoHi)
+    const hi = madoHi(g, 'robata'), hiEl = closeFire.querySelector('.cf-hi');
+    hiEl.innerHTML = hi.cells.map(c => '<path d="M' + c.map(p => p.join(' ')).join('L') + 'Z"/>').join('');
+    hiEl.setAttribute('fill', hidamariIro(g).floor); hiEl.setAttribute('opacity', (.42 * hi.k).toFixed(3));
     for (const a of closeFire.querySelectorAll('.cf-ash')) a.style.display = f.ash ? '' : 'none';
     for (const c of closeFire.querySelectorAll('.cf-flame, .cf-steam')) c.style.display = f.fire ? '' : 'none'; // the pot simmers only over a live fire
     closeFire.setAttribute('opacity', 1);
