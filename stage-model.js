@@ -130,6 +130,24 @@
     return {bro:{pose:'stand',toward:-1,bow:bow==='bro'},tada:{pose:'stand',toward:1,bow:bow==='tada'}};
   }
 
+  // An independent walk can include a brief stop. Do not move the feet,
+  // interrupt the other walker, or turn this observation into a saved event.
+  function pathPause(scene,h,g,ms,people){
+    if(scene!=='pines'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<270000||elapsed>=282000||
+       people?.length!==2)return null;
+    const id=slot%2===0?'tada':'bro',who=id==='tada'?'直义':'尊氏';
+    const a=h.actors?.[who],p=people.find(p=>p.id===id);
+    if(a?.id!=='pine-watch'||a.scene!==scene||a.status!=='active'||
+       a.intent!=='rest'||a.since!==slot||!(a.until>slot)||
+       !p?.visible||!p.outdoor||p.company||p.amused||p.pose!=='walk'||
+       p.token!==slot||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+    return {[id]:{pose:'stand'}};
+  }
+
   // Close an accepted shared walk without predicting the next activity.
   // This is presentation only: the scheduler remains free to keep them together.
   function pathFarewell(scene,h,g,ms,people){
@@ -230,7 +248,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
