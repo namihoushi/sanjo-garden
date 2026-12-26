@@ -1202,7 +1202,8 @@
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       (M.pathGreeting(scene,story,light,simMs(),cast.people)||
-       M.pathFarewell(scene,story,light,simMs(),cast.people));
+       M.pathFarewell(scene,story,light,simMs(),cast.people)||
+       M.pathPause(scene,story,light,simMs(),cast.people));
     if(greeting)for(const p of cast.people)Object.assign(p,greeting[p.id]);
     // A real, independently watching cat can draw staggered attention.
     // Do not replace an existing scene, custom face, or the reduced-motion choice.
