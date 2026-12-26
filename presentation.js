@@ -419,7 +419,7 @@
   const isBrowsing=()=>Boolean(manualScene)&&(!liveRoom||!SanjoLife.visible(s));
   let followScene='', candidate='', candidateAt=0;
   let lastScene='', lastHit='', lastFurniture='', speaking=null, spokenAt=0, talkText='';
-  let liveDeskDetail=null, hearthSeatStamp=null;
+  let liveDeskDetail=null, hearthSeatStamp=null, stretchHold=null;
   const hearthStamp=g=>[g.date,g.minutes,g.weather.kind].join('/');
   // Only a currently painted, settled pair of neighboring seats may speak about proximity.
   function hearthNeighbor(){
@@ -1163,6 +1163,18 @@
       SanjoLife.visible(s)&&cat.y===409&&cat.x>=260&&cat.x<=410&&
       cast.people.some(p=>window.SanjoQuiet?.studyVisitAnchor?.(story,p,cat,Math.floor(simMs()/900000)));
     if(daily&&!studyNapSeated&&!verandaPaperClear&&!sharedCatPaperClear&&!studyVisitClear&&cat.visible&&cat.x>223&&cat.x<510){cat.x=195;cat.y=402;}
+    // 伸びはその場で (Claude, 2026-12-26, 复核 #378): a cat that was just drawn beside someone (near/paw) and now
+    // really stretches in the same room stretches where it sat, instead of gliding 0.74s across a lap to the
+    // room's default spot mid-stretch. Display only, keyed to the real stretch slot (garden.cat.changed);
+    // a reload, another room or any later action uses the normal anchor.
+    const liveCat=story?.garden?.cat;
+    if(cat.visible&&cat.action==='stretch'&&liveCat?.action==='stretch'&&liveCat.scene===scene){
+      const last=rigs.cat?.last,held=stretchHold?.scene===scene&&stretchHold.changed===liveCat.changed;
+      if(!held&&last?.visible&&last.scene===scene&&['near','paw'].includes(last.pose)&&
+         Number.isFinite(last.x)&&Number.isFinite(last.y))
+        stretchHold={scene,changed:liveCat.changed,x:last.x,y:last.y};
+      if(stretchHold?.scene===scene&&stretchHold.changed===liveCat.changed){cat.x=stretchHold.x;cat.y=stretchHold.y;}
+    }
     // Only an unobstructed, real nap can occupy a vacant round cushion.
     const napSeat=scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&
       !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoFestivalPlaying?.()&&
