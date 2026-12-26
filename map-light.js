@@ -378,9 +378,38 @@
     const f = v => (+v).toFixed(1), P = (x, y) => f(x + dx) + ' ' + f(y + dy + YAMA_NO_HA.dy);
     return 'M' + P(0, 182) + 'L' + P(60, 182) + 'Q' + P(110, 160) + ' ' + P(160, 172) + 'T' + P(250, 162) + 'L' + P(800, 162) + 'L' + P(800, -400) + 'L' + P(0, -400) + 'Z';
   }
+  // 連子窓の朝日 (Claude, 2026-12-26): the 小佛堂's window (assets/shrine.svg, art x 60–250, rows between the bars
+  // y 72–108, 113–146, 151–184, 189–222, floor line y 290) is in the south wall like the shoji, under the same eaves. On a
+  // clear day its open lattice lets the sun straight in: twenty small lit cells on the boards, thrown away from the sun
+  // (a morning sun in the south-east sends them right, toward the altar) and reaching nearer the wall as it climbs.
+  // The high summer sun stays off it (the eave), and so does a sun round the side of the house. Heights use the study's
+  // wall scale (px per metre) on this art; depth on the boards as the study's tatami (fy px per metre).
+  const MADO_HI = { x: [[63, 96], [101, 134], [139, 172], [177, 210], [215, 247]], rows: [[72, 108], [113, 146], [151, 184], [189, 222]],
+    floor: 290, px: 109, fy: 55, depth: 3 };
+  function madoHi(g) {
+    const none = { k: 0, cells: [] };
+    if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return none;
+    const off = (g.sun.az - 180) * Math.PI / 180, cosd = Math.cos(off);
+    if (cosd < .2) return none;
+    const tanP = Math.tan(g.sun.alt * Math.PI / 180) / cosd, slant = Math.tan(off), M = MADO_HI;
+    const line = SHOJI.eave - SHOJI.over * tanP; // the eave's shadow on the wall, in metres
+    const h = y => (M.floor - y) / M.px, at = hm => Math.min(M.depth, hm / tanP);
+    const cells = [];
+    for (const [y0, y1] of M.rows) {
+      const top = Math.min(h(y0), line), bot = h(y1);
+      if (top <= bot) continue;
+      const dn = at(bot), df = at(top);
+      if (df - dn < .02) continue;
+      const yn = M.floor + dn * M.fy, yf = M.floor + df * M.fy, sn = -dn * slant * M.px, sf = -df * slant * M.px;
+      for (const [x0, x1] of M.x) cells.push([[x0 + sn, yn], [x1 + sn, yn], [x1 + sf, yf], [x0 + sf, yf]].map(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]));
+    }
+    if (!cells.length) return none;
+    const k = +(clamp((g.sun.alt - 2) / 8) * clamp((cosd - .2) / .4)).toFixed(3);
+    return { k, cells };
+  }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -567,12 +596,13 @@
     const gaps = [[63, 33], [101, 33], [139, 33], [177, 33], [215, 32]];
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<clipPath id="csLattice">' + gaps.map(([x, w]) => '<rect x="' + x + '" y="151" width="' + w + '" height="33"/><rect x="' + x + '" y="189" width="' + w + '" height="30"/>').join('') + '</clipPath>' +
+      '<filter id="csHiSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>' +
       '<radialGradient id="csGlow"><stop stop-color="#f6c47a" stop-opacity=".75"/><stop offset=".4" stop-color="#eab06a" stop-opacity=".3"/><stop offset="1" stop-color="#eab06a" stop-opacity="0"/></radialGradient>');
     const flame = x => '<g class="cs-flame"><path d="M' + (x - 3) + ' 183q-1-8 3-14q4 6 3 14Z" fill="#f2a64e"/><path d="M' + (x - 1.4) + ' 183q0-4 1.4-7q1.6 3 1.4 7Z" fill="#fde7a8"/></g>';
     closeShrine.innerHTML = '<path class="cs-yuki" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
       '<ellipse class="cs-glow" cx="262" cy="190" rx="150" ry="120" fill="url(#csGlow)"/><ellipse class="cs-glow" cx="538" cy="190" rx="150" ry="120" fill="url(#csGlow)"/>' +
       '<ellipse class="cs-glow" cx="400" cy="170" rx="70" ry="80" fill="url(#csGlow)" opacity=".7"/>' +
-      flame(262) + flame(538) +
+      '<g class="cs-hi" filter="url(#csHiSoft)"></g>' + flame(262) + flame(538) +
       '<path class="cs-smoke" d="M400 302q-5-14 2-26q7-12-1-26q-7-14 3-30q6-10 2-22" fill="none" stroke="#e9e4da" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>';
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.mixBlendMode = 'screen';
     // over the night shade (see jibutsu().pool): a pool round each lamp, a fainter one on the 地蔵, the flames on top
@@ -643,6 +673,9 @@
     if (!on) { closeShrine.setAttribute('opacity', 0); if (closeShrinePool) closeShrinePool.setAttribute('opacity', 0); return; }
     const yk = yuki(g, prev);
     closeShrine.querySelector('.cs-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
+    const hi = madoHi(g), hiEl = closeShrine.querySelector('.cs-hi');
+    hiEl.innerHTML = hi.cells.map(c => '<path d="M' + c.map(p => p.join(' ')).join('L') + 'Z"/>').join('');
+    hiEl.setAttribute('fill', hidamariIro(g).floor); hiEl.setAttribute('opacity', (.42 * hi.k).toFixed(3));
     const j = jibutsu(dark, cast);
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.opacity = j.glow;
     closeShrine.querySelector('.cs-smoke').style.display = j.smoke ? '' : 'none';
