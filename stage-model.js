@@ -150,6 +150,22 @@
     return {[id]:{pose:'stand',...(pathLook?{pathLook}:{})}};
   }
 
+  // An independent flower study can include a brief second look at the
+  // plant. No movement, new discovery, sketch, or saved memory is implied.
+  function flowerLook(scene,h,g,ms,people){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<330000||elapsed>=338000)return null;
+    const a=h.actors?.['直义'],p=people?.find(p=>p.id==='tada');
+    if(a?.id!=='flowers'||a.scene!==scene||a.status!=='active'||
+       a.intent!=='project'||a.since!==slot-1||!(a.until>slot)||
+       !p?.visible||!p.outdoor||p.company||p.amused||p.pose!=='flowers'||
+       p.token!==a.since||p.toward!==1||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+    return {tada:{pathLook:12}};
+  }
+
   // Close an accepted shared walk without predicting the next activity.
   // This is presentation only: the scheduler remains free to keep them together.
   function pathFarewell(scene,h,g,ms,people){
@@ -250,7 +266,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
