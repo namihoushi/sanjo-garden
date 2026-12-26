@@ -153,9 +153,29 @@
     const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
     if(h?.cursor!==slot||h.invitation||age<420000||age>=438000)return null;
     const animal=h.garden?.cat;
-    if(animal?.scene!=='veranda'||!['watch','near'].includes(animal.action)||
+    if(animal?.scene!=='veranda'||!['watch','near','stretch'].includes(animal.action)||
        !Number.isSafeInteger(animal.changed)||animal.changed>slot||
        !cat?.visible||cat.action!==animal.action||![cat.x,cat.y].every(Number.isFinite))return null;
+    // A real stretch may catch just one resting person's eye, even alone.
+    // Use the final displayed anchor (including a held visit position), not
+    // the previous visitor's identity or an inferred touch. No forced turn.
+    if(animal.action==='stretch'){
+      if(animal.changed!==slot||age>=431000)return null;
+      const candidates=(people||[]).filter(p=>{
+        const who=p.id==='bro'?'尊氏':p.id==='tada'?'直义':null;
+        const a=who&&h.actors?.[who];
+        const dx=(cat.x-p.x)*p.toward;
+        return who&&p.visible&&!p.company&&!p.amused&&!p.outdoor&&p.pose==='sit'&&
+          [1,-1].includes(p.toward)&&[p.x,p.y].every(Number.isFinite)&&
+          a?.status==='active'&&a.scene==='veranda'&&a.id==='rest'&&a.intent==='rest'&&
+          Number.isSafeInteger(a.since)&&a.since<=slot&&Number.isSafeInteger(a.until)&&
+          a.until>slot&&p.token===a.since&&dx>=48&&dx<=110&&Math.abs(cat.y-p.y)<=35;
+      });
+      const key=(h.seed||'')+':'+slot+':cat-stretch-attention';
+      if(!candidates.length||roll(key)>=.4)return null;
+      const first=candidates[Math.floor(roll(key+':first')*candidates.length)].id;
+      return {first,observers:[first]};
+    }
     // A near-cat must actually have chosen the inward-facing seat beside Tada.
     // The renderer places near cats to the right of their chosen companion.
     const friend=h.quiet?.cat;
