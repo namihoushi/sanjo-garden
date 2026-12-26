@@ -338,7 +338,7 @@ async def main():
                 check(n['matsu'] > .5 and c['matsu'] == 0, f'{name}：雪夜松上仍有雪（{n["matsu"]:.2f}），没下雪的晴天没有')
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
             v = await pg.evaluate(YK, sd + 22 * 3600e3)
-            check(v['glow'] > .05 and v['mask'] == 'url(#csGarden)' and v['ground'] == 0, f'廊下：雪夜院子上有雪光，只落在庭中（{v["glow"]:.2f}）')
+            check(v['glow'] > .05 and v['mask'] == 'url(#csYukiGarden)' and v['ground'] == 0, f'廊下：雪夜院子上有雪光，只落在庭中（{v["glow"]:.2f}）')
             for room in ['study', 'robata']:
                 await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
                 r = await pg.evaluate(YK, sd + 22 * 3600e3)
