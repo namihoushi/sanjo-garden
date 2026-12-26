@@ -113,6 +113,21 @@
           r('cat-settle-after-stretch') < .55) {
         scene = cat.scene;
       }
+      // After a real veranda visit, a cat that independently chooses a
+      // stretch may do it in the same room instead of moving away first.
+      // Never prolong the visit or invent contact with a resting person.
+      const visitor=visit?.id==='bro'?h.actors?.['尊氏']:
+        visit?.id==='tada'?h.actors?.['直义']:null;
+      if (!catAway && !wet && !h.invitation && cat.scene==='veranda' &&
+          cat.action==='near' && Number.isSafeInteger(cat.changed) &&
+          cat.changed>=0 && slot-cat.changed===2 && action==='stretch' &&
+          visit?.scene==='veranda' && visit.changed===cat.changed &&
+          visitor?.status==='active' && visitor.scene==='veranda' &&
+          visitor.id==='rest' && visitor.intent==='rest' &&
+          visitor.since<=slot && visitor.until>slot &&
+          r('cat-veranda-visit-stretch')<.55) {
+        scene='veranda';
+      }
       // After stretching, a cat that chooses to watch may stay where it is.
       // Keep the independently selected action; neither a person nor a
       // favourite nap site is required. Invalid/closed places still lose.
