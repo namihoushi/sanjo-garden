@@ -44,7 +44,8 @@ const src=read('presentation.js');
 assert.ok(src.includes("if(p.studyBrushRest&&!p.studyWindowLook&&!p.peerLook)"));
 assert.ok(src.includes("p.peerLook=window.SanjoQuiet?.studyPeerGlance?."));
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':p.peerLook&&!speaker?'peer':"));
-assert.ok(src.includes("p.hearthLook?facing*10:p.studyWindowLook?0:p.peerLook?facing*4:"));
+// Order matters (hearth > window > peer); other gaze branches may sit between hearth and window.
+assert.ok(/p\.hearthLook\?facing\*10:(?:p\.\w+\?[^:?]+:)*p\.studyWindowLook\?0:p\.peerLook\?facing\*4:/.test(src));
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
   const v=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
   assert.ok(v&&read('sw.js').includes(v));

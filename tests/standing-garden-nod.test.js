@@ -41,7 +41,8 @@ for(const id of ['bro','tada']){
 const src=read('presentation.js');
 assert.ok(src.includes('p.gardenNod?facing*16:p.bow'));
 assert.ok(src.includes('p.gardenNod=p.id===gardenNod'));
-assert.ok(src.includes('p.gassho,p.bow,p.gardenNod,p.peerLook,scene'));
+// Later gaze flags (e.g. p.pathLook) may sit between peerLook and scene in the render key.
+assert.ok(/p\.gassho,p\.bow,p\.gardenNod,p\.peerLook,(?:p\.\w+,)*scene/.test(src));
 {
  const Shape=require('./source-shape'),args=Shape.callArgs(src,'D.person(');
  const params=Shape.callArgs(read('dango.js'),'function person(').map(x=>x.split('=')[0]);

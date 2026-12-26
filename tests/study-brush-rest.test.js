@@ -86,7 +86,8 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
 assert.ok(src.includes('studyBayState=state;'));
 assert.ok(src.includes('p.studyWindowLook=p.studyBrushRest?'));
 assert.ok(src.includes('studyWindowLook?.(story,p,quietSecond,studyBayState)'));
-assert.ok(src.includes("p.hearthLook?facing*10:p.studyWindowLook?0:"));
+// Order matters (hearth gaze before window gaze); other gaze branches may sit between them.
+assert.ok(/p\.hearthLook\?facing\*10:(?:p\.\w+\?[^:?]+:)*p\.studyWindowLook\?0:/.test(src));
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':"));
 assert.ok(src.includes('p.studyWindowLook||p.peerLook)!==p.toward'));
 console.log('study window glance passed');

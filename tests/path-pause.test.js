@@ -46,7 +46,9 @@ for(const id of ['bro','tada'])for(const dir of [-1,1]){
  const normal=D.person(...args),angle=id==='tada'?14:-10;
  const gaze=D.person(...args,angle);
  assert.ok(gaze.includes('data-path-look=""'));
- assert.ok(gaze.includes('rotate('+angle*(id==='bro'?-1:1)+')'));
+ // The head's mirror (scale) sits inside the rotate, so the signed angle is already on-screen:
+ // Tadayoshi's top leans toward his face (looking down), Takauji's away from it (looking up), as in the emaki figure.
+ assert.ok(gaze.includes('rotate('+angle+') scale('));
  assert.ok(!normal.includes('data-path-look=""'));
  assert.ok(!gaze.includes('dg-step'));
  assert.equal(D.person(...args),normal);
