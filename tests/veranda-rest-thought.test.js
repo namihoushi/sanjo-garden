@@ -20,16 +20,18 @@ function fixture(topic){
 }
 
 
-const ids=["gpt-veranda-rest-thought-private","gpt-veranda-rest-thought-empty"];
+const ids=["gpt-veranda-rest-thought-private","gpt-veranda-rest-thought-empty","gpt-veranda-rest-thought-bro-private","gpt-veranda-rest-thought-bro-wordless"];
 const pair=ids.map(id=>corpus.find(t=>t.id===id));
-assert.equal(pair.length,2);
+assert.equal(pair.length,4);
+assert.equal(pair.reduce((sum,t)=>sum+t.weight,0),1.3);
 for(const [i,t] of pair.entries()){
- const other=pair[1-i];
+ const other=pair[i^1];
+ const alternatives=pair.filter(v=>v!==t);
  assert.ok(t&&other);
- assert.equal(t.opener,'尊氏');
+ assert.equal(t.opener,i<2?'尊氏':'直義');
  assert.equal(t.when.needs,undefined);
  assert.deepEqual(t.when.activities,{'尊氏':'rest','直义':'rest'});
- assert.deepEqual(t.cooldownWith,[other.id]);
+ assert.deepEqual(t.cooldownWith,alternatives.map(v=>v.id));
  assert.equal(t.cooldownDays,2);
  assert.deepEqual(t.beats[0],other.beats[0]);
  assert.ok(t.beats.every(b=>b.ja&&b.zh&&!b.gesture));
@@ -38,9 +40,9 @@ for(const [i,t] of pair.entries()){
   f.g.period=period;f.s.livingHistory.actors['尊氏'].id=activity;
   const before=JSON.stringify(f.s.livingHistory);
   assert.ok(f.api.fits(t,f.api.ctx()));
-  assert.equal(f.api.poke('尊氏'),true);
+  assert.equal(f.api.poke(t.opener),true);
   assert.ok(f.box.textContent.includes(t.beats[0].ja));
-  assert.equal(f.api.fits(other,f.api.ctx()),false);
+  for(const alt of alternatives)assert.equal(f.api.fits(alt,f.api.ctx()),false);
   assert.equal(f.api.reprise(f.api.ctx()).length,0);
   assert.deepEqual(Object.keys(f.s.chatSeen),[t.id]);
   for(let j=1;j<t.beats.length;j++){
@@ -49,8 +51,8 @@ for(const [i,t] of pair.entries()){
    assert.equal(f.api.studyBookShow(),false);
   }
   assert.equal(JSON.stringify(f.s.livingHistory),before);
-  f.g.date='1353-04-02';assert.equal(f.api.fits(other,f.api.ctx()),false);
-  f.g.date='1353-04-03';assert.equal(f.api.fits(other,f.api.ctx()),true);
+  f.g.date='1353-04-02';for(const alt of alternatives)assert.equal(f.api.fits(alt,f.api.ctx()),false);
+  f.g.date='1353-04-03';for(const alt of alternatives)assert.equal(f.api.fits(alt,f.api.ctx()),true);
  }
  for(const change of [
   q=>q.s.livingHistory.actors['尊氏'].id='jizo',
@@ -60,7 +62,7 @@ for(const [i,t] of pair.entries()){
   q=>q.s.away.tada=true,
   q=>q.view.dataset.scene='study'
  ]){
-  const q=fixture(t);assert.equal(q.api.poke('尊氏'),true);
+  const q=fixture(t);assert.equal(q.api.poke(t.opener),true);
   const last=q.box.textContent;change(q);
   assert.equal(q.api.fits(t,q.api.ctx(),true),false);
   q.advance();assert.equal(q.box.textContent,last);
@@ -72,4 +74,4 @@ for(const [i,t] of pair.entries()){
 const html=read('index.html'),sw=read('sw.js');
 const version=html.match(/content\/chat-topics\.js\?v=\d+/)?.[0];assert.ok(version&&sw.includes(version));
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
-console.log('veranda rest thoughts: private reply, shared cooldown, departure abort');
+console.log('veranda rest thoughts: both speakers, four-way shared cooldown, departure abort');
