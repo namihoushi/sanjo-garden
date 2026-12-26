@@ -34,3 +34,31 @@ assert.deepEqual(offline.livingHistory.hallLeaves,online.livingHistory.hallLeave
 assert.deepEqual(offline.livingHistory.stoneWords,online.livingHistory.stoneWords)
 assert.equal(offline.livingHistory.hallLeaves.length,12)
 console.log('90 days, six rites, private delivery and later recall OK')
+
+{
+  // The reciter may rest after reading without changing the chosen rite, section or slot.
+  const slot=2000000,t=slot*Life.SLOT;
+  for(const section of [undefined,1,8]){
+    const a={id:'incense',scene:'shrine',status:'active',rite:'sutra',riteSlot:slot,section};
+    const before=JSON.stringify(a);
+    assert.equal(Life.observance(a,t+89999).action,'焚香合掌');
+    assert.equal(Life.observance(a,t+90000).pose,'read');
+    assert.equal(Life.observance(a,t+749999).pose,'read');
+    for(const age of [750000,755000,779999]){
+      const o=Life.observance(a,t+age);
+      assert.deepEqual(o,{action:'掩卷静坐',line:'暂且掩卷，静坐片刻。',pose:'sit'});
+      assert.equal(o.bow,undefined);
+    }
+    assert.equal(Life.observance(a,t+780000).bow,true);
+    assert.equal(Life.observance(a,t+899999).bow,true);
+    assert.equal(Life.observance(a,t+900000),undefined);
+    assert.equal(JSON.stringify(a),before);
+    for(const invalid of [{status:'idle'},{scene:'study'},{id:'reading'},{riteSlot:slot-1}]){
+      assert.equal(Life.observance({...a,...invalid},t+755000),undefined);
+    }
+    for(const rite of ['still','beads','bloom','lamp','road']){
+      const b={...a,rite};
+      assert.equal(Life.observance(b,t+755000).action,Life.rites[rite][0]);
+    }
+  }
+}
