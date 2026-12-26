@@ -86,8 +86,15 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
 assert.ok(src.includes('studyBayState=state;'));
 assert.ok(src.includes('p.studyWindowLook=p.studyBrushRest?'));
 assert.ok(src.includes('studyWindowLook?.(story,p,quietSecond,studyBayState)'));
-// Order matters (hearth gaze before window gaze); other gaze branches may sit between them.
-assert.ok(/p\.hearthLook\?facing\*10:(?:p\.\w+\?[^:?]+:)*p\.studyWindowLook\?0:/.test(src));
+const tiltSource=require('./source-shape').statement(src,'const tilt=p.hearthCatSide');
+const tiltOf=new Function('p','facing',tiltSource+'return tilt;');
+for(const f of [-1,1]){
+  assert.equal(tiltOf({hearthLook:true,studyWindowLook:-1},f),f*10);
+  assert.equal(tiltOf({studyWindowLook:-1,peerLook:1},f),0);
+  assert.equal(tiltOf({peerLook:1},f),f*4);
+  assert.equal(tiltOf({pathLook:14},f),f*14);
+  assert.equal(tiltOf({pathLook:-10},f),f*-10);
+}
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':"));
 assert.ok(src.includes('p.studyWindowLook||p.peerLook)!==p.toward'));
 console.log('study window glance passed');
