@@ -145,7 +145,9 @@
        a.intent!=='rest'||a.since!==slot||!(a.until>slot)||
        !p?.visible||!p.outdoor||p.company||p.amused||p.pose!=='walk'||
        p.token!==slot||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
-    return {[id]:{pose:'stand'}};
+    // Settle first, then incline the head without moving the feet or claiming a discovery.
+    const pathLook=elapsed>=273000&&elapsed<280000?(id==='tada'?14:-10):0;
+    return {[id]:{pose:'stand',...(pathLook?{pathLook}:{})}};
   }
 
   // Close an accepted shared walk without predicting the next activity.
