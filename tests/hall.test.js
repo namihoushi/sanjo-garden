@@ -62,3 +62,27 @@ console.log('90 days, six rites, private delivery and later recall OK')
     }
   }
 }
+
+{
+  // A lamp observance has its own quiet looking phase, not a new daily activity.
+  const slot=2000000,t=slot*Life.SLOT;
+  const a={id:'incense',scene:'shrine',status:'active',rite:'lamp',riteSlot:slot};
+  const before=JSON.stringify(a);
+  for(const age of [90000,539999,660000,779999]){
+    const o=Life.observance(a,t+age);
+    assert.equal(o.action,Life.rites.lamp[0]);
+    assert.equal(o.pose,'sit');
+  }
+  for(const age of [540000,600000,659999]){
+    assert.deepEqual(Life.observance(a,t+age),{action:'静观灯火',line:'放下合掌的双手，静静看着灯火。',pose:'watch'});
+    for(const rite of ['bloom','road','sutra','still','beads']){
+      assert.equal(Life.observance({...a,rite},t+age).action,Life.rites[rite][0]);
+    }
+  }
+  assert.equal(Life.observance(a,t+780000).bow,true);
+  assert.equal(Life.observance(a,t+900000),undefined);
+  for(const invalid of [{status:'idle'},{scene:'study'},{id:'reading'},{riteSlot:slot-1}]){
+    assert.equal(Life.observance({...a,...invalid},t+600000),undefined);
+  }
+  assert.equal(JSON.stringify(a),before);
+}
