@@ -33,10 +33,21 @@
     return window.SanjoPresentation?.follow(s.livingHistory.actors) || 'veranda';
   }
 
+  // 落椿：where fallen camellias lie (on the grass under the bush, above the path, left and right of the trunk), in the order they
+  // appear; how many by month (fewer in the first month of bloom, most in early spring, thinning as the bush finishes).
+  const OCHI = [[733,297,0],[712,304,1],[757,288,0],[699,293,-1]];
+  const OCHI_COUNT = {12:1,1:2,2:3,3:4,4:3};
+  const OCHI_UP = '<ellipse cy="2.5" rx="9" ry="2.6" fill="#3f4a33" opacity=".22"/><path d="M-8 0q0-6 8-6q8 0 8 6q-1 4-8 4q-7 0-8-4Z" fill="#9e3f3a" stroke="#6f2c28" stroke-width=".8"/><path d="M-5 -1q5 -4 10 0M0 -5.5v3" fill="none" stroke="#7b302c" stroke-width=".8"/><ellipse cy="-2.4" rx="2.8" ry="1.6" fill="#e2c27a" stroke="#b08f4a" stroke-width=".5"/>';
+  const OCHI_SIDE = '<ellipse cx="1" cy="3" rx="8" ry="2.2" fill="#3f4a33" opacity=".22"/><path d="M-6 -6q-4 5 0 9q6 2 9 -2l-1 -7q-4 -3 -8 0Z" fill="#9e3f3a" stroke="#6f2c28" stroke-width=".8"/><path d="M-3 -5q-2 4 0 7" fill="none" stroke="#7b302c" stroke-width=".8"/><path d="M2 -5.5q4 1 4 4q-2 2.5 -4 1.5Z" fill="#e2c27a" stroke="#b08f4a" stroke-width=".5"/>';
+  function ochiTsubaki(g) {
+    if (g && g.plant.stage !== 'flower') return 0;
+    const date = typeof garden === 'function' ? garden()?.date : null;
+    return date ? OCHI_COUNT[+date.slice(5,7)] || 0 : 0;
+  }
   function paintObjects(scene,h) {
     const g = h?.garden;
     const t = h?.traces || {};
-    const key = [scene,g?.plant.stage,g?.bird.stage,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo,h?.depth?.items.stone?.place,h?.depth?.items.painting?.placed,h?.depth?.seeds.sprouted].join(':');
+    const key = [scene,g?.plant.stage,g?.bird.stage,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo,h?.depth?.items.stone?.place,h?.depth?.items.painting?.placed,h?.depth?.seeds.sprouted,ochiTsubaki(g)].join(':');
     if (key === previousKey) return;
     previousKey = key;
     const drawings = [];
@@ -54,6 +65,11 @@
         for (const [x,y] of [[685,125],[697,154],[729,136],[755,194],[772,153],[742,217],[781,128]])
           drawings.push('<g transform="translate('+x+' '+y+')">'+bloom+'</g>');
       }
+      // 落椿 (Claude, 2026-12-26): a camellia drops its flowers whole, so from midwinter on a few lie face-up or on their
+      // side under the bush. They give 直义's downward glance at the flowers (#387) something to rest on in the seasons
+      // with no shoot. Drawn from the date alone (no save field); kept clear of the shoot, the sprout and the stone.
+      for (const [x,y,side] of OCHI.slice(0,ochiTsubaki(g)))
+        drawings.push('<g class="ochi-tsubaki" transform="translate('+x+' '+y+')'+(side<0?' scale(-1 1)':'')+'">'+(side?OCHI_SIDE:OCHI_UP)+'</g>');
       if (g?.plant.stage === 'fruit')
         drawings.push('<path d="M733 248l7 11m34 -50l4 9" stroke="#66513f"/><circle cx="740" cy="260" r="5" fill="#877749"/><circle cx="778" cy="220" r="4" fill="#877749"/>');
       if (h?.depth?.seeds.sprouted) drawings.push('<path d="M702 334q0-9 3-15m-3 10q-5-7-9-6m10 1q5-7 9-6" fill="none" stroke="#506d50" stroke-width="2"/>');
