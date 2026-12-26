@@ -205,6 +205,19 @@
     // Keep an empty cue in the tail to avoid replaying a generic cat glance.
     return {first,observers};
   }
+  // A person who has just noticed a real stretch may soften into a smile.
+  // This is the tail of that same attention cue, never a second observer.
+  function stretchSmile(s,cue,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||!cue||!['bro','tada'].includes(cue.first)||
+       cue.observers?.length!==1||cue.observers[0]!==cue.first)return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    const cat=h?.garden?.cat;
+    if(h?.cursor!==slot||h.invitation||s.story||s.storyCaption||
+       s.away?.bro||s.away?.tada||s.away?.cat||age<427000||age>=431000||
+       cat?.scene!=='veranda'||cat.action!=='stretch'||cat.changed!==slot)return null;
+    const key=(h.seed||'')+':'+slot+':cat-stretch-smile:'+cue.first;
+    return roll(key)<(cue.first==='bro'?.55:.4)?cue.first:null;
+  }
   // A brief nod while both are actually standing in the garden. A response
   // is optional; neither person's activity, gaze target or foot anchor changes.
   function gardenPair(s,g,people,ms,minute){
@@ -346,7 +359,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,quietSleeveSmile,catPaw,catObserver,soloCatCue,sharedCatAttention,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
+  const api={current,townNews,afterPlay,quietPlaySmile,quietSleeveSmile,catPaw,catObserver,soloCatCue,sharedCatAttention,stretchSmile,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
