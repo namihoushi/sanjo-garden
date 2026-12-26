@@ -31,7 +31,7 @@ SET = '''()=>{s.away={};s.story=null;s.storyCaption='';const h=s.livingHistory;d
   h.actors={'尊氏':a(),'直义':a()};paint();}'''
 LOOK = '''()=>{const svg=document.querySelector('main > svg'),R=svg.getBoundingClientRect();
   const box=id=>{const e=document.getElementById(id),g=e?.querySelector('.figure-ground')||e;if(!e)return null;const r=g.getBoundingClientRect();
-    return {x:r.x,y:r.y,w:r.width,h:r.height,shown:getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&r.width>8}};
+    return {x:r.x,y:r.y,w:r.width,h:r.height,shown:getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.style.opacity!=='0'&&r.width>8}};
   return {scene:svg?.dataset.scene,svg:{x:R.x,y:R.y,w:R.width,h:R.height},a:box('bro'),b:box('tada'),
     saved:/matsuKinmi|closeup|indoor/.test(JSON.stringify(s))}}'''
 
