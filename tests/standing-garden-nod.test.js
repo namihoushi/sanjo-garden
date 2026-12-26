@@ -41,7 +41,7 @@ for(const id of ['bro','tada']){
 const src=read('presentation.js');
 assert.ok(src.includes('p.gardenNod?facing*16:p.bow'));
 assert.ok(src.includes('p.gardenNod=p.id===gardenNod'));
-assert.ok(src.includes('p.gassho,p.bow,p.gardenNod,p.peerLook,scene'));
+require('./source-shape').includesAll(require('./source-shape').arrayItems(src,'const key=['),['p.gassho','p.bow','p.gardenNod','p.peerLook','p.pathLook','scene'],'render key');
 {
  const Shape=require('./source-shape'),args=Shape.callArgs(src,'D.person(');
  const params=Shape.callArgs(read('dango.js'),'function person(').map(x=>x.split('=')[0]);

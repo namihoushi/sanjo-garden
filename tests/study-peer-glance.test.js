@@ -44,7 +44,15 @@ const src=read('presentation.js');
 assert.ok(src.includes("if(p.studyBrushRest&&!p.studyWindowLook&&!p.peerLook)"));
 assert.ok(src.includes("p.peerLook=window.SanjoQuiet?.studyPeerGlance?."));
 assert.ok(src.includes("p.studyWindowLook&&!speaker?'window':p.peerLook&&!speaker?'peer':"));
-assert.ok(src.includes("p.hearthLook?facing*10:p.studyWindowLook?0:p.peerLook?facing*4:"));
+const tiltSource=require('./source-shape').statement(src,'const tilt=p.hearthCatSide');
+const tiltOf=new Function('p','facing',tiltSource+'return tilt;');
+for(const f of [-1,1]){
+  assert.equal(tiltOf({hearthLook:true,studyWindowLook:-1},f),f*10);
+  assert.equal(tiltOf({studyWindowLook:-1,peerLook:1},f),0);
+  assert.equal(tiltOf({peerLook:1},f),f*4);
+  assert.equal(tiltOf({pathLook:14},f),f*14);
+  assert.equal(tiltOf({pathLook:-10},f),f*-10);
+}
 for(const name of ['quiet-life.js','presentation.js','dango.js']){
   const v=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))?.[0];
   assert.ok(v&&read('sw.js').includes(v));
