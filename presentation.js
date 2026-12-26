@@ -1222,6 +1222,8 @@
     const sharedCat=quietCatLook&&!isBrowsing()&&!window.SanjoFestivalPlaying?.()&&
       !window.SanjoHistoricalPlaying?.()&&cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.sharedCatAttention(s,light,cast.people,cat,simMs());
+    const stretchSmile=sharedCat&&!document.hidden&&
+      window.SanjoCompanionship.stretchSmile(s,sharedCat,simMs());
     // Keep standing garden appreciation separate from seated companionship.
     const gardenNod=scene==='veranda'&&calm&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
       !sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
@@ -1307,6 +1309,9 @@
       const studyLook=studyCatLook&&(window.SanjoQuiet?.studyNapObserver?.(story,p,cat,quietSecond)||
          window.SanjoQuiet?.studyVisitObserver?.(story,p,cat,quietSecond));
       p.catWatch=!!(p.id===observer||sleepyLook||vacantSeatLook||curiousLook||studyLook||sharedCat?.observers?.includes(p.id))&&!artwork[p.id]?.[p.pose]?.expression;
+      // Return to a relaxed gaze with a smile, using the existing expression in
+      // both styles; the cat and the other person continue their own activity.
+      if(p.id===stretchSmile){p.amused=true;p.catWatch=false;}
       if(hearthCuff===p.id&&!p.catWatch&&!p.peerLook&&!p.peek&&!p.bow&&!p.gassho)p.sleeveCare=true;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
