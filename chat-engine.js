@@ -21,6 +21,16 @@
   const W = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
   let advance = null, chatGeneration = 0;
   let liveGesture = null;
+  // A spoken agreement to drink in silence lasts only for the current pair of tea activities.
+  // Ephemeral: no new save field, no change to either actor or their schedule.
+  let quietTea = null;
+  function teaSession(c) {
+    if (c.scene !== 'veranda' || !SanjoLife.visible(s) || !['morning','noon','afternoon'].includes(c.g.period)) return null;
+    const actors = ['尊氏','直义'].map(who => c.life?.actors?.[who]);
+    if (!actors.every(a => a?.id === 'tea' && a.scene === 'veranda' && a.status === 'active' && Number.isSafeInteger(a.since)) || s.away?.bro || s.away?.tada) return null;
+    return JSON.stringify([c.g.date, ...actors.map(a => a.since)]);
+  }
+  function teaQuiet(c) { return quietTea !== null && quietTea === teaSession(c); }
   let talking = false, nextAt = Date.now() + 5e3, timer = 0, mine = '';
   // Pacing (Claude, at the director's request): the day's topic pool, not the timer, limits how much
   // they talk. Short gaps used the pool up in the first hour and left hours of silence after. So:
@@ -61,7 +71,7 @@
     if ((window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || window.SanjoMetaPlaying?.()) return false;
     if (!b || b.textContent.trim() || b.querySelector('button')) return false;
     if (window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (s.away && Object.keys(s.away).length)) return false;
-    if (asleep()) return false;
+    if (asleep() || teaQuiet(ctx())) return false;
     return true;
   }
   // Evenings and nights (Claude): living history pauses outside daylight, but the mountain close-up
@@ -513,6 +523,7 @@
     s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
     if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
     let i = 0, endedAt = null;
+    const teaAgreement = t.id === 'gpt-tea-quiet-choice' ? teaSession(c) : null;
     function step() {
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
@@ -524,6 +535,8 @@
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
+      // Only after the brother's final assent is actually spoken; an interrupted offer is not agreement.
+      if (teaAgreement && i === t.beats.length && teaAgreement === teaSession(ctx())) quietTea = teaAgreement;
       // Only a recipient's explicit acceptance authorizes the visual cue.
       if (i===2 && beat.who==='B' && beat.gesture==='accept-sleeve-help' &&
           t.beats[0]?.gesture==='offer-sleeve-help' && t.when?.activities)
@@ -642,6 +655,7 @@
     const c = ctx(), b = box();
     if (!b || b.querySelector('button') || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || !together(c.scene) || (s.away && Object.keys(s.away).length) || asleep()) return pokeFeedback('两人此刻不便交谈。');
     if (shrineQuiet(c)) return pokeFeedback('此刻正在礼佛，且让他们安静片刻。');
+    if (teaQuiet(c)) return pokeFeedback('两人想静静喝完这盏茶。');
     const pool = SanjoChatTopics.filter(t => fits(t,c,true) && (!t.opener || t.opener === 'any' || t.opener === who));
     if (!pool.length) return pokeFeedback('此刻没有合适的话题。');
     const fresh = pool.filter(t => fits(t,c) && !saidAt[t.id]);
