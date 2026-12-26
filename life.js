@@ -37,7 +37,8 @@
   };
   // 炉端 (Claude): the hearth is lit from 立冬 until 春分 (炉開き in the first cold month, 炉塞ぎ as spring settles in).
   // Only then is sitting by it one of the ordinary choices, a little likelier on wet days and on cold mornings.
-  const SHRINE_MORNING = .02, SHRINE_DAY = -.12;
+  // Slightly favour the existing daily office; do not change quiet, cat or meal guards.
+  const SHRINE_MORNING = .10, SHRINE_DAY = -.08;
   const hearthSeason = g => g.season?.name === '冬' || ['立春','雨水','啓蟄'].includes(g.season?.sekki);
 
   function random(slot, salt) {
