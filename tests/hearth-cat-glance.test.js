@@ -39,7 +39,7 @@ for(const patch of [{hearthSeats:false},{talker:()=> 'bro'},{document:{hidden:tr
   {rigs:{...ctx.rigs,tada:{...ctx.rigs.tada,animation:{playState:'running'}}}}])
   assert.ok(!evaluate(patch));
 assert.ok(source.includes('if(p.hearthCatSide)p.catWatch=true;'));
-assert.ok(source.includes('p.studyReadingAdjust,p.hearthLook,p.hearthCatSide);'));
+assert.ok(source.includes('p.studyReadingAdjust,p.hearthLook,p.hearthCatSide,'));
 const w={},doc={createElement:()=>({}),head:{append(){}}};
 vm.runInNewContext(read('dango.js'),{window:w,document:doc,localStorage:{getItem:()=>null}});
 for(const p of people){
