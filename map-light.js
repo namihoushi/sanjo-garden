@@ -385,9 +385,10 @@
   // The high summer sun stays off it (the eave), and so does a sun round the side of the house. Heights use the study's
   // wall scale (px per metre) on this art; depth on the boards as the study's tatami (fy px per metre).
   const MADO_HI = { x: [[63, 96], [101, 134], [139, 172], [177, 210], [215, 247]], rows: [[72, 108], [113, 146], [151, 184], [189, 222]],
-    floor: 290, px: 109, fy: 55, depth: 3 };
+    floor: 290, px: 109, fy: 55, depth: 3,
+    pole: { x: [262, 538], y: 384, h: 1.2 } };
   function madoHi(g) {
-    const none = { k: 0, cells: [] };
+    const none = { k: 0, cells: [], kage: [] };
     if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return none;
     const off = (g.sun.az - 180) * Math.PI / 180, cosd = Math.cos(off);
     if (cosd < .2) return none;
@@ -405,7 +406,11 @@
     }
     if (!cells.length) return none;
     const k = +(clamp((g.sun.alt - 2) / 8) * clamp((cosd - .2) / .4)).toFixed(3);
-    return { k, cells };
+    // 灯台の影 (Claude, 2026-12-26): each 灯台 pole (art x 262 / 538, foot on the boards at y 384) throws a thin shadow
+    // straight away from the sun, the same way the cells are thrown; it only shows where it crosses the lit cells
+    // (drawCloseShrine cuts it out of them). Length on the boards = pole height / tan(alt), as the cells' depth.
+    const L = M.pole.h / tanP, kage = M.pole.x.map(x => [x, M.pole.y, +(x - L * slant * M.px).toFixed(1), +(M.pole.y + L * M.fy).toFixed(1)]);
+    return { k, cells, kage };
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
@@ -597,12 +602,21 @@
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<clipPath id="csLattice">' + gaps.map(([x, w]) => '<rect x="' + x + '" y="151" width="' + w + '" height="33"/><rect x="' + x + '" y="189" width="' + w + '" height="30"/>').join('') + '</clipPath>' +
       '<filter id="csHiSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>' +
+      // 格子光の遮り (Claude, 2026-12-26): the light lies on the boards, so whatever stands on them in front of the lit
+      // floor hides it: the 須弥壇, the 香炉 table and its legs, both 灯台 poles and feet, the shelf at right (all as
+      // drawn in assets/shrine.svg). The poles' own shadows (madoHi().kage) are cut out of the cells here too.
+      '<mask id="csHiMask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><rect width="800" height="450" fill="#fff"/>' +
+      '<g fill="#000" stroke="#000"><path d="M318 246H482L492 262H308Z M308 262H492V272H308Z M314 272H486L480 296H320Z M302 296H498V306H302Z" stroke="none"/>' +
+      '<path d="M346 318H454L460 330H340Z" stroke-width="1"/><path d="M346 330V360M454 330V360" stroke-width="5"/>' +
+      '<path d="M262 384V188M538 384V188" stroke-width="5" stroke-linecap="round"/><path d="M250 384h24M526 384h24" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M650 312H770L774 322H646Z" stroke-width="1"/><path d="M654 322v26M766 322v26" stroke-width="4"/></g>' +
+      '<path class="cs-kage" d="" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round" filter="url(#csHiSoft)"/></mask>' +
       '<radialGradient id="csGlow"><stop stop-color="#f6c47a" stop-opacity=".75"/><stop offset=".4" stop-color="#eab06a" stop-opacity=".3"/><stop offset="1" stop-color="#eab06a" stop-opacity="0"/></radialGradient>');
     const flame = x => '<g class="cs-flame"><path d="M' + (x - 3) + ' 183q-1-8 3-14q4 6 3 14Z" fill="#f2a64e"/><path d="M' + (x - 1.4) + ' 183q0-4 1.4-7q1.6 3 1.4 7Z" fill="#fde7a8"/></g>';
     closeShrine.innerHTML = '<path class="cs-yuki" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
       '<ellipse class="cs-glow" cx="262" cy="190" rx="150" ry="120" fill="url(#csGlow)"/><ellipse class="cs-glow" cx="538" cy="190" rx="150" ry="120" fill="url(#csGlow)"/>' +
       '<ellipse class="cs-glow" cx="400" cy="170" rx="70" ry="80" fill="url(#csGlow)" opacity=".7"/>' +
-      '<g class="cs-hi" filter="url(#csHiSoft)"></g>' + flame(262) + flame(538) +
+      '<g mask="url(#csHiMask)"><g class="cs-hi" filter="url(#csHiSoft)"></g></g>' + flame(262) + flame(538) +
       '<path class="cs-smoke" d="M400 302q-5-14 2-26q7-12-1-26q-7-14 3-30q6-10 2-22" fill="none" stroke="#e9e4da" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>';
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.mixBlendMode = 'screen';
     // over the night shade (see jibutsu().pool): a pool round each lamp, a fainter one on the 地蔵, the flames on top
@@ -676,6 +690,8 @@
     const hi = madoHi(g), hiEl = closeShrine.querySelector('.cs-hi');
     hiEl.innerHTML = hi.cells.map(c => '<path d="M' + c.map(p => p.join(' ')).join('L') + 'Z"/>').join('');
     hiEl.setAttribute('fill', hidamariIro(g).floor); hiEl.setAttribute('opacity', (.42 * hi.k).toFixed(3));
+    const kageEl = stage.querySelector('#csHiMask .cs-kage');
+    if (kageEl) kageEl.setAttribute('d', hi.kage.map(([x0, y0, x1, y1]) => 'M' + x0 + ' ' + y0 + 'L' + x1 + ' ' + y1).join(''));
     const j = jibutsu(dark, cast);
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.opacity = j.glow;
     closeShrine.querySelector('.cs-smoke').style.display = j.smoke ? '' : 'none';

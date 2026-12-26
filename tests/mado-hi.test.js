@@ -30,4 +30,14 @@ ok(e1000.k > 0 && e1000.cells.length === 10, '春分 10:00：檐影切掉上两�
 for (const kind of ['cloudy', 'rain', 'snow']) ok(madoHi(sky(JST(2026, 12, 18, 9), kind)).k === 0, kind + '：没有格子光');
 ok(madoHi(sky(JST(2026, 12, 18, 6, 50))).k === 0, '日出前没有格子光');
 ok(madoHi(null).k === 0, '没有时刻也不报错');
+
+// 灯台の影（Claude，2026-12-26）：两根灯台竿从脚（y 384）沿着和格子光相同的方向投出细影；没有格子光时也没有影。
+ok(w830.kage.length === 2 && w830.kage.every(([x0, y0]) => y0 === MADO_HI.pole.y && MADO_HI.pole.x.includes(x0)), '晴天早晨：两根灯台各有一条影，从竿脚出发');
+ok(w830.kage.every(([x0, , x1]) => x1 > x0), '早晨东南的太阳：影子背着太阳，和格子光一样投向右前方');
+ok(w1430.kage.every(([x0, , x1]) => x1 < x0), '午后西南的太阳：影子投向左前方');
+const len = r => Math.hypot(r.kage[0][2] - r.kage[0][0], r.kage[0][3] - r.kage[0][1]);
+ok(len(w1200) < len(w830), '太阳越高影越短（8:30 ' + len(w830).toFixed(0) + ' px → 12:00 ' + len(w1200).toFixed(0) + ' px）');
+const dir = r => (r.kage[0][2] - r.kage[0][0]) / (r.kage[0][3] - r.kage[0][1]), cdir = c => (c[3][0] - c[0][0]) / (c[3][1] - c[0][1]);
+ok(Math.abs(dir(w830) - cdir(w830.cells[0])) < 1e-2, '影的方向和格子光平行四边形的斜边一致（同一束光）');
+for (const r of [s1200, madoHi(sky(JST(2026, 12, 18, 9), 'cloudy')), madoHi(null)]) ok(r.kage.length === 0, '没有格子光时没有灯台影');
 console.log(`mado-hi: ${checks} checks ok`);
