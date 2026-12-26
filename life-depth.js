@@ -56,6 +56,20 @@
       reader?.status==='active'&&reader.scene==='study'&&reader.id==='reading'&&
       reader.intent==='project'&&reader.since<=slot&&reader.until>slot&&
       r('cat-reader-doze')<.30;
+    // An awake cat may choose to approach a still-resting verandah companion
+    // after one slot of watching. The ordinary two-slot choice then resumes;
+    // no summons, contact, new memory or obligation to stay.
+    const verandaRest=!catAway&&!wet&&!h.invitation&&cat.scene==='veranda'&&cat.action==='watch'&&
+      Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
+      ['尊氏','直义'].some(w=>{
+        const a=h.actors?.[w];
+        return a?.status==='active'&&a.scene==='veranda'&&a.id==='rest'&&
+          a.intent==='rest'&&a.since<=slot&&a.until>slot;
+      })&&r('cat-veranda-approach')<.25;
+    if(verandaRest){
+      Object.assign(cat,{action:'near',changed:slot});
+      return;
+    }
     // The cat ranges around the dwelling. It never appears on a distant trail.
     if (readerNap || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
       const sunlight = g.period === 'morning' && !wet;
