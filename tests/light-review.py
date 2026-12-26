@@ -345,7 +345,8 @@ async def main():
                 check(r['glow'] <= 0, f'{room}：屋里没有雪光')
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
         # 窓の山の端（炉端、小佛堂）：十五夜的月从窗里的远山后升起——1° 藏在山后，3° 露顶，12° 整个在山上；日月都剪在山脊上方
-        full = await pg.evaluate(FIND, ['2026-12-01', 'full', 0])
+        # 窓の方角（2026-12-26）：南窗只看见东南到西南，所以用夏天的十五夜（月从东南偏东升起）；冬天的满月从东北偏东升起，窗里看不到
+        full = await pg.evaluate(FIND, ['2027-06-01', 'full', 0])
         if full is not None:
             MOON = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.querySelector('main > svg'), m = st.querySelector('#moon'), s = st.querySelector('#sun'),
               t = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(m.getAttribute('transform')), g = garden(), x = 650 + +t[1], y = 70 + +t[2];
@@ -365,6 +366,7 @@ async def main():
                 check(rr['1']['y'] - 30 >= rr['1']['ridge'] - .5, f'{name}：月高 1° 时整个在山后')
                 check(rr['3']['y'] - 30 < rr['3']['ridge'] < rr['3']['y'] + 30, f'{name}：月高 3° 时刚露出山脊')
                 check(rr['12']['y'] + 30 < rr['12']['ridge'] and rr['12']['y'] - 30 > 52, f'{name}：月高 12° 时整个在山上、仍在窗里')
+                check(all(60 < v['x'] < 250 for v in rr.values()), f'{name}：夏夜十五夜的月在窗的横向范围里（x ' + ' / '.join(f'{v["x"]:.0f}' for v in rr.values()) + '）')
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
             vv = await pg.evaluate(MOON, rise['12'])
             check(vv['mclip'] is None and vv['sclip'] is None, '回到廊下，日月不再剪裁')

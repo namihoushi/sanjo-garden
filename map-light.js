@@ -365,7 +365,18 @@
   // still sat on the hill and showed through it, and nothing cleared the ridge before ~25°. Here the track is re-based on
   // the window's own ridge: wholly behind it below a0, rising clear of it by a1 like the veranda, then on up at the old
   // 3.6 px/°; and the disc is clipped to the sky above the ridge so the wash can no longer show it through the hill.
-  const MADO_RIDGE = 'M60 182Q110 160 160 172T250 162', MADO = { rooms: ['robata', 'shrine'], ridge: MADO_RIDGE, x0: 60, x1: 250, k: 3.6 };
+  // 窓の方角 (Claude, 2026-12-26): the window is in the south wall, so it looks out SSE, not east. The close-ups had spread
+  // the whole sky over the stage (index.html skyPos: az 180 at x 400, 2.6 px/°), which put only az ≈ 49°–123° in the window:
+  // a disc there only in the first two hours after sunrise, in summer in the ENE (az 63°–94°) where a south window sees
+  // nothing, and never at the winter noon whose bars of light (madoHi) lie on the boards. In these two rooms the window's
+  // own span now stands for az 110°–200° (ESE–SSW): a winter sun rises in it (az ≈ 118°) and climbs behind the blind
+  // by about nine; the summer sun, rising in the ENE and then high, never shows (no bars then either, madoHi); a moon
+  // rising in the ESE (a summer full moon) comes up in the window, one rising in the ENE (a winter full moon) does not.
+  const MADO_RIDGE = 'M60 182Q110 160 160 172T250 162', MADO = { rooms: ['robata', 'shrine'], ridge: MADO_RIDGE, x0: 60, x1: 250, k: 3.6, az: [110, 200] };
+  function madoX(az) {
+    const [a0, a1] = MADO.az;
+    return Math.max(-200, Math.min(1000, MADO.x0 + (az - a0) * (MADO.x1 - MADO.x0) / (a1 - a0)));
+  }
   const madoRidge = ridgeOf(MADO_RIDGE);
   const madoY = x => madoRidge(Math.max(MADO.x0, Math.min(MADO.x1, x)));
   function madoNoYama(scene, x, alt, r, y) {
@@ -427,7 +438,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
