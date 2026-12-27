@@ -1338,6 +1338,8 @@
         p.studyReadingAdjust=p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAdjust?.(story,p,quietSecond);
         if(p.studyReadingPause&&!p.studyReadingAdjust)
           p.studyWindowLook=window.SanjoQuiet?.studyReadingWindowLook?.(story,p,quietSecond,studyBayState)||0;
+        if(p.studyReadingPause&&!p.studyReadingAdjust&&!p.studyWindowLook&&!p.peerLook)
+          p.peerLook=window.SanjoQuiet?.studyReadingPeerGlance?.(story,p,cast.people.find(q=>q.id!==p.id),quietSecond)||0;
       }
       p.studyBrushRest=!!(scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
