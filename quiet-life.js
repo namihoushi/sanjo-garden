@@ -301,7 +301,10 @@
        p.token%5!==(bro?2:4))return false;
     const phase=(second+p.token%29+(bro?0:19))%113;
     // Some project tokens allow a longer independent rest before resuming.
-    return phase>=77&&phase<(p.token%20>=10?85:82);
+    // In a few painting sessions he studies the unfinished image a little longer.
+    // Window/peer glances still end at phase 82; the extra time is his own.
+    const end=bro&&p.token%40===32?88:p.token%20>=10?85:82;
+    return phase>=77&&phase<end;
   }
 
   // During some real brush rests, look toward the open left-hand study bay.
