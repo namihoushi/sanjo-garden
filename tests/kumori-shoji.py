@@ -8,7 +8,8 @@
 #   2. #closeKumori 紧挨在 #tada 之前；
 #   3. 障子纸区域的亮度：雨天比把这两层隐藏后的同一画面低（至少 8%），阴天低得少一些，晴天不变；
 #   4. 雨天书斋柜子的背板（stageFurniture，画在 closeSun 之上）和墙变暗的比例一样（不留亮块）；
-#   5. 无页面报错。
+#   5. 无页面报错；
+#   6. 雨天清晨房间只变亮、傍晚只变暗（灰幕 4°→−2° 淡出交给夜色；旧的 10°→−2° 淡出让日落前的房间先亮起来）。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -89,6 +90,16 @@ async def main():
                             os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-shoji-{room}-{"dango" if dango else "emaki"}.png'))
                 check(drop['rain'] >= .08 and drop['rain'] > drop['cloudy'] > .03 and abs(drop['clear']) < .005,
                       f'{style} {name}：障子纸变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}')
+                # 6. 雨天的傍晚房间只会越来越暗、清晨只会越来越亮（每 15 分钟一步，允许 1.0 的亮度起伏）：
+                #    灰幕在太阳 4° 以上保持全量，4°→−2° 淡出交给夜色；旧的 10°→−2° 淡出比天光退得快，日落前房间反而变亮。
+                for part, mins, sign in (('清晨', range(6 * 60 + 15, 9 * 60 + 1, 15), 1), ('傍晚', range(15 * 60 + 30, 18 * 60 + 1, 15), -1)):
+                    seq = []
+                    for m in mins:
+                        ms = days['rain'] + m * 60e3
+                        await pg.evaluate(SET, ms); await pg.wait_for_timeout(60); await pg.evaluate(SET, ms)
+                        seq.append((await luma(pg, (0, 0, 800, 450)))[0])
+                    worst = max(-sign * (a - b) for a, b in zip(seq[1:], seq))
+                    check(worst <= 1.0, f'{style} {name} 雨天{part}：房间亮度单调（逆向最大 {worst:.1f}；{seq[0]:.0f}→{max(seq) if sign < 0 else min(seq):.0f}→{seq[-1]:.0f}）')
                 if room == 'study':  # the shelf's backing panel (stageFurniture, drawn over closeSun) dims as much as the bare wall
                     k = [sum(rain_img.getpixel(pt)) / sum(rain_off.getpixel(pt)) for pt in ((700, 100), (450, 105))]
                     check(k[0] < .95 and abs(k[0] - k[1]) < .02, f'{style} 书斋雨天：柜子背板和墙一起变暗，不留亮块（{k[0]:.3f} / {k[1]:.3f}）')
