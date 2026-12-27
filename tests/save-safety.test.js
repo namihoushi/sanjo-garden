@@ -119,14 +119,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok(early === 0, `晴天时「出ましたよ」都发生在月出之后（提前 ${early} 次）`);
   }
   console.log('6. 离线 25 天的一次性补算：十九夜恰好一次');
-  {
+  // 起点固定在两个不是旧历十九日的白天（Claude，2026-12-27）。原来用现实时刻作起点，
+  // 若恰好是旧历十九日的深夜（例如 JST 23:50），当晚的十九夜已赶不上，却仍被数进「应有」里，测试随现实时刻偶发失败。
+  for (const start of ['2027-01-05T10:00:00+09:00', '2027-03-02T15:00:00+09:00']) {
+    const RealDate = Date, off = RealDate.parse(start) - RealDate.now();
+    global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + off])) } static now() { return RealDate.now() + off } };
+    try {
     const g = boot({ store: {} }); await wait(400);
     let starts = 0;
     g.advance(25 * g.DAY);
     let expected = 0; const t0 = g.simMs() - 25 * 864e5;
     for (let d = 0; d <= 25; d++) { const l = Env.lunarDate(t0 + d * 864e5); if (l && l.day === 19) expected++; }
     const diaries = g.s.diaries.filter(d => d.title === '十九夜').length / 2;
-    ok(diaries === expected, `25 天里旧历十九日 ${expected} 个，十九夜日记 ${diaries} 组`);
+    ok(Env.lunarDate(t0).day !== 19 && expected >= 1 && diaries === expected, `${start.slice(0, 10)} 起 25 天里旧历十九日 ${expected} 个，十九夜日记 ${diaries} 组`);
+    } finally { global.Date = RealDate; }
   }
   console.log('7. 「盖好被子」每晚只记一次');
   {
