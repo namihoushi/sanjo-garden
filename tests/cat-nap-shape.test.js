@@ -13,19 +13,21 @@ for(const scene of ['veranda','study','robata']){
       const seat=Q.catNapShape(h,cat,scene,110,second,true);
       assert.equal(shape,Q.catNapShape(h,cat,scene,110,second+101));
       assert.equal(seat,Q.catNapShape(h,cat,scene,110,second+101,true));
-      assert.ok(['','scale(.92 1)','scale(1.04 .91)'].includes(shape));
+      assert.ok(['','scale(.92 1)','scale(1.04 .91)','scale(.97 .94)'].includes(shape));
       assert.ok(['','scale(.92 1)'].includes(seat));
       if(shape)normal.push(shape);
       if(seat)cushion.push(seat);
     }
-    const alternating=token%4===2&&scene!=='robata';
+    const alternating=token%4===2;
+    const relaxed=scene==='robata'?'scale(.97 .94)':'scale(1.04 .91)';
+    if(scene==='robata')assert.ok(!normal.includes('scale(1.04 .91)'));
     assert.equal(normal.length,token%4===0?0:alternating?32:40);
     assert.equal(cushion.length,token%4===0?0:40);
     if(alternating){
       assert.equal(normal.filter(x=>x==='scale(.92 1)').length,12);
-      assert.equal(normal.filter(x=>x==='scale(1.04 .91)').length,20);
+      assert.equal(normal.filter(x=>x===relaxed).length,20);
       const at=phase=>Q.catNapShape(h,cat,scene,110,(phase-token%101+101)%101);
-      for(const [phase,shape] of [[30,''],[31,'scale(.92 1)'],[42,'scale(.92 1)'],[43,''],[50,''],[51,'scale(1.04 .91)'],[70,'scale(1.04 .91)'],[71,'']])assert.equal(at(phase),shape);
+      for(const [phase,shape] of [[30,''],[31,'scale(.92 1)'],[42,'scale(.92 1)'],[43,''],[50,''],[51,relaxed],[70,relaxed],[71,'']])assert.equal(at(phase),shape);
     }else assert.ok(normal.every(x=>x==='scale(.92 1)'));
     assert.ok(cushion.every(x=>x==='scale(.92 1)'));
     assert.equal(JSON.stringify({h,cat}),before);

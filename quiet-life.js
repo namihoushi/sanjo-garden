@@ -150,13 +150,13 @@
     if(token%4===0)return '';
     const phase=(second%101+token%101)%101;
     if(phase<31||phase>=71)return '';
-    // The cushion and hearth-side floor must never gain a wider footprint.
-    if(token%4!==2||onCushion||scene==='robata')return 'scale(.92 1)';
-    // On an unobstructed floor, some naps change from curled to relaxed.
-    // Leave an ordinary silhouette between poses; never move the cat.
+    // Cushions never gain a wider footprint. Some floor naps loosen the curl
+    // after a neutral pause, without waking the cat or moving its anchor.
+    if(token%4!==2||onCushion)return 'scale(.92 1)';
     if(phase<43)return 'scale(.92 1)';
     if(phase<51)return '';
-    return 'scale(1.04 .91)';
+    // At the hearth keep both axes within the ordinary sleeping footprint.
+    return scene==='robata'?'scale(.97 .94)':'scale(1.04 .91)';
   }
 
   // A watching cat may turn one ear, without inventing a sound or changing its activity.
