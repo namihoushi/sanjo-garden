@@ -166,20 +166,23 @@
     return {tada:{pathLook:12}};
   }
 
-  // During an ordinary tea activity, Tadayoshi can briefly lower his gaze
-  // to his own bowl. Pure projection: no dialogue, movement or saved event.
+  // Independent tea gestures: Tadayoshi studies his bowl; Takauji lifts his
+  // gaze briefly at a different time. Pure projection, no saved event.
   function teaBowlLook(scene,h,g,ms,p){
     if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
        !['morning','noon','afternoon'].includes(g?.period))return null;
     const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
-    if(h?.cursor!==slot||h.invitation||elapsed<90000||elapsed>=98000)return null;
-    const a=h.actors?.['直义'];
+    const bro=p?.id==='bro';
+    if(!bro&&p?.id!=='tada')return null;
+    const start=bro?180000:90000,end=bro?188000:98000;
+    if(h?.cursor!==slot||h.invitation||elapsed<start||elapsed>=end)return null;
+    const a=h.actors?.[bro?'尊氏':'直义'];
     if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||
        a.intent!=='rest'||a.since!==slot||!(a.until>slot)||
-       p?.id!=='tada'||!p.visible||p.outdoor||p.company||p.amused||p.pose!=='tea'||
-       p.token!==a.since||p.toward!==1||p.catWatch||p.peerLook||p.sleeveCare||
+       !p.visible||p.outdoor||p.company||p.amused||p.pose!=='tea'||
+       p.token!==a.since||p.toward!==(bro?-1:1)||p.catWatch||p.peerLook||p.sleeveCare||
        p.peek||p.bow||p.gassho||p.pathLook||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
-    return {pathLook:8};
+    return {pathLook:bro?-6:8};
   }
 
   // Close an accepted shared walk without predicting the next activity.
