@@ -43,14 +43,15 @@ for(const scene of ['veranda','study','robata']){
 for(const pose of ['sleep','stretch','paw','pounce'])for(const ear of [-1,1])
   assert.equal(D.cat(pose,false,ear),D.cat(pose));
 assert.equal(D.cat('sleep',true,-1),D.cat('sleep',true));
-// Independent awake study visit: no human attention or new state required.
+// Independent awake study and veranda visits: no human attention or new state required.
 for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;token++){
   const h={cursor:124,garden:{cat:{scene,action:'near',changed:token}}};
   const cat={visible:true,action:'near'},before=JSON.stringify({h,cat});
   let count=0;
   for(let second=0;second<67;second++){
     const phase=(second+token%23+13)%67;
-    const expected=scene==='study'&&token%3!==0&&phase>=46&&phase<49?(token%2===0?-1:1):0;
+    const start=scene==='veranda'?54:46;
+    const expected=['study','veranda'].includes(scene)&&token%3!==0&&phase>=start&&phase<start+3?(token%2===0?-1:1):0;
     const ear=Q.catWatchEar(h,cat,scene,124,second);
     assert.equal(ear,expected);
     assert.equal(Q.catWatchEar(h,cat,scene,124,second+67),ear);
@@ -60,8 +61,13 @@ for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;tok
     assert.equal(svg.includes('L8 -42'),ear===1);
     if(ear){count++;assert.ok(phase<21||phase>=29);}
   }
-  assert.equal(count,scene==='study'&&token%3!==0?3:0);
+  assert.equal(count,['study','veranda'].includes(scene)&&token%3!==0?3:0);
   assert.equal(JSON.stringify({h,cat}),before);
+  const sec=(54-token%23-13+67)%67;
+  for(const change of [(h,c)=>h.cursor=123,(h,c)=>delete h.garden.cat.changed,(h,c)=>h.garden.cat.changed=125,(h,c)=>h.garden.cat.scene='study-other',(h,c)=>c.visible=false,(h,c)=>c.action='paw',(h,c)=>h.garden.cat.action='stretch']){
+    const v=JSON.parse(before);change(v.h,v.cat);
+    assert.equal(Q.catWatchEar(v.h,v.cat,scene,124,sec),0);
+  }
 }
 const p=read('presentation.js'),fig=read('figures.js');
 assert.ok(fig.includes('M291 360Q286 346 296 340L294 328L304 336'));
