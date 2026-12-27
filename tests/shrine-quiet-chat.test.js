@@ -22,7 +22,7 @@ function fixture(){
  advance(){const e=[...timers].find(([,v])=>v.delay>=4200&&v.delay<7001);assert.ok(e);timers.delete(e[0]);e[1].f();}};
 }
 function fits(f){return f.api.fits(topic,f.api.ctx(),true);}
-for(const [rite,ages] of [['sutra',[90000,749999,750000,779999]],['still',[90000,600000]],['beads',[90000,600000]],['road',[90000,600000]]]){
+for(const [rite,ages] of [['sutra',[90000,749999,750000,779999]],['still',[90000,600000]],['beads',[90000,600000,689999,690000,705000,719999,720000]],['road',[90000,600000]]]){
  for(const age of ages){const f=fixture();f.actors['直义'].rite=rite;f.age(age);assert.equal(fits(f),false,rite+age);assert.equal(f.api.poke('直義'),false);assert.ok(f.feedback().includes('礼佛'));assert.deepEqual(f.s.chatSeen,{});f.tick();assert.equal(f.box.textContent,'');}
 }
 for(const age of [0,89999,780000,899999]){const f=fixture();f.age(age);assert.equal(fits(f),false);}

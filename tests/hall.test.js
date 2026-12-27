@@ -103,3 +103,24 @@ console.log('90 days, six rites, private delivery and later recall OK')
     assert.equal(a.section,3);
   }
 }
+
+{
+  // A brief pause in bead recitation is a presentation phase, not progress or a new rite.
+  const slot=2000000,t=slot*Life.SLOT;
+  const a=Object.freeze({id:'incense',scene:'shrine',status:'active',rite:'beads',riteSlot:slot});
+  for(const age of [90000,689999,720000,779999]){
+    const o=Life.observance(a,t+age);
+    assert.equal(o.action,Life.rites.beads[0]);
+    assert.equal(o.pose,'sit');
+  }
+  for(const age of [690000,705000,719999]){
+    assert.deepEqual(Life.observance(a,t+age),{action:'持珠稍歇',line:'指间稍歇，仍默然端坐。',pose:'watch'});
+    for(const rite of ['still','sutra','lamp','bloom','road'])
+      assert.equal(Life.observance({...a,rite},t+age).action,Life.rites[rite][0]);
+    for(const invalid of [{status:'idle'},{scene:'study'},{id:'reading'},{riteSlot:slot-1}])
+      assert.equal(Life.observance({...a,...invalid},t+age),undefined);
+  }
+  assert.equal(Life.observance(a,t+780000).bow,true);
+  assert.equal(Life.observance(a,t+870000).action,'礼毕稍坐');
+  assert.equal(Life.observance(a,t+900000),undefined);
+}
