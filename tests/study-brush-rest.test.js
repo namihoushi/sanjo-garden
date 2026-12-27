@@ -101,15 +101,15 @@ console.log('study window glance passed');
 
 /* A longer rest returns the eyes to the work before the brush resumes. */
 for(const [id,who,pose,project,base] of [['bro','尊氏','paint','jizo',102],['tada','直义','write','sutra',104]]){
-  for(const token of [base,base+5,base+10,base+15]){
-    const isBro=id==='bro',slot=140,other=isBro?'直义':'尊氏';
+  for(const token of [base,base+5,base+10,base+15,base+20,base+30,base+50]){
+    const isBro=id==='bro',slot=180,other=isBro?'直义':'尊氏';
     const h={cursor:slot,actors:{[who]:{status:'active',scene:'study',intent:'project',id:project,since:token,until:slot+1},[other]:{status:'active',scene:'study',intent:'project',id:isBro?'sutra':'jizo',since:120,until:slot+1}}};
     const p={id,visible:true,pose,token,x:isBro?437:281,y:350,toward:isBro?-1:1};
     const peer={id:isBro?'tada':'bro',visible:true,pose:isBro?'write':'paint',token:120,x:isBro?281:437,y:350,toward:isBro?1:-1};
     const before=JSON.stringify({h,p,peer});
     for(let second=slot*900;second<slot*900+113;second++){
       const phase=(second+token%29+(isBro?0:19))%113;
-      const resting=phase>=77&&phase<(token%20>=10?85:82);
+      const resting=phase>=77&&phase<(isBro&&token%40===32?88:token%20>=10?85:82);
       const gaze=phase>=79&&phase<82;
       const windowBranch=Math.floor(token/5)%2===0;
       assert.equal(Q.studyBrushRest(h,p,second),resting);
@@ -125,3 +125,19 @@ for(const [id,who,pose,project,base] of [['bro','尊氏','paint','jizo',102],['t
   }
 }
 console.log('independent long brush rest: both workers, neutral tail, unchanged gaze duration');
+
+// An extended painting pause is still a real project, with no extra gaze or progress.
+for(const token of [112,152,192]){
+  const slot=200, h={cursor:slot,actors:{'尊氏':{status:'active',scene:'study',intent:'project',id:'jizo',since:token,until:slot+1}}};
+  const p={id:'bro',visible:true,pose:'paint',token,x:437,y:350}, before=JSON.stringify({h,p});
+  const times=Array.from({length:113},(_,i)=>slot*900+i);
+  assert.equal(times.filter(t=>Q.studyBrushRest(h,p,t)).length,11);
+  for(const t of times.filter(t=>(t+token%29)%113>=85&&(t+token%29)%113<88)){
+    assert.equal(Q.studyBrushRest(h,p,t),true);
+    assert.equal(Q.studyWindowLook(h,p,t,{open:true}),0);
+    assert.equal(Q.studyPeerGlance(h,p,null,t),0);
+    assert.equal(Q.studyBrushRest({...h,invitation:{}},p,t),false);
+    assert.equal(Q.studyBrushRest(h,{...p,catWatch:true},t),false);
+  }
+  assert.equal(JSON.stringify({h,p}),before);
+}
