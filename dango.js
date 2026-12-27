@@ -134,8 +134,8 @@
     else if(pen)body+=group(deskLook?'data-desk-pen-paused=""':'class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
     else if(book){if(!bookRaised&&!bookLowered)body+=hand(49,-24);}
     else if(drink)body+=group('class="dg-tea"',path('M-7 -34Q-4 -10 20 -16Q33 -17 33 -34Z',b?'#b8cfbd':'#ae5540')+oval(13,-34,20,4,pose==='tea'?'#9c854c':white)+hand(-7,-27)+hand(32,-27));
-    else if(pray&&shrineBeads&&!b)body+=group('data-shrine-beads=""',hand(2,-36)+hand(14,-32)+
-      oval(9,-22,8,12,'none',.8)+Array.from({length:12},(_,i)=>oval(9+8*Math.cos(i*Math.PI/6),-22+12*Math.sin(i*Math.PI/6),2,2,'#be9059',1)).join(''));
+    else if(pray&&shrineBeads&&!b)body+=group('data-shrine-beads=""',hand(2,-36)+group('class="sanjo-bead-pinch"',hand(14,-32))+
+      group('class="sanjo-bead-loop"',oval(9,-22,8,12,'none',.8)+Array.from({length:12},(_,i)=>oval(9+8*Math.cos(i*Math.PI/6),-22+12*Math.sin(i*Math.PI/6),2,2,'#be9059',1)).join('')));
     else if(pray)body+=group('class="dg-nod"',oval(7,-50,6,14,skin)+oval(16,-50,5,14,skin));
     else if(sketchView==='show')body+=group('data-sketch-view="show"',path('M31 -51Q56 -39 63 -39L62 -20Q30 -13 25 -32',cloth)+hand(64,-33)+path('M47 -63h35v27H47Z','#f4ead0',1)+group('transform="translate(64 -50)"',path(window.SanjoStageModel?.sketchInk(sketchSubject)||'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1','none',1)));
     else if(pose==='adjust-sleeve')body+=group('data-sleeve-care=""',

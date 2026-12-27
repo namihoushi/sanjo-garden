@@ -99,6 +99,11 @@
     @media(prefers-reduced-motion:no-preference){
       #bro[data-peeking]{animation:brush-pillar 1.35s ease-in-out 3}
       @keyframes brush-pillar{0%,100%{translate:0 0}55%{translate:6px 1px}}
+      /* A small draw of the free hand, followed by the hanging loop; no pose or progress change. */
+      [data-shrine-beads] .sanjo-bead-pinch{animation:sanjo-bead-pinch 4.8s ease-in-out infinite}
+      [data-shrine-beads] .sanjo-bead-loop{animation:sanjo-bead-loop 4.8s ease-in-out infinite}
+      @keyframes sanjo-bead-pinch{0%,64%,100%{translate:0 0}76%,82%{translate:0 1.4px}}
+      @keyframes sanjo-bead-loop{0%,68%,100%{translate:0 0}80%,86%{translate:0 .7px}}
     }
     @keyframes sanjo-dream-ear {
       0%, 91%, 95%, 100% { transform: rotate(0deg); }
@@ -649,9 +654,9 @@
     }
     else if(p.beads&&p.gassho){
       const x=near*.65,y=-43;
-      r.added.innerHTML='<g data-shrine-beads="">'+arm(x,y)+hand(x-9*facing,y-5,-facing,0)+
-        '<ellipse cx="'+x+'" cy="'+(y+9)+'" rx="7" ry="12" fill="none" stroke="#71563b" stroke-width=".8"/>'+
-        Array.from({length:12},(_,i)=>'<circle cx="'+(x+7*Math.cos(i*Math.PI/6))+'" cy="'+(y+9+12*Math.sin(i*Math.PI/6))+'" r="2" fill="#cba064" stroke="#71563b" stroke-width=".7"/>').join('')+'</g>';
+      r.added.innerHTML='<g data-shrine-beads="">'+arm(x,y)+'<g class="sanjo-bead-pinch">'+hand(x-9*facing,y-5,-facing,0)+'</g>'+
+        '<g class="sanjo-bead-loop"><ellipse cx="'+x+'" cy="'+(y+9)+'" rx="7" ry="12" fill="none" stroke="#71563b" stroke-width=".8"/>'+
+        Array.from({length:12},(_,i)=>'<circle cx="'+(x+7*Math.cos(i*Math.PI/6))+'" cy="'+(y+9+12*Math.sin(i*Math.PI/6))+'" r="2" fill="#cba064" stroke="#71563b" stroke-width=".7"/>').join('')+'</g></g>';
     }
     else if(p.gassho){
       const dye=r.native.querySelector('[data-layer="sleeve"]')?.getAttribute('fill')||cloth;

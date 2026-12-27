@@ -18,6 +18,7 @@ for(const age of [0,89999,90000,300000,689999,690000,719999,720000,779999,780000
   const svg=render('tada',rite.pose==='sit'?'pray':rite.pose,dir,expected);
   assert.equal(svg.includes('data-shrine-beads'),expected);
   if(expected)assert.equal((svg.match(/fill="#be9059"/g)||[]).length,12);
+  for(const cls of ['sanjo-bead-pinch','sanjo-bead-loop'])assert.equal(svg.includes('class="'+cls+'"'),expected);
  }
  for(const kind of ['still','sutra','road','lamp','bloom'])
   assert.equal(flag({id:'tada'},Life.observance({...actor,rite:kind},t+age)),false);
@@ -31,4 +32,10 @@ for(const name of ['presentation.js','dango.js']){
  const version=read('index.html').match(new RegExp(name.replace('.','\\.')+'\\?v=\\d+'))[0];
  assert.ok(read('sw.js').includes(version));
 }
-console.log('bead recitation hand pose and phase boundaries OK');
+const motion=src.match(/@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?@keyframes sanjo-bead-loop[^\n]*\n\s*\}/)[0];
+for(const cls of ['sanjo-bead-pinch','sanjo-bead-loop']){
+ assert.ok(motion.includes('[data-shrine-beads] .'+cls+'{animation:'));
+ assert.ok(src.includes('class="'+cls+'"'));
+}
+assert.ok(motion.includes('translate:0 1.4px')&&motion.includes('translate:0 .7px'));
+console.log('bead recitation hand pose, quiet motion and phase boundaries OK');
