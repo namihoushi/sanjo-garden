@@ -44,18 +44,48 @@
     const date = typeof garden === 'function' ? garden()?.date : null;
     return date ? OCHI_COUNT[+date.slice(5,7)] || 0 : 0;
   }
+  // 松の巣の鳥 (Claude, 2026-12-27): what the nest in the pine shows. The old drawing was the same small blob whether a
+  // bird was carrying grass, flying back, or the branch was still; now the picture follows life-depth's own bird fact
+  // (SanjoDepth.birdMotion, read-only) so the cat's ear turn during a bird episode (#408) has something in the frame.
+  // building: a half-made nest with loose straws; carrying: a small brown bird (雀-like, 鳥獣戯画 ink line) on the rim with
+  // a straw in its beak; nesting: the bird sits low in the bowl; returning: it alights with wings raised; empty: the bowl.
+  const INK = 'stroke="#3d3428" stroke-width=".7" stroke-linejoin="round"';
+  const BOWL = '<path d="M-10 -2q10 7 20 0q-1 7 -10 7q-9 0 -10 -7Z" fill="#8c7656" '+INK+'/>'+
+    '<path d="M-9 -1l17 2m-15 2l13 -3m-11 -1l8 4m-1 -5l-6 4" fill="none" stroke="#5f4f3a" stroke-width=".5"/>';
+  const LIP = '<path d="M-10 -2q10 4 20 0q-1 3 -10 3.6q-9 -.4 -10 -3.6Z" fill="#8c7656" '+INK+'/>';
+  const LOOSE = '<path d="M-12 -3l5 2m14 -3l6 -2m-17 6l-4 3" fill="none" stroke="#9c8562" stroke-width=".55" stroke-linecap="round"/>';
+  const BIRD = (x,y,body) => '<g transform="translate('+x+' '+y+')">'+body+'</g>';
+  // facing left; body 9 long, white cheek, dark bib (a tree sparrow, common round a mountain hermitage)
+  const SIT = '<path d="M-4 -1q0 -4 4 -4q4 0 6 3l4 1l-4 1q-2 3 -6 3q-4 0 -4 -4Z" fill="#8a6644" '+INK+'/>'+
+    '<path d="M-4 -2q0 -4 3 -4q3 0 3 3q-2 2 -6 1Z" fill="#6e4a32" '+INK+'/><path d="M-4 -2.6l-2 .6l2 .5" fill="#3d3428"/>'+
+    '<path d="M-3.2 -1.9q1.6 1.1 3.8 .3q-.4 -1.2 -1.6 -1.2q-1.2 .4 -2.2 .9Z" fill="#efe7d6"/><circle cx="-2.4" cy="-3.6" r=".45" fill="#1f1a14"/>'+
+    '<path d="M1 -2q3 0 5 1.5" fill="none" stroke="#4e3a28" stroke-width=".5"/>';
+  const NEST = {
+    building: BOWL.replace('#8c7656','#a08a64') + LOOSE,
+    carrying: BOWL.replace('#8c7656','#a08a64') + LOOSE + BIRD(6,-3,SIT+'<path d="M-6 -2.4l-7 -1.6m3 .7l-2 2" fill="none" stroke="#b49a68" stroke-width=".7" stroke-linecap="round"/>'),
+    nesting: BOWL + BIRD(1,-1,'<path d="M-5 0q0 -4 4 -4q4 0 6 2l3 0l-3 2Z" fill="#8a6644" '+INK+'/><path d="M-5 -1q0 -4 3 -4q3 0 3 3Z" fill="#6e4a32" '+INK+'/><path d="M-5 -1.6l-2 .5l2 .5" fill="#3d3428"/><circle cx="-3.4" cy="-2.6" r=".45" fill="#1f1a14"/>') + LIP,
+    returning: BOWL + BIRD(5,-4,'<path d="M1 -3q0 -6 4 -8q0 5 -1 8Z" fill="#5e4430" '+INK+'/>'+SIT+'<path d="M0 -3q3 -6 9 -6q-3 3 -5 7Z" fill="#7a5a3e" '+INK+'/>'),
+    empty: BOWL
+  };
+  function nestBird(g,h) {
+    const stage = g?.bird?.stage;
+    if (!stage || stage === 'away') return '';
+    if (!NEST[stage]) return '';
+    const slot = typeof simMs === 'function' ? Math.floor(simMs()/SanjoLife.SLOT) : NaN;
+    const moving = typeof garden === 'function' && window.SanjoDepth?.birdMotion?.(h,garden(),slot);
+    return moving ? (stage === 'building' ? 'carrying' : 'returning') : stage;
+  }
   function paintObjects(scene,h) {
     const g = h?.garden;
     const t = h?.traces || {};
-    const key = [scene,g?.plant.stage,g?.bird.stage,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo,h?.depth?.items.stone?.place,h?.depth?.items.painting?.placed,h?.depth?.seeds.sprouted,ochiTsubaki(g)].join(':');
+    const bird = nestBird(g,h);
+    const key = [scene,g?.plant.stage,bird,t.stones,t.reading,t.sutra,t.stream,t.flowers,t.jizo,h?.depth?.items.stone?.place,h?.depth?.items.painting?.placed,h?.depth?.seeds.sprouted,ochiTsubaki(g)].join(':');
     if (key === previousKey) return;
     previousKey = key;
     const drawings = [];
     if (scene === 'veranda') {
-      if (g?.bird.stage && g.bird.stage !== 'away')
-        drawings.push('<path d="M416 192q13 6 24 -1q-3 12 -12 11q-9 -1 -12 -10Z" fill="#958065" stroke="#5a5242"/><path d="M419 195l16 3m-8 -5l-3 8" fill="none" stroke="#675640"/>');
-      if (['building','nesting'].includes(g?.bird.stage))
-        drawings.push('<path d="M428 193q-6 -3 -4 -6q2 -3 5 0q5 -1 7 4l-5 3Z" fill="#646251"/>');
+      // 松の巣 (Claude, 2026-12-27): the nest sits in the crook of the near pine's lower branch, clear of the veranda post.
+      if (bird) drawings.push('<g class="matsu-su" data-bird="'+bird+'" transform="translate(409 163)">'+NEST[bird]+'</g>');
       // 芽 (Claude, 2026-12-19): at the camellia's foot, right of where 尊氏 stands to look at the flowers, so he does not hide it;
       // presentation.js SHOOT points here
       if (g?.plant.stage === 'shoot')
