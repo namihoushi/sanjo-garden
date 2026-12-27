@@ -160,7 +160,7 @@
   }
 
   // A watching cat may turn one ear, without inventing a sound or changing its activity.
-  function catWatchEar(h,cat,scene,slot,second){
+  function catWatchEar(h,cat,scene,slot,second,birdMoving=false){
     const animal=h?.garden?.cat;
     if(!['veranda','study','robata'].includes(scene)||h?.cursor!==slot||
        !Number.isSafeInteger(slot)||!Number.isSafeInteger(second)||second<0||
@@ -174,9 +174,13 @@
       const phase=(second%67+token%23+13)%67;
       return phase>=46&&phase<49?(token%2===0?-1:1):0;
     }
-    if(cat.action!=='watch'||token%3===0)return 0;
+    if(cat.action!=='watch')return 0;
     const phase=(second%79+token%79)%79;
     const side=token%2===0?-1:1;
+    // One additional brief ear turn during a real bird episode. It does not
+    // assert that the cat sees/hears the bird, or change its own activity.
+    if(scene==='veranda'&&birdMoving===true&&!h.invitation&&phase>=52&&phase<55)return -side;
+    if(token%3===0)return 0;
     if(phase>=26&&phase<30)return side;
     // Some watch sessions have a second, opposite ear turn after a quiet pause.
     // This is a visual detail, not evidence of a sound or a new intention.

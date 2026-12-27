@@ -1384,7 +1384,8 @@
     const catWatchEar=calm&&!isBrowsing()&&!reduced.matches&&!document.hidden&&!catPawBeat&&
       !daily&&!water&&!winterReading&&!s.story&&!s.storyCaption&&!s.away?.cat&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
-      window.SanjoQuiet?.catWatchEar?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond);
+      window.SanjoQuiet?.catWatchEar?.(story,cat,scene,Math.floor(simMs()/900000),quietSecond,
+        scene==='veranda'&&window.SanjoDepth?.birdMotion?.(story,light,Math.floor(simMs()/900000)));
     move(rigs.cat,{...cat,catWatchEar,pose:catPawBeat?'paw':cat.action||'sleep',toward:1,studyCatCurious,catNapShape},scene);
     theater(scene==='veranda' && D.on && !reduced.matches && calm && !winterReading && !smileBeat && !pawBeat && !shootWatch && !sketchView &&
       !voice && !sharedCat && !gardenNod && !peerLook && !sleeveCare && !help && SanjoLife.visible(s) && cast.people.length===2 &&
