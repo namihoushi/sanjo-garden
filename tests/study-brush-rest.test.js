@@ -84,7 +84,7 @@ for(const [id,who,token,pose,project] of [['bro','尊氏',102,'paint','jizo'],['
   }
 }
 assert.ok(src.includes('studyBayState=state;'));
-assert.ok(src.includes('p.studyWindowLook=p.studyBrushRest?'));
+assert.ok(src.includes('if(p.studyBrushRest)p.studyWindowLook='));
 assert.ok(src.includes('studyWindowLook?.(story,p,quietSecond,studyBayState)'));
 const tiltSource=require('./source-shape').statement(src,'const tilt=p.hearthCatSide');
 const tiltOf=new Function('p','facing',tiltSource+'return tilt;');
