@@ -346,7 +346,9 @@
        actor.intent!=='project'||actor.id!=='reading'||actor.since!==p.token||
        !(actor.since<=slot&&actor.until>slot))return false;
     const phase=(second+p.token%31)%127;
-    return phase>=84&&phase<90;
+    // In some sessions he lets the adjusted book settle before lifting it again.
+    // The extra three seconds are neutral: no additional gaze or page turn.
+    return phase>=84&&phase<(p.token%25===21?93:90);
   }
 
   // Adjust the open book during his own reading rest. Some sessions settle it

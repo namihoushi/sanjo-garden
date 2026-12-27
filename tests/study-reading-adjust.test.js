@@ -33,6 +33,24 @@ for(const token of [101,106,111,116]){
   assert.equal(adjustments,3);
   assert.equal(JSON.stringify({state,pose}),snapshot);
 }
+// A longer rest ends with the book settled, not a repeated adjustment or gaze.
+for(const token of [121,126,146,151,171,176]){
+  const pose={...p,token},state={cursor:180,actors:{'直义':{...h.actors['直义'],since:token,until:190}}};
+  const snapshot=JSON.stringify({state,pose});
+  for(let second=162000;second<162127;second++){
+    const phase=(second+token%31)%127, extended=token%25===21;
+    assert.equal(Q.studyReadingRest(state,pose,second),phase>=84&&phase<(extended?93:90));
+    if(phase>=90&&phase<93){
+      assert.equal(Q.studyReadingAdjust(state,pose,second),false);
+      assert.equal(Q.studyReadingWindowLook(state,pose,second,{open:true}),0);
+      assert.equal(Q.studyReadingPeerGlance(state,pose,null,second),0);
+      assert.equal(Q.studyReadingRest({...state,invitation:{}},pose,second),false);
+      assert.equal(Q.studyReadingRest(state,{...pose,company:'tea'},second),false);
+      assert.equal(Q.studyReadingRest(state,{...pose,catWatch:true},second),false);
+    }
+  }
+  assert.equal(JSON.stringify({state,pose}),snapshot);
+}
 const t=adjusted[0];
 for(const patch of [{studyCatOffer:true},{catWatch:true},{studyBookShow:true},{studyPaintShow:'look'},{peerLook:1},{visible:false},{token:102},{pose:'write'}])assert.equal(Q.studyReadingAdjust(h,{...p,...patch},t),false);
 assert.equal(Q.studyReadingAdjust({...h,cursor:109},p,t),false);
