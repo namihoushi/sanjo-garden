@@ -16,6 +16,8 @@
         const rite=window.SanjoLife?.observance(s.livingHistory?.actors?.[who],simMs());
         if(!rite)continue;
         p.pose=rite.pose;p.bow=rite.bow;p.gassho=rite.pose==='sit';
+        // Only the actual bead recitation phase gets its own hand arrangement.
+        p.beads=p.id==='tada'&&rite.action==='持珠默念';
         flower=flower||rite.flower;
         lines.push(who+'　'+rite.line);
       }
@@ -97,6 +99,11 @@
     @media(prefers-reduced-motion:no-preference){
       #bro[data-peeking]{animation:brush-pillar 1.35s ease-in-out 3}
       @keyframes brush-pillar{0%,100%{translate:0 0}55%{translate:6px 1px}}
+      /* A small draw of the free hand, followed by the hanging loop; no pose or progress change. */
+      [data-shrine-beads] .sanjo-bead-pinch{animation:sanjo-bead-pinch 4.8s ease-in-out infinite}
+      [data-shrine-beads] .sanjo-bead-loop{animation:sanjo-bead-loop 4.8s ease-in-out infinite}
+      @keyframes sanjo-bead-pinch{0%,64%,100%{translate:0 0}76%,82%{translate:0 1.4px}}
+      @keyframes sanjo-bead-loop{0%,68%,100%{translate:0 0}80%,86%{translate:0 .7px}}
     }
     @keyframes sanjo-dream-ear {
       0%, 91%, 95%, 100% { transform: rotate(0deg); }
@@ -645,6 +652,12 @@
       const dist=Math.hypot(tx-ox,ty-oy)||1,len=Math.min(dist,SHOOT_REACH);
       r.added.innerHTML='<g data-shoot-point="">'+arm(ox+(tx-ox)/dist*len,oy+(ty-oy)/dist*len)+'</g>';
     }
+    else if(p.beads&&p.gassho){
+      const x=near*.65,y=-43;
+      r.added.innerHTML='<g data-shrine-beads="">'+arm(x,y)+'<g class="sanjo-bead-pinch">'+hand(x-9*facing,y-5,-facing,0)+'</g>'+
+        '<g class="sanjo-bead-loop"><ellipse cx="'+x+'" cy="'+(y+9)+'" rx="7" ry="12" fill="none" stroke="#71563b" stroke-width=".8"/>'+
+        Array.from({length:12},(_,i)=>'<circle cx="'+(x+7*Math.cos(i*Math.PI/6))+'" cy="'+(y+9+12*Math.sin(i*Math.PI/6))+'" r="2" fill="#cba064" stroke="#71563b" stroke-width=".7"/>').join('')+'</g></g>';
+    }
     else if(p.gassho){
       const dye=r.native.querySelector('[data-layer="sleeve"]')?.getAttribute('fill')||cloth;
       r.added.innerHTML='<g data-gassho="" transform="scale('+facing+' 1)" stroke="#30251d" stroke-width="1.5" stroke-linejoin="round">'+
@@ -710,7 +723,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.bow,p.gardenNod,p.peerLook,p.pathLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide].join(':')+(p.hearthWarm?':warm':'');
+    const key=[p.peek,p.cloth,p.gassho,p.beads,p.bow,p.gardenNod,p.peerLook,p.pathLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide].join(':')+(p.hearthWarm?':warm':'');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -726,7 +739,7 @@
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide,
         // 灯明の前（Claude, 2026-12-26）: a dango face gazing at the shrine lamp keeps the quiet mouth, not the everyday grin.
-        scene==='shrine'&&p.pose==='watch',p.pathLook);
+        scene==='shrine'&&p.pose==='watch',p.pathLook,!!p.beads&&!!p.gassho);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
