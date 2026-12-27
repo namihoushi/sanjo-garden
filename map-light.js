@@ -107,12 +107,15 @@
   // 曇り・雨の障子 (Claude, 2026-12-27): the closed shoji of the study and the bedroom on a grey day. Without the sun the
   // paper no longer glows warm; it turns a flat, cool grey-white and the room behind it dims a little, so a rainy morning
   // in the study is not the same picture as a clear one with the sun just off the paper (rain and snow are not drawn on
-  // the shoji, see scene-live.js). Faded in with daylight like kumori (at night the dark already does it); rain full,
-  // plain cloud .6, falling snow .5 (its own light off the snow keeps the room brighter). Never with direct sun.
+  // the shoji, see scene-live.js). Rain full, plain cloud .6, falling snow .5 (its own light off the snow keeps the room
+  // brighter). Never with direct sun. Held full while the sun is above 4° and faded out between 4° and −2°, where the
+  // dark of night takes over (lamps light only below −2°, so they are never greyed). A slower fade (the old 10°→−2°)
+  // lifted the grey faster than the daylight left: a rainy room grew brighter for half an hour before sunset (and dipped
+  // after sunrise); tests/kumori-shoji.py checks the room only darkens towards evening.
   function kumoriShoji(g) {
     const kind = g && g.weather.kind, w = { cloudy: .6, rain: 1, snow: .5 }[kind];
     if (!w) return 0;
-    return +(w * clamp((g.sun.alt + 2) / 12)).toFixed(3);
+    return +(w * clamp((g.sun.alt + 2) / 6)).toFixed(3);
   }
   // 月白（つきしろ）: before a bright moon rises the sky low in the east pales, the first sign while one lies on the
   // veranda waiting (十九夜の寝待月). Grows from about 8° below the horizon, peaks as the moon reaches it, and gives way

@@ -213,7 +213,7 @@ console.log('夏の照り返し（廊下近景：夏天院子耀眼、廊下阴�
 console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰一些，雨天廊下外缘被打湿）');
 {
   const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
-  const noon = JST(2026, 6, 21, 12), night = JST(2026, 6, 21, 23), dawn = JST(2026, 12, 21, 7, 15);
+  const noon = JST(2026, 6, 21, 12), night = JST(2026, 6, 21, 23), dawn = JST(2026, 12, 21, 6, 55);
   const cl = kumori(w(noon, 'cloudy')), rn = kumori(w(noon, 'rain'));
   ok(cl.dull === .6 && rn.dull === 1, '白天：阴天灰 ' + cl.dull + '，雨天灰 ' + rn.dull);
   ok(cl.wet === 0 && rn.wet === 1 && kumori(w(night, 'rain')).wet === 1, '只有下雨时廊下外缘湿，夜里也湿');
@@ -233,13 +233,19 @@ console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰�
 console.log('曇り・雨の障子（书斋、寝所近景：阴雨雪天白天障子发灰、房间略暗）');
 {
   const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
-  const noon = JST(2027, 1, 12, 10, 30), night = JST(2027, 1, 12, 22), dawn = JST(2026, 12, 21, 7, 15);
+  const noon = JST(2027, 1, 12, 10, 30), night = JST(2027, 1, 12, 22), dawn = JST(2026, 12, 21, 6, 55);
   const rn = kumoriShoji(w(noon, 'rain')), cl = kumoriShoji(w(noon, 'cloudy')), sn = kumoriShoji(w(noon, 'snow'));
   ok(rn === 1 && cl === .6 && sn === .5, '白天：雨 ' + rn + '，阴 ' + cl + '，雪 ' + sn);
   ok(kumoriShoji(w(noon, 'clear')) === 0, '晴天不动（障子の日差し照旧）');
   ok(['rain', 'cloudy', 'snow'].every(k => kumoriShoji(w(night, k)) === 0), '夜里不加（暗处已经够暗）');
   const d = kumoriShoji(w(dawn, 'rain'));
   ok(d > 0 && d < 1, '冬至日出后不久：随天色渐渐加上（' + d + '）');
+  {
+    const at = (alt, kind) => kumoriShoji({ sun: { alt }, weather: { kind } });
+    ok(at(4, 'rain') === 1 && at(8, 'cloudy') === .6 && at(-2, 'rain') === 0 && at(1, 'rain') === .5,
+      '太阳 4° 以上保持全量，4°→−2° 淡出，−2° 以下（点灯的时刻）为 0');
+    for (let a = 30; a > -10; a -= .5) assert.ok(at(a - .5, 'rain') <= at(a, 'rain'));
+  }
   for (let d = 0; d < 365; d += 5) for (const h of [7, 12, 17]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) {
     const g = w(JST(2026, 1, 1, h) + d * 864e5, k), r = kumoriShoji(g);
     assert.ok(r >= 0 && r <= 1);
