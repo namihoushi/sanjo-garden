@@ -1354,6 +1354,17 @@
         window.SanjoQuiet?.hearthWarm?.(p,quietSecond));
       p.hearthCatSide=hearthCat?.[p.id]&&!p.catWatch&&!p.peerLook&&!p.sleeveCare&&!p.hearthLook&&!p.hearthWarm&&!p.peek&&!p.bow&&!p.gassho?hearthCat[p.id]:0;
       if(p.hearthCatSide)p.catWatch=true;
+      // Quiet tea is still a lived activity. Respect other gestures, custom art
+      // and the reduced-motion preference; never move the bowl or the other actor.
+      if(scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!voice&&!greeting&&!help&&
+        !shootWatch&&!sketchView&&!pawBeat&&!soloCat&&!smileBeat&&!sharedCat&&!gardenNod&&!peerLook&&
+        !isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&
+        !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoMetaPlaying?.()&&
+        !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+        !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])){
+        const teaLook=M.teaBowlLook(scene,story,light,simMs(),p);
+        if(teaLook)Object.assign(p,teaLook);
+      }
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;

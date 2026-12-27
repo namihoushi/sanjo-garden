@@ -166,6 +166,22 @@
     return {tada:{pathLook:12}};
   }
 
+  // During an ordinary tea activity, Tadayoshi can briefly lower his gaze
+  // to his own bowl. Pure projection: no dialogue, movement or saved event.
+  function teaBowlLook(scene,h,g,ms,p){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period))return null;
+    const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<90000||elapsed>=98000)return null;
+    const a=h.actors?.['直义'];
+    if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||
+       a.intent!=='rest'||a.since!==slot||!(a.until>slot)||
+       p?.id!=='tada'||!p.visible||p.outdoor||p.company||p.amused||p.pose!=='tea'||
+       p.token!==a.since||p.toward!==1||p.catWatch||p.peerLook||p.sleeveCare||
+       p.peek||p.bow||p.gassho||p.pathLook||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+    return {pathLook:8};
+  }
+
   // Close an accepted shared walk without predicting the next activity.
   // This is presentation only: the scheduler remains free to keep them together.
   function pathFarewell(scene,h,g,ms,people){
@@ -266,7 +282,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
