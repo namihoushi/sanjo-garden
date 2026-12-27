@@ -50,7 +50,8 @@ console.log('90 days, six rites, private delivery and later recall OK')
       assert.equal(o.bow,undefined);
     }
     assert.equal(Life.observance(a,t+780000).bow,true);
-    assert.equal(Life.observance(a,t+899999).bow,true);
+    assert.equal(Life.observance(a,t+869999).bow,true);
+    assert.equal(Life.observance(a,t+899999).pose,'watch');
     assert.equal(Life.observance(a,t+900000),undefined);
     assert.equal(JSON.stringify(a),before);
     for(const invalid of [{status:'idle'},{scene:'study'},{id:'reading'},{riteSlot:slot-1}]){
@@ -85,4 +86,20 @@ console.log('90 days, six rites, private delivery and later recall OK')
     assert.equal(Life.observance({...a,...invalid},t+600000),undefined);
   }
   assert.equal(JSON.stringify(a),before);
+}
+
+{
+  // All six rites end with a short quiet interval after the bow, even when alone.
+  const slot=2000000,t=slot*Life.SLOT;
+  for(const rite of Object.keys(Life.rites)){
+    const a=Object.freeze({id:'incense',scene:'shrine',status:'active',rite,riteSlot:slot,section:3});
+    for(const age of [780000,800000,869999])assert.equal(Life.observance(a,t+age).bow,true);
+    for(const age of [870000,885000,899999]){
+      assert.deepEqual(Life.observance(a,t+age),{action:'礼毕稍坐',line:'礼毕，放下双手，静坐片刻。',pose:'watch'});
+      for(const invalid of [{status:'idle'},{scene:'study'},{id:'reading'},{riteSlot:slot-1},{rite:'unknown'}])
+        assert.equal(Life.observance({...a,...invalid},t+age),undefined);
+    }
+    assert.equal(Life.observance(a,t+900000),undefined);
+    assert.equal(a.section,3);
+  }
 }
