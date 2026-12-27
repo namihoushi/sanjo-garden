@@ -1329,17 +1329,20 @@
       p.studyCatOffer=!!(p.studyReadingPause&&window.SanjoQuiet?.studyCatOffer?.(story,p,cat,quietSecond));
       // Reuse the open-book pose for an independent reading pause; never offer a hand to an absent cat.
       p.studyReadingAdjust=false;
+      p.studyWindowLook=0;
       if(!p.studyReadingPause&&scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
          !voice&&!greeting&&!help&&SanjoLife.visible(s)&&
          !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))
       {
         p.studyReadingPause=!!window.SanjoQuiet?.studyReadingRest?.(story,p,quietSecond);
         p.studyReadingAdjust=p.studyReadingPause&&!!window.SanjoQuiet?.studyReadingAdjust?.(story,p,quietSecond);
+        if(p.studyReadingPause&&!p.studyReadingAdjust)
+          p.studyWindowLook=window.SanjoQuiet?.studyReadingWindowLook?.(story,p,quietSecond,studyBayState)||0;
       }
       p.studyBrushRest=!!(scene==='study'&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&!voice&&!greeting&&!help&&
         SanjoLife.visible(s)&&!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         window.SanjoQuiet?.studyBrushRest?.(story,p,quietSecond));
-      p.studyWindowLook=p.studyBrushRest?(window.SanjoQuiet?.studyWindowLook?.(story,p,quietSecond,studyBayState)||0):0;
+      if(p.studyBrushRest)p.studyWindowLook=window.SanjoQuiet?.studyWindowLook?.(story,p,quietSecond,studyBayState)||0;
       // Reuse the head-only peer pose; the resting brush and both desks stay put.
       if(p.studyBrushRest&&!p.studyWindowLook&&!p.peerLook)
         p.peerLook=window.SanjoQuiet?.studyPeerGlance?.(story,p,cast.people.find(q=>q.id!==p.id),quietSecond)||0;
