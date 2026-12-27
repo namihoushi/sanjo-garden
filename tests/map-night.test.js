@@ -220,6 +220,10 @@ console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰�
   ok(kumori(w(night, 'cloudy')).dull === 0 && kumori(w(night, 'rain')).dull === 0, '夜里不加灰（暗处已经够暗）');
   const d = kumori(w(dawn, 'cloudy')).dull;
   ok(d > 0 && d < .6, '冬至日出后不久：随天色渐渐加上（' + d + '）');
+  // 太阳 4° 以上保持全量，4°→−2° 淡出（旧的 10°→−2° 比天光退得快，雨天日落前廊下反而先亮）
+  const alt = (kind, a) => kumori({ weather: { kind }, sun: { alt: a } }).dull;
+  ok(alt('rain', 4) === 1 && alt('rain', 9) === 1 && alt('cloudy', 5) === .6 && alt('rain', -2) === 0 && alt('rain', 1) === .5,
+    '雨天灰幕：4° 以上全量，1° 一半，−2° 为 0');
   ok(['clear', 'snow'].every(k => { const r = kumori(w(noon, k)); return r.dull === 0 && r.wet === 0; }), '晴天、雪天不动（雪的白不压灰）');
   // 和晴天的光影互斥：灰幕出现时，日だまり、照り返し都没有
   for (let d = 0; d < 365; d += 5) for (const h of [7, 12, 17]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) {

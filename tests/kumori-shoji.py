@@ -9,7 +9,8 @@
 #   3. 障子纸区域的亮度：雨天比把这两层隐藏后的同一画面低（至少 8%），阴天低得少一些，晴天不变；
 #   4. 雨天书斋柜子的背板（stageFurniture，画在 closeSun 之上）和墙变暗的比例一样（不留亮块）；
 #   5. 无页面报错；
-#   6. 雨天清晨房间只变亮、傍晚只变暗（灰幕 4°→−2° 淡出交给夜色；旧的 10°→−2° 淡出让日落前的房间先亮起来）。
+#   6. 雨天清晨房间只变亮、傍晚只变暗（灰幕 4°→−2° 淡出交给夜色；旧的 10°→−2° 淡出让日落前的房间先亮起来）；
+#   7. 廊下近景的灰幕（kumori）同样：雨天、阴天的清晨只变亮、傍晚只变暗。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -106,6 +107,16 @@ async def main():
             await pg.evaluate('SanjoPresentation.openScene("veranda")')
             v = await pg.evaluate(SET, days['rain'] + 10.5 * 3600e3)
             check(v['scene'] == 'veranda' and v['room'] <= 0, f'{style} 廊下雨天：不加房间的暗（{v["room"]}）')
+            # 7. 廊下的灰幕（kumori）也一样：雨天、阴天的傍晚只变暗、清晨只变亮（旧的 10°→−2° 淡出：日落前先亮约 1.6）
+            for k in ('rain', 'cloudy'):
+                for part, mins, sign in (('清晨', range(6 * 60 + 30, 9 * 60 + 1, 15), 1), ('傍晚', range(15 * 60 + 15, 18 * 60 + 1, 15), -1)):
+                    seq = []
+                    for m in mins:
+                        ms = days[k] + m * 60e3
+                        await pg.evaluate(SET, ms); await pg.wait_for_timeout(60); await pg.evaluate(SET, ms)
+                        seq.append((await luma(pg, (0, 0, 800, 450)))[0])
+                    worst = max(-sign * (a - b) for a, b in zip(seq[1:], seq))
+                    check(worst <= .6, f'{style} 廊下{"雨天" if k == "rain" else "阴天"}{part}：亮度单调（逆向最大 {worst:.1f}；{seq[0]:.0f}→{max(seq) if sign < 0 else min(seq):.0f}→{seq[-1]:.0f}）')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')
