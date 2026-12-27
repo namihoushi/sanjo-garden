@@ -190,6 +190,14 @@
     return 'quiet';
   }
 
+  // Read-only environmental cue for presentation; old saves may lack a bird.
+  function birdMotion(h,g,slot) {
+    if(!Number.isSafeInteger(slot)||slot<0||h?.cursor!==slot||
+       !['building','nesting'].includes(h?.garden?.bird?.stage)||
+       !g?.weather?.kind||['rain','snow'].includes(g.weather.kind))return false;
+    return ['carrying','returning'].includes(birdFact(h,g,slot));
+  }
+
   function observations(h, actor, g, slot, day, catAway) {
     switch (actor.id) {
       case 'birds': case 'pine-watch':
@@ -546,7 +554,7 @@
     year[row.id] ||= {date:row.date,text:row.text};
   }
 
-  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial,plantRevisitInterest,borrowedHabits};
+  const api={places,facts,prepare,grow,daylight,observe,made,recall,memorial,plantRevisitInterest,borrowedHabits,birdMotion};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.SanjoDepth=api;
 })(globalThis);
