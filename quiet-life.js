@@ -355,6 +355,15 @@
     return Math.floor(p.token/5)%2===1?phase>=85&&phase<88:phase>=87&&phase<90;
   }
 
+  // In some independent reading rests, look through the actual open study bay.
+  // Keep both hands on the book; return to adjusting it before reading resumes.
+  function studyReadingWindowLook(h,p,second,bay){
+    if(bay?.open!==true||!studyReadingRest(h,p,second)||p.studyCatOffer||
+       p.x<=168||Math.floor(p.token/5)%2!==0)return 0;
+    const phase=(second+p.token%31)%127;
+    return phase>=85&&phase<87?-1:0;
+  }
+
   // A reader may lower the open book for a quiet look at a real cat companion.
   function studyReadingPause(h,p,cat,second){
     return p?.id==='tada'&&p.pose==='read'&&h?.actors?.['直义']?.id==='reading'&&
@@ -630,7 +639,7 @@
     }).join('');
   }
 
-  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,hearthCuff,hearthCatAttention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
+  const api={beddingState,covers,settle,seats,attention,hearthGlance,hearthWarm,hearthPeerGlance,hearthCuff,hearthCatAttention,catWatchEar,catNapShape,verandaNapSeat,verandaNapObserver,sleepingCatObserver,studyNapObserver,studyVisitAnchor,studyVisitObserver,studyCatOffer,studyCatCuriosity,studyBrushRest,studyWindowLook,studyPeerGlance,studyReadingRest,studyReadingAdjust,studyReadingWindowLook,studyReadingPause,teaCompanionObserver,watchingCatObserver,detail,deskMarginMotion,desk};
   if(typeof module!=='undefined')module.exports=api;
   else root.SanjoQuiet=api;
 })(globalThis);
