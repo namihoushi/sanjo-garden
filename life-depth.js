@@ -94,6 +94,19 @@
         Object.assign(cat,{action:'stretch',changed:slot});
         return;
       }
+      // When the existing bird episode actually has visible movement, a
+      // watching cat may keep watching rather than switching to a leaf.
+      // The independent watch choice, dry veranda and normal visit/nap
+      // priorities remain; no bird event or memory is generated here.
+      if (!catAway && !wet && !h.invitation && cat.scene === 'veranda' &&
+          cat.action === 'watch' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'watch' &&
+          ['building','nesting'].includes(h.garden.bird?.stage) &&
+          g.weather?.kind && ['carrying','returning'].includes(birdFact(h,g,slot)) &&
+          r('cat-veranda-bird-watch') < .35) {
+        Object.assign(cat,{action:'watch',changed:slot});
+        return;
+      }
       // Watching a leaf and pouncing need not be unrelated draws. On a
       // dry veranda, a cat may follow its own interest for another slot
       // instead of moving away. Sleep and visiting people keep priority.
