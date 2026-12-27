@@ -170,9 +170,12 @@
     // A study visitor can attend to something of its own, even after a human's
     // attention has returned to the desk. Separate from the 21–29s visit glance.
     if(cat.action==='near'){
-      if(scene!=='study'||h.invitation||token%3===0)return 0;
+      // A veranda visitor can also attend to the room of its own accord.
+      // Use a later, separate beat; an invitation or a real paw beat takes precedence.
+      if(!['study','veranda'].includes(scene)||h.invitation||token%3===0)return 0;
       const phase=(second%67+token%23+13)%67;
-      return phase>=46&&phase<49?(token%2===0?-1:1):0;
+      const start=scene==='veranda'?54:46;
+      return phase>=start&&phase<start+3?(token%2===0?-1:1):0;
     }
     if(cat.action!=='watch')return 0;
     const phase=(second%79+token%79)%79;
