@@ -19,13 +19,18 @@
     return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy);
   }
   function streamDist(p) { let d = Infinity; for (let i = 1; i < STREAM.length; i++) d = Math.min(d, segDist(p, STREAM[i - 1], STREAM[i])); return d; }
+  // 松径 (Claude): the pine path close-up is open sky under the pines, like the veranda and the stream — full rain, no
+  // shoji, and 松風 at its thickest. No eave there, nor at the stream, so no 雨垂れ or 雪の玉水 from either.
+  const OPEN_AIR = new Set(['veranda', 'stream', 'pines']), EAVELESS = new Set(['stream', 'pines']);
+  const underEave = room => !!room && !EAVELESS.has(room);
   function mix(o) {
     const { period, month: m, weather: w } = o;
     const night = period === 'night' || period === 'dusk';
     let indoor, water, pine = 0;
     if (o.room) {                       // a close-up room is open
-      indoor = o.room !== 'veranda' && o.room !== 'stream';
+      indoor = !OPEN_AIR.has(o.room);
       water = o.room === 'stream' ? 0.12 : 0.03; // the stream is just below the house; at 溪边 it is right there
+      pine = o.room === 'pines' ? 1 : 0;   // 松径: standing among the pines, as close as the print zoomed all the way in
     } else if (o.view) {                // the mountain print, listener = camera centre
       const [x, y, vw, vh] = o.view, c = [x + vw / 2, y + vh / 2];
       const zoomIn = clamp((W - vw) / (W - MIN_W)), reach = vw * 0.45;
@@ -126,7 +131,7 @@
   //   山深み春とも知らぬ松の戸にたえだえかかる雪の玉水 （式子内親王・新古今集 春上）
   const SHIZUKU_VOL = 0.02, SHIZUKU_WAIT = 30e3, SHIZUKU_SPELL = 90e3;
   function shizukuRate(o) {                           // drops per second, on average, at the top of a spell
-    if (!o.room || !o.yane || !o.sunny) return 0;
+    if (!underEave(o.room) || !o.yane || !o.sunny) return 0;
     const warm = clamp((o.sunAlt - 8) / 17);
     return warm ? +(0.08 + 0.3 * warm * clamp(o.yane * 2)).toFixed(3) : 0;
   }
@@ -137,7 +142,7 @@
   // not in the first 30 s after the tap that starts the sound. Quieter behind the shoji. Nothing is recorded.
   const AMADARE_VOL = 0.016, AMADARE_WAIT = 30e3, AMADARE_RATE = 0.5;   // drops per second, on average, at the eave
   function amadarePlan(o, startedAt, now, rnd) {
-    if (!o.on || o.weather !== 'rain' || !o.room || o.room === 'stream' || now - startedAt < AMADARE_WAIT) return [];
+    if (!o.on || o.weather !== 'rain' || !underEave(o.room) || now - startedAt < AMADARE_WAIT) return [];
     const near = o.room === 'veranda', rate = AMADARE_RATE * (near ? 1 : 0.6), vol = AMADARE_VOL * (near ? 1 : 0.5);
     const out = [];
     for (let i = 0; i < 10; i++) if (rnd() < rate / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(700 + 600 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
@@ -154,7 +159,7 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
