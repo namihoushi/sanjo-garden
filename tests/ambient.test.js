@@ -34,6 +34,19 @@ ok(study.water < veranda.water, '屋里溪声比廊下更轻');
 const kawa = mix({ ...base, weather: 'rain', room: 'stream', view: FULL });
 ok(kawa.indoor === false && kawa.rain === 0.18 && kawa.water > veranda.water * 3, '溪边近景（漱玉）在屋外，溪声就在眼前');
 
+// 松径 (Claude 2026-12-27): 松径近景是松下露天，不是屋里
+{
+  const matsu = mix({ ...base, weather: 'rain', room: 'pines', view: FULL });
+  ok(matsu.indoor === false && matsu.rain === 0.18, '松径近景在屋外：雨声不隔（0.18）');
+  ok(matsu.pine === 1, '松径近景：人就在松下，松风最厚（pine=1，同山居图放大到底）');
+  const zoomed = mix({ ...base, month: 12, view: zoomAt(902, 366) }), room = mix({ ...base, month: 12, room: 'pines' });
+  ok(room.wind >= zoomed.wind - 1e-9, '松径近景的松风不比山居图放大到松径时弱：' + room.wind.toFixed(4) + ' ≥ ' + zoomed.wind.toFixed(4));
+  ok(mix({ ...base, month: 12, room: 'pines', weather: 'snow' }).wind > mix({ ...base, month: 12, room: 'veranda', weather: 'snow' }).wind, '雪天松径的风声比廊下厚');
+  const shrine = mix({ ...base, weather: 'rain', room: 'shrine' });
+  ok(shrine.indoor === true && Math.abs(shrine.rain - 0.18 * 0.4) < 1e-9, '小佛堂近景是堂内：雨声仍隔住');
+  ok(mix({ ...base, room: 'study' }).pine === 0 && mix({ ...base, room: 'veranda' }).pine === 0, '其他近景不加松风');
+}
+
 console.log('4. 季节');
 ok(mix({ ...base, view: zoomAt(922, 510) }).kajika > 0.04, '六月放大到溪边能听到河鹿');
 ok(mix({ ...base, month: 9, view: zoomAt(922, 510) }).kajika === 0, '九月没有河鹿');
@@ -168,6 +181,8 @@ console.log('7. 四季の遠音');
   const noon = D('2027-02-02', 12, 'clear', 38);
   ok(ML.yane(noon, 'snow') > 0 && R(noon, 'snow', 'veranda') > 0.2, `雪后晴天正午，廊下：屋檐滴水（每秒约 ${R(noon, 'snow', 'veranda')} 滴）`);
   ok(R(noon, 'snow', null) === 0 && R(noon, 'snow', '') === 0, '山居图上（没有进近景）听不到');
+  ok(R(noon, 'snow', 'stream') === 0 && R(noon, 'snow', 'pines') === 0, '溪边、松径没有屋檐：听不到');
+  ok(R(noon, 'snow', 'study') > 0 && R(noon, 'snow', 'shrine') > 0, '书斋、小佛堂在檐下：听得到');
   ok(R(D('2027-02-02', 7.5, 'clear', 5), 'snow', 'veranda') === 0, '太阳还低（7:30，高度 5°）：还没开始化');
   ok(R(D('2027-02-02', 9.5, 'clear', 22), 'snow', 'veranda') < R(noon, 'snow', 'veranda'), '上午比正午少');
   ok(R(D('2027-02-01', 12, 'snow', 35), 'clear', 'veranda') === 0, '正在下雪：不滴');
@@ -229,9 +244,9 @@ console.log('軒の雨垂れ：雨天近景里檐下的单滴（Claude）');
   ok(v.max <= AMADARE_VOL && r.max <= AMADARE_VOL / 2 + 1e-9, '音量不超过 AMADARE_VOL，屋里减半');
   ok(v.lo >= 700 && v.hi <= 1300, '比雪の玉水（1300–2200）低、圆一些');
   ok(amadarePlan(o, 1000, 1000 + AMADARE_WAIT - 1, () => 0).length === 0, '开声音后 30 秒内不滴（不跟着点击出现）');
-  for (const [k, val] of [['weather', 'snow'], ['weather', 'clear'], ['weather', 'cloudy'], ['room', 'stream'], ['room', null], ['on', false]])
+  for (const [k, val] of [['weather', 'snow'], ['weather', 'clear'], ['weather', 'cloudy'], ['room', 'stream'], ['room', 'pines'], ['room', null], ['on', false]])
     ok(amadarePlan({ ...o, [k]: val }, 0, AMADARE_WAIT, () => 0).length === 0, '不滴：' + k + '=' + val);
-  for (const room of ['study', 'bedroom', 'robata'])
+  for (const room of ['study', 'bedroom', 'robata', 'shrine'])
     ok(amadarePlan({ ...o, room }, 0, AMADARE_WAIT, () => 0).length === 10, room + '：下雨时也听得见');
   ok(mix({ ...base, weather: 'rain', room: 'robata' }).rain > 0, '雨声层照旧（雨垂れ只是叠在上面）');
 }
