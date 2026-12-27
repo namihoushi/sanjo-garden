@@ -25,7 +25,8 @@ for(const mode of [false,true]){
   assert.equal(r.added.innerHTML.includes('data-cat-stretch'),pose==='stretch');
   assert.equal(r.added.innerHTML.includes('data-cat-paw'),pose==='paw');
   assert.equal(r.body.attrs.transform,pose==='stretch'?'scale(1.10 .86)':pose==='pounce'?'rotate(-7)':'');
-  assert.equal(r.native.eyes.style.display,pose==='paw'?'none':'');
+  assert.equal(r.native.eyes.style.display,['paw','watch','pounce'].includes(pose)?'none':'');
+  assert.equal(r.added.innerHTML.includes('data-cat-awake-eyes'),['watch','pounce'].includes(pose));
   assert.equal(r.doll.innerHTML.includes('data-cat-stretch'),mode&&pose==='stretch');
   assert.equal(r.doll.innerHTML.includes('data-cat-paw'),mode&&pose==='paw');
   assert.equal(r.body.style.display,mode?'none':'');

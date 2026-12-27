@@ -755,16 +755,22 @@
       r.actor.toggleAttribute('data-study-cat-curious',p.pose==='near'&&!!p.studyCatCurious);
       // 猫のひと遊び: while the paw is out the cat half wakes — the eye on the paw's side opens (amber, slit pupil,
       // as in the 鳥獣戯画-like ink cats), the other stays a closed 引目. Native eyes at (298|309,352) → ground (-29|-18,-27).
-      const paw=p.pose==='paw';
+      // 目覚めの猫 (Claude, 2026-12-27): 伏着看动静 (watch) and 扑落叶 (pounce) are awake — both eyes open, amber with
+      // a slit pupil, so a watching cat no longer looks asleep and dozing off (watch → sleep, #402) can be seen as the
+      // eyes closing into the 引目. The 団子 cat already opens its eyes for these poses.
+      const paw=p.pose==='paw',awake=p.pose==='watch'||p.pose==='pounce';
       const eyes=r.native.querySelector('[data-cat-eyes]');
-      if(eyes)eyes.style.display=paw?'none':'';
+      if(eyes)eyes.style.display=paw||awake?'none':'';
+      const openEye=dx=>'<g data-cat-eye="" pointer-events="none" transform="translate('+dx+' 0)"><path d="M-29.6 -26.4Q-26.2 -29.4 -22.6 -26.4Q-26.2 -24.2 -29.6 -26.4Z" fill="#e3c25c" stroke="#2a2622" stroke-width="1" stroke-linejoin="round"/>'+
+        '<ellipse cx="-26.1" cy="-26.5" rx=".7" ry="1.4" fill="#2a2622"/></g>';
       r.added.innerHTML=paw?'<g data-cat-paw="" pointer-events="none"><path d="M-13 -9Q-29 -10 -44 -23Q-51 -25 -53 -19Q-48 -8 -23 0Z" fill="#fff5df" stroke="#8b745a" stroke-width="1.5"/></g>'+
         '<g data-cat-eye="" pointer-events="none"><path d="M-29.6 -26.4Q-26.2 -29.4 -22.6 -26.4Q-26.2 -24.2 -29.6 -26.4Z" fill="#e3c25c" stroke="#2a2622" stroke-width="1" stroke-linejoin="round"/>'+
         '<ellipse cx="-26.1" cy="-26.5" rx=".7" ry="1.4" fill="#2a2622"/><path d="M-18 -27q3 2 6 0" fill="none" stroke="#2a2622" stroke-width="1" stroke-linecap="round"/></g>':p.pose==='stretch'?
         '<g data-cat-stretch="" pointer-events="none" stroke="#2a2622" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">'+
         '<path d="M-14 -9Q-30 -5 -46 -7Q-55 -9 -56 -4Q-56 0 -47 1L-23 0Z" fill="#e5ded0"/>'+
         '<path d="M-21 -15Q-38 -9 -53 -12Q-62 -13 -63 -7Q-63 -3 -54 -3L-25 -4Z" fill="#f6f1e6"/>'+
-        '<path d="M-58 -7l3 2m3 -2 3 2" fill="none" stroke-width=".9"/></g>':'';
+        '<path d="M-58 -7l3 2m3 -2 3 2" fill="none" stroke-width=".9"/></g>':
+        awake?'<g data-cat-awake-eyes="">'+openEye(0)+openEye(11)+'</g>':'';
     }else poseArt(r,p,id);
     if(!reduced.matches && r.last?.visible && p.visible && r.last.scene===scene &&
         !M.hearthSeatCrossing(scene,r.last,p) &&
