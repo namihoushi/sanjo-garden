@@ -433,6 +433,8 @@
     const age=ms-actor?.riteSlot*SLOT;
     if(!Array.isArray(rite)||actor.status!=='active'||actor.id!=='incense'||actor.scene!=='shrine'||!(age>=0&&age<SLOT))return;
     if(age<90000)return {action:'焚香合掌',line:actor.tend?actor.tend+'，焚香。':'焚香，合掌。',pose:'sit'};
+    // After the closing bow, lower the hands and remain seated briefly. No new rite or progress.
+    if(age>=870000)return {action:'礼毕稍坐',line:'礼毕，放下双手，静坐片刻。',pose:'watch'};
     if(age>=780000)return {action:'礼毕低首',line:'低首一礼。',pose:'sit',bow:true};
     // Let the painter watch the lamp quietly, with hands lowered, before returning to prayer.
     if(actor.rite==='lamp'&&age>=540000&&age<660000)return {action:'静观灯火',line:'放下合掌的双手，静静看着灯火。',pose:'watch'};
