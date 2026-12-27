@@ -145,6 +145,15 @@
           r('cat-veranda-watch-doze') < .45) {
         scene = 'veranda';
       }
+      // A cat waking on the dry veranda may simply open its eyes and
+      // continue watching there. Waking stretches keep their earlier priority;
+      // this only preserves the place of an independently chosen watch.
+      if (!catAway && !wet && !h.invitation && cat.scene === 'veranda' &&
+          cat.action === 'sleep' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'watch' &&
+          r('cat-veranda-waking-watch') < .50) {
+        scene = 'veranda';
+      }
       Object.assign(cat,{scene,action,changed:slot});
       // Use the existing per-nap floor anchor. Keepsakes.settle must not
       // reroll it later or drag the sleeping cat after its companion.
