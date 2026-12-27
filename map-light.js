@@ -98,10 +98,12 @@
   // half strength under plain cloud, full in rain. In rain the wind blows drops in under the eave and the outer edge of the
   // boards darkens, wet (濡れ縁), by day and by night. (The veil is painted plain, not multiplied: inside the garden mask
   // the group is isolated, so a blend mode would only see the veil itself.) Snow is left alone: its own white must not be greyed.
+  // Held full while the sun is above 4° and faded out between 4° and −2°, like kumoriShoji: the old 10°→−2° fade lifted
+  // the veil faster than the daylight left, so a rainy veranda grew brighter just before sunset (and dipped after sunrise).
   function kumori(g) {
     const kind = g && g.weather.kind;
     if (kind !== 'cloudy' && kind !== 'rain') return { dull: 0, wet: 0 };
-    const day = clamp((g.sun.alt + 2) / 12);
+    const day = clamp((g.sun.alt + 2) / 6);
     return { dull: +((kind === 'rain' ? 1 : .6) * day).toFixed(3), wet: kind === 'rain' ? 1 : 0 };
   }
   // 曇り・雨の障子 (Claude, 2026-12-27): the closed shoji of the study and the bedroom on a grey day. Without the sun the
