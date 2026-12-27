@@ -438,6 +438,8 @@
     if(age>=780000)return {action:'礼毕低首',line:'低首一礼。',pose:'sit',bow:true};
     // Let the painter watch the lamp quietly, with hands lowered, before returning to prayer.
     if(actor.rite==='lamp'&&age>=540000&&age<660000)return {action:'静观灯火',line:'放下合掌的双手，静静看着灯火。',pose:'watch'};
+    // The fingers may rest briefly during bead recitation; silence and the chosen rite remain.
+    if(actor.rite==='beads'&&age>=690000&&age<720000)return {action:'持珠稍歇',line:'指间稍歇，仍默然端坐。',pose:'watch'};
     // A brief quiet interval after reading, before the existing closing bow. No new rite or saved progress.
     if(actor.rite==='sutra'&&age>=750000)return {action:'掩卷静坐',line:'暂且掩卷，静坐片刻。',pose:'sit'};
     return {action:rite[0],line:(actor.office?actor.office+' · ':'')+(actor.section?'诵读第'+actor.section+'段。':rite[1].slice(2)),pose:actor.rite==='sutra'?'read':actor.rite==='still'?'watch':'sit',flower:actor.rite==='bloom'};
