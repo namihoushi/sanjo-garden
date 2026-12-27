@@ -136,6 +136,15 @@
           r('cat-watch-after-stretch') < .50) {
         scene = cat.scene;
       }
+      // Watching can turn into a nap in the same place. Keep the cat's
+      // independent sleep choice and ordinary nap accounting; no person
+      // needs to be nearby, and a wet veranda must not be preferred.
+      if (!catAway && !wet && !h.invitation && cat.scene === 'veranda' &&
+          cat.action === 'watch' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'sleep' &&
+          r('cat-veranda-watch-doze') < .45) {
+        scene = 'veranda';
+      }
       Object.assign(cat,{scene,action,changed:slot});
       // Use the existing per-nap floor anchor. Keepsakes.settle must not
       // reroll it later or drag the sleeping cat after its companion.
