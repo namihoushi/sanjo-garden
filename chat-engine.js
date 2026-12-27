@@ -122,7 +122,7 @@
     const ms = simMs();
     return ['尊氏','直义'].some(who => {
       const a = c.life?.actors?.[who], rite = SanjoLife.observance(a, ms);
-      return !!rite && (rite.bow || rite.action === '焚香合掌' ||
+      return !!rite && (rite.bow || rite.action === '焚香合掌' || rite.action === '礼毕稍坐' ||
         ['sutra','still','beads','road'].includes(a.rite));
     });
   }
