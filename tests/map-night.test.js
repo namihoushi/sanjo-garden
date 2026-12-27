@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -228,6 +228,24 @@ console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰�
     if (r.dull || r.wet) assert.ok(engawaSun(g).k === 0 && teriKaeshi(g).glare === 0);
   }
   ok(true, '全年 × 7／12／17 时 × 四种天气：取值在范围内，灰幕和晴天光影不同时出现');
+}
+
+console.log('曇り・雨の障子（书斋、寝所近景：阴雨雪天白天障子发灰、房间略暗）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const noon = JST(2027, 1, 12, 10, 30), night = JST(2027, 1, 12, 22), dawn = JST(2026, 12, 21, 7, 15);
+  const rn = kumoriShoji(w(noon, 'rain')), cl = kumoriShoji(w(noon, 'cloudy')), sn = kumoriShoji(w(noon, 'snow'));
+  ok(rn === 1 && cl === .6 && sn === .5, '白天：雨 ' + rn + '，阴 ' + cl + '，雪 ' + sn);
+  ok(kumoriShoji(w(noon, 'clear')) === 0, '晴天不动（障子の日差し照旧）');
+  ok(['rain', 'cloudy', 'snow'].every(k => kumoriShoji(w(night, k)) === 0), '夜里不加（暗处已经够暗）');
+  const d = kumoriShoji(w(dawn, 'rain'));
+  ok(d > 0 && d < 1, '冬至日出后不久：随天色渐渐加上（' + d + '）');
+  for (let d = 0; d < 365; d += 5) for (const h of [7, 12, 17]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) {
+    const g = w(JST(2026, 1, 1, h) + d * 864e5, k), r = kumoriShoji(g);
+    assert.ok(r >= 0 && r <= 1);
+    if (r) assert.ok(shojiSun(g).k === 0);
+  }
+  ok(true, '全年 × 7／12／17 时 × 四种天气：取值在范围内，和障子の日差し不同时出现');
 }
 
 console.log('雪明かり（雪天和雪后：院子积雪、白天反光到廊下，夜里雪自己发亮）');

@@ -104,6 +104,16 @@
     const day = clamp((g.sun.alt + 2) / 12);
     return { dull: +((kind === 'rain' ? 1 : .6) * day).toFixed(3), wet: kind === 'rain' ? 1 : 0 };
   }
+  // 曇り・雨の障子 (Claude, 2026-12-27): the closed shoji of the study and the bedroom on a grey day. Without the sun the
+  // paper no longer glows warm; it turns a flat, cool grey-white and the room behind it dims a little, so a rainy morning
+  // in the study is not the same picture as a clear one with the sun just off the paper (rain and snow are not drawn on
+  // the shoji, see scene-live.js). Faded in with daylight like kumori (at night the dark already does it); rain full,
+  // plain cloud .6, falling snow .5 (its own light off the snow keeps the room brighter). Never with direct sun.
+  function kumoriShoji(g) {
+    const kind = g && g.weather.kind, w = { cloudy: .6, rain: 1, snow: .5 }[kind];
+    if (!w) return 0;
+    return +(w * clamp((g.sun.alt + 2) / 12)).toFixed(3);
+  }
   // 月白（つきしろ）: before a bright moon rises the sky low in the east pales, the first sign while one lies on the
   // veranda waiting (十九夜の寝待月). Grows from about 8° below the horizon, peaks as the moon reaches it, and gives way
   // to the moon itself a few degrees up. Clear skies only; through thin cloud just a little; never by day or in rain.
@@ -441,7 +451,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -809,7 +819,8 @@
         (a.water ? `<path fill="${mixHex('#000000', '#ffffff', NIWA_WATER)}" d="${a.water}"/>` : '') + '</g></mask>').join('') +
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
-    closeSun.innerHTML = '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
+    closeSun.innerHTML = '<rect class="cs-kumori-paper" fill="#a3abb5" filter="url(#csEdge)"/>' +
+      '<rect class="cs-shade" fill="#6f6658" filter="url(#csEdge)"/><rect class="cs-paper" fill="#fff1c9" filter="url(#csEdge)"/>' +
       '<path class="cs-floor" fill="#ffe7ad" filter="url(#csSoft)"/>' +
       '<path class="cs-sudare" fill="url(#csSudare)" filter="url(#csSharp)"/><path class="cs-sukima" fill="#fff0c4" filter="url(#csSharp)"/>' +
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
@@ -832,6 +843,7 @@
       '<path class="cs-band" fill="#ffe3a3" filter="url(#csBand)"/>' +
       '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
     closeSun.querySelector('.cs-shade').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-kumori-paper').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-floor').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-sukima').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-sudare').style.mixBlendMode = 'screen';
@@ -845,6 +857,10 @@
     for (const t of closeSun.querySelectorAll('.cs-tooyama, [class*="cs-tooyama-"], [class*="cs-akane-"]')) t.style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
+  // 曇り・雨の障子: the room's own dimming sits right under the people (above the furniture, the hanging scroll and the
+  // study bay, which are drawn over closeSun), so the whole room darkens together and nothing is left a lighter patch
+  const closeKumori = stage && el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#858b93', opacity: 0, id: 'closeKumori', 'pointer-events': 'none' });
+  if (closeKumori) { closeKumori.style.mixBlendMode = 'multiply'; closeKumori.style.transition = 'opacity 2s'; }
   // 月白 in the close-up: behind the scene art, so it shows only where the art leaves sky open
   // (its own gradient: the map's defs are inside an SVG that is display:none while a close-up is open)
   if (stage) (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
@@ -896,6 +912,7 @@
     const own = c => c.classList.contains('cs-engawa') ? 'veranda' : Object.keys(YAMA_ART).find(r => c.classList.contains('cs-' + r)) || 'room';
     const mine = room === 'veranda' || YAMA_ART[room] ? room : 'room';
     for (const c of closeSun.children) c.style.display = own(c) === mine ? '' : 'none';
+    if (closeKumori && !WIN[room]) closeKumori.setAttribute('opacity', 0);
     if (room === 'veranda') { drawEngawa(g, prev); return; }
     if (YAMA_ART[room]) { // only the ranges and the ground change here: the streamside and the path have no shoji or boards
       const ty = tooyama(g), tyEl = closeSun.querySelector('.cs-tooyama-' + room);
@@ -908,7 +925,16 @@
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
       closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk ? 1 : 0); return;
     }
-    if (!w || !sh.k) { closeSun.setAttribute('opacity', 0); return; }
+    // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
+    const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
+    if (people && closeKumori.nextSibling !== people) people.before(closeKumori);
+    closeKumori.setAttribute('opacity', (.2 * kg).toFixed(3));
+    if (w) { kp.setAttribute('x', w.x0); kp.setAttribute('y', w.top); kp.setAttribute('width', w.x1 - w.x0); kp.setAttribute('height', w.bottom - w.top); }
+    kp.setAttribute('opacity', (.28 * kg).toFixed(3));
+    if (!w || !sh.k) {
+      for (const c of closeSun.querySelectorAll('.cs-shade, .cs-paper, .cs-floor, .cs-sukima, .cs-sudare')) c.setAttribute('opacity', 0);
+      closeSun.setAttribute('opacity', kg ? 1 : 0); return;
+    }
     const px = (w.floor - w.bottom) / SHOJI.sill; // the art's wall scale, px per metre
     const yLine = Math.max(w.top, w.floor - sh.line * px), fy = 55; // floor depth: px per metre toward the viewer
     const shade = closeSun.querySelector('.cs-shade'), paper = closeSun.querySelector('.cs-paper');
