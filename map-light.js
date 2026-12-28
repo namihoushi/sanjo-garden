@@ -309,6 +309,23 @@
   // water takes it at .6: unlike the low sun's orange, a grey veil over 群青 just reads as water under a grey sky.
   const KUMORI_WATER = .6;
   function kumoriNiwa(g, yk) { return madoKumori(g, yk); }
+  // 雨の水輪・濡れ道 (Claude, 2026-12-28): in rain the stream close-up had the grey veil but its water was as smooth as
+  // on a dry day, and the pine path's bare earth as pale as in sun. Now, rain only (kumori().wet, day and night, like the
+  // veranda's .cs-wet and 雨落ち): small rings open and fade on the stream (art coordinates, the three stones masked out,
+  // wider toward the viewer), and the pine path darkens to wet earth with three shallow puddles on it that show the grey
+  // sky and take rings of their own. Drawn in closeSun, so under the people, the night shade and the falling rain.
+  // Static at half-open under prefers-reduced-motion.
+  const MIZUWA = {
+    stream: { rings: [[600, 266, 9], [742, 262, 9], [578, 300, 10], [700, 336, 11], [622, 338, 11], [768, 372, 12],
+      [612, 402, 13], [716, 420, 14], [560, 432, 14], [352, 436, 14], [120, 440, 15], [776, 300, 10]],
+      stones: '<ellipse cx="250" cy="384" rx="88" ry="31"/><ellipse cx="690" cy="304" rx="45" ry="19"/>' +
+        '<path d="M398 392Q392 358 428 341Q462 325 500 333Q537 341 544 372Q548 392 530 398L470 404L410 400Z"/>' },
+    pines: { path: 'M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z',
+      puddles: [[288, 392, 30, 7], [520, 334, 22, 5], [706, 326, 18, 4]] }
+  };
+  function mizuwaRing([x, y, r], i) {
+    return `<ellipse class="cs-mizuwa-ring" cx="${x}" cy="${y}" rx="${r}" ry="${(r * .3).toFixed(1)}" style="animation-delay:${((i * .53) % 1.9).toFixed(2)}s"/>`;
+  }
   // 近景の松の雪 (Claude, 2026-12-17): the pines in front of the stream and on the path carry the same snow as the map's
   // (matsu: on a bit after the ground, off a bit sooner in sun), at the map's strength. Under the night shade like the art.
   const MATSU_YUKI = .92;
@@ -498,7 +515,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -893,6 +910,12 @@
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csKumoriNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
         (a.water ? `<path fill="${mixHex('#000000', '#ffffff', KUMORI_WATER)}" d="${a.water}"/>` : '') + '</g></mask>').join('') +
+      // 雨の水輪: the stream's water less its three stones; on the path, its puddles
+      `<mask id="csMizuwa-stream" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
+        `<path fill="#fff" d="${YAMA_ART.stream.water}"/><g fill="#000">${MIZUWA.stream.stones}</g></g></mask>` +
+      `<mask id="csMizuwa-pines" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)" fill="#fff">` +
+        MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('') + '</g></mask>' +
+      `<mask id="csNureMichi" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" transform="translate(0 -10)" d="${MIZUWA.pines.path}"/></mask>` +
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-kumori-paper" fill="#a3abb5" filter="url(#csEdge)"/>' +
@@ -912,6 +935,13 @@
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-tooyama-${room}" mask="url(#csYama-${room})" opacity="0"><rect x="0" y="0" width="800" height="320" fill="#e6ae94"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-dull-${room}" mask="url(#csKumoriNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#6a727b"/></g>`).join('') +
+      // 雨の水輪・濡れ道 (MIZUWA): the wet path, then the puddles, then the rings, all in the art's own units
+      '<g class="cs-pines cs-nure-pines" opacity="0"><rect x="0" y="250" width="800" height="200" fill="#5e5242" opacity=".28" mask="url(#csNureMichi)"/>' +
+        '<g transform="translate(0 -10)">' + MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#8f9ca4" stroke="#4e4638" stroke-width="1"/>`).join('') + '</g></g>' +
+      '<g class="cs-stream cs-mizuwa-stream" opacity="0" mask="url(#csMizuwa-stream)"><g transform="translate(0 -10)" fill="none" stroke="#e6eef0" stroke-width="1.4">' +
+        MIZUWA.stream.rings.map(mizuwaRing).join('') + '</g></g>' +
+      '<g class="cs-pines cs-mizuwa-pines" opacity="0" mask="url(#csMizuwa-pines)"><g transform="translate(0 -10)" fill="none" stroke="#eef2f2" stroke-width="1.1">' +
+        MIZUWA.pines.puddles.map(([x, y, rx], i) => mizuwaRing([x + (i % 2 ? 5 : -6), y, Math.round(rx * .45)], i + 3)).join('') + '</g></g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
       // 近景の松の雪: the map's pine caps (PINE_TOP, the crown's own highlight line) on the pines in front of the stream and
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
@@ -937,6 +967,10 @@
     closeSun.querySelector('.cs-amaochi').style.mixBlendMode = 'multiply';
     for (const t of closeSun.querySelectorAll('.cs-tooyama, [class*="cs-tooyama-"], [class*="cs-akane-"]')) t.style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
+    closeSun.querySelector('.cs-nure-pines rect').style.mixBlendMode = 'multiply';
+    document.head.insertAdjacentHTML('beforeend', '<style>.cs-mizuwa-ring{transform-box:fill-box;transform-origin:center;' +
+      'animation:csMizuwa 1.9s ease-out infinite}@keyframes csMizuwa{0%{transform:scale(.15);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}' +
+      '@media (prefers-reduced-motion:reduce){.cs-mizuwa-ring{animation:none;transform:scale(.6);opacity:.7}}</style>');
   }
   // 曇り・雨の障子: the room's own dimming sits right under the people (above the furniture, the hanging scroll and the
   // study bay, which are drawn over closeSun), so the whole room darkens together and nothing is left a lighter patch
@@ -1007,7 +1041,11 @@
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
       const dk = kumoriNiwa(g, yuki(g, prev));
       closeSun.querySelector('.cs-dull-' + room).setAttribute('opacity', dk);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk ? 1 : 0); return;
+      // 雨の水輪・濡れ道: rain only, never over lying snow (the rings and puddles would sit on white)
+      const nure = +(kumori(g).wet * (1 - yuki(g, prev).lying)).toFixed(3);
+      closeSun.querySelector('.cs-mizuwa-' + room).setAttribute('opacity', (.7 * nure).toFixed(3));
+      const nm = closeSun.querySelector('.cs-nure-' + room); if (nm) nm.setAttribute('opacity', nure);
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');

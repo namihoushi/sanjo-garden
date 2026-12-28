@@ -672,3 +672,14 @@ console.log('月白・雪明かりは人に被らない（月白、雪光不叠�
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
+
+{ // 雨の水輪・濡れ道 (Claude, 2026-12-28): rings on the stream clear of its stones and wider toward the viewer; puddles flat
+  const { MIZUWA } = require('../map-light.js');
+  const rings = MIZUWA.stream.rings, stones = [[250, 384, 88, 31], [690, 304, 45, 19], [471, 366, 75, 38]];
+  ok(rings.length === 12 && MIZUWA.pines.puddles.length === 3, '水輪 12、水洼 3');
+  ok(rings.every(([x, y, r]) => stones.every(([cx, cy, rx, ry]) => ((x - cx) / (rx + r)) ** 2 + ((y - cy) / (ry + r * .3)) ** 2 > 1)), '水輪不碰石头');
+  const near = rings.filter(r => r[1] > 400), far = rings.filter(r => r[1] < 310);
+  ok(Math.min(...near.map(r => r[2])) > Math.max(...far.map(r => r[2])), '近处的水轮比远处的大');
+  ok(MIZUWA.pines.puddles.every(([, , rx, ry]) => ry / rx <= .25) && MIZUWA.pines.puddles[0][2] > MIZUWA.pines.puddles[2][2], '水洼扁平，近大远小');
+  ok(/kumori\(g\)\.wet \* \(1 - yuki\(g, prev\)\.lying\)/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'map-light.js'), 'utf8')), '只在下雨、且地上没有积雪时');
+}
