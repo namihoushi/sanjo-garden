@@ -29,3 +29,31 @@ const dusk=bay.render({open:true,drop:19,papers:true,sky:'#e8c48a'});
 assert.ok(dusk.includes('stop-color="#e8c48a"')&&dusk.includes('url(#sbSora)')&&dusk.includes('url(#sbToyama)'));
 assert.ok(opened.includes('#d9e0d6')&&!opened.includes('#9db1aa'),'paper-pale fallback sky, no flat old hill colour');
 console.log('bay sky ok');
+
+// 出窓の暮色 (Claude, 2026-12-28): the gap's far hills and slope take map-light's madoKure (tooyama / irihi), like the
+// lattice windows; the 霞 and the pine are drawn after the wash, so they stay untinted. Real Env + map-light here.
+{
+  const Env=require('../env.js'),ML=require('../map-light.js');
+  const JST=(h,mi=0)=>Date.UTC(2027,0,12,h-9,mi);
+  const sky=(h,mi,kind='clear')=>{const g=Env.at(JST(h,mi));return {...g,weather:{...g.weather,kind}};};
+  const prev=globalThis.SanjoMapLight;globalThis.SanjoMapLight=ML;
+  try{
+    const noon=sky(12,0),low=sky(16,10),cloud=sky(16,10,'cloudy');
+    assert.ok(low.sun.alt>2&&low.sun.alt<8,'a low clear sun with the panel still open: '+low.sun.alt);
+    assert.equal('kure' in arrange([tada],noon),false,'clear noon: no wash');
+    assert.equal('kure' in arrange([tada],cloud),false,'cloudy: no wash (the grey veil is another layer)');
+    assert.equal('kure' in arrange([],low),false,'nobody in the study: shut, no wash');
+    const st=arrange([tada],low),k=ML.madoKure(low);
+    assert.ok(st.open&&st.kure.yama.op>.1&&st.kure.niwa.op>.05,'low sun: both washes '+JSON.stringify(st.kure));
+    assert.equal(st.kure.yama.color,k.yama.color);assert.equal(st.kure.niwa.color,k.niwa.color);
+    assert.ok(Math.abs(st.kure.yama.op-k.yama.op)<.006&&Math.abs(st.kure.niwa.op-k.niwa.op)<.006,'same strength as the lattice windows');
+    const html=bay.render(st),i=s=>html.indexOf(s);
+    assert.ok(i('sb-kure')>i('url(#sbToyama)')&&i('sb-kure')<i('url(#sbKin)'),'far wash over the hills, under the 霞');
+    assert.ok(i('sb-akane')>i('#a9bd86')&&i('sb-akane')<i('scale(1.45)'),'slope wash over the ground, under the pine');
+    assert.equal((html.match(/mix-blend-mode:multiply/g)||[]).length,2);
+    assert.ok(!bay.render(arrange([tada],noon)).includes('sb-kure'),'nothing drawn at noon');
+    delete globalThis.SanjoMapLight;
+    assert.equal('kure' in arrange([tada],low),false,'without map-light (Node, other pages) the bay is as before');
+  }finally{if(prev)globalThis.SanjoMapLight=prev;else delete globalThis.SanjoMapLight;}
+  console.log('bay dusk ok');
+}
