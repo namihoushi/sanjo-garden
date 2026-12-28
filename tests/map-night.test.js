@@ -668,7 +668,7 @@ console.log('月白・雪明かりは人に被らない（月白、雪光不叠�
   ok(front.length && side.length && side.at(-1)[2] > front[0][2] * 2, '雨落ち斜边那一段离人近，小坑更大');
   ok(/^M196 [\d.]+H[\d.]+L[\d.]+ [\d.]+L[\d.]+ [\d.]+L[\d.]+ [\d.]+H196Z$/.test(a.strip), '雨落ち湿土带是一条闭合的折线带');
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'map-light.js'), 'utf8');
-  ok(/'<g class="cs-engawa cs-amaochi" mask="url\(#csGarden\)"/.test(src) && /\.cs-amaochi'\)\.setAttribute\('opacity', \(\.35 \* km\.wet\)/.test(src), '雨落ち用 csGarden 蒙版，只跟 kumori().wet（只在下雨）');
+  ok(/'<g class="cs-engawa cs-amaochi" mask="url\(#csGarden\)"/.test(src) && /\.cs-amaochi'\)\.setAttribute\('opacity', \(\.35 \* ochi\)/.test(src), '雨落ち用 csGarden 蒙版，跟下雨（kumori().wet）和雨后（amaato().ochi）');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);
@@ -693,5 +693,10 @@ console.log(`map-night: ${checks} 项全部通过`);
   ok(amaato(G('cloudy', 14), 'rain').mizu > 0 && amaato(G('cloudy', 18), 'rain').mizu === 0, '阴天晚 4 小时才干');
   for (const [k, p] of [['clear', 'clear'], ['cloudy', 'snow'], ['rain', 'rain'], ['snow', 'rain']])
     ok(amaato(G(k, 6), p).mizu === 0 && amaato(G(k, 6), p).path === 0, `前日${p}、今日${k}：不算雨后`);
+  ok(amaato(G('clear', 6), 'rain').en === 1 && amaato(G('clear', 10), 'rain').en === 0 && amaato(G('clear', 12), 'rain').ochi > 0 &&
+    amaato(G('clear', 13), 'rain').ochi === 0, '雨后廊下：濡れ縁 10 时干，雨落ち 13 时干');
+  ok(amaato(G('clear', 9), 'rain').en < amaato(G('clear', 9), 'rain').ochi, '木板比雨落ち的土先干');
+  ok(amaato(G('cloudy', 13), 'rain').en > 0 && amaato(G('cloudy', 17), 'rain').ochi === 0, '阴天廊下也晚 4 小时');
+  ok(/wet = Math\.max\(km\.wet, at\.en\), ochi = Math\.max\(km\.wet, at\.ochi\)/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'map-light.js'), 'utf8')), '廊下的湿边和雨落ち取雨天与雨后的较大者');
   ok(/Math\.max\(nure, at\.mizu\)/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'map-light.js'), 'utf8')), '雨后只开水洼层，水轮层仍只看下雨');
 }

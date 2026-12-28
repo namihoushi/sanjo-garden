@@ -6,8 +6,10 @@
 #     靠近画面下沿（x 572–586, y 425–440）变暗；廊下地板（x 150–250, y 330–430）、障子（x 40–160, y 290–305）、
 #     柱（x 432–448, y 280–305）完全不变；
 #   · 晴天：.cs-amaochi 的有效不透明度为 0；
+#   · 雨上がり（2026-12-28 晚）：前日下雨、今天晴/阴，濡れ縁（.cs-wet）和雨落ち仍在，晴天约 10 时板干、13 时雨落ち干，
+#     阴天晚 4 小时；板比土先干；同时截图看湿边与湿土带（只在给了输出目录时保存）；
 #   · 无页面报错。只读，不保留存档。页面时钟停住，只在 run_for 里前进。
-import asyncio, functools, http.server, io, os, sys, threading
+import asyncio, functools, http.server, io, os, re, sys, threading
 from playwright.async_api import async_playwright
 from PIL import Image, ImageChops
 
@@ -18,6 +20,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+FIND = re.search(r"FIND = '''(.*?)'''", open(os.path.join(ROOT, 'tests', 'light-review.py'), encoding='utf8').read(), re.S).group(1)
+# 雨后：把 garden() 换成指定时刻再画一次，读 .cs-wet / .cs-amaochi 的有效不透明度
+AMAATO = '''(ms)=>{garden=()=>Env.at(ms);paint();const cs=document.getElementById('closeSun');
+  const op=s=>+cs.querySelector(s).getAttribute('opacity')*+cs.getAttribute('opacity');
+  return {kind:Env.at(ms).weather.kind,wet:+op('.cs-wet').toFixed(3),ochi:+op('.cs-amaochi').toFixed(3)}}'''
 fails = 0
 def check(cond, label):
     global fails
@@ -54,6 +61,18 @@ async def run(b, dango, tag, when, rain):
     check(info['kind'] == ('rain' if rain else 'clear'), f'{style}{tag} 天气 {info["kind"]}')
     if not rain:
         check(info['op'] == 0, f'{style}{tag} 晴天没有雨落ち（{info["op"]}）')
+        # 雨上がりの廊下：前日下雨的晴天/阴天
+        c0 = await pg.evaluate(FIND, ['2027-01-05', 'ameake', 0]); k0 = await pg.evaluate(FIND, ['2027-01-05', 'ameake-kumori', 0])
+        c = {h: await pg.evaluate(AMAATO, c0 + h * 3600e3) for h in (6, 9, 11, 14)}
+        k = {h: await pg.evaluate(AMAATO, k0 + h * 3600e3) for h in (13, 18)}
+        check(c[6]['kind'] == 'clear' and c[6]['wet'] == .4 and c[6]['ochi'] == .35 and
+              c[9]['wet'] / .4 < c[9]['ochi'] / .35 and c[11]['wet'] == 0 and c[11]['ochi'] > 0 and c[14]['ochi'] == 0,
+              f'{style}{tag} 雨后晴：6时 {c[6]["wet"]}/{c[6]["ochi"]} 9时 {c[9]["wet"]}/{c[9]["ochi"]} 11时 {c[11]["wet"]}/{c[11]["ochi"]} 14时 {c[14]["ochi"]}')
+        check(k[13]['kind'] == 'cloudy' and k[13]['wet'] > 0 and k[13]['ochi'] > 0 and k[18]['wet'] == 0 and k[18]['ochi'] == 0,
+              f'{style}{tag} 雨后阴：13时 {k[13]["wet"]}/{k[13]["ochi"]} 18时 {k[18]["wet"]}/{k[18]["ochi"]}')
+        if OUT:
+            await pg.evaluate(AMAATO, c0 + 8 * 3600e3); os.makedirs(OUT, exist_ok=True)
+            await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'amaato-engawa-{"d" if dango else "e"}.png'))
     else:
         check(info['op'] > 0 and info['tag'] == 'g', f'{style}{tag} 雨天 .cs-amaochi 是 g、有效不透明度 {info["op"]:.2f}')
         await pg.evaluate(FREEZE)
