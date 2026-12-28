@@ -297,6 +297,14 @@
     const op = .5 * smooth(clamp((10 - alt) / 8)) * (1 - smooth(clamp((-alt - 4) / 6))) * (am ? .6 : 1);
     return { op: +op.toFixed(3), color: mixHex(warm, kure, smooth(clamp((2 - alt) / 6))) };
   }
+  // 窓景の暮色 (Claude, 2026-12-28): the hills seen through the 炉端 and 小佛堂 lattice windows kept their day 群青 and
+  // 緑青 at dusk while the sky behind them went rose and then violet, the same cold cut-out the veranda ranges had. The
+  // window's far range now takes the veranda's 遠山 tint (tooyama, full), the near slope the low-sun wash of the ground
+  // out of doors (irihi), both multiplied and only between the bars; the gold 霞 across them stays untinted. Paths are
+  // those of assets/robata.svg and assets/shrine.svg (the same window art; tests/mado-kure.test.js checks they match).
+  const MADO_YAMA = { far: 'M60 182Q110 160 160 172T250 162V222H60Z', near: 'M60 200Q130 186 190 196T250 192V222H60Z',
+    kasumi: 'M72 160H232a7 7 0 0 1 0 14H72a7 7 0 0 1 0-14Z' };
+  function madoKure(g) { return { yama: tooyama(g), niwa: irihi(g) }; }
   // GPT's 22 pines in assets/mountain-print.svg (<use href="#pine">) and the pale top line of their three crowns
   // (the #829171 path). Copied here so the print itself is never changed; tests/map-night.test.js checks they still match.
   const PINES = [[111, 350, 1.35], [178, 365, .84], [245, 392, 1.02], [118, 516, 1.2], [207, 504, .69], [320, 470, 1.12],
@@ -469,7 +477,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -622,6 +630,10 @@
   if (closeFire) {
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<clipPath id="cfLattice"><rect x="64" y="75" width="8" height="144"/><rect x="79" y="72" width="14" height="150"/><rect x="100" y="72" width="14" height="150"/><rect x="121" y="72" width="14" height="150"/><rect x="142" y="72" width="14" height="150"/><rect x="163" y="72" width="14" height="150"/><rect x="184" y="72" width="14" height="150"/><rect x="205" y="72" width="14" height="150"/><rect x="226" y="72" width="14" height="150"/></clipPath>' +
+      // 窓景の暮色: masks shared by both windows (in the art's own coordinates, like the group they are used in)
+      '<mask id="madoKureYama" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="' + MADO_YAMA.far + '"/>' +
+      '<path fill="#000" d="' + MADO_YAMA.near + '"/><path fill="#000" stroke="#000" stroke-width="1.4" d="' + MADO_YAMA.kasumi + '"/></mask>' +
+      '<mask id="madoKureNiwa" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" d="' + MADO_YAMA.near + '"/></mask>' +
       // 炉端の連子の光 (Claude, 2026-12-26): the bars of sun lie on the boards, so the 壺 at left and the hanging pot and
       // its 自在鉤 (all as drawn in assets/robata.svg, the pot group at y +18) hide them where they stand in front
       '<filter id="cfHiSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>' +
@@ -630,6 +642,9 @@
       '<path d="M400 0V306" stroke-width="7"/><path d="M369 308h62v6h-3q-2 30-28 34q-26-4-28-34h-3Z"/></g></mask>' +
       '<radialGradient id="cfGlow"><stop stop-color="#f2b067" stop-opacity=".55"/><stop offset=".45" stop-color="#e8a060" stop-opacity=".22"/><stop offset="1" stop-color="#e8a060" stop-opacity="0"/></radialGradient>');
     closeFire.innerHTML = '<path class="cf-yuki" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      // 窓景の暮色 (see MADO_YAMA): over the snow (it turns rose like the garden's), under the grey veil (never both)
+      '<g class="cf-madokure" clip-path="url(#cfLattice)" opacity="0"><g mask="url(#madoKureYama)"><rect x="60" y="150" width="190" height="72" fill="#e6ae94"/></g></g>' +
+      '<g class="cf-madoakane" clip-path="url(#cfLattice)" opacity="0"><g mask="url(#madoKureNiwa)"><rect x="60" y="180" width="190" height="42" fill="#e39456"/></g></g>' +
       // 曇り・雨の窓景 (Claude, 2026-12-28): the hills seen through the bars take the veranda garden's grey veil (kumori)
       '<path class="cf-kumori" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#6a727b" opacity="0"/>' +
       '<ellipse class="cf-glow" cx="400" cy="352" rx="300" ry="150" fill="url(#cfGlow)"/>' +
@@ -638,6 +653,7 @@
       '<path class="cf-steam" d="M390 300q-6-12 2-22q6-8 0-18M410 298q6-10-1-20q-5-8 2-16" fill="none" stroke="#efe7d6" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
       '<g class="cf-flame"><path d="M391 367q-4-12 6-22q1 8 5 11q2-7 0-12q11 9 6 23Z" fill="#f0a24e"/><path d="M396 367q-1-7 4-12q3 6 4 12Z" fill="#fbe1a0"/></g>';
     closeFire.querySelector('.cf-glow').style.mixBlendMode = 'screen';
+    for (const t of closeFire.querySelectorAll('.cf-madokure, .cf-madoakane')) t.style.mixBlendMode = 'multiply';
     // laid over #shade (see rohiPool); its colour follows the fire: a flame's warm orange, or the ember's deep red
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<radialGradient id="cfPoolFire"><stop stop-color="#ffb466" stop-opacity=".55"/><stop offset=".45" stop-color="#ef9a52" stop-opacity=".22"/><stop offset="1" stop-color="#ef9a52" stop-opacity="0"/></radialGradient>' +
@@ -678,12 +694,15 @@
       '<radialGradient id="csGlow"><stop stop-color="#f6c47a" stop-opacity=".75"/><stop offset=".4" stop-color="#eab06a" stop-opacity=".3"/><stop offset="1" stop-color="#eab06a" stop-opacity="0"/></radialGradient>');
     const flame = x => '<g class="cs-flame"><path d="M' + (x - 3) + ' 183q-1-8 3-14q4 6 3 14Z" fill="#f2a64e"/><path d="M' + (x - 1.4) + ' 183q0-4 1.4-7q1.6 3 1.4 7Z" fill="#fde7a8"/></g>';
     closeShrine.innerHTML = '<path class="cs-yuki" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      '<g class="cs-madokure" clip-path="url(#csLattice)" opacity="0"><g mask="url(#madoKureYama)"><rect x="60" y="150" width="190" height="72" fill="#e6ae94"/></g></g>' +
+      '<g class="cs-madoakane" clip-path="url(#csLattice)" opacity="0"><g mask="url(#madoKureNiwa)"><rect x="60" y="180" width="190" height="42" fill="#e39456"/></g></g>' +
       '<path class="cs-kumori" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#6a727b" opacity="0"/>' +
       '<ellipse class="cs-glow" cx="262" cy="190" rx="150" ry="120" fill="url(#csGlow)"/><ellipse class="cs-glow" cx="538" cy="190" rx="150" ry="120" fill="url(#csGlow)"/>' +
       '<ellipse class="cs-glow" cx="400" cy="170" rx="70" ry="80" fill="url(#csGlow)" opacity=".7"/>' +
       '<g mask="url(#csHiMask)"><g class="cs-hi" filter="url(#csHiSoft)"></g></g>' + flame(262) + flame(538) +
       '<path class="cs-smoke" d="M400 302q-5-14 2-26q7-12-1-26q-7-14 3-30q6-10 2-22" fill="none" stroke="#e9e4da" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>';
     for (const gl of closeShrine.querySelectorAll('.cs-glow')) gl.style.mixBlendMode = 'screen';
+    for (const t of closeShrine.querySelectorAll('.cs-madokure, .cs-madoakane')) t.style.mixBlendMode = 'multiply';
     // over the night shade (see jibutsu().pool): a pool round each lamp, a fainter one on the 地蔵, the flames on top
     (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
       '<radialGradient id="csPool"><stop stop-color="#ffcf86" stop-opacity=".7"/><stop offset=".35" stop-color="#f0b468" stop-opacity=".28"/><stop offset="1" stop-color="#f0b468" stop-opacity="0"/></radialGradient>');
@@ -747,12 +766,20 @@
     if (y.glow) closeYukiPool.setAttribute('mask', scene === 'veranda' ? 'url(#csYukiGarden)' : `url(#csYukiNiwa-${scene})`);
     closeYukiPool.setAttribute('opacity', y.glow);
   }
+  function drawMadoKure(root, c, g) {
+    const k = madoKure(g);
+    for (const [cls, t] of [['madokure', k.yama], ['madoakane', k.niwa]]) {
+      const n = root.querySelector('.' + c + '-' + cls);
+      n.setAttribute('opacity', t.op); n.querySelector('rect').setAttribute('fill', t.color);
+    }
+  }
   function drawCloseShrine(on, g, cast, dark, prev) {
     if (!closeShrine) return;
     if (!on) { closeShrine.setAttribute('opacity', 0); if (closeShrinePool) closeShrinePool.setAttribute('opacity', 0); return; }
     const yk = yuki(g, prev);
     closeShrine.querySelector('.cs-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
     closeShrine.querySelector('.cs-kumori').setAttribute('opacity', madoKumori(g, yk));
+    drawMadoKure(closeShrine, 'cs', g);
     const hi = madoHi(g), hiEl = closeShrine.querySelector('.cs-hi');
     hiEl.innerHTML = hi.cells.map(c => '<path d="M' + c.map(p => p.join(' ')).join('L') + 'Z"/>').join('');
     hiEl.setAttribute('fill', hidamariIro(g).floor); hiEl.setAttribute('opacity', (.42 * hi.k).toFixed(3));
@@ -775,6 +802,7 @@
     const yk = yuki(g, prev);
     closeFire.querySelector('.cf-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
     closeFire.querySelector('.cf-kumori').setAttribute('opacity', madoKumori(g, yk));
+    drawMadoKure(closeFire, 'cf', g);
     const f = rohi(g, cast);
     closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * dark)).toFixed(3));
     if (closeFirePool) {
