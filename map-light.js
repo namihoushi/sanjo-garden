@@ -328,11 +328,14 @@
   // from about 8 and is dry by 12, the puddles linger and are gone by about 14; under cloud each takes some 4 hours
   // longer. No rings: the rain has stopped. path: how wet the earth still is; mizu: how much of the puddles is left.
   function amaato(g, prev) {
-    const none = { path: 0, mizu: 0 }, kind = g && g.weather.kind;
+    const none = { path: 0, mizu: 0, en: 0, ochi: 0 }, kind = g && g.weather.kind;
     if (!g || prev !== 'rain' || (kind !== 'clear' && kind !== 'cloudy')) return none;
     const h = g.minutes / 60, late = kind === 'cloudy' ? 4 : 0;
     const dry = (a, b) => clamp(1 - (h - a - late) / (b - a));
-    return { path: +dry(8, 12).toFixed(3), mizu: +dry(9, 14).toFixed(3) };
+    // 雨上がりの廊下 (Claude, 2026-12-28): the veranda dries on the same clock: the wet outer edge of the boards (濡れ縁,
+    // .cs-wet) is planed wood half under the eave and goes first, by about 10; the 雨落ち line of earth past it, where the
+    // eave's water stood all day, is the last bare ground to pale, by about 13 (the pits the drops dug stay with it).
+    return { path: +dry(8, 12).toFixed(3), mizu: +dry(9, 14).toFixed(3), en: +dry(7, 10).toFixed(3), ochi: +dry(8, 13).toFixed(3) };
   }
   function mizuwaRing([x, y, r], i) {
     return `<ellipse class="cs-mizuwa-ring" cx="${x}" cy="${y}" rx="${r}" ry="${(r * .3).toFixed(1)}" style="animation-delay:${((i * .53) % 1.9).toFixed(2)}s"/>`;
@@ -1008,8 +1011,10 @@
     closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull * (1 - yk.lying)).toFixed(3)); // never grey the snow
     closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.shiro).toFixed(3)); // under the night shade: see yuki shiro
     closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
-    closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
-    closeSun.querySelector('.cs-amaochi').setAttribute('opacity', (.35 * km.wet).toFixed(3)); // 雨落ち
+    // 雨上がり: the day after rain the boards' edge and the 雨落ち line stay dark a while and dry (amaato)
+    const at = amaato(g, prev), wet = Math.max(km.wet, at.en), ochi = Math.max(km.wet, at.ochi);
+    closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * wet).toFixed(3));
+    closeSun.querySelector('.cs-amaochi').setAttribute('opacity', (.35 * ochi).toFixed(3)); // 雨落ち
     // 入り日の庭 (Claude): the garden seen past the boards takes the same low-sun wash as the map (irihi), so a winter
     // 15:45 no longer shows a noon-green garden beside an apricot band; snow in it turns the faint rose it should
     const ir = irihi(g), ak = closeSun.querySelector('.cs-akane');
@@ -1022,7 +1027,7 @@
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || km.wet || yk.shiro || yk.boards || ir.op || ty.op ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || wet || ochi || yk.shiro || yk.boards || ir.op || ty.op ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
