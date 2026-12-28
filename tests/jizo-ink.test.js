@@ -98,3 +98,29 @@ for(let slot=2;slot<=240;slot++){
 assert.ok(remembered&&hung&&withRecentWall);
 assert.equal(remembered+withRecentWall,hung);
 console.log('recent memory '+remembered+'/239; wall with recent memory '+withRecentWall+'/239; wall without recent memory '+hung+'/239');
+
+ 
+// The final aesthetic decision is private, deterministic, and still exactly one completion.
+const finishKinds={ordinary:0,restraint:0,expression:0};
+for(let slot=2;slot<=240;slot++){
+  const h=run(slot,3), row=last(h), t=row.text;
+  const kind=t.includes('再添反倒多了')?'restraint':t.includes('端详地藏的神情')?'expression':'ordinary';
+  finishKinds[kind]++;
+  assert.ok(t.endsWith('收笔'));
+  assert.equal(row.done,true);
+  assert.deepEqual([...row.participants],[who]);
+  assert.equal(h.active[who],undefined);
+  assert.equal(h.counts.jizo,1);
+  assert.equal(h.traces.jizo,1);
+  assert.equal(h.objects.jizo.author,who);
+  assert.deepEqual(h.depth.items.painting,painting);
+  assert.equal(h.milestones.filter(e=>e.slot===slot).length,1);
+  assert.equal(JSON.stringify(h),JSON.stringify(run(slot,3)));
+  assert.equal(last(run(slot,3,painting,[row],'veranda')).text,'尊氏 · 收笔');
+  assert.equal(last(run(slot,3,painting,[row],'study','直义')).text,'直义 · 收笔');
+  const snapshot=JSON.stringify(h);
+  L.finish(h,who,{id:'jizo',scene:'study'},g,slot+1);
+  assert.equal(JSON.stringify(h),snapshot);
+}
+assert.ok(finishKinds.ordinary&&finishKinds.restraint&&finishKinds.expression);
+console.log('jizo finishing choices',finishKinds);

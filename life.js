@@ -260,6 +260,12 @@
       if(choice<.25)return '试了试较淡的墨色，再添上衣纹';
       if(choice<.50)return '顺着衣褶的走势添墨，特意留出几处纸白';
     }
+    // Finishing is also an aesthetic decision, not another project step.
+    if (n===3) {
+      const choice=random(slot,(h.seed||'')+'jizo-finish-detail');
+      if(choice<.25)return '将笔悬在纸上片刻，觉得再添反倒多了，便收笔';
+      if(choice<.50)return '稍稍推远画纸，端详地藏的神情，满意地收笔';
+    }
     return step;
   }
 
