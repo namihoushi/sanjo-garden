@@ -219,6 +219,33 @@
       {id:'plant-sketch-decline',text:'直义问兄长要不要看一张小图。尊氏说想再静坐片刻。直义便仍将纸收着。',participants:people.slice(),scene:'veranda'});
   }
 
+  // A real collected stone can become a small shared discovery. Keep its
+  // provenance and position; the optional slot records only this witnessed event.
+  function shareRoundStone(h,g,slot) {
+    const stone=h.depth?.items?.stone;
+    if(!stone||stone.author!=='尊氏'||stone.source!=='stream'||
+       !Number.isSafeInteger(stone.slot)||stone.slot<0||stone.slot>=slot||
+       stone.seenTogether!=null||h.invitation||
+       !['morning','noon','afternoon'].includes(g.period)||
+       h.recent.some(e=>e.slot===slot))return;
+    const b=h.actors?.['尊氏'],t=h.actors?.['直义'];
+    const at=a=>a?.status==='active'&&a.scene===stone.place&&a.since<=slot&&a.until>slot;
+    if(!at(b)||!at(t))return;
+    const veranda=stone.place==='veranda'&&!stone.position&&
+      ['clear','cloudy'].includes(g.weather?.kind)&&
+      ['rest','look','tea'].includes(b.id)&&['rest','look','tea'].includes(t.id);
+    const study=stone.place==='study'&&(!stone.position||stone.position==='paper')&&
+      Number.isSafeInteger(stone.firstUse)&&stone.firstUse<slot&&stone.firstUse>stone.slot&&
+      b.id==='jizo'&&['reading','sutra'].includes(t.id);
+    if(!veranda&&!study)return;
+    if(random(slot,(h.seed||'')+'round-stone-seen')>=.24)return;
+    stone.seenTogether=slot;
+    entry(h,g,slot,{id:'round-stone-seen',scene:stone.place,participants:people.slice(),
+      fact:'stone-seen',text:veranda?
+        '尊氏拿起先前拾来的圆石，请直义看它不甚圆的一边。直义转过石头看了看，笑说原来那一边才有趣。两人仍将石头搁回原处。':
+        '直义指着压卷的圆石，说这一面竟比另一面平些。尊氏凑近看了看，说捡来时倒没有留意。直义把石头仍放回卷角。'});
+  }
+
   // Reviewing a real private drawing is not a second drawing or shared knowledge.
   function reviewPlantSketch(h, who, actor, g, slot, n, sketch) {
     if (sketch || n!==2 || who!=='直义' || actor.id!=='flowers' ||
@@ -709,6 +736,7 @@
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         if(!state.story && !state.away?.bro && !state.away?.tada)sharePlantSketch(h,g,slot);
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
+        if(!state.story&&!state.away?.bro&&!state.away?.tada)shareRoundStone(h,g,slot);
         mischief(h,g,slot,!!state.away?.cat);
         hall(state,h,g,slot);
         practice(h,g,slot,state);
