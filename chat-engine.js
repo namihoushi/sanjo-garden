@@ -416,6 +416,18 @@
           ['うむ。お前もあの道が好きなのか。','嗯。你也喜欢那条路么？'],
           ['ええ。行きと帰りでは、また違う眺めがございます。','是啊。去时和归时，所见的景致也不同。'],
           ['では、今度は反対から歩いてみるか。','那下回我也从另一头走走看吧。']]}},
+      // A keepsake's actual shared inspection can become a spoken recollection.
+      // The object may have moved since; do not claim it is in view now.
+      {event:'round-stone-seen',scene:'study',sourceScenes:['veranda','study'],opener:'直義',
+        sharedSimulation:true,stoneMemory:true,daylight:true,fact:'stone-seen',
+        activities:{'尊氏':'jizo','直义':['reading','sutra']},lines:[
+        ['兄上、先日はあの石を二人で眺めましたね。','兄长，前些日子我们一道端详过那块石头呢。'],
+        ['うむ。丸い石にも、いろいろな面があるものじゃ。','嗯。圆石也有各式各样的面啊。'],
+        ['丸いと申しても、見る向きによるのでございますね。','说是圆的，也得看从哪个方向看呢。']],
+        alternate:{opener:'尊氏',lines:[
+          ['直義、あの石は二人で見ておるうちに面白くなったな。','直义，那块石头，两个人看着看着便有趣起来了呢。'],
+          ['ええ。一つの石にも、見るところは幾つもございますね。','是啊。一块石头也有好几处可看的呢。'],
+          ['ふふ。飽きぬものじゃ。','呵呵，倒不叫人腻烦。']]}},
       {event:'stream-listen',scene:'stream',opener:'直義',lines:[
         ['兄上、先日は葉がくるくると回っておりましたね。','兄长，前些日子那片叶子一直在打转呢。'],
         ['ああ。水が筆を持てば、あんな輪を描くかの。','是啊。若水也有笔，大概会画出那样的圈吧。'],
@@ -435,11 +447,18 @@
         ? [...c.life.milestones,...history] : history;
       const row = records.findLast(row=>{
         if(row?.id!==story.event || typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) return false;
-        if(strictShared && (row.source!=='simulation' || row.scene!==(story.sourceScene || story.scene) ||
+        if(strictShared && (row.source!=='simulation' || !(story.sourceScenes || [story.sourceScene || story.scene]).includes(row.scene) ||
           (story.fact && row.fact!==story.fact) ||
           !Array.isArray(row.participants) || row.participants.length!==2 ||
           !['尊氏','直义'].every(who=>row.participants.includes(who)))) return false;
         if(story.sharedSimulation && (!Number.isInteger(row.slot) || row.slot<0)) return false;
+        if(story.stoneMemory){
+          const stone=c.life?.depth?.items?.stone;
+          if(stone?.author!=='尊氏'||stone.source!=='stream'||
+            !Number.isSafeInteger(stone.slot)||stone.slot<0||stone.slot>=row.slot||
+            !Number.isSafeInteger(row.slot)||stone.seenTogether!==row.slot||
+            !Number.isSafeInteger(c.life.cursor)||row.slot>c.life.cursor) return false;
+        }
         const played = Date.parse(row.date), age = (today-played)/864e5;
         return age>=1 && age<=7 && new Date(played).toISOString().slice(0,10)===row.date &&
           (!seen || row.date>seen);
