@@ -225,7 +225,7 @@
     const stone=h.depth?.items?.stone;
     if(!stone||stone.author!=='尊氏'||stone.source!=='stream'||
        !Number.isSafeInteger(stone.slot)||stone.slot<0||stone.slot>=slot||
-       stone.seenTogether!=null||h.invitation||
+       h.invitation||
        !['morning','noon','afternoon'].includes(g.period)||
        h.recent.some(e=>e.slot===slot))return;
     const b=h.actors?.['尊氏'],t=h.actors?.['直义'];
@@ -238,6 +238,24 @@
       Number.isSafeInteger(stone.firstUse)&&stone.firstUse<slot&&stone.firstUse>stone.slot&&
       b.id==='jizo'&&['reading','sutra'].includes(t.id);
     if(!veranda&&!study)return;
+    // Recall only a witnessed encounter with this very stone. A missing or
+    // malformed old-save marker is not evidence of a shared memory.
+    if(stone.seenTogether!=null){
+      const seen=stone.seenTogether;
+      if(!Number.isSafeInteger(seen)||seen<=stone.slot||slot-seen<2*DAY/SLOT||
+         stone.recalledTogether!=null)return;
+      const witnessed=[...(h.milestones||[]),...h.recent].some(e=>
+        e.slot===seen&&e.source==='simulation'&&e.id==='round-stone-seen'&&
+        e.fact==='stone-seen'&&['veranda','study'].includes(e.scene)&&
+        e.participants?.length===2&&people.every(w=>e.participants.includes(w)));
+      if(!witnessed||random(slot,(h.seed||'')+'round-stone-recall')>=.12)return;
+      stone.recalledTogether=slot;
+      entry(h,g,slot,{id:'round-stone-recall',scene:stone.place,participants:people.slice(),
+        fact:'stone-recalled',text:veranda?
+          '尊氏看见圆石，笑说两人前些日子还一道端详过它。直义也记得，望了望那块石头，又继续歇息。':
+          '直义看见压卷的圆石，想起两人曾一道端详过它，便向兄长提起。尊氏笑着应了一声，两人又各自低头做事。'});
+      return;
+    }
     if(random(slot,(h.seed||'')+'round-stone-seen')>=.24)return;
     stone.seenTogether=slot;
     entry(h,g,slot,{id:'round-stone-seen',scene:stone.place,participants:people.slice(),
