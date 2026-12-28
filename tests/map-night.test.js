@@ -683,3 +683,15 @@ console.log(`map-night: ${checks} 项全部通过`);
   ok(MIZUWA.pines.puddles.every(([, , rx, ry]) => ry / rx <= .25) && MIZUWA.pines.puddles[0][2] > MIZUWA.pines.puddles[2][2], '水洼扁平，近大远小');
   ok(/kumori\(g\)\.wet \* \(1 - yuki\(g, prev\)\.lying\)/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'map-light.js'), 'utf8')), '只在下雨、且地上没有积雪时');
 }
+
+{ // 雨上がりの水溜まり (Claude, 2026-12-28): the day after rain the path and puddles dry through the day, no rings
+  const { amaato } = require('../map-light.js');
+  const G = (kind, h) => ({ weather: { kind }, minutes: h * 60, sun: { alt: 20 } });
+  ok(amaato(G('clear', 3), 'rain').mizu === 1 && amaato(G('clear', 3), 'rain').path === 1, '雨后凌晨：路湿、水洼还在');
+  ok(amaato(G('clear', 10), 'rain').path === .5 && amaato(G('clear', 10), 'rain').mizu > .5, '晴天：土路先干，水洼后干');
+  ok(amaato(G('clear', 14), 'rain').mizu === 0 && amaato(G('clear', 12), 'rain').path === 0, '晴天 12 时路干、14 时水洼干');
+  ok(amaato(G('cloudy', 14), 'rain').mizu > 0 && amaato(G('cloudy', 18), 'rain').mizu === 0, '阴天晚 4 小时才干');
+  for (const [k, p] of [['clear', 'clear'], ['cloudy', 'snow'], ['rain', 'rain'], ['snow', 'rain']])
+    ok(amaato(G(k, 6), p).mizu === 0 && amaato(G(k, 6), p).path === 0, `前日${p}、今日${k}：不算雨后`);
+  ok(/Math\.max\(nure, at\.mizu\)/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'map-light.js'), 'utf8')), '雨后只开水洼层，水轮层仍只看下雨');
+}
