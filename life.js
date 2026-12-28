@@ -310,6 +310,12 @@
       if(recent)
         return '想起不久前收笔的地藏画，换个姿态构思这一幅';
     }
+    // The outline is an aesthetic choice too, even with no audience.
+    if (n===1) {
+      const choice=random(slot,(h.seed||'')+'jizo-outline-detail');
+      if(choice<.25)return '先以淡墨定下身形，再画出轮廓';
+      if(choice<.50)return '将画纸略转半面，顺着手腕自然的方向画出轮廓';
+    }
     if (n===2) {
       const choice=random(slot,(h.seed||'')+'jizo-ink-detail');
       if(choice<.25)return '试了试较淡的墨色，再添上衣纹';
