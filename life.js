@@ -154,9 +154,19 @@
     fruit:['看山茶枝上的果实','记下果实的形态','再看果实与叶片','收起果期札记'],
     dormant:['看山茶枝叶','记下眼前枝叶的形态','再看看枝叶','收起本轮观察札记']
   };
-  function flowerLine(h, who, actor, g, n, fallback) {
+  // The last private observation need not settle a botanical question.
+  // Stage-specific choices leave the four-step project and its evidence intact.
+  const flowerClosing = {
+    shoot:'收起小芽札记；不急着给它定名',
+    leaf:'收起新叶札记；把尚不明白的叶脉留待日后再看',
+    flower:'收起花期札记；今日只想再欣赏片刻，不另作解释',
+    fruit:'收起果期札记；不凭今日的形态推断成熟的日子',
+    dormant:'收起枝叶札记；暂不推断何时会有新芽'
+  };
+  function flowerLine(h, who, actor, g, slot, n, fallback) {
     if (who !== '直义' || actor.scene !== 'veranda' || !Object.hasOwn(flowerSteps,actor.observed)) return fallback;
     const line = flowerSteps[actor.observed][n] || fallback;
+    if (n === 3 && random(slot,(h.seed || '')+'flower-closing') < .4) return flowerClosing[actor.observed];
     if (n !== 2) return line;
     const today = Date.parse(g.date);
     const prev = h.recent.findLast(row => row?.id === 'flowers' && row.participants?.includes(who) &&
@@ -341,7 +351,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
