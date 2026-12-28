@@ -357,6 +357,21 @@
     return step;
   }
 
+  // The stone must really have been used as a paperweight today.
+  // A fallen or displaced stone is not available, nor is an unknown legacy object.
+  function readingLine(h,who,actor,g,slot,n,step) {
+    if(who!=='直义'||actor.id!=='reading'||actor.scene!=='study'||n!==2)return step;
+    const stone=h.depth?.items?.stone, use=stone?.uses?.[who];
+    if(stone?.author!=='尊氏'||stone.source!=='stream'||stone.place!=='study'||
+       (stone.position!==undefined&&stone.position!=='paper')||
+       !Number.isSafeInteger(stone.slot)||stone.slot<0||
+       !Number.isSafeInteger(stone.firstUse)||stone.firstUse<=stone.slot||stone.firstUse>=slot||
+       stone.useDate!==g.date||use?.last!==g.date||!(use.count>0))return step;
+    return random(slot,(h.seed||'')+'reading-paperweight')<.5
+      ? '借案上圆石压住卷角，继续读下去'
+      : step;
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -364,7 +379,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : project.id === 'birds' ? birdLine(h,who,actor,slot,current.n,step) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : project.id === 'birds' ? birdLine(h,who,actor,slot,current.n,step) : project.id === 'reading' ? readingLine(h,who,actor,g,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
