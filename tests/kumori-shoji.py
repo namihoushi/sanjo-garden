@@ -13,6 +13,7 @@
 #   7. 廊下近景的灰幕（kumori）同样：雨天、阴天的清晨只变亮、傍晚只变暗。
 #   8. 夏至阴天廊下的日轮只透出淡淡一轮（2026-12-28 #435）。
 #   9. 炉端、小佛堂连子窗里的山：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动。
+#  10. 溪边、松径近景的地面、松和水：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动，远山和金霞不动。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -156,6 +157,32 @@ async def main():
                         os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-mado-{room}-{"dango" if dango else "emaki"}.png'))
                 check(drop['rain'] > drop['cloudy'] > .02 and abs(drop['clear']) < .003,
                       f'{style} {name}窗里的山变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}')
+            # 10. 溪边、松径：地面、松、水（.cs-dull-<room>，mask csKumoriNiwa-<room>）雨 .4、阴 .24，晴天、夜里 0；
+            #     下半幅（地面）变暗，雨比阴多；上方远山和金霞（x 300–460, y 0–90，避开前景松冠）不动
+            NIWA = '''(([ms, room]) => { garden = () => Env.at(ms); paint(); const cs = document.getElementById('closeSun'), e = cs && cs.querySelector('.cs-dull-' + room);
+              return { scene: document.querySelector('main > svg').dataset.scene, op: e && e.style.display !== 'none' ? +e.getAttribute('opacity') * +cs.getAttribute('opacity') : -1,
+                mask: e && e.getAttribute('mask') } })'''
+            GROUND = {'stream': (20, 250, 330, 340), 'pines': (0, 330, 800, 430)}  # 溪边左岸草地；松径前面的路和草地
+            for room, name in (('stream', '溪边'), ('pines', '松径')):
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                op = {k: await pg.evaluate(NIWA, [days[k] + 10.5 * 3600e3, room]) for k in ('rain', 'cloudy', 'clear')}
+                night = await pg.evaluate(NIWA, [days['rain'] + 22 * 3600e3, room])
+                check(all(v['scene'] == room for v in op.values()) and op['rain']['op'] == .4 and op['cloudy']['op'] == .24 and
+                      op['clear']['op'] == 0 and night['op'] == 0 and op['rain']['mask'] == f'url(#csKumoriNiwa-{room})',
+                      f'{style} {name}：雨 {op["rain"]["op"]} 阴 {op["cloudy"]["op"]} 晴 {op["clear"]["op"]} 雨夜 {night["op"]}')
+                drop, top = {}, {}
+                await pg.add_style_tag(content='#rain,#snow{visibility:hidden!important}')  # 雨丝每帧不同，量亮度时先藏起
+                for k in ('rain', 'cloudy', 'clear'):
+                    await pg.evaluate(NIWA, [days[k] + 10.5 * 3600e3, room]); await pg.wait_for_timeout(400)  # 换景后画面要稳定一下
+                    on, img = await luma(pg, GROUND[room]); ton, _ = await luma(pg, (300, 0, 460, 90))
+                    await pg.evaluate(f"document.querySelector('#closeSun .cs-dull-{room}').style.visibility='hidden'"); await pg.wait_for_timeout(100)
+                    off, _ = await luma(pg, GROUND[room]); toff, _ = await luma(pg, (300, 0, 460, 90))
+                    await pg.evaluate(f"document.querySelector('#closeSun .cs-dull-{room}').style.visibility=''")
+                    drop[k] = 1 - on / off; top[k] = 1 - ton / toff
+                    if k == 'rain' and OUT:
+                        os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-niwa-{room}-{"dango" if dango else "emaki"}.png'))
+                check(drop['rain'] > drop['cloudy'] > .03 and abs(drop['clear']) < .003 and max(abs(v) for v in top.values()) < .003,
+                      f'{style} {name}地面变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}；远山 {max(abs(v) for v in top.values()):.3f}')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')

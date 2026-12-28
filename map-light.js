@@ -282,6 +282,12 @@
   // the stones) takes the same low-sun wash as the map and the veranda garden (irihi). The stream itself only a third:
   // deep 群青 multiplied by the full orange would turn to mud, and water keeps more of the sky's own colour.
   const NIWA_WATER = .3;
+  // 曇り・雨の水辺・松径 (Claude, 2026-12-28): on a grey day the ground, the pines and the stones of the two outdoor
+  // close-ups were the same sunlit green as on a clear one. They now take the veranda garden's veil (kumori: .4 × dull,
+  // rain full, cloud .6, faded out between 4° and −2°, never over lying snow), like the lattice windows (madoKumori). The
+  // water takes it at .6: unlike the low sun's orange, a grey veil over 群青 just reads as water under a grey sky.
+  const KUMORI_WATER = .6;
+  function kumoriNiwa(g, yk) { return madoKumori(g, yk); }
   // 近景の松の雪 (Claude, 2026-12-17): the pines in front of the stream and on the path carry the same snow as the map's
   // (matsu: on a bit after the ground, off a bit sooner in sun), at the map's strength. Under the night shade like the art.
   const MATSU_YUKI = .92;
@@ -463,7 +469,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -834,6 +840,10 @@
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
         (a.water ? `<path fill="${mixHex('#000000', '#ffffff', NIWA_WATER)}" d="${a.water}"/>` : '') + '</g></mask>').join('') +
+      // 曇り・雨の水辺・松径: the same ground and pines, the water more than a third (it shows the grey sky, see kumoriNiwa)
+      Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csKumoriNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
+        `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
+        (a.water ? `<path fill="${mixHex('#000000', '#ffffff', KUMORI_WATER)}" d="${a.water}"/>` : '') + '</g></mask>').join('') +
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-kumori-paper" fill="#a3abb5" filter="url(#csEdge)"/>' +
@@ -849,6 +859,7 @@
       '<g class="cs-engawa cs-tooyama" mask="url(#csYama)" opacity="0"><rect x="0" y="40" width="800" height="260" fill="#e6ae94"/></g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-tooyama-${room}" mask="url(#csYama-${room})" opacity="0"><rect x="0" y="0" width="800" height="320" fill="#e6ae94"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
+      Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-dull-${room}" mask="url(#csKumoriNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#6a727b"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
       // 近景の松の雪: the map's pine caps (PINE_TOP, the crown's own highlight line) on the pines in front of the stream and
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
@@ -940,7 +951,9 @@
       closeSun.querySelector('.cs-yuki-' + room).setAttribute('opacity', yk);
       const mk = +(MATSU_YUKI * matsu(g, prev)).toFixed(3);
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk ? 1 : 0); return;
+      const dk = kumoriNiwa(g, yuki(g, prev));
+      closeSun.querySelector('.cs-dull-' + room).setAttribute('opacity', dk);
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
