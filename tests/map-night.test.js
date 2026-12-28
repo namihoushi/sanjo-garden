@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -658,6 +658,17 @@ console.log('月白・雪明かりは人に被らない（月白、雪光不叠�
   ok(/closeYukiPool\.innerHTML = '<g mask="url\(#ctHito\)"><rect [^']*fill="url\(#cyWash\)"\/><\/g>'/.test(src), '雪光层套 ctHito');
   ok(/<mask id="csTsukiNiwa-\$\{room\}"[\s\S]{0,200}a\.matsu\.map\(t => `<use href="#csMatsuK" transform="\$\{t\}"\/>`\)/.test(src), '溪边、松径的月白遮罩挖掉前景松（csMatsuK）');
   ok(/else if \(YAMA_ART\[scene\]\) closeMoonPool\.setAttribute\('mask', `url\(#csTsukiNiwa-\$\{scene\}\)`\)/.test(src), '溪边、松径用 csTsukiNiwa，廊下仍是 csGarden');
+}
+
+{ // 雨落ち (Claude, 2026-12-28): the drip line lies on the garden ground past the boards, never on them
+  const a = amaochi(), boards = (x, y) => y >= 310 && x <= 470 + (y - 310) * 70 / 130;
+  ok(a.pits.length > 20 && a.pits.every(([x, y]) => !boards(x, y)), '雨落ち的落水小坑都在地板之外');
+  ok(a.pits.every(([x, y]) => x >= AMAOCHI.front[0] && y <= 450), '雨落ち不进障子（x < 194）、不出画面');
+  const front = a.pits.filter(([, y]) => y === AMAOCHI.front[1]), side = a.pits.filter(([, y]) => y > AMAOCHI.front[1]);
+  ok(front.length && side.length && side.at(-1)[2] > front[0][2] * 2, '雨落ち斜边那一段离人近，小坑更大');
+  ok(/^M196 [\d.]+H[\d.]+L[\d.]+ [\d.]+L[\d.]+ [\d.]+L[\d.]+ [\d.]+H196Z$/.test(a.strip), '雨落ち湿土带是一条闭合的折线带');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'map-light.js'), 'utf8');
+  ok(/'<g class="cs-engawa cs-amaochi" mask="url\(#csGarden\)"/.test(src) && /\.cs-amaochi'\)\.setAttribute\('opacity', \(\.35 \* km\.wet\)/.test(src), '雨落ち用 csGarden 蒙版，只跟 kumori().wet（只在下雨）');
 }
 
 console.log(`map-night: ${checks} 项全部通过`);

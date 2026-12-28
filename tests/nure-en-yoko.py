@@ -42,7 +42,8 @@ async def run(b, dango, tag, when, rain):
     if dango: await ctx.add_init_script("localStorage.setItem('sanjo-dango','1')")
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.clock.install(time=when)
+    # 停住页面时钟：只在 run_for 里前进，截图之间不会有 tick 重画（以前偶尔两张图一样，误报 NG）
+    await pg.clock.install(time=when); await pg.clock.pause_at(when.replace(':00:00+', ':00:01+'))
     await pg.goto(URL); await pg.clock.run_for(2000)
     check(await pg.evaluate(ENTER, 'veranda') == 'veranda', f'{style}{tag} 进入廊下')
     await pg.clock.run_for(3000)
@@ -56,9 +57,10 @@ async def run(b, dango, tag, when, rain):
         await pg.evaluate(FREEZE)
         svg = pg.locator('main > svg')
         wet = Image.open(io.BytesIO(await svg.screenshot(animations='disabled'))).convert('RGB')
-        old = await pg.evaluate("()=>{const w=document.querySelector('#closeSun .cs-wet'),o=w.getAttribute('opacity');w.setAttribute('opacity',0);return o}")
+        # 用 style 隐藏（不是改 opacity 属性）：页面时钟仍在走，tick 会把 opacity 属性写回去
+        await pg.evaluate("()=>{document.querySelector('#closeSun .cs-wet').style.display='none'}")
         dry = Image.open(io.BytesIO(await svg.screenshot(animations='disabled'))).convert('RGB')
-        await pg.evaluate("(o)=>document.querySelector('#closeSun .cs-wet').setAttribute('opacity',o)", old)
+        await pg.evaluate("()=>{document.querySelector('#closeSun .cs-wet').style.display=''}")
         sx, sy = wet.size[0] / 800, wet.size[1] / 450
         side = mean_dark(dry, wet, sx, sy, (505, 405, 520, 430))
         edge = mean_dark(dry, wet, sx, sy, (200, 312, 400, 322))

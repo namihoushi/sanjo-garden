@@ -106,6 +106,27 @@
     const day = clamp((g.sun.alt + 2) / 6);
     return { dull: +((kind === 'rain' ? 1 : .6) * day).toFixed(3), wet: kind === 'rain' ? 1 : 0 };
   }
+  // 雨落ち (Claude, 2026-12-28): the eave reaches 0.6 m past the boards (ENGAWA.over), so in rain the water running off it
+  // falls in one line on the ground beyond the veranda — the line the 雨垂れ of ambient.js is heard on, and the one
+  // the brothers watch ("先ほどから同じ所に落ちておりますね"). A faint, soft dark strip of wet earth just past the outer edge
+  // (y 310) and down past the open, slanting side, with a row of small pits where the drops land, thicker toward the
+  // viewer. Garden ground only (csGarden): never on the boards, the shoji or the post. Rain only, day and night, like .cs-wet.
+  const AMAOCHI = { front: [196, 300, 494], side: [[494, 300], [584, 446]], w: [3, 9], pit: 11 };
+  function amaochi() {
+    const A = AMAOCHI, [x0, y, x1] = A.front, [[sx0, sy0], [sx1, sy1]] = A.side, [w0, w1] = A.w;
+    const len = Math.hypot(sx1 - sx0, sy1 - sy0), nx = (sy1 - sy0) / len, ny = -(sx1 - sx0) / len; // outward normal
+    const f = n => n.toFixed(1);
+    const strip = `M${x0} ${y - w0 / 2}H${sx0 + w0 / 2}L${f(sx1 + nx * w1 / 2)} ${f(sy1 + ny * w1 / 2)}` +
+      `L${f(sx1 - nx * w1 / 2)} ${f(sy1 - ny * w1 / 2)}L${sx0 - w0 / 2} ${y + w0 / 2}H${x0}Z`;
+    const pits = [];
+    for (let x = x0 + A.pit / 2; x < x1 - 4; x += A.pit) pits.push([+x.toFixed(1), y, 1.8, .6]);
+    const n = Math.floor(len / A.pit);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, k = 1 + 1.6 * t;
+      pits.push([+(sx0 + (sx1 - sx0) * t).toFixed(1), +(sy0 + (sy1 - sy0) * t).toFixed(1), +(1.8 * k).toFixed(2), +(.6 * k).toFixed(2)]);
+    }
+    return { strip, pits };
+  }
   // 曇り・雨の障子 (Claude, 2026-12-27): the closed shoji of the study and the bedroom on a grey day. Without the sun the
   // paper no longer glows warm; it turns a flat, cool grey-white and the room behind it dims a little, so a rainy morning
   // in the study is not the same picture as a clear one with the sun just off the paper (rain and snow are not drawn on
@@ -477,7 +498,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -881,6 +902,9 @@
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
       '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
       '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)" mask="url(#csYukiGarden)"/></g>' +
+      // 雨落ち: its own masked group, multiplied as a whole
+      (() => { const a = amaochi(); return '<g class="cs-engawa cs-amaochi" mask="url(#csGarden)" opacity="0" fill="#4f4a3c">' +
+        `<path d="${a.strip}" filter="url(#csBand)" opacity=".8"/>` + a.pits.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('') + '</g>'; })() +
       // 入り日の庭: its own masked group, multiplied as a whole (inside the group above a blend would only see the group)
       '<g class="cs-engawa cs-akane" mask="url(#csGarden)" opacity="0"><rect x="0" y="170" width="800" height="270" fill="#e39456"/></g>' +
       // 遠山の暮色: the two ranges of veranda.svg (the near one at half strength), less the gold 霞, garden, shoji, post and eave
@@ -910,6 +934,7 @@
     closeSun.querySelector('.cs-wet').style.mixBlendMode = 'multiply';
     closeSun.querySelector('.cs-yukiref').style.mixBlendMode = 'screen';
     closeSun.querySelector('.cs-akane').style.mixBlendMode = 'multiply';
+    closeSun.querySelector('.cs-amaochi').style.mixBlendMode = 'multiply';
     for (const t of closeSun.querySelectorAll('.cs-tooyama, [class*="cs-tooyama-"], [class*="cs-akane-"]')) t.style.mixBlendMode = 'multiply';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeSun{transition:opacity 2s}</style>');
   }
@@ -939,6 +964,7 @@
     closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.shiro).toFixed(3)); // under the night shade: see yuki shiro
     closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
     closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * km.wet).toFixed(3));
+    closeSun.querySelector('.cs-amaochi').setAttribute('opacity', (.35 * km.wet).toFixed(3)); // 雨落ち
     // 入り日の庭 (Claude): the garden seen past the boards takes the same low-sun wash as the map (irihi), so a winter
     // 15:45 no longer shows a noon-green garden beside an apricot band; snow in it turns the faint rose it should
     const ir = irihi(g), ak = closeSun.querySelector('.cs-akane');
