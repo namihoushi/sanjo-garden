@@ -9,6 +9,7 @@
 #   3. 溪边三块石头上不画水轮（石头区域像素与藏起水轮层时相同）；
 #   4. prefers-reduced-motion: reduce 时水轮不动画；
 #   5. 无页面报错。
+#   6. 雨上がり（2026-12-28 晚）：前日下雨、今天晴或阴时，松径的湿路和水洼留着，晴天约 12 时路干、14 时水洼干，阴天晚 4 小时；没有水轮。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
 from io import BytesIO
@@ -96,6 +97,20 @@ async def main():
                     diff = [bright(bx) for bx in stones]; water = bright((560, 250, 800, 440))
                     check(all(x == 0 for x in diff) and water > 200, f'{style} 溪边：石头上无水轮 {diff}；水面水轮像素 {water}')
                 await freeze.evaluate('e => e.remove()')
+                if room == 'pines':
+                    # 雨上がり：前日下雨、今天晴/阴——土路和水洼留着慢慢干，水轮不画
+                    ake = {k: await pg.evaluate(FIND, ['2027-01-05', k, 0]) for k in ('ameake', 'ameake-kumori')}
+                    MICHI = "+document.querySelector('#closeSun .cs-nure-michi').getAttribute('opacity')"
+                    async def at(k, h):
+                        s = await pg.evaluate(STATE, [ake[k] + h * 3600e3, room]); s['michi'] = await pg.evaluate(MICHI); return s
+                    c7, c11, c15, k15, k19 = await at('ameake', 7), await at('ameake', 11), await at('ameake', 15), await at('ameake-kumori', 15), await at('ameake-kumori', 19)
+                    check(c7['weather'] == 'clear' and c7['nure'] == 1 and c7['michi'] == .28 and c7['mizuwa'] == 0 and
+                          0 < c11['nure'] < 1 and c11['michi'] < .28 * c11['nure'] and c15['nure'] == 0 and
+                          k15['weather'] == 'cloudy' and k15['nure'] > 0 and k15['mizuwa'] == 0 and k19['nure'] == 0,
+                          f'{style} 松径雨后：晴 7时 {c7["nure"]}/{c7["michi"]} 11时 {c11["nure"]}/{c11["michi"]} 15时 {c15["nure"]}；阴 15时 {k15["nure"]} 19时 {k19["nure"]}；水轮 {c7["mizuwa"]}')
+                    if OUT:
+                        await pg.evaluate(STATE, [ake['ameake'] + 8 * 3600e3, room]); await pg.wait_for_timeout(1500)
+                        (await shot(pg)).save(os.path.join(OUT, f'amaato-pines-{"dango" if dango else "emaki"}.png'))
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
         # 4. reduced motion

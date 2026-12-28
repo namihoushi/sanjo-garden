@@ -31,6 +31,8 @@ FIND = '''([from, kind, hour]) => {
       : kind === 'full' ? w === 'clear' && g.lunar.day === 15
       : kind === 'frost' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'clear'
       : kind === 'yukiake' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'snow'
+      : kind === 'ameake' ? w === 'clear' && Env._internal.weather(t - 864e5).kind === 'rain'
+      : kind === 'ameake-kumori' ? w === 'cloudy' && Env._internal.weather(t - 864e5).kind === 'rain'
       : kind === 'new' ? w === 'clear' && Env.at(J(k, hour)).moon.illum < .04 : false;
     if (ok) return J(k, hour);
   }

@@ -323,6 +323,17 @@
     pines: { path: 'M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z',
       puddles: [[288, 392, 30, 7], [520, 334, 22, 5], [706, 326, 18, 4]] }
   };
+  // 雨上がりの水溜まり (Claude, 2026-12-28): the day after rain (clear or cloudy, no snow) the pine path does not dry at
+  // midnight. From the small hours it is still dark and its three puddles still show the sky; in sun the earth pales
+  // from about 8 and is dry by 12, the puddles linger and are gone by about 14; under cloud each takes some 4 hours
+  // longer. No rings: the rain has stopped. path: how wet the earth still is; mizu: how much of the puddles is left.
+  function amaato(g, prev) {
+    const none = { path: 0, mizu: 0 }, kind = g && g.weather.kind;
+    if (!g || prev !== 'rain' || (kind !== 'clear' && kind !== 'cloudy')) return none;
+    const h = g.minutes / 60, late = kind === 'cloudy' ? 4 : 0;
+    const dry = (a, b) => clamp(1 - (h - a - late) / (b - a));
+    return { path: +dry(8, 12).toFixed(3), mizu: +dry(9, 14).toFixed(3) };
+  }
   function mizuwaRing([x, y, r], i) {
     return `<ellipse class="cs-mizuwa-ring" cx="${x}" cy="${y}" rx="${r}" ry="${(r * .3).toFixed(1)}" style="animation-delay:${((i * .53) % 1.9).toFixed(2)}s"/>`;
   }
@@ -515,7 +526,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -936,7 +947,7 @@
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-akane-${room}" mask="url(#csNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#e39456"/></g>`).join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-dull-${room}" mask="url(#csKumoriNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#6a727b"/></g>`).join('') +
       // 雨の水輪・濡れ道 (MIZUWA): the wet path, then the puddles, then the rings, all in the art's own units
-      '<g class="cs-pines cs-nure-pines" opacity="0"><rect x="0" y="250" width="800" height="200" fill="#5e5242" opacity=".28" mask="url(#csNureMichi)"/>' +
+      '<g class="cs-pines cs-nure-pines" opacity="0"><rect class="cs-nure-michi" x="0" y="250" width="800" height="200" fill="#5e5242" opacity=".28" mask="url(#csNureMichi)"/>' +
         '<g transform="translate(0 -10)">' + MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#8f9ca4" stroke="#4e4638" stroke-width="1"/>`).join('') + '</g></g>' +
       '<g class="cs-stream cs-mizuwa-stream" opacity="0" mask="url(#csMizuwa-stream)"><g transform="translate(0 -10)" fill="none" stroke="#e6eef0" stroke-width="1.4">' +
         MIZUWA.stream.rings.map(mizuwaRing).join('') + '</g></g>' +
@@ -1044,8 +1055,16 @@
       // 雨の水輪・濡れ道: rain only, never over lying snow (the rings and puddles would sit on white)
       const nure = +(kumori(g).wet * (1 - yuki(g, prev).lying)).toFixed(3);
       closeSun.querySelector('.cs-mizuwa-' + room).setAttribute('opacity', (.7 * nure).toFixed(3));
-      const nm = closeSun.querySelector('.cs-nure-' + room); if (nm) nm.setAttribute('opacity', nure);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure ? 1 : 0); return;
+      // 雨上がり: after a rainy day the path stays wet and its puddles stay (no rings), drying through the day
+      const nm = closeSun.querySelector('.cs-nure-' + room), at = amaato(g, prev);
+      const mizu = nm ? Math.max(nure, at.mizu) : 0;
+      if (nm) {
+        nm.setAttribute('opacity', mizu);
+        nm.querySelector('.cs-nure-michi').setAttribute('opacity', (.28 * (nure ? 1 : mizu ? at.path / mizu : 0)).toFixed(3));
+        // the puddles show the sky above them: grey in rain or under cloud, a pale clear blue once it has cleared
+        for (const e of nm.querySelectorAll('ellipse')) e.setAttribute('fill', g.weather.kind === 'clear' ? '#aac4cf' : '#8f9ca4');
+      }
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
