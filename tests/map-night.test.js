@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -232,6 +232,20 @@ console.log('曇り・雨の廊下（廊下近景：阴天、雨天的院子灰�
     if (r.dull || r.wet) assert.ok(engawaSun(g).k === 0 && teriKaeshi(g).glare === 0);
   }
   ok(true, '全年 × 7／12／17 时 × 四种天气：取值在范围内，灰幕和晴天光影不同时出现');
+}
+
+console.log('曇り・雨の窓景（炉端、小佛堂连子窗里的山：和廊下院子同样的灰幕）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const noon = JST(2027, 1, 12, 10, 30), night = JST(2027, 1, 12, 22);
+  ok(madoKumori(w(noon, 'rain')) === .4 && madoKumori(w(noon, 'cloudy')) === .24, '白天：雨 .4，阴 .24（= .4 × kumori().dull，和廊下 .cs-dull 一样）');
+  ok(['clear', 'snow'].every(k => madoKumori(w(noon, k)) === 0) && madoKumori(w(night, 'rain')) === 0, '晴天、雪天、夜里为 0');
+  ok(madoKumori(w(noon, 'cloudy'), { lying: 1 }) === 0 && madoKumori(w(noon, 'rain'), { lying: .5 }) === .2, '积雪的白不压灰（× (1 − lying)）');
+  for (let d = 0; d < 365; d += 5) for (const h of [7, 12, 17]) for (const k of ['clear', 'cloudy', 'rain', 'snow']) {
+    const g = w(JST(2026, 1, 1, h) + d * 864e5, k);
+    assert.equal(madoKumori(g), +(.4 * kumori(g).dull).toFixed(3));
+  }
+  ok(true, '全年 × 7／12／17 时 × 四种天气：和廊下灰幕同步');
 }
 
 console.log('曇り・雨の障子（书斋、寝所近景：阴雨雪天白天障子发灰、房间略暗）');
