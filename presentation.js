@@ -1256,7 +1256,15 @@
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!artwork[p.id]?.[p.pose]?.expression)&&
       window.SanjoCompanionship.gardenPeerLook(s,light,cast.people,simMs());
-    const sleeveCare=scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
+    const teaSleeve=scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!smileBeat&&!pawBeat&&
+      !shootWatch&&!sketchView&&!voice&&!talker()&&!soloCat&&!sharedCat&&!gardenNod&&!peerLook&&!greeting&&
+      !isBrowsing()&&!document.hidden&&!reduced.matches&&SanjoLife.visible(s)&&
+      !window.SanjoMetaPlaying?.()&&!window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+      cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
+        rigs[p.id]?.last?.scene==='veranda'&&rigs[p.id].last.visible&&rigs[p.id].last.x===p.x&&
+        rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')&&
+      window.SanjoCompanionship.teaRestSleeve(s,light,cast.people,simMs());
+    const sleeveCare=teaSleeve||scene==='veranda'&&calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&
       !sketchView&&!voice&&!isBrowsing()&&!reduced.matches&&!greeting&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
@@ -1333,6 +1341,7 @@
       // Return to a relaxed gaze with a smile, using the existing expression in
       // both styles; the cat and the other person continue their own activity.
       if(p.id===stretchSmile){p.amused=true;p.catWatch=false;}
+      if(teaSleeve===p.id&&(help||p.catWatch||p.peerLook||p.amused||p.peek||p.bow||p.gassho||p.pose!=='sit'))p.sleeveCare=false;
       if(hearthCuff===p.id&&!p.catWatch&&!p.peerLook&&!p.peek&&!p.bow&&!p.gassho)p.sleeveCare=true;
       p.studyCatSide=studyLook&&p.catWatch?Math.sign(cat.x-p.x):0;
       if(soloCat?.observer===p.id&&p.catWatch)p.toward=1;
