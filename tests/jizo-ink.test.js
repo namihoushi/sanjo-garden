@@ -124,3 +124,31 @@ for(let slot=2;slot<=240;slot++){
 }
 assert.ok(finishKinds.ordinary&&finishKinds.restraint&&finishKinds.expression);
 console.log('jizo finishing choices',finishKinds);
+
+ 
+// Independent outline choices do not finish, share or replace a painting.
+const outlines={ordinary:0,pale:0,turn:0};
+for(let slot=2;slot<=240;slot++){
+  const h=run(slot,1), t=last(h).text;
+  const kind=t==='尊氏 · 先以淡墨定下身形，再画出轮廓'?'pale':
+    t==='尊氏 · 将画纸略转半面，顺着手腕自然的方向画出轮廓'?'turn':'ordinary';
+  outlines[kind]++;
+  if(kind==='ordinary')assert.equal(t,'尊氏 · 画出轮廓');
+  assert.equal(last(h).done,false);
+  assert.deepEqual([...last(h).participants],[who]);
+  assert.equal(h.active[who].n,2);
+  assert.equal(h.counts.jizo,1);
+  assert.equal(h.traces.jizo,undefined);
+  assert.equal(h.objects.jizo,undefined);
+  assert.equal(h.milestones.length,1);
+  assert.deepEqual(h.depth.items.painting,painting);
+  assert.equal(JSON.stringify(h),JSON.stringify(run(slot,1)));
+  assert.equal(last(run(slot,1,null,[])).text,t);
+  assert.equal(last(run(slot,1,painting,[row],'veranda')).text,'尊氏 · 画出轮廓');
+  assert.equal(last(run(slot,1,painting,[row],'study','直义')).text,'直义 · 画出轮廓');
+  const snapshot=JSON.stringify(h);
+  L.finish(h,who,{id:'jizo',scene:'study'},g,slot+1);
+  assert.equal(JSON.stringify(h),snapshot);
+}
+assert.ok(outlines.ordinary&&outlines.pale&&outlines.turn);
+console.log('jizo outline choices',outlines);
