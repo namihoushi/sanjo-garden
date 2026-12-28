@@ -11,6 +11,8 @@
 #   5. 无页面报错；
 #   6. 雨天清晨房间只变亮、傍晚只变暗（灰幕 4°→−2° 淡出交给夜色；旧的 10°→−2° 淡出让日落前的房间先亮起来）；
 #   7. 廊下近景的灰幕（kumori）同样：雨天、阴天的清晨只变亮、傍晚只变暗。
+#   8. 夏至阴天廊下的日轮只透出淡淡一轮（2026-12-28 #435）。
+#   9. 炉端、小佛堂连子窗里的山：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -131,6 +133,29 @@ async def main():
                 seq.append((await luma(pg, (600, 0, 800, 150)))[0])
             rise = max(seq) - seq[0]
             check(rise <= 4.0, f'{style} 夏日阴天 15:00→18:00 廊下右上（日轮所在）：不明显变亮（最多 +{rise:.1f}）')
+            # 9. 炉端、小佛堂的连子窗：雨天、阴天白天，格子之间的山（.cf-kumori / .cs-kumori）和廊下院子一样压一层灰
+            #    （.4 × kumori().dull：雨 .4、阴 .24），晴天、夜里为 0；窗里山的亮度比把这层隐藏后的同一画面低，雨比阴多
+            MADO = '''(([ms, sel]) => { garden = () => Env.at(ms); paint(); const e = document.querySelector(sel);
+              return { scene: document.querySelector('main > svg').dataset.scene, op: e ? +e.getAttribute('opacity') : -1 } })'''
+            for room, name, sel in (('robata', '炉端', '#closeFire .cf-kumori'), ('shrine', '小佛堂', '#closeShrine .cs-kumori')):
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                op = {k: await pg.evaluate(MADO, [days[k] + 10.5 * 3600e3, sel]) for k in ('rain', 'cloudy', 'clear')}
+                night = await pg.evaluate(MADO, [days['rain'] + 22 * 3600e3, sel])
+                check(all(v['scene'] == room for v in op.values()) and op['rain']['op'] == .4 and op['cloudy']['op'] == .24 and
+                      op['clear']['op'] == 0 and night['op'] == 0,
+                      f'{style} {name}窗景：雨 {op["rain"]["op"]} 阴 {op["cloudy"]["op"]} 晴 {op["clear"]["op"]} 雨夜 {night["op"]}')
+                drop = {}
+                for k in ('rain', 'cloudy', 'clear'):
+                    await pg.evaluate(MADO, [days[k] + 10.5 * 3600e3, sel])
+                    on, img = await luma(pg, (66, 172, 238, 208))
+                    await pg.evaluate(f"document.querySelector('{sel}').style.visibility='hidden'")
+                    off, _ = await luma(pg, (66, 172, 238, 208))
+                    await pg.evaluate(f"document.querySelector('{sel}').style.visibility=''")
+                    drop[k] = 1 - on / off
+                    if k == 'rain' and OUT:
+                        os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-mado-{room}-{"dango" if dango else "emaki"}.png'))
+                check(drop['rain'] > drop['cloudy'] > .02 and abs(drop['clear']) < .003,
+                      f'{style} {name}窗里的山变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')

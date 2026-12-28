@@ -114,6 +114,13 @@
   // dark of night takes over (lamps light only below −2°, so they are never greyed). A slower fade (the old 10°→−2°)
   // lifted the grey faster than the daylight left: a rainy room grew brighter for half an hour before sunset (and dipped
   // after sunrise); tests/kumori-shoji.py checks the room only darkens towards evening.
+  // 曇り・雨の窓景 (Claude, 2026-12-28): the 炉端 and 小佛堂 lattice windows showed the same bright green hills on a grey
+  // day as on a clear one (only the sky behind them greyed). The hills between the bars now take the veranda garden's veil
+  // at the same strength and timing (.4 × kumori().dull: rain full, cloud .6, faded out between 4° and −2°), never over
+  // lying snow (its white is the yuki layer just under this one).
+  function madoKumori(g, yk) {
+    return +(.4 * kumori(g).dull * (1 - (yk ? yk.lying : 0))).toFixed(3);
+  }
   function kumoriShoji(g) {
     const kind = g && g.weather.kind, w = { cloudy: .6, rain: 1, snow: .5 }[kind];
     if (!w) return 0;
@@ -456,7 +463,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -617,6 +624,8 @@
       '<path d="M400 0V306" stroke-width="7"/><path d="M369 308h62v6h-3q-2 30-28 34q-26-4-28-34h-3Z"/></g></mask>' +
       '<radialGradient id="cfGlow"><stop stop-color="#f2b067" stop-opacity=".55"/><stop offset=".45" stop-color="#e8a060" stop-opacity=".22"/><stop offset="1" stop-color="#e8a060" stop-opacity="0"/></radialGradient>');
     closeFire.innerHTML = '<path class="cf-yuki" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      // 曇り・雨の窓景 (Claude, 2026-12-28): the hills seen through the bars take the veranda garden's grey veil (kumori)
+      '<path class="cf-kumori" clip-path="url(#cfLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#6a727b" opacity="0"/>' +
       '<ellipse class="cf-glow" cx="400" cy="352" rx="300" ry="150" fill="url(#cfGlow)"/>' +
       '<path class="cf-ash" d="M306 350H494L507 390H293Z" fill="#aaa396"/><path class="cf-ash" d="M330 380q70-14 140 0q-70 10-140 0Z" fill="#c2bcae" opacity=".6"/>' +
       '<g mask="url(#cfHiMask)"><g class="cf-hi" filter="url(#cfHiSoft)"></g></g>' +
@@ -663,6 +672,7 @@
       '<radialGradient id="csGlow"><stop stop-color="#f6c47a" stop-opacity=".75"/><stop offset=".4" stop-color="#eab06a" stop-opacity=".3"/><stop offset="1" stop-color="#eab06a" stop-opacity="0"/></radialGradient>');
     const flame = x => '<g class="cs-flame"><path d="M' + (x - 3) + ' 183q-1-8 3-14q4 6 3 14Z" fill="#f2a64e"/><path d="M' + (x - 1.4) + ' 183q0-4 1.4-7q1.6 3 1.4 7Z" fill="#fde7a8"/></g>';
     closeShrine.innerHTML = '<path class="cs-yuki" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#f1f3f5"/>' +
+      '<path class="cs-kumori" clip-path="url(#csLattice)" d="M60 176Q110 156 160 168T250 158V222H60Z" fill="#6a727b" opacity="0"/>' +
       '<ellipse class="cs-glow" cx="262" cy="190" rx="150" ry="120" fill="url(#csGlow)"/><ellipse class="cs-glow" cx="538" cy="190" rx="150" ry="120" fill="url(#csGlow)"/>' +
       '<ellipse class="cs-glow" cx="400" cy="170" rx="70" ry="80" fill="url(#csGlow)" opacity=".7"/>' +
       '<g mask="url(#csHiMask)"><g class="cs-hi" filter="url(#csHiSoft)"></g></g>' + flame(262) + flame(538) +
@@ -736,6 +746,7 @@
     if (!on) { closeShrine.setAttribute('opacity', 0); if (closeShrinePool) closeShrinePool.setAttribute('opacity', 0); return; }
     const yk = yuki(g, prev);
     closeShrine.querySelector('.cs-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
+    closeShrine.querySelector('.cs-kumori').setAttribute('opacity', madoKumori(g, yk));
     const hi = madoHi(g), hiEl = closeShrine.querySelector('.cs-hi');
     hiEl.innerHTML = hi.cells.map(c => '<path d="M' + c.map(p => p.join(' ')).join('L') + 'Z"/>').join('');
     hiEl.setAttribute('fill', hidamariIro(g).floor); hiEl.setAttribute('opacity', (.42 * hi.k).toFixed(3));
@@ -757,6 +768,7 @@
     // the hills seen through the 連子窓 whiten with the same lying snow as the map (yuki), dimmed after dark
     const yk = yuki(g, prev);
     closeFire.querySelector('.cf-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
+    closeFire.querySelector('.cf-kumori').setAttribute('opacity', madoKumori(g, yk));
     const f = rohi(g, cast);
     closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * dark)).toFixed(3));
     if (closeFirePool) {
