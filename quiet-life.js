@@ -481,7 +481,11 @@
     const first=cycle%2===0?'tada':'bro',other=first==='bro'?'tada':'bro';
     const cue={};
     if(phase>=8&&phase<13)cue[first]=first==='bro'?1:-1;
-    if(cycle%4!==0&&phase>=12&&phase<17)cue[other]=other==='bro'?1:-1;
+    // Some replies come after the first glance has already ended. Let the
+    // other person look up in their own time, without prolonging either gaze.
+    const delayed=cycle%8===3||cycle%8===6;
+    const replyStart=delayed?15:12;
+    if(cycle%4!==0&&phase>=replyStart&&phase<replyStart+5)cue[other]=other==='bro'?1:-1;
     return Object.keys(cue).length?cue:null;
   }
 
