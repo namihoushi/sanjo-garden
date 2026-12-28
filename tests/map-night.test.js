@@ -2,7 +2,7 @@
 // 山居图的夜：月明かり、灯的作息（常灯明）、星。只测 map-light.js 的纯函数；画面另用 Playwright 截图看过。
 const assert = require('node:assert/strict');
 const Env = require('../env.js');
-const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
+const { NIWA_WATER, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, frost, frostSeason, tsukishiro, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP } = require('../map-light.js');
 const JST = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h - 9, mi);
 const clear = ms => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind: 'clear' } }; };
 let checks = 0;
@@ -246,6 +246,16 @@ console.log('曇り・雨の窓景（炉端、小佛堂连子窗里的山：和�
     assert.equal(madoKumori(g), +(.4 * kumori(g).dull).toFixed(3));
   }
   ok(true, '全年 × 7／12／17 时 × 四种天气：和廊下灰幕同步');
+}
+
+console.log('曇り・雨の水辺・松径（溪边、松径近景：阴雨天白天地面、松、水压同一层灰）');
+{
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const noon = JST(2027, 1, 12, 10, 30), night = JST(2027, 1, 12, 22);
+  ok(kumoriNiwa(w(noon, 'rain')) === .4 && kumoriNiwa(w(noon, 'cloudy')) === .24, '白天：雨 .4，阴 .24（和廊下院子、窗景同强度）');
+  ok(['clear', 'snow', 'yukiake'].every(k => kumoriNiwa(w(noon, k)) === 0) && kumoriNiwa(w(night, 'rain')) === 0, '晴天、雪天、夜里为 0');
+  ok(kumoriNiwa(w(noon, 'rain'), { lying: 1 }) === 0, '积雪的白不压灰');
+  ok(KUMORI_WATER > NIWA_WATER && KUMORI_WATER <= 1, `水面压灰比入り日多（${KUMORI_WATER} > ${NIWA_WATER}）：灰天下的水本就是灰的`);
 }
 
 console.log('曇り・雨の障子（书斋、寝所近景：阴雨雪天白天障子发灰、房间略暗）');
