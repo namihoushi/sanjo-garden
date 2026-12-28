@@ -117,6 +117,20 @@ async def main():
                         seq.append((await luma(pg, (0, 0, 800, 450)))[0])
                     worst = max(-sign * (a - b) for a, b in zip(seq[1:], seq))
                     check(worst <= .6, f'{style} 廊下{"雨天" if k == "rain" else "阴天"}{part}：亮度单调（逆向最大 {worst:.1f}；{seq[0]:.0f}→{max(seq) if sign < 0 else min(seq):.0f}→{seq[-1]:.0f}）')
+            # 8. 夏至前后阴天的廊下：日轮只透出淡淡一轮（.35，和山居图一致），傍晚不会因为太阳落进画面而变亮
+            #    （原来阴天 #sun 不透明度 1，17 点后整轮奶油色太阳出现在右上角，院子那块亮了约 8）
+            summer = {k: await pg.evaluate(FIND, ['2027-06-15', k, 0]) for k in ('clear', 'cloudy')}
+            SUNOP = '''(ms) => { garden = () => Env.at(ms); paint(); const s = document.querySelector('main > svg #sun');
+              return +(s.getAttribute('opacity') ?? 1); }'''
+            op = {k: await pg.evaluate(SUNOP, d + 17.5 * 3600e3) for k, d in summer.items()}
+            check(op['clear'] == 1 and 0 < op['cloudy'] <= .4, f'{style} 夏日 17:30 廊下日轮：晴 {op["clear"]} 阴 {op["cloudy"]}')
+            seq = []
+            for m in range(15 * 60, 18 * 60 + 1, 15):
+                ms = summer['cloudy'] + m * 60e3
+                await pg.evaluate(SET, ms); await pg.wait_for_timeout(60); await pg.evaluate(SET, ms)
+                seq.append((await luma(pg, (600, 0, 800, 150)))[0])
+            rise = max(seq) - seq[0]
+            check(rise <= 4.0, f'{style} 夏日阴天 15:00→18:00 廊下右上（日轮所在）：不明显变亮（最多 +{rise:.1f}）')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')
