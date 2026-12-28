@@ -159,6 +159,14 @@
           choices.includes(cat.scene) && r('cat-watch-after-visit') < .50) {
         scene = cat.scene;
       }
+      // After playing, an independently chosen nap can start right here.
+      // Preserve the normal nap accounting and do not invent a visit.
+      if (!catAway && !wet && !h.invitation && cat.scene === 'veranda' &&
+          cat.action === 'pounce' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'sleep' &&
+          r('cat-rest-after-play') < .50) {
+        scene = 'veranda';
+      }
       // Watching can turn into a nap in the same place. Keep the cat's
       // independent sleep choice and ordinary nap accounting; no person
       // needs to be nearby, and a wet veranda must not be preferred.
