@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const D=require('../life-depth.js'), Q=require('../quiet-life.js');
 const slot=2000000, day=20833, g={period:'noon',date:'2026-12-26',weather:{kind:'clear'}};
 const make=(who='尊氏')=>({seed:'test',garden:{cat:{scene:'veranda',action:'near',changed:slot-2}},actors:{[who]:{scene:'veranda',id:'rest',status:'active',intent:'rest',since:slot-4,until:slot+3}},quiet:{cat:{id:who==='尊氏'?'bro':'tada',scene:'veranda',changed:slot-2},seats:{},visits:{},papers:{}},recent:[],active:{}});
-const roll=(n,key)=>key.endsWith('cat-placestudy')?.9:key.endsWith('cat-act')?.3:key.endsWith('cat-watch-after-stretch')?.9:.1;
+const roll=(n,key)=>key.endsWith('cat-placestudy')?.9:key.endsWith('cat-act')?.3:key.endsWith('cat-watch-after-stretch')?.9:key.endsWith('cat-watch-after-visit')?.9:.1;
 const tick=(h,n=slot,wet=false,away=false,r=roll)=>D.daylight(h,g,n,day,wet,r,()=>{throw Error('unexpected diary entry');},away);
 for(const who of ['尊氏','直义']){
  const h=make(who), original=JSON.stringify(h.actors);
