@@ -175,7 +175,12 @@
       if(!['study','veranda'].includes(scene)||h.invitation||token%3===0)return 0;
       const phase=(second%67+token%23+13)%67;
       const start=scene==='veranda'?54:46;
-      return phase>=start&&phase<start+3?(token%2===0?-1:1):0;
+      const side=token%2===0?-1:1;
+      if(phase>=start&&phase<start+3)return side;
+      // A nearby veranda cat may briefly attend in the other direction after
+      // three quiet seconds. No sound, human response or intention is inferred.
+      if(scene==='veranda'&&token%4===1&&phase>=60&&phase<63)return -side;
+      return 0;
     }
     if(cat.action!=='watch')return 0;
     const phase=(second%79+token%79)%79;

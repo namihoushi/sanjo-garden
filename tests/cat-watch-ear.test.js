@@ -51,7 +51,10 @@ for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;tok
   for(let second=0;second<67;second++){
     const phase=(second+token%23+13)%67;
     const start=scene==='veranda'?54:46;
-    const expected=['study','veranda'].includes(scene)&&token%3!==0&&phase>=start&&phase<start+3?(token%2===0?-1:1):0;
+    const side=token%2===0?-1:1;
+    const eligible=['study','veranda'].includes(scene)&&token%3!==0;
+    const expected=!eligible?0:phase>=start&&phase<start+3?side:
+      scene==='veranda'&&token%4===1&&phase>=60&&phase<63?-side:0;
     const ear=Q.catWatchEar(h,cat,scene,124,second);
     assert.equal(ear,expected);
     assert.equal(Q.catWatchEar(h,cat,scene,124,second+67),ear);
@@ -61,12 +64,16 @@ for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;tok
     assert.equal(svg.includes('L8 -42'),ear===1);
     if(ear){count++;assert.ok(phase<21||phase>=29);}
   }
-  assert.equal(count,['study','veranda'].includes(scene)&&token%3!==0?3:0);
+  assert.equal(count,['study','veranda'].includes(scene)&&token%3!==0?
+    scene==='veranda'&&token%4===1?6:3:0);
   assert.equal(JSON.stringify({h,cat}),before);
-  const sec=(54-token%23-13+67)%67;
+  // The return turn obeys the same stale/offstage/changed-activity guards.
+  for(const phase of [54,60]){
+  const sec=(phase-token%23-13+67)%67;
   for(const change of [(h,c)=>h.cursor=123,(h,c)=>delete h.garden.cat.changed,(h,c)=>h.garden.cat.changed=125,(h,c)=>h.garden.cat.scene='study-other',(h,c)=>c.visible=false,(h,c)=>c.action='paw',(h,c)=>h.garden.cat.action='stretch']){
     const v=JSON.parse(before);change(v.h,v.cat);
     assert.equal(Q.catWatchEar(v.h,v.cat,scene,124,sec),0);
+  }
   }
 }
 const p=read('presentation.js'),fig=read('figures.js');
