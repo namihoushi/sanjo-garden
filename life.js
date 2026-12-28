@@ -344,6 +344,19 @@
       : '把今日与前次的水位札记并列，记下两次所见的差别，暂不推断何时改变';
   }
 
+  // An empty or inactive nesting episode need not make watching a failed task.
+  // Use the actor's captured stage, not a new claim that no birds exist.
+  function birdLine(h,who,actor,slot,n,step) {
+    if(who!=='尊氏'||actor.id!=='birds'||actor.scene!=='veranda'||
+       !['away','empty'].includes(actor.observed))return step;
+    if(n===0)return '在廊下留意松枝间的动静';
+    if(n===1)return '静坐片刻，看看松枝间是否有动静';
+    if(n===2)return random(slot,(h.seed || '')+'bird-quiet-watch')<.5
+      ? '望着松枝在风里轻摇，觉得这样坐一会儿也好'
+      : '在廊下安静坐了一会儿，便结束这一轮观鸟';
+    return step;
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -351,7 +364,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : project.id === 'birds' ? birdLine(h,who,actor,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
