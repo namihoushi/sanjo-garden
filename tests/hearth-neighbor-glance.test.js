@@ -17,6 +17,24 @@ for(let second=90000;second<95400;second++){
   assert.deepEqual(Q.hearthPeerGlance([tada,bro],second),cue);
 }
 assert.ok(b&&t&&both&&solo&&quiet>5000);
+// The delayed reply is separated by two neutral seconds, and can belong to either brother.
+let delayedBro=0,delayedTada=0;
+for(let sec=0;sec<5400;sec++){
+  const clock=sec+Math.floor(sec/900)%29,cycle=Math.floor(clock/113),phase=clock%113;
+  if(cycle%3!==0||![3,6].includes(cycle%8))continue;
+  const first=cycle%2===0?'tada':'bro',other=first==='bro'?'tada':'bro';
+  const cue=Q.hearthPeerGlance(people,sec);
+  const expected=phase>=8&&phase<13?{[first]:first==='bro'?1:-1}:
+    phase>=15&&phase<20?{[other]:other==='bro'?1:-1}:null;
+  assert.deepEqual(cue,expected);
+  if(phase>=15&&phase<20){
+    if(other==='bro')delayedBro++;else delayedTada++;
+    assert.equal(Q.hearthCuff(people,sec),null);
+    assert.ok(!people.some(p=>Q.hearthGlance(p,sec)||Q.hearthWarm(p,sec)));
+    assert.equal(Q.hearthCatAttention(people,{visible:true,action:'sleep',x:632,y:412},sec),null);
+  }
+}
+assert.ok(delayedBro&&delayedTada);
 assert.equal(JSON.stringify(people),before);
 for(const patch of [{visible:false},{pose:'talk'},{pose:'walk'},{company:'lean'},{amused:true},{outdoor:true},{toward:1},{x:222},{x:610},{y:500}])
   assert.equal(Q.hearthPeerGlance([bro,{...tada,...patch}],example),null);
