@@ -14,13 +14,13 @@ function settle(stage,n=2,recent=[],opts={}){
   const h={active:{[who]:{id,n}},worked:{},counts:{},completed:{},years:{},traces:{},objects:{},recent:[...recent]};
   const actor={id,scene:opts.scene||'veranda',observed:stage};
   const before=JSON.stringify(actor);
-  Life.finish(h,who,actor,g,12);
+  Life.finish(h,who,actor,g,opts.slot??12);
   assert.equal(JSON.stringify(actor),before);
   assert.equal(h.recent.length,recent.length+1);
   assert.equal(h.counts[id],1);
   assert.equal(h.recent.at(-1).fact,stage||null);
   const snapshot=JSON.stringify(h);
-  Life.finish(h,who,actor,g,13);
+  Life.finish(h,who,actor,g,(opts.slot??12)+1);
   assert.equal(JSON.stringify(h),snapshot);
   return h;
 }
@@ -44,3 +44,28 @@ assert.ok(!textOf(settle('shoot',2,[row('shoot')],{scene:'study'})).includes('�
 assert.ok(textOf(settle(null,1,[],{id:'reading',scene:'study'})).includes('读过一段并思索'));
 assert.equal(Life.projects.find(p=>p.id==='flowers').steps.length,4);
 console.log('flower observation: stage-aware notes, witnessed comparison, old saves, completion and duplicate settlement OK');
+
+ // Closing is an optional private choice, not a claim of future observations.
+const endings={shoot:'不急着给它定名',leaf:'尚不明白的叶脉',flower:'今日只想再欣赏片刻',fruit:'不凭今日的形态推断成熟的日子',dormant:'暂不推断何时会有新芽'};
+const counts={};
+for(const [stage,phrase] of Object.entries(endings)){
+  let variants=0;
+  for(let slot=20;slot<220;slot++){
+    const a=settle(stage,3,[],{slot}), b=settle(stage,3,[],{slot});
+    const row=a.recent.at(-1);
+    if(row.text.includes(phrase)) variants++;
+    assert.equal(row.done,true);
+    assert.equal(row.participants.join(','),'直义');
+    assert.equal(a.traces.flowers,1);
+    assert.equal(a.objects.flowers.author,'直义');
+    assert.equal(a.active['直义'],undefined);
+    assert.equal(JSON.stringify(a),JSON.stringify(b));
+    assert.ok(!textOf(settle(stage,2,[],{slot})).includes(phrase));
+    assert.ok(!textOf(settle(stage,3,[],{slot,scene:'study'})).includes(phrase));
+    assert.ok(!textOf(settle(stage,3,[],{slot,who:'尊氏'})).includes(phrase));
+  }
+  assert.ok(variants>0&&variants<200,stage);
+  counts[stage]=variants;
+}
+for(const stage of [undefined,'unknown','toString'])assert.ok(textOf(settle(stage,3,[],{slot:30})).includes('收起本轮观察札记'));
+console.log('flower closing variants per 200 slots:',JSON.stringify(counts));
