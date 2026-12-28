@@ -393,7 +393,7 @@ paint=function(){
  $('time').textContent=md[0]+'月'+md[1]+'日 · '+(l?'旧暦'+(l.leap?'閏':'')+kanjiMonth(l.month)+'月'+kanjiDay(l.day)+' · ':'')+g.season.name+' · '+g.season.sekki+' · '+P[g.period]+' · '+WEATHER_JA[g.weather.kind];
  let stops=document.querySelectorAll('#sky stop');if(stops[0]){stops[0].setAttribute('stop-color',g.light.sky);stops[1].setAttribute('stop-color',g.period==='night'?'#3a4360':'#f2dfb6')}
  let sp=skyPos(g.sun.az,g.sun.alt);$('sun').setAttribute('cx',sp.x);$('sun').setAttribute('cy',sp.y);
- $('sun').setAttribute('opacity',g.sun.alt>-1&&g.weather.kind!=='rain'&&g.weather.kind!=='snow'?1:0);
+ $('sun').setAttribute('opacity',g.sun.alt>-1&&g.weather.kind!=='rain'&&g.weather.kind!=='snow'?(g.weather.kind==='cloudy'?.35:1):0); // 曇り日 (Claude): only a pale disc through cloud, like the map's sun (.35), not the full cream sun
  let mp=skyPos(g.moon.az,g.moon.alt),wet=g.weather.kind==='rain'||g.weather.kind==='snow';
  $('moon').setAttribute('transform','translate('+(mp.x-650)+','+(mp.y-70)+')');
  let mo=g.moon.alt>0&&!wet?(g.sun.alt>0?.45:g.weather.kind==='cloudy'?.55:1):0;
