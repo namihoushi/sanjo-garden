@@ -415,7 +415,11 @@
     if(meeting%4!==0)return false;
     const phase=(second+meeting%31)%97;
     const first=meeting%8===0?'bro':'tada';
-    const start=p.pose==='tea'&&p.id!==first?65:62;
+    const secondDrink=p.pose==='tea'&&p.id!==first;
+    // A companion need not return a glance. In other encounters a second
+    // drinker looks up after the first has already gone back to their tea.
+    if(secondDrink&&meeting%16===8)return false;
+    const start=secondDrink?(meeting%16===4?69:65):62;
     return phase>=start&&phase<start+5;
   }
 

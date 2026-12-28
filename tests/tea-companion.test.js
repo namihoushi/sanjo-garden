@@ -40,3 +40,26 @@ for(const token of [12,16]){
 }
 assert.equal(Q.teaCompanionObserver(null,null,0),false);
 console.log('tea companionship: actual stage anchors, quiet look, staggered mutual tea, guards and cat priority passed');
+
+ // A delayed or absent return belongs only to two drinkers; a single
+ // drinker's resting companion still gets the original five-second look.
+for(const token of [4,8,20,24,36,40]){
+  const c=cast('tea','tea',token), start=62-token%31, first=token%8===0?0:1;
+  const before=JSON.stringify(c), delayed=token%16===4;
+  for(let i=-1;i<=13;i++){
+    const expected=[0,1].map(j=>j===first?i>=0&&i<5:delayed&&i>=7&&i<12);
+    assert.deepEqual(check(c,start+i),expected);
+    assert.deepEqual(check(c,start+i+97),expected);
+    c.people.forEach((p,j)=>{
+      if(expected[j])assert.equal(Q.attention(p,c.people[1-j],cat,start+i),'glance');
+    });
+  }
+  assert.equal(JSON.stringify(c),before);
+  for(const pair of [['tea','rest'],['rest','tea'],['tea','birds'],['birds','tea']]){
+    const a=cast(...pair,token), expected=pair.map((x,i)=>x!=='tea'&&pair[1-i]==='tea');
+    assert.deepEqual(check(a,start+1),expected);
+    assert.deepEqual(check(a,start+8),[false,false]);
+  }
+  const a=cast('tea','tea',token);a.people[0].visible=false;
+  assert.deepEqual(check(a,start+8),[false,false]);
+}
