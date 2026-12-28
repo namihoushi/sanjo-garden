@@ -278,6 +278,28 @@
     if(age>=732000&&roll(key+':echo')<.4)return first==='bro'?'tada':'bro';
     return null;
   }
+  // While one brother drinks, the other may adjust his own cuff.
+  // Both must really be seated in their current activities; no cup is moved.
+  function teaRestSleeve(s,g,people,ms){
+    if(!Number.isSafeInteger(ms)||ms<0||g?.minutes%15!==11||
+       !['morning','noon','afternoon'].includes(g.period)||s.story||s.storyCaption||
+       Object.keys(s.away||{}).length||people?.length!==2)return null;
+    const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||age<660000||age>=666000)return null;
+    const bro=people.find(p=>p.id==='bro'),tada=people.find(p=>p.id==='tada');
+    for(const [p,who] of [[bro,'尊氏'],[tada,'直义']]){
+      const a=h.actors?.[who];
+      if(!p?.visible||p.outdoor||p.company||p.amused||
+         p.toward!==(p.id==='bro'?-1:1)||![p.x,p.y].every(Number.isFinite)||
+         a?.status!=='active'||a.scene!=='veranda'||!Number.isSafeInteger(a.since)||
+         a.since>slot||!Number.isSafeInteger(a.until)||a.until<=slot||p.token!==a.since||
+         !((a.id==='rest'&&p.pose==='sit')||(a.id==='tea'&&p.pose==='tea')))return null;
+    }
+    if(bro.x-tada.x<100||bro.x-tada.x>180||Math.abs(bro.y-tada.y)>20||
+       bro.pose===tada.pose)return null;
+    const rest=bro.pose==='sit'?bro:tada;
+    return roll((h.seed||'')+':'+slot+':tea-rest-sleeve')<.28?rest.id:null;
+  }
   // Explicitly accepted help uses established close-seat anchors.
   // Never displace a cat or interfere with an existing activity.
   function sleeveHelp(s,g,people,cat,helper,phase='contact'){
@@ -359,7 +381,7 @@
     const observer=age>=79000&&roll(key+':notice')<(p.id==='bro'?.65:.45)?p.id:null;
     return paw||observer?{paw,observer}:null;
   }
-  const api={current,townNews,afterPlay,quietPlaySmile,quietSleeveSmile,catPaw,catObserver,soloCatCue,sharedCatAttention,stretchSmile,gardenNod,gardenPeerLook,gardenSleeve,sleeveHelp,createSleeveHelpContinuity};
+  const api={current,townNews,afterPlay,quietPlaySmile,quietSleeveSmile,catPaw,catObserver,soloCatCue,sharedCatAttention,stretchSmile,gardenNod,gardenPeerLook,gardenSleeve,teaRestSleeve,sleeveHelp,createSleeveHelpContinuity};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoCompanionship=api;
 })(globalThis);
