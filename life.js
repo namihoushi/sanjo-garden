@@ -263,6 +263,26 @@
     return step;
   }
 
+  // The final notebook line can compare two actual private observations.
+  // A matching state is not proof that the water stayed the same in between.
+  function streamLine(h,who,actor,g,slot,n,step) {
+    if(who!=='直义'||actor.id!=='stream'||actor.scene!=='stream'||n!==2||
+       !Number.isSafeInteger(actor.since)||actor.since<0) return step;
+    const note=h.depth?.notes?.[who]?.water, latest=note?.latest;
+    const valid=o=>o?.entity==='water'&&o.place==='stream'&&['high','low'].includes(o.fact)&&
+      typeof o.date==='string'&&Number.isFinite(Date.parse(o.date))&&
+      Number.isSafeInteger(o.slot)&&o.slot>=0&&o.slot<slot;
+    if(!valid(latest)||latest.date!==g.date||latest.slot<actor.since) return step;
+    const previous=[...(Array.isArray(note.previous)?note.previous:[]),...Object.values(note.question?.samples||{})]
+      .filter(o=>valid(o)&&o.episode===latest.episode&&o.slot<latest.slot&&
+        Date.parse(latest.date)-Date.parse(o.date)>=DAY&&Date.parse(latest.date)-Date.parse(o.date)<=14*DAY)
+      .sort((a,b)=>b.slot-a.slot)[0];
+    if(!previous) return step;
+    return latest.fact===previous.fact
+      ? '把今日与前次的水位札记并列，所见相同；中间的变化仍不知'
+      : '把今日与前次的水位札记并列，记下两次所见的差别，暂不推断何时改变';
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -270,7 +290,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
