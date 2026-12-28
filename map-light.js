@@ -96,7 +96,7 @@
   // 曇り・雨の廊下: on a grey day the garden seen from the veranda has no sun on it, so it should read duller than the
   // clear-day garden, not the same: a soft grey veil (dull), faded in with daylight (at night the dark already does it),
   // half strength under plain cloud, full in rain. In rain the wind blows drops in under the eave and the outer edge of the
-  // boards darkens, wet (濡れ縁), by day and by night. (The veil is painted plain, not multiplied: inside the garden mask
+  // boards darkens, wet (濡れ縁), by day and by night: along the far edge and down the open, slanting side end (Claude, 2026-12-28). (The veil is painted plain, not multiplied: inside the garden mask
   // the group is isolated, so a blend mode would only see the veil itself.) Snow is left alone: its own white must not be greyed.
   // Held full while the sun is above 4° and faded out between 4° and −2°, like kumoriShoji: the old 10°→−2° fade lifted
   // the veil faster than the daylight left, so a rainy veranda grew brighter just before sunset (and dipped after sunrise).
@@ -894,7 +894,7 @@
       Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-matsuyuki-${room}" opacity="0" fill="none" stroke="#ece8de" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -10)">` +
         a.matsu.map(t => `<path transform="${t} translate(0 -2.2)" d="${PINE_TOP}"/>`).join('') + '</g>').join('') +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
-      '<rect class="cs-wet" x="0" y="300" width="560" height="38" fill="#6b5b49" filter="url(#csBand)"/>' +
+      '<path class="cs-wet" d="M-10 300H472L548 452H514L450 336H-10Z" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
       '<path class="cs-band" fill="#ffe3a3" filter="url(#csBand)"/>' +
       '<path class="cs-post" fill="#5d4a36" filter="url(#csBand)"/></g>';
