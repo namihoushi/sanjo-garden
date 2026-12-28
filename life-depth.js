@@ -149,6 +149,16 @@
           r('cat-watch-after-stretch') < .50) {
         scene = cat.scene;
       }
+      // A visit can end without the cat leaving the room. If its next
+      // independent action is watching, it may stay even after the person
+      // has gone. This is not a new visit; no companion is selected here.
+      if (!catAway && !h.invitation && cat.action === 'near' &&
+          Number.isSafeInteger(cat.changed) && cat.changed >= 0 &&
+          slot - cat.changed === 2 && action === 'watch' &&
+          (cat.scene === 'study' || (!wet && cat.scene === 'veranda')) &&
+          choices.includes(cat.scene) && r('cat-watch-after-visit') < .50) {
+        scene = cat.scene;
+      }
       // Watching can turn into a nap in the same place. Keep the cat's
       // independent sleep choice and ordinary nap accounting; no person
       // needs to be nearby, and a wet veranda must not be preferred.
