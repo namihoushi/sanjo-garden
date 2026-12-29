@@ -160,3 +160,55 @@ for(const patch of [{visible:false},{company:'lean'},{pose:'doze'},{toward:1},{x
 }
 {const f=stoneFixture();f.tick();assert.equal(M.roundStoneGlance('veranda',f.state.livingHistory,desk,looking(f)),false);}
 console.log('round stone presentation: verified first inspection only; both desks, no mutation');
+
+
+function portraitFixture(id='portrait-seen'){
+ const f=fixture(null,id),h=f.state.livingHistory;
+ f.row.scene=f.stage.dataset.scene='study';
+ Object.assign(h.actors['尊氏'],{scene:'study',id:'jizo',intent:'project',since:slot-1});
+ Object.assign(h.actors['直义'],{scene:'study',id:'reading',intent:'project'});
+ h.keepsakes={finished:'2027-05-10',portraitOffer:{slot,date,reply:id}};
+ return f;
+}
+for(const [id,words] of [
+ ['portrait-seen',['小像','断案']],
+ ['portrait-question',['看看这个','低头','知道我在画你']],
+ ['portrait-decline',['小画','读书','嗯']]
+]){
+ const f=portraitFixture(id),before=JSON.stringify(f.state);
+ for(let i=0;i<words.length;i++){
+  if(i===0)f.tick();else f.run();
+  assert.ok(f.box.textContent.startsWith(i%2?'直義':'尊氏'));
+  assert.ok(f.box.textContent.includes(words[i]));
+  if(id==='portrait-decline')assert.ok(!/小像|眉間|眉间|画你/.test(f.box.textContent));
+ }
+ f.run();f.run();assert.equal(f.box.textContent,'');f.tick();assert.equal(f.box.textContent,'');
+ assert.equal(f.memories(),0);assert.equal(JSON.stringify(f.state),before);
+}
+for(const change of [
+ f=>f.row.source='legacy',f=>f.row.fact='private',f=>f.row.participants=['尊氏'],
+ f=>f.state.livingHistory.keepsakes.finished=date,
+ f=>delete f.state.livingHistory.keepsakes.finished,
+ f=>f.state.livingHistory.keepsakes.portraitOffer.reply='portrait-decline',
+ f=>f.state.livingHistory.keepsakes.portraitOffer.slot=slot-1,
+ f=>f.state.livingHistory.keepsakes.portraitOffer.date='2027-05-11',
+ f=>f.state.livingHistory.actors['直义'].since=slot-1,
+ f=>f.state.livingHistory.actors['直义'].id='sutra',
+ f=>f.state.livingHistory.actors['尊氏'].id='rest',
+ f=>f.state.livingHistory.invitation={},
+ f=>f.setMs(slot*SLOT+90000),f=>f.root.readOnly=true
+]){
+ const f=portraitFixture();change(f);f.tick();assert.equal(f.box.textContent,'');
+}
+{
+ const f=portraitFixture('portrait-question');f.g.weather.kind='rain';f.setMs(slot*SLOT+85000);
+ f.tick();assert.ok(f.box.textContent.includes('看看这个'));f.setMs(slot*SLOT+100000);
+ f.run();assert.ok(f.box.textContent.includes('低头'));
+ f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
+}
+{
+ const f=portraitFixture('portrait-question');f.tick();
+ f.state.livingHistory.keepsakes.portraitOffer.reply='portrait-decline';
+ f.run();f.run();assert.equal(f.box.textContent,'');
+}
+console.log('portrait captions: actual completed artwork offer, three outcomes, refusal privacy and replay boundaries');
