@@ -1,6 +1,6 @@
 # 运行：python3 tests/light-review.py   （需要 playwright 和 chromium）
 # 山居图光影回归（Claude）：把 garden() 固定到一组时刻，截下 #mountainView，合成一张对照表
-#   tests/light-review/sheet.jpg、廊下近景 tests/light-review/engawa.jpg、近景の夜 tests/light-review/yoru.jpg（单张在 tests/light-review/*.png，不入库）
+#   tests/light-review/sheet.jpg、廊下近景 tests/light-review/engawa.jpg（含雨の翌日一行）、近景の夜 tests/light-review/yoru.jpg（单张在 tests/light-review/*.png，不入库）
 # 同时检查光影层没有被地图改动盖掉：天空条、#mountainLight、日月、灯、雨雪仍在且随时间变化。
 # 只读：不写存档（每次都是全新的浏览器上下文，结束即丢弃）。
 import asyncio, base64, functools, http.server, os, sys, threading
@@ -268,6 +268,28 @@ async def main():
             c, rn = einfo['夏・阴天 12时'], einfo['夏・雨天 12时']
             check(0 < c['dull'] < rn['dull'] and c['wet'] == 0 < rn['wet'], '阴天院子灰一些、雨天更灰且廊下外缘湿')
             check(c['k'] == rn['k'] == 0 and c['teri'] == rn['teri'] == 0, '阴天、雨天没有日だまり和照り返し')
+        # 雨の翌日（Claude，2026-12-29）：前日下雨的晴天——廊下的濡れ縁、雨落ち和松径的湿路、水洼慢慢干；同一张对照表里并排看
+        AME = """(ms) => { const r = (%s)(ms), cs = document.getElementById('closeSun'), op = s => { const e = cs && cs.querySelector(s);
+          return e && e.style.display !== 'none' ? +(+e.getAttribute('opacity') * +cs.getAttribute('opacity')).toFixed(3) : 0 };
+          return { ...r, ochi: op('.cs-amaochi'), nure: op('.cs-nure-pines') }; }""" % CLOSE.strip()
+        ad = await pg.evaluate(FIND, ['2027-01-05', 'ameake', 0])
+        check(ad is not None, '找到雨后放晴的日子')
+        if ad is not None:
+            ame = {}
+            for room, name, hours in [('veranda', '廊下', (8, 15)), ('pines', '松径', (8, 15))]:
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                for h in hours:
+                    r = await pg.evaluate(AME, ad + h * 3600e3); ame[(room, h)] = r
+                    if h == 8 or room == 'pines':
+                        path = os.path.join(OUT, f'ameato-{room}-{h}.png')
+                        await pg.locator('main > svg').screenshot(path=path)
+                        eshots.append((f'{name} 雨の翌日 {h:02d}时', r, 'data:image/png;base64,' + base64.b64encode(open(path, 'rb').read()).decode()))
+                    print(f'  {name} 雨の翌日 {h}时: {r["date"]} {r["weather"]} 湿 {r["wet"]} 雨落ち {r["ochi"]} 湿路 {r["nure"]}')
+            v8, v15, p8, p15 = ame[('veranda', 8)], ame[('veranda', 15)], ame[('pines', 8)], ame[('pines', 15)]
+            check(all(r['weather'] == 'clear' and r['dull'] == 0 for r in ame.values()), '雨后晴天：没有灰幕')
+            check(v8['scene'] == 'veranda' and v8['wet'] > 0 and v8['ochi'] > 0 and v15['wet'] == v15['ochi'] == 0, f'廊下：8 时外缘和雨落ち还湿（{v8["wet"]} / {v8["ochi"]}），15 时已干')
+            check(p8['scene'] == 'pines' and p8['nure'] > 0 and p15['nure'] == 0, f'松径：8 时湿路、水洼还在（{p8["nure"]}），15 时已干')
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
         # 雪明かり：雪天正午、雪后放晴的早晨、雪夜，第五行
         sd = await pg.evaluate(FIND, ['2027-01-01', 'snow', 0])
         yd = await pg.evaluate(FIND, ['2027-01-01', 'yukiake', 0])
@@ -388,6 +410,7 @@ async def main():
             cells = ''.join(f'<figure><img src="{src}"><figcaption><b>{lab}</b> {r["date"]} · 日 {r["sunAlt"]:.0f}° 方位 {r["sunAz"]:.0f}°'
                             f' · 日だまり {r["k"]} · 照り返し {r["teri"]:.2f} · 檐下 {r["cool"]:.2f}'
                             + (f' · 灰幕 {r["dull"]:.2f} · 湿 {r["wet"]:.2f}' if r['dull'] or r['wet'] else '')
+                            + (f' · 雨落ち {r["ochi"]:.2f}' if r.get('ochi') else '') + (f' · 湿路 {r["nure"]:.2f}' if r.get('nure') else '')
                             + (f' · 积雪 {r["yuki"]:.2f} · 雪光 {r["ref"]:.2f}' if r['yuki'] or r['ref'] else '')
                             + (f' · 入り日 {r["akane"]:.2f}' if r['akane'] > 0 else '') + '</figcaption></figure>' for lab, r, src in eshots)
             await sheet.set_viewport_size({'width': 1500, 'height': 800})
