@@ -1,6 +1,6 @@
 // Offline support (Claude). Network first, so updates always arrive when online;
 // the cached copy is used only when there is no connection. Never touches localStorage or saves.
-const CACHE = 'sanjo-v468-boot-status';
+const CACHE = 'sanjo-v469-sw-revalidate';
 const CORE = ['shuseki.js?v=7','shuseki.css?v=7','inner-pages.css?v=1','hanagoyomi.css?v=1','hanagoyomi.js?v=1',
   ...Array.from({length:60},(_,i)=>'assets/hanagoyomi/'+String(1+Math.floor(i/5)).padStart(2,'0')+'-'+(1+i%5)+'.svg'),
   'theater.html?v=4','theater.js?v=4','room-scroll.js?v=2','blue-hills.js?v=1','inner-life.js?v=2','keepsakes.js?v=12','dango.js?v=33','wardrobe.js?v=2','wardrobe.html?v=4','cognition/core.js?v=3', 'cognition/local.js', 'cognition/device.js', 'cognition/letters.js', './', 'companionship.js?v=62', 'mountain-model.js?v=38', 'mountain.js?v=42', 'map-light.js?v=54', 'map-scenery.js?v=2', 'sougyoku.js?v=2', 'tenni-ume.js?v=1', 'assets/mountain-print.svg?v=27', 'stage-model.js?v=46', 'study-bay.js?v=5', 'presentation.js?v=152', 'index.html', 'content/ijikou-ge.js?v=7', 'ijikou-ge.js?v=3', 'content/seishin-zou.js?v=1', 'seishin-zou.js?v=1', 'sougyoku-shiki.js?v=1', 'env.js', 'quiet-life.js?v=46', 'everyday.js?v=2', 'daybook.js?v=12', 'daybook-view.js?v=7', 'life.js?v=65', 'culture.js?v=30', 'culture-scene.js?v=20', 'life-depth.js?v=45', 'meta-engine.js?v=18', 'meta-scene.js?v=20', 'content/meta-events.js?v=18', 'life-scene.js?v=26', 'scene-live.js?v=27', 'ambient.js?v=13', 'archive.js',
@@ -24,7 +24,10 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const response = await fetch(req);
+      // Revalidate with the server (ETag/304) instead of trusting the browser's HTTP cache:
+      // GitHub Pages sends max-age=600, so a returning phone could otherwise pair a fresh
+      // index.html with a ten-minute-old env.js (or the reverse) and stop at the first paint.
+      const response = await fetch(req, { cache: 'no-cache' });
       if (response.ok && response.status === 200) await cache.put(req, response.clone()).catch(() => {});
       return response;
     } catch {
