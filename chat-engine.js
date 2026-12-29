@@ -580,7 +580,7 @@
         beat('A','兄上、小さな絵を一枚お目にかけてもよろしゅうございますか。','兄长，可愿看一张小图？'),
         beat('B','まだ墨が乾いておらぬ。今はしまっておいてくれ。','墨还没干，此刻先收着吧。'),
         beat('A','承知いたしました。','知道了。')];
-      return {id:'live-hat',opener:'直義',beats,replay:key};
+      return {id:'live-hat',opener:'直義',beats,replay:key,hatPresent:row.id!=='hat-decline'};
     }
     if (portrait) {
       // The completed drawing and the actual offer must agree with this witnessed row.
@@ -691,6 +691,8 @@
       // A witnessed drawing stays in its owner's hands for the first two beats only.
       if (t.id==='live-plant-sketch' && t.sketchSubject && i<=2)
         liveGesture={kind:'life-sketch',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      if (t.id==='live-hat' && t.hatPresent && i<=2)
+        liveGesture={kind:'life-hat',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // Only a witnessed, accepted portrait offer raises the finished sheet.
       if (t.id==='live-portrait' && t.portraitPresent && i<=2)
         liveGesture={kind:'life-portrait',topic:t,scene:c.scene,line:mine,started:Date.now()};
@@ -864,6 +866,15 @@
     const current=lifeReportTopic(ctx(),simMs(),true);
     return current?.replay===cue.topic.replay&&current.sketchSubject===cue.topic.sketchSubject?current.sketchSubject:null;
   }
+  function hatSketchShowing(){
+    const cue=liveGesture;
+    if(cue?.kind!=='life-hat'||!talking||!writable()||box()?.textContent!==cue.line||
+       window.SanjoPresentation?.browsing()||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||Date.now()<manual)return false;
+    const age=Date.now()-cue.started;
+    if(age<0||age>=6500)return false;
+    const current=lifeReportTopic(ctx(),simMs(),true);
+    return current?.replay===cue.topic.replay&&current.hatPresent===true;
+  }
   function roundStoneLooking(){
     const cue=liveGesture;
     if(cue?.kind!=='life-stone'||!talking||!writable()||box()?.textContent!==cue.line||
@@ -881,5 +892,5 @@
   }
   // A new conversation must not inherit a previous offer's visual continuity.
   function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
-  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, roundStoneLooking, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, hatSketchShowing, roundStoneLooking, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();
