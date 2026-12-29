@@ -548,20 +548,40 @@
     const row=c.life?.recent?.findLast(e=>e?.slot===slot && e.date===c.g.date &&
       e.source==='simulation' && e.scene===c.scene && e.participants?.length===2 &&
       ['尊氏','直义'].every(w=>e.participants.includes(w)) &&
-      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline','round-stone-seen','round-stone-recall','portrait-seen','portrait-question','portrait-decline'].includes(e.id));
+      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline','round-stone-seen','round-stone-recall','portrait-seen','portrait-question','portrait-decline','hat-seen','hat-joke','hat-decline'].includes(e.id));
     if (!row) return null;
-    const plant=row.id.startsWith('plant-sketch-'), stone=row.id.startsWith('round-stone-'), portrait=row.id.startsWith('portrait-');
-    if (portrait ? c.scene!=='study' : !stone && c.scene!=='veranda') return null;
+    const plant=row.id.startsWith('plant-sketch-'), stone=row.id.startsWith('round-stone-'), portrait=row.id.startsWith('portrait-'), hat=row.id.startsWith('hat-');
+    if (portrait || hat ? c.scene!=='study' : !stone && c.scene!=='veranda') return null;
     if (!['尊氏','直义'].every(w=>{
       const a=c.life?.actors?.[w];
       return a?.scene===c.scene && a.status==='active' &&
-        (portrait ? (w==='尊氏'?a.id==='jizo':a.id==='reading'&&a.since===slot) : stone ? (c.scene==='study' ? (w==='尊氏'?a.id==='jizo':['reading','sutra'].includes(a.id)) : ['rest','look','tea'].includes(a.id)) : plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
+        (hat ? (w==='尊氏'?a.id==='jizo':a.id==='reading') && a.since<slot : portrait ? (w==='尊氏'?a.id==='jizo':a.id==='reading'&&a.since===slot) : stone ? (c.scene==='study' ? (w==='尊氏'?a.id==='jizo':['reading','sutra'].includes(a.id)) : ['rest','look','tea'].includes(a.id)) : plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
           a.intent==='rest' && ['rest','look','tea'].includes(a.id)) && Number.isSafeInteger(a.since) &&
         Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
     })) return null;
     const key=JSON.stringify([row.date,slot,row.scene,row.id,row.fact,row.sketchSubject]);
     const beat=(who,ja,zh)=>({who,ja,zh});
     let beats;
+    if (hat) {
+      // Private drawings are never projected; both must have witnessed the offer.
+      const k=c.life?.keepsakes, offer=k?.hatOffer;
+      const age=(Date.parse(row.date)-Date.parse(k?.hatSketch))/864e5;
+      if (row.fact!==null || typeof k?.hatSketch!=='string' ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(k.hatSketch) || !Number.isFinite(age) || age<2 ||
+          offer?.slot!==slot || offer.date!==row.date || offer.reply!==row.id) return null;
+      if (row.id==='hat-seen') beats=[
+        beat('A','兄上、この二つの烏帽子、どちらがお好みでございますか。','兄长，这两顶乌帽子，您更喜欢哪一顶？'),
+        beat('B','こっちの傾いたほうじゃ。真っ直ぐなのは、まだ誰もかぶっておらぬように見える。','歪的这顶。端正的倒像还没有人戴过。')];
+      else if (row.id==='hat-joke') beats=[
+        beat('A','兄上、烏帽子を二つ描いてみました。','兄长，我试着画了两顶乌帽子。'),
+        beat('B','この傾いたのが、わしのか。','歪的这顶是我的么？'),
+        beat('A','どちらも兄上のものでございます。真っ直ぐにおかぶりになるかどうかは、兄上次第。','两顶都是兄长的。戴得端正与否，全在兄长自己。')];
+      else beats=[
+        beat('A','兄上、小さな絵を一枚お目にかけてもよろしゅうございますか。','兄长，可愿看一张小图？'),
+        beat('B','まだ墨が乾いておらぬ。今はしまっておいてくれ。','墨还没干，此刻先收着吧。'),
+        beat('A','承知いたしました。','知道了。')];
+      return {id:'live-hat',opener:'直義',beats,replay:key};
+    }
     if (portrait) {
       // The completed drawing and the actual offer must agree with this witnessed row.
       // A refusal never reveals the subject of the picture.
