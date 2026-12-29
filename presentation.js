@@ -683,11 +683,11 @@
         r.added.innerHTML='<g data-study-reading-pause="">'+r.added.innerHTML+'</g>';
       }
     }
-    else if(p.pose==='paint'&&p.studyPaintShow==='show'){
+    else if(p.pose==='paint'&&['show','portrait'].includes(p.studyPaintShow)){
       const x=near*1.65,y=-46;
-      // Unfinished face on one sheet; the brush stays in his other hand, at rest.
+      // The completed portrait is a separate sheet from the ordinary unfinished study drawing.
       r.added.innerHTML='<g data-study-paint-show="">'+arm(x,y)+
-        '<g transform="translate('+x+' '+(y-16)+')"><path d="M-23 -17h46v34h-46Z" fill="#f4ead0" stroke="#927e5f"/><path d="M-10 -2Q-13 -15 0 -14Q13 -15 10 -2Q7 9 0 10Q-7 9 -10 -2M-7 -3q3 3 6 0m2 0q3 3 6 0M-2 4h4M-12 15Q0 8 12 15" fill="none" stroke="#77786b" stroke-width="1.1"/></g>'+hand(-near*.45,-20)+prop('brush',-near*.45,-20)+'</g>';
+        '<g transform="translate('+x+' '+(y-16)+')"><path d="M-23 -17h46v34h-46Z" fill="#f4ead0" stroke="#927e5f"/><path d="'+(p.studyPaintShow==='portrait'?'M-10 -5Q-15 -15 -3 -15Q8 -15 10 -6L15 -2L10 0Q9 8 2 9L-5 6Q-12 3 -10 -5M3 -6l5 2m-2 1l3 1M8 3l3 0M-5 7Q-16 9 -18 15M2 9Q11 10 16 15M-5 8l6 7 6-4':'M-10 -2Q-13 -15 0 -14Q13 -15 10 -2Q7 9 0 10Q-7 9 -10 -2M-7 -3q3 3 6 0m2 0q3 3 6 0M-2 4h4M-12 15Q0 8 12 15')+'" fill="none" stroke="#77786b" stroke-width="1.1"/></g>'+hand(-near*.45,-20)+prop('brush',-near*.45,-20)+'</g>';
     }
     else if(p.studyBrushRest&&(p.pose==='write'||p.pose==='paint'))r.added.innerHTML=
       prop('paper',near,-10)+'<g data-study-brush-rest="">'+arm(near,-35)+prop('brush',near+3,-37)+'</g>';
@@ -1329,7 +1329,7 @@
       window.SanjoQuiet?.hearthCatAttention?.(cast.people,cat,quietSecond);
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
-      p.studyPaintShow=studyPaintShow?(p.id==='bro'?'show':'look'):'';
+      p.studyPaintShow=studyPaintShow?(p.id==='bro'?(studyPaintShow==='portrait'?'portrait':'show'):'look'):'';
       p.sleeveCare=p.id===sleeveCare;
       p.gardenNod=p.id===gardenNod;
       p.peerLook=peerLook?.observers?.includes(p.id)?Math.sign(cast.people.find(q=>q.id!==p.id).x-p.x):hearthPeer?.[p.id]||0;
