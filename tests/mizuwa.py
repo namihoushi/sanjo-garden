@@ -11,6 +11,8 @@
 #   5. 无页面报错。
 #   6. 雨上がり（2026-12-28 晚）：前日下雨、今天晴或阴时，松径的湿路和水洼留着，晴天约 12 时路干、14 时水洼干，阴天晚 4 小时；没有水轮。
 #   7. 水溜まりの照り（2026-12-29）：雨后放晴时每个水洼上一道浅色天光（.cs-nure-teri .85），阴天 0。
+#   8. 松の露（2026-12-29）：雨后放晴的早上，近景松树（溪边 1 棵、松径 4 棵）每片针叶团下沿挂几颗小水珠（.cs-tsuyu-*），
+#      8 时 1、约 11 时干；阴天、雨天、平常晴天为 0；画在松树那里（水珠层比藏起时亮）。
 # 比较像素时藏起人物和猫（2026-12-29：人物走到松径土路的取样区上，曾让第 2 项随时间时过时不过）。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -114,7 +116,26 @@ async def main():
                     TERI = "+document.querySelector('#closeSun .cs-nure-teri').getAttribute('opacity')"
                     await at('ameake', 9); t9 = await pg.evaluate(TERI); await at('ameake-kumori', 15); tk = await pg.evaluate(TERI)
                     check(t9 == .85 and tk == 0, f'{style} 松径雨后水洼照り：晴 9时 {t9}；阴 15时 {tk}')
-                    if OUT:
+                # 松の露（2026-12-29）：雨后放晴的早上松针下挂水珠，阴天、雨天、平常晴天不画
+                ake = {k: await pg.evaluate(FIND, ['2027-01-05', k, 0]) for k in ('ameake', 'ameake-kumori')}
+                TSUYU = f"+document.querySelector('#closeSun .cs-tsuyu-{room}').getAttribute('opacity')*+document.getElementById('closeSun').getAttribute('opacity')"
+                async def tsuyu(ms):
+                    await pg.evaluate(STATE, [ms, room]); return await pg.evaluate(TSUYU)
+                tv = [await tsuyu(ake['ameake'] + h * 3600e3) for h in (8, 9.5, 11.5)]
+                tk, tr, tc = await tsuyu(ake['ameake-kumori'] + 8 * 3600e3), await tsuyu(days['rain'] + 8 * 3600e3), await tsuyu(days['clear'] + 8 * 3600e3)
+                n = await pg.evaluate(f"document.querySelectorAll('#closeSun .cs-tsuyu-{room} ellipse').length")
+                check(tv[0] == 1 and 0 < tv[1] < 1 and tv[2] == 0 and tk == 0 and tr == 0 and tc == 0 and n == 9 * (1 if room == 'stream' else 4),
+                      f'{style} {name}松の露：晴 8时 {tv[0]} 9时半 {tv[1]} 11时半 {tv[2]}；阴 {tk}；雨 {tr}；平常晴 {tc}；水珠 {n} 颗')
+                freeze = await pg.add_style_tag(content='#rain,#snow,#tada,#bro,#cat{visibility:hidden!important}#closeSun{transition:none!important}')
+                await pg.evaluate(STATE, [ake['ameake'] + 8 * 3600e3, room]); await pg.wait_for_timeout(300)
+                on = await shot(pg)
+                await pg.evaluate(f"document.querySelector('#closeSun .cs-tsuyu-{room}').style.visibility='hidden'"); await pg.wait_for_timeout(100)
+                off = await shot(pg)
+                await pg.evaluate(f"document.querySelector('#closeSun .cs-tsuyu-{room}').style.visibility=''")
+                await freeze.evaluate('e => e.remove()')
+                lit = sum(1 for x, y in zip(on.convert('L').tobytes(), off.convert('L').tobytes()) if x - y > 40)
+                check(lit > 40, f'{style} {name}松の露：水珠亮像素 {lit}')
+                if room == 'pines' and OUT:
                         await pg.evaluate(STATE, [ake['ameake'] + 8 * 3600e3, room]); await pg.wait_for_timeout(1500)
                         (await shot(pg)).save(os.path.join(OUT, f'amaato-pines-{"dango" if dango else "emaki"}.png'))
             check(not errs, f'{style}：无页面报错 {errs}')

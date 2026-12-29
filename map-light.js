@@ -330,7 +330,7 @@
   // from about 8 and is dry by 12, the puddles linger and are gone by about 14; under cloud each takes some 4 hours
   // longer. No rings: the rain has stopped. path: how wet the earth still is; mizu: how much of the puddles is left.
   function amaato(g, prev) {
-    const none = { path: 0, mizu: 0, en: 0, ochi: 0, nigori: 0 }, kind = g && g.weather.kind;
+    const none = { path: 0, mizu: 0, en: 0, ochi: 0, nigori: 0, tsuyu: 0 }, kind = g && g.weather.kind;
     if (!g || prev !== 'rain' || (kind !== 'clear' && kind !== 'cloudy')) return none;
     const h = g.minutes / 60, late = kind === 'cloudy' ? 4 : 0;
     const dry = (a, b) => clamp(1 - (h - a - late) / (b - a));
@@ -339,11 +339,18 @@
     // eave's water stood all day, is the last bare ground to pale, by about 13 (the pits the drops dug stay with it).
     // 雨後の濁り川 (Claude, 2026-12-29): the stream, fed from the whole hillside, is the slowest of all: still cloudy and
     // a little high at dawn, clear again by about 17 (cloudy: 21).
+    // 松の露 (Claude, 2026-12-29): drops left hanging under the pines' needle pads are the first to go, gone by about 11
+    // (they only catch the light on a clear morning: see TSUYU).
     return { path: +dry(8, 12).toFixed(3), mizu: +dry(9, 14).toFixed(3), en: +dry(7, 10).toFixed(3), ochi: +dry(8, 13).toFixed(3),
-      nigori: +dry(10, 17).toFixed(3) };
+      nigori: +dry(10, 17).toFixed(3), tsuyu: +dry(8, 11).toFixed(3) };
   }
   // 雨後の濁り川 (Claude, 2026-12-29): the 黄土 wash laid over the water (plain, not multiplied: over 群青 a multiply only darkens it), and the foam's strength, at full nigori
   const NIGORI = { water: .3, awa: .7 };
+  // 松の露 (Claude, 2026-12-29): on the clear morning after rain, small bright drops hang just under the lower edge of each of
+  // the three needle pads of the close-ups' pines (#matsu in assets/pines.svg and assets/stream.svg, its own units),
+  // drawn with the art's transforms (YAMA_ART[room].matsu) so the near, big pines carry the bigger drops. Under cloud
+  // there is no sun for them to catch, so nothing is drawn.
+  const TSUYU = [[4, -78], [-16, -75.5], [-32, -76], [19, -97], [-4, -95], [-19, -95.5], [48, -68], [27, -67], [12, -67.5]];
   function mizuwaRing([x, y, r], i) {
     return `<ellipse class="cs-mizuwa-ring" cx="${x}" cy="${y}" rx="${r}" ry="${(r * .3).toFixed(1)}" style="animation-delay:${((i * .53) % 1.9).toFixed(2)}s"/>`;
   }
@@ -536,7 +543,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -974,6 +981,9 @@
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
       Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-matsuyuki-${room}" opacity="0" fill="none" stroke="#ece8de" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -10)">` +
         a.matsu.map(t => `<path transform="${t} translate(0 -2.2)" d="${PINE_TOP}"/>`).join('') + '</g>').join('') +
+      // 松の露: drops under the needle pads, the clear morning after rain
+      Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-tsuyu-${room}" opacity="0" fill="#f3f8f6" stroke="#9fb7b0" stroke-width=".35" transform="translate(0 -10)">` +
+        a.matsu.map(t => `<g transform="${t}">` + TSUYU.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx=".85" ry="1.05"/>`).join('') + '</g>').join('') + '</g>').join('') +
       '<g class="cs-engawa" clip-path="url(#csBoards)"><rect class="cs-cool" x="0" y="300" width="560" height="150" fill="#7d8088" filter="url(#csBand)"/>' +
       '<path class="cs-wet" d="M-10 300H472L548 452H514L450 336H-10Z" fill="#6b5b49" filter="url(#csBand)"/>' +
       '<rect class="cs-yukiref" x="0" y="300" width="560" height="150" fill="url(#csYukiRefl)" filter="url(#csBand)"/>' +
@@ -1086,7 +1096,10 @@
       // 雨後の濁り川: rain, and the day after it, cloud the stream (never over lying snow, like the rings)
       const ng = closeSun.querySelector('.cs-nigori-' + room), nigori = ng ? Math.max(nure, at.nigori) : 0;
       if (ng) { ng.setAttribute('opacity', nigori); ng.firstChild.setAttribute('opacity', NIGORI.water); ng.lastChild.setAttribute('opacity', NIGORI.awa); }
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu || nigori ? 1 : 0); return;
+      // 松の露: only once it has cleared (no sun to catch under cloud), never over snow on the pines
+      const ts = g.weather.kind === 'clear' ? +(at.tsuyu * (1 - matsu(g, prev))).toFixed(3) : 0;
+      closeSun.querySelector('.cs-tsuyu-' + room).setAttribute('opacity', ts);
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
