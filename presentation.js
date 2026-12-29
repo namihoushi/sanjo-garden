@@ -1433,7 +1433,7 @@
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     const selfCatCuriosity=calm&&!voice&&!reduced.matches&&!document.hidden&&!daily&&!water&&!winterReading&&
-      !s.story&&!s.storyCaption&&!s.away?.cat&&!s.away?.tada&&
+      !s.story&&!s.storyCaption&&!s.away?.cat&&!s.away?.tada&&!s.away?.bro&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&!window.SanjoMetaPlaying?.();
     const studyCatCurious=scene==='study'&&!catPawBeat&&!isBrowsing()&&SanjoLife.visible(s)&&cast.people.some(p=>
       window.SanjoQuiet?.studyCatCuriosity?.(story,p,cat,quietSecond,selfCatCuriosity));
