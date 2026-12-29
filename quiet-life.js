@@ -180,6 +180,11 @@
       // A nearby veranda cat may briefly attend in the other direction after
       // three quiet seconds. No sound, human response or intention is inferred.
       if(scene==='veranda'&&token%4===1&&phase>=60&&phase<63)return -side;
+      // After the independent study lean (50–52), a real visitor may turn
+      // the other ear. This is a pause in attention, not a claim it has left.
+      const visit=h.quiet?.cat;
+      if(scene==='study'&&token%4===1&&phase>=56&&phase<59&&
+         visit?.scene===scene&&visit.changed===token&&['bro','tada'].includes(visit.id))return -side;
       return 0;
     }
     if(cat.action!=='watch')return 0;
