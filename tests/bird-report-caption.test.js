@@ -57,3 +57,24 @@ f=fixture();f.g.period='night';f.tick();assert.equal(f.box.textContent,'');
 f=fixture();f.tick();f.state.livingHistory.actors['直义'].scene='study';f.run();f.run();assert.equal(f.box.textContent,'');
 f=fixture();f.tick();f.box.textContent='new owner';f.run();f.run();assert.equal(f.box.textContent,'new owner');
 console.log('bird report captions: replay, refusal, interruption and no duplicate state');
+
+for(const [subject,word] of [['shoot','小芽'],['leaf','新叶'],['flower','花瓣'],['fruit','果实'],['dormant','枝叶']]){
+ const f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject=subject;
+ const before=JSON.stringify(f.state);f.tick();assert.ok(f.box.textContent.includes(word));assert.ok(f.box.textContent.includes('直義'));
+ f.run();assert.ok(f.box.textContent.includes('墨色虽淡'));f.run();assert.ok(f.box.textContent.includes('收起来'));
+ f.run();f.run();assert.equal(f.box.textContent,'');f.tick();assert.equal(f.box.textContent,'');
+ assert.equal(f.memories(),0);assert.equal(JSON.stringify(f.state),before);
+}
+f=fixture(null,'plant-sketch-decline');f.tick();assert.ok(f.box.textContent.includes('小图'));
+f.run();assert.ok(f.box.textContent.includes('静坐'));f.run();assert.ok(f.box.textContent.includes('这样啊'));assert.equal(f.memories(),0);
+for(const patch of [{sketchSubject:'unknown'},{fact:null},{source:'legacy'},{slot:slot-1},{participants:['直义']}]){
+ f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='leaf';Object.assign(f.row,patch);f.tick();assert.equal(f.box.textContent,'');
+}
+f=fixture(null,'plant-sketch-decline');f.row.sketchSubject='leaf';f.tick();assert.equal(f.box.textContent,'');
+f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='flower';
+ Object.assign(f.state.livingHistory.actors['尊氏'],{id:'birds',intent:'project'});
+ Object.assign(f.state.livingHistory.actors['直义'],{id:'flowers',intent:'project'});
+ f.tick();assert.ok(f.box.textContent.includes('花瓣'));f.state.livingHistory.actors['直义'].intent='routine';f.run();f.run();assert.equal(f.box.textContent,'');
+f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='shoot';f.setMs(slot*SLOT+85000);f.tick();assert.ok(f.box.textContent.includes('小芽'));f.setMs(slot*SLOT+100000);f.run();assert.ok(f.box.textContent.includes('墨色虽淡'));f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
+f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='leaf';f.setMs(slot*SLOT+90000);f.tick();assert.equal(f.box.textContent,'');
+console.log('plant sketch captions: five subjects, refusal, project activities, late continuation and state protection');
