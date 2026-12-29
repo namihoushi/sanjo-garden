@@ -277,3 +277,25 @@ for(const change of [f=>f.root.readOnly=true,f=>f.box.textContent='other caption
  const f=portraitFixture();f.tick();assert.equal(f.root.SanjoChat.studyPaintShow(),'portrait');change(f);assert.equal(f.root.SanjoChat.studyPaintShow(),false);
 }
 console.log('portrait gesture: accepted only, first two lines, interruptions, no saved changes');
+
+for(const id of ['hat-seen','hat-joke','hat-decline']){
+ const f=hatFixture(id),show=()=>f.root.SanjoChat.hatSketchShowing(),before=JSON.stringify(f.state);
+ const expected=id!=='hat-decline';
+ assert.equal(show(),false);f.tick();assert.equal(show(),expected);
+ f.run();assert.equal(show(),expected);f.run();assert.equal(show(),false);
+ f.run();assert.equal(show(),false);assert.equal(JSON.stringify(f.state),before);assert.equal(f.memories(),0);
+}
+for(const change of [f=>f.root.readOnly=true,f=>f.box.textContent='other caption',f=>f.stage.dataset.scene='veranda',f=>f.setMs((slot+1)*SLOT),f=>f.state.livingHistory.keepsakes.hatOffer.reply='hat-decline',f=>f.root.SanjoPresentation={browsing:()=>true},f=>f.root.SanjoMetaPlaying=()=>true]){
+ const f=hatFixture();f.tick();assert.equal(f.root.SanjoChat.hatSketchShowing(),true);change(f);assert.equal(f.root.SanjoChat.hatSketchShowing(),false);
+}
+{
+ const seats=[desk[0],{...desk[1],pose:'read'}];
+ assert.equal(M.hatSketchCue('study',seats,true),true);
+ assert.equal(M.hatSketchCue('study',seats,false),false);
+ assert.equal(M.hatSketchCue('veranda',seats,true),false);
+ for(const patch of [{visible:false},{pose:'write'},{toward:-1},{x:0},{company:'lean'},{peek:true}])
+  assert.equal(M.hatSketchCue('study',[seats[0],{...seats[1],...patch}],true),false);
+ assert.ok(M.sketchInk('hat-pair')!==M.sketchInk('leaf'));
+ assert.ok(M.sketchInk('hat-pair').includes('M2 7'));
+}
+console.log('hat gesture: witnessed accepted offer only, seat gate, distinct ink, no saved changes');

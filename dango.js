@@ -117,12 +117,13 @@
     const headFacing=(b?-1:1)*(hearthCatSide?hearthCatSide*dir:studyWindowLook?studyWindowLook*dir:peerLook?peerLook*dir:deskLook?studyCatSide*dir:1);
     const face=group(`${pathLook?'data-path-look="" ':''}${hearthLook?'data-hearth-look="" ':''}${studyWindowLook?'data-study-window-look="" ':''}${paintInspect?'data-study-paint-inspect="" ':''}${paintLook?'data-study-paint-look="" ':''}${peerLook?'data-peer-look="" ':''}${catWatch?'data-cat-watch="" ':''}transform="translate(${moment==='lean'?3:0} -80) rotate(${tilt}) scale(${headFacing} 1)"`,head(b,h,rest||pray,pen||book||catWatch||hearthLook||hush||!!pathLook,amused));
     body+=group('class="'+(studyWindowLook||deskLook||paintLook||paintRaised||paintInspect||(peerLook&&(studyBrushRest||studyReadingPause))?'dg-breath':rest||pray||book||pen?'dg-nod':'dg-breath')+'"',face);
+    const hatRaised=sketchView==='show'&&sketchSubject==='hat-pair'&&!b&&pose==='read';
     const bookRaised=studyBookShow&&id==='tada'&&pose==='read';
     const bookLowered=studyReadingPause&&!bookRaised&&!paintLook&&id==='tada'&&pose==='read';
     const bookOffer=bookLowered&&deskLook&&studyCatOffer&&dir===1;
     if(!paintRaised&&(book||pen)){
       const sheet=path('M-27 -35Q7 -25 47 -38L54 -10Q17 0 -25 -8Z',white)+path('M-18 -28v13m7 -12v14m7 -13v12m7 -11v13m7 -13v13m7 -13v13','none',1)+hand(-25,-25);
-      body+=bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):
+      body+=hatRaised?group('transform="translate(-29 12)"',sheet):bookRaised?group('data-study-book-show="" transform="translate(12 -15)"',sheet+hand(49,-24)):
         bookOffer?group('data-study-cat-offer=""',group('transform="translate(-24 9)"',sheet)+
           path('M31 -51Q49 -30 56 -22L53 -8Q35 -9 25 -32Z',cloth)+hand(56,-10)):
         bookLowered?group('data-study-reading-pause="" transform="translate(0 9)"',
@@ -132,7 +133,7 @@
     if(paintRaised)body+=group('data-study-paint-show=""',path('M13 -51Q35 -42 45 -44L50 -28Q24 -19 13 -34',cloth)+path('M18 -65h45v32H18Z',white,1)+(studyPaintShow==='portrait'?group('transform="translate(40 -49)"',path('M-10 -5Q-15 -15 -3 -15Q8 -15 10 -6L15 -2L10 0Q9 8 2 9L-5 6Q-12 3 -10 -5M3 -6l5 2m-2 1l3 1M8 3l3 0M-5 7Q-16 9 -18 15M2 9Q11 10 16 15M-5 8l6 7 6-4','none',1)):path('M32 -50Q30 -62 40 -62Q50 -62 49 -50Q47 -42 40 -42Q33 -42 32 -50M34 -51q3 3 5 0m3 0q3 3 5 0M38 -46h4M31 -37Q40 -43 50 -37','none',1))+hand(53,-34)+path('M-18 -51L-7 -18','none',3)+hand(-12,-32));
     else if(pen&&studyBrushRest)body+=group('data-study-brush-rest="" transform="translate(0 -12)"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
     else if(pen)body+=group(deskLook?'data-desk-pen-paused=""':'class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
-    else if(book){if(!bookRaised&&!bookLowered)body+=hand(49,-24);}
+    else if(book&&!hatRaised){if(!bookRaised&&!bookLowered)body+=hand(49,-24);}
     else if(drink)body+=group('class="dg-tea"',path('M-7 -34Q-4 -10 20 -16Q33 -17 33 -34Z',b?'#b8cfbd':'#ae5540')+oval(13,-34,20,4,pose==='tea'?'#9c854c':white)+hand(-7,-27)+hand(32,-27));
     else if(pray&&shrineBeads&&!b)body+=group('data-shrine-beads=""',hand(2,-36)+group('class="sanjo-bead-pinch"',hand(14,-32))+
       group('class="sanjo-bead-loop"',oval(9,-22,8,12,'none',.8)+Array.from({length:12},(_,i)=>oval(9+8*Math.cos(i*Math.PI/6),-22+12*Math.sin(i*Math.PI/6),2,2,'#be9059',1)).join('')));
