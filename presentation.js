@@ -1215,11 +1215,16 @@
     const shootWatch=calm&&!winterReading&&!smileBeat&&!pawBeat&&!voice&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       M.shootCue(scene,story,light,liveCaption,cast.people);
-    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&!isBrowsing()&&
+    // During a verified sharing caption, use the same drawing as the dialogue.
+    // Never override a custom costume, reduced-motion preference or another speaker.
+    const liveSketch=voice&&!document.hidden&&!reduced.matches&&
+      cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
+      window.SanjoChat?.plantSketchShowing?.();
+    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&(!voice||liveSketch)&&!isBrowsing()&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
-      M.sketchCue(scene,story,light,simMs(),cast.people);
-    const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people):'';
+      M.sketchCue(scene,story,light,simMs(),cast.people,liveSketch||null);
+    const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people,liveSketch||null):'';
     const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&(!daily||sharedCatPaperClear)&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     // Study naps are chosen by Keepsakes; the matching worker can glance
