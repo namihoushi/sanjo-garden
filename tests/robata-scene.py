@@ -32,10 +32,10 @@ SIT = '''()=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
 LOOK = '''()=>{const st=document.querySelector('main > svg'),bg=[...st.querySelectorAll(':scope > image')].find(i=>(i.getAttribute('href')||'').startsWith('assets/'));
   const shown=id=>{const n=document.getElementById(id);return !!n&&getComputedStyle(n).display!=='none'&&+getComputedStyle(n).opacity>0};
   const f=document.getElementById('closeFire'),d=n=>f&&f.querySelector(n)&&f.querySelector(n).style.display!=='none';
-  const w=document.querySelector('#sceneWindow rect');
+  const w=document.querySelector('#sceneWindow path'),wb=w&&w.getBBox();
   return {scene:st.dataset.scene,href:bg&&bg.getAttribute('href'),bro:shown('bro'),tada:shown('tada'),cat:shown('cat'),
     fire:f&&+f.getAttribute('opacity'),flame:d('.cf-flame'),steam:d('.cf-steam'),ash:d('.cf-ash'),
-    win:w&&[w.getAttribute('x'),w.getAttribute('y'),w.getAttribute('width'),w.getAttribute('height')].join(),
+    win:wb&&[wb.x,wb.y,wb.width,wb.height].join(),
     snowClip:document.getElementById('snow')?.getAttribute('clip-path')||'',kind:garden().weather.kind}}'''
 
 async def visit(b, when, sit, name):
@@ -64,7 +64,7 @@ async def main():
         check(entered == 'robata' and i['scene'] == 'robata' and i['href'] == 'assets/robata.svg', '从山居图进入炉端近景，背景是 robata.svg')
         check(i['bro'] and i['tada'] and i['cat'], '两人和猫都在近景里')
         check(i['fire'] == 1 and i['flame'] and i['steam'] and not i['ash'], '有人看火：火苗和锅上的热气都在')
-        check(i['win'] == '60,62,190,150', '雨雪只落在连子窗里')
+        check(i['win'] == '64,143,176,69', '雨雪只落在连子窗里：簾の下、竪子の間（2026-12-29）')
         check(back, '「返回山居全图」正常')
         check(not errs, '无页面报错 ' + str(errs))
         # 2027-02-01 is a snow day in the fixed weather (tests/ambient-shizuri.py uses the day after)

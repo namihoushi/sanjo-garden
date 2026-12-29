@@ -2,7 +2,9 @@
 # 雨雪只落在看得见外面的地方（Claude，2026-12-27）。正式页、绘卷和团子两种画风，雨天（2027-01-21 13:00）和雪天（2027-02-01 13:00）：
 #   · 书房、寝间：画的是关着的纸障子，近景里 #rain/#snow 的 clip 面积为 0，画面上看不到雨丝/雪片；
 #   · 廊下：屋檐下的地板和左边的障子墙上没有雨雪，檐外（庭院、开口）照常下；
-#   · 炉端、小佛堂：仍只在窗内（原来的 sceneWindow 矩形不变）；
+#   · 炉端、小佛堂：只在窗内；
+#   · 簾と格子の奥に（Claude，2026-12-29）：雨雪天放下的簾上不落雨雪（炉端簾脚 y143、小佛堂 y92、廊下右簾 197–427×55–120），
+#     炉端的竪子、小佛堂的格子木上也不落（雨雪在窗外，只从缝里看得见），缝里照常下；
 #   · 无页面报错。
 # 检查方式：只留 #rain/#snow、其余隐藏并把背景涂黑截一张，统计亮像素落在哪里（不受人物、猫走动影响）。只读，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
@@ -44,7 +46,7 @@ def count(d, sx, sy, box=None):
 
 async def run(b, dango, tag, when, kind):
     style = '团子' if dango else '绘卷'
-    for sc in ('study', 'bedroom', 'veranda', 'robata'):
+    for sc in ('study', 'bedroom', 'veranda', 'robata', 'shrine'):
         ctx = await b.new_context(viewport={'width': 900, 'height': 1000}, service_workers='block')
         if dango: await ctx.add_init_script("localStorage.setItem('sanjo-dango','1')")
         pg = await ctx.new_page(); errs = []
@@ -70,9 +72,22 @@ async def run(b, dango, tag, when, kind):
             yard = count(d, sx, sy, (600, 60, 800, 420))    # 檐外庭院
             check(floor == 0 and wall == 0, f'{style}{tag} 廊下：地板 {floor}、障子墙 {wall} 无雨雪')
             check(yard > 30, f'{style}{tag} 廊下：檐外庭院照常下（{yard}）')
+            sudare = count(d, sx, sy, (199, 57, 425, 118))  # 放下的右簾
+            check(sudare == 0, f'{style}{tag} 廊下：右边放下的簾上无雨雪（{sudare}）')
         else:
             inside = count(d, sx, sy, (58, 60, 252, 214))   # 窗矩形外扩 2，容抗锯齿
-            check(total > 0 and total == inside, f'{style}{tag} 炉端：只在窗内（{inside}/{total}）')
+            check(total > 0 and total == inside, f'{style}{tag} {sc}：只在窗内（{inside}/{total}）')
+            hem = 143 if sc == 'robata' else 92
+            sudare = count(d, sx, sy, (58, 58, 252, hem - 2))
+            check(sudare == 0, f'{style}{tag} {sc}：簾（到 y{hem}）上无雨雪（{sudare}）')
+            # 窗木：炉端是竪子（x 72–79、93–100 …），小佛堂是格子（竖木 96–101 …，横木 y98–103、136–141、174–179）
+            if sc == 'robata':
+                bars = [(x + 1.5, hem + 2, x + 5.5, 210) for x in (72, 93, 114, 135, 156, 177, 198, 219)]
+            else:
+                bars = [(x + 1.5, hem + 2, x + 3.5, 210) for x in (96, 134, 172, 210)] + \
+                       [(65, y + 1.5, 245, y + 3.5) for y in (98, 136, 174)]
+            wood = sum(count(d, sx, sy, bx) for bx in bars)
+            check(wood == 0, f'{style}{tag} {sc}：窗木上无雨雪，只在缝里（{wood}）')
         check(not errs, f'{style}{tag} {sc} 无页面报错 ' + ';'.join(errs[:2]))
         await ctx.close()
 
