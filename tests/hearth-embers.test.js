@@ -63,7 +63,7 @@ for(const [i,t] of pair.entries()){
   q.advance();assert.equal(q.box.textContent,last);
  }
  const summer=fixture(t);summer.g.season.name='夏';assert.equal(summer.api.fits(t,summer.api.ctx()),false);
- const dusk=fixture(t);dusk.g.period='dusk';dusk.g.minutes=1080;assert.equal(dusk.api.fits(t,dusk.api.ctx()),false); // stale day activities cannot light a hearth by themselves
+ const dusk=fixture(t);dusk.g.period='dusk';dusk.g.minutes=1290;assert.equal(dusk.api.fits(t,dusk.api.ctx()),false); // stale day activities cannot light a hearth by themselves (#503: before 21:00 the live dusk cast is followed, so the stale case is after it)
  const absent=fixture(t);delete absent.s.livingHistory.garden.cat;absent.s.away.cat=true;assert.equal(absent.api.fits(t,absent.api.ctx()),true);
  for(const weather of ['rain','snow']){const q=fixture(t);q.g.weather.kind=weather;assert.equal(q.api.fits(t,q.api.ctx()),true);}
  for(const period of ['dawn','night']){const q=fixture(t);q.g.period=period;assert.equal(q.api.fits(t,q.api.ctx()),false);}

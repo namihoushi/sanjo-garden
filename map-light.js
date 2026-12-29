@@ -357,6 +357,11 @@
   // 近景の松の雪 (Claude, 2026-12-17): the pines in front of the stream and on the path carry the same snow as the map's
   // (matsu: on a bit after the ground, off a bit sooner in sun), at the map's strength. Under the night shade like the art.
   const MATSU_YUKI = .92;
+  // 近景の霜 (Claude, 2026-12-29): the map whitens its ground on a clear winter morning (frost), but the stream and the
+  // pine path close-ups kept their green. Their ground (csYukiNiwa-*: the water and the pines in front left out, running
+  // water does not frost) now takes a thin 胡粉 wash with a fine grain of rime on it, at SHIMO × frost(), and never over
+  // lying snow. Plain fills (a blend inside a masked group would only see the group). Under the night shade like the art.
+  const SHIMO = .9;
   function tooyama(g) {
     if (!g || g.weather.kind !== 'clear') return { op: 0, color: TOOYAMA.pm[0] };
     const alt = g.sun.alt, am = g.minutes < 720, [warm, kure] = TOOYAMA[am ? 'am' : 'pm'];
@@ -556,7 +561,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, SHIMO, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -962,6 +967,10 @@
       `<mask id="csMizuwa-pines" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)" fill="#fff">` +
         MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('') + '</g></mask>' +
       `<mask id="csNureMichi" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" transform="translate(0 -10)" d="${MIZUWA.pines.path}"/></mask>` +
+      // 霜の粒: short pale flecks, staggered, a little denser than the snow's smooth white
+      '<pattern id="csShimoTen" width="14" height="8" patternUnits="userSpaceOnUse"><g fill="#f6f9fa">' +
+        '<rect x="1" y="1" width="2.4" height=".9" rx=".45"/><rect x="8" y="2.6" width="1.8" height=".8" rx=".4"/>' +
+        '<rect x="4.5" y="5.2" width="2.2" height=".9" rx=".45"/><rect x="11" y="6.4" width="1.6" height=".7" rx=".35"/></g></pattern>' +
       '<linearGradient id="csYukiGround" x2="0" y2="1"><stop offset=".1" stop-color="#f3f5f8" stop-opacity=".75"/><stop offset=".8" stop-color="#fbfbf9"/></linearGradient>' +
       '<linearGradient id="csYukiRefl" x2="0" y2="1"><stop offset=".05" stop-color="#eef2f8"/><stop offset=".8" stop-color="#eef2f8" stop-opacity=".15"/></linearGradient>');
     closeSun.innerHTML = '<rect class="cs-kumori-paper" fill="#a3abb5" filter="url(#csEdge)"/>' +
@@ -994,6 +1003,8 @@
         MIZUWA.stream.rings.map(mizuwaRing).join('') + '</g></g>' +
       '<g class="cs-pines cs-mizuwa-pines" opacity="0" mask="url(#csMizuwa-pines)"><g transform="translate(0 -10)" fill="none" stroke="#eef2f2" stroke-width="1.1">' +
         MIZUWA.pines.puddles.map(([x, y, rx], i) => mizuwaRing([x + (i % 2 ? 5 : -6), y, Math.round(rx * .45)], i + 3)).join('') + '</g></g>' +
+      Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimo-${room}" mask="url(#csYukiNiwa-${room})" opacity="0">` +
+        '<rect x="0" y="150" width="800" height="300" fill="#dfe7eb" opacity=".34"/><rect x="0" y="150" width="800" height="300" fill="url(#csShimoTen)" opacity=".75"/></g>').join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
       // 近景の松の雪: the map's pine caps (PINE_TOP, the crown's own highlight line) on the pines in front of the stream and
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
@@ -1094,6 +1105,9 @@
       akEl.setAttribute('opacity', ir.op); akEl.firstChild.setAttribute('fill', ir.color);
       const yk = yukiakari(g, prev, room, 0).ground;
       closeSun.querySelector('.cs-yuki-' + room).setAttribute('opacity', yk);
+      // 近景の霜: frost and snow never lie together (frost() is 0 the day after snow); the (1 − lying) is only a guard
+      const sm = +(SHIMO * frost(g, prev) * (1 - yuki(g, prev).lying)).toFixed(3);
+      closeSun.querySelector('.cs-shimo-' + room).setAttribute('opacity', sm);
       const mk = +(MATSU_YUKI * matsu(g, prev)).toFixed(3);
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
       const dk = kumoriNiwa(g, yuki(g, prev));
@@ -1117,7 +1131,7 @@
       // 松の露: only once it has cleared (no sun to catch under cloud), never over snow on the pines
       const ts = g.weather.kind === 'clear' ? +(at.tsuyu * (1 - matsu(g, prev))).toFixed(3) : 0;
       closeSun.querySelector('.cs-tsuyu-' + room).setAttribute('opacity', ts);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     // (the 炉端 and 小佛堂 dim the same way, without paper: see KUMORI_ROOMS)
