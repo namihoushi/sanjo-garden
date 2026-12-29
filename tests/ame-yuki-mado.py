@@ -5,6 +5,7 @@
 #   · 炉端、小佛堂：只在窗内；
 #   · 簾と格子の奥に（Claude，2026-12-29）：雨雪天放下的簾上不落雨雪（炉端簾脚 y143、小佛堂 y92、廊下右簾 197–427×55–120），
 #     炉端的竪子、小佛堂的格子木上也不落（雨雪在窗外，只从缝里看得见），缝里照常下；
+#   · 檐柱の奥に（Claude，2026-12-29）：廊下画面中间的檐柱（x 431.5–448.5）上不落雨雪，雨雪在柱后；
 #   · 无页面报错。
 # 检查方式：只留 #rain/#snow、其余隐藏并把背景涂黑截一张，统计亮像素落在哪里（不受人物、猫走动影响）。只读，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
@@ -74,6 +75,8 @@ async def run(b, dango, tag, when, kind):
             check(yard > 30, f'{style}{tag} 廊下：檐外庭院照常下（{yard}）')
             sudare = count(d, sx, sy, (199, 57, 425, 118))  # 放下的右簾
             check(sudare == 0, f'{style}{tag} 廊下：右边放下的簾上无雨雪（{sudare}）')
+            hashira = count(d, sx, sy, (432, 50, 448, 310))  # 檐柱（art x 431.5–448.5）
+            check(hashira == 0, f'{style}{tag} 廊下：檐柱上无雨雪，雨雪落在柱后（{hashira}）')
         else:
             inside = count(d, sx, sy, (58, 60, 252, 214))   # 窗矩形外扩 2，容抗锯齿
             check(total > 0 and total == inside, f'{style}{tag} {sc}：只在窗内（{inside}/{total}）')
