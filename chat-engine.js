@@ -535,32 +535,53 @@
   }
 
   // Present an already recorded simulation event, not a second conversation
-  // or a new memory. Only the fresh slot and the actual resting pair qualify.
+  // or a new memory. Only a fresh slot and the actual participants qualify.
   let lastLifeReport = null;
   function lifeReportTopic(c, ms, continuing = false) {
-    if (!Number.isFinite(ms) || c.scene!=='veranda' || !SanjoLife.visible(s) ||
+    if (!Number.isFinite(ms) || !['veranda','study'].includes(c.scene) || !SanjoLife.visible(s) ||
         s.story || s.storyCaption || c.life?.invitation ||
         Object.keys(s.away || {}).length || window.SanjoMetaPlaying?.() ||
         !['morning','noon','afternoon'].includes(c.g.period) ||
-        !['clear','cloudy'].includes(c.g.weather?.kind)) return null;
+        (c.scene==='veranda' && !['clear','cloudy'].includes(c.g.weather?.kind))) return null;
     const slot=Math.floor(ms/SanjoLife.SLOT);
     if (!continuing && ms-slot*SanjoLife.SLOT>=90000) return null;
     const row=c.life?.recent?.findLast(e=>e?.slot===slot && e.date===c.g.date &&
-      e.source==='simulation' && e.scene==='veranda' && e.participants?.length===2 &&
+      e.source==='simulation' && e.scene===c.scene && e.participants?.length===2 &&
       ['尊氏','直义'].every(w=>e.participants.includes(w)) &&
-      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline'].includes(e.id));
+      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline','round-stone-seen','round-stone-recall'].includes(e.id));
     if (!row) return null;
-    const plant=row.id.startsWith('plant-sketch-');
+    const plant=row.id.startsWith('plant-sketch-'), stone=row.id.startsWith('round-stone-');
+    if (!stone && c.scene!=='veranda') return null;
     if (!['尊氏','直义'].every(w=>{
       const a=c.life?.actors?.[w];
-      return a?.scene==='veranda' && a.status==='active' &&
-        (plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
+      return a?.scene===c.scene && a.status==='active' &&
+        (stone ? (c.scene==='study' ? (w==='尊氏'?a.id==='jizo':['reading','sutra'].includes(a.id)) : ['rest','look','tea'].includes(a.id)) : plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
           a.intent==='rest' && ['rest','look','tea'].includes(a.id)) && Number.isSafeInteger(a.since) &&
         Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
     })) return null;
-    const key=JSON.stringify([row.date,slot,row.id,row.fact,row.sketchSubject]);
+    const key=JSON.stringify([row.date,slot,row.scene,row.id,row.fact,row.sketchSubject]);
     const beat=(who,ja,zh)=>({who,ja,zh});
     let beats;
+    if (stone) {
+      const item=c.life?.depth?.items?.stone, study=c.scene==='study', recall=row.id==='round-stone-recall';
+      if (!item || item.author!=='尊氏' || item.source!=='stream' || item.place!==c.scene ||
+          !Number.isSafeInteger(item.slot) || item.slot<0 || item.slot>=slot ||
+          (study ? ((item.position && item.position!=='paper') || !Number.isSafeInteger(item.firstUse) || item.firstUse<=item.slot || item.firstUse>=slot) : !!item.position) ||
+          (recall ? row.fact!=='stone-recalled' || item.recalledTogether!==slot || !Number.isSafeInteger(item.seenTogether) || item.seenTogether<=item.slot || item.seenTogether>=slot : row.fact!=='stone-seen' || item.seenTogether!==slot)) return null;
+      if (study) beats=recall ? [
+        beat('A','兄上、この石を二人で眺めたことがございましたね。','兄长，我们曾一道端详过这块石头呢。'),
+        beat('B','うむ、覚えておるぞ。','嗯，我记得。')]:[
+        beat('A','兄上、この石はこちらの面のほうが平らでございますね。','兄长，这块石头倒是这一面更平些。'),
+        beat('B','拾った折には気づかなんだな。','捡来的时候倒没留意。'),
+        beat('A','では、また巻物の端に置いておきましょう。','那么，还是放回卷角吧。')];
+      else beats=recall ? [
+        beat('A','直義、この石、先ごろ二人で眺めたな。','直义，前些日子我们一道端详过这块石头呢。'),
+        beat('B','はい、覚えております。','是啊，我记得。')]:[
+        beat('A','直義、見よ。この石、こちらはあまり丸くないぞ。','直义，你看，这块石头这一边不甚圆呢。'),
+        beat('B','なるほど、こちらのほうが面白うございますね。','原来如此，倒是这一边更有趣呢。'),
+        beat('A','では、元の所へ置いておこう。','那么，还是搁回原处吧。')];
+      return {id:'live-round-stone',opener:study?'直義':'尊氏',beats,replay:key};
+    }
     if (plant) {
       if (row.id==='plant-sketch-decline' && row.fact===null && row.sketchSubject==null) beats=[
         beat('A','兄上、小さな絵を一枚お目にかけてもよろしゅうございますか。','兄长，可愿看一张小图？'),
