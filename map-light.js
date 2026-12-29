@@ -951,7 +951,10 @@
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-dull-${room}" mask="url(#csKumoriNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="#6a727b"/></g>`).join('') +
       // 雨の水輪・濡れ道 (MIZUWA): the wet path, then the puddles, then the rings, all in the art's own units
       '<g class="cs-pines cs-nure-pines" opacity="0"><rect class="cs-nure-michi" x="0" y="250" width="800" height="200" fill="#5e5242" opacity=".28" mask="url(#csNureMichi)"/>' +
-        '<g transform="translate(0 -10)">' + MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#8f9ca4" stroke="#4e4638" stroke-width="1"/>`).join('') + '</g></g>' +
+        '<g transform="translate(0 -10)">' + MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#8f9ca4" stroke="#4e4638" stroke-width="1"/>`).join('') +
+        // 水溜まりの照り: once the sky has cleared, one short pale streak of it lies on each puddle, toward its far side
+        '<path class="cs-nure-teri" opacity="0" fill="none" stroke="#f2f7f8" stroke-width="1.3" stroke-linecap="round" d="' +
+        MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `M${x - rx * .55} ${y - ry * .35}L${x - rx * .1} ${y - ry * .45}`).join('') + '"/></g></g>' +
       '<g class="cs-stream cs-mizuwa-stream" opacity="0" mask="url(#csMizuwa-stream)"><g transform="translate(0 -10)" fill="none" stroke="#e6eef0" stroke-width="1.4">' +
         MIZUWA.stream.rings.map(mizuwaRing).join('') + '</g></g>' +
       '<g class="cs-pines cs-mizuwa-pines" opacity="0" mask="url(#csMizuwa-pines)"><g transform="translate(0 -10)" fill="none" stroke="#eef2f2" stroke-width="1.1">' +
@@ -1068,6 +1071,7 @@
         nm.querySelector('.cs-nure-michi').setAttribute('opacity', (.28 * (nure ? 1 : mizu ? at.path / mizu : 0)).toFixed(3));
         // the puddles show the sky above them: grey in rain or under cloud, a pale clear blue once it has cleared
         for (const e of nm.querySelectorAll('ellipse')) e.setAttribute('fill', g.weather.kind === 'clear' ? '#aac4cf' : '#8f9ca4');
+        nm.querySelector('.cs-nure-teri').setAttribute('opacity', g.weather.kind === 'clear' ? .85 : 0);
       }
       closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu ? 1 : 0); return;
     }

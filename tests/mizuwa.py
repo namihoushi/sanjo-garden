@@ -10,6 +10,7 @@
 #   4. prefers-reduced-motion: reduce 时水轮不动画；
 #   5. 无页面报错。
 #   6. 雨上がり（2026-12-28 晚）：前日下雨、今天晴或阴时，松径的湿路和水洼留着，晴天约 12 时路干、14 时水洼干，阴天晚 4 小时；没有水轮。
+#   7. 水溜まりの照り（2026-12-29）：雨后放晴时每个水洼上一道浅色天光（.cs-nure-teri .85），阴天 0。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
 from io import BytesIO
@@ -108,6 +109,10 @@ async def main():
                           0 < c11['nure'] < 1 and c11['michi'] < .28 * c11['nure'] and c15['nure'] == 0 and
                           k15['weather'] == 'cloudy' and k15['nure'] > 0 and k15['mizuwa'] == 0 and k19['nure'] == 0,
                           f'{style} 松径雨后：晴 7时 {c7["nure"]}/{c7["michi"]} 11时 {c11["nure"]}/{c11["michi"]} 15时 {c15["nure"]}；阴 15时 {k15["nure"]} 19时 {k19["nure"]}；水轮 {c7["mizuwa"]}')
+                    # 水溜まりの照り（2026-12-29）：放晴后水洼上一道浅色天光，阴天不画
+                    TERI = "+document.querySelector('#closeSun .cs-nure-teri').getAttribute('opacity')"
+                    await at('ameake', 9); t9 = await pg.evaluate(TERI); await at('ameake-kumori', 15); tk = await pg.evaluate(TERI)
+                    check(t9 == .85 and tk == 0, f'{style} 松径雨后水洼照り：晴 9时 {t9}；阴 15时 {tk}')
                     if OUT:
                         await pg.evaluate(STATE, [ake['ameake'] + 8 * 3600e3, room]); await pg.wait_for_timeout(1500)
                         (await shot(pg)).save(os.path.join(OUT, f'amaato-pines-{"dango" if dango else "emaki"}.png'))
