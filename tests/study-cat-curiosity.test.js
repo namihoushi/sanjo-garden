@@ -63,5 +63,31 @@ for(const mode of [false,true]){
   }
 }
 assert.ok(src.includes("scene==='study'&&!catPawBeat&&!isBrowsing()&&SanjoLife.visible(s)&&cast.people.some"));
-assert.ok(src.includes('studyCatCuriosity?.(story,p,cat,quietSecond)'));
+const args=require('./source-shape').callArgs(src,'studyCatCuriosity?.(');
+assert.deepEqual(args.slice(0,4),['story','p','cat','quietSecond']);
+assert.ok(args.includes('selfCatCuriosity'));
+{
+  // Use the real stage layout and the same floor anchor as presentation.
+  const now=100,visit=97;
+  const h={cursor:now,actors:{
+    '尊氏':{status:'active',id:'jizo',intent:'project',scene:'study',since:99,until:102},
+    '直义':{status:'active',id:'reading',intent:'project',scene:'study',since:99,until:102}},
+    garden:{cat:{scene:'study',action:'near',changed:visit}},
+    quiet:{cat:{id:'bro',scene:'study',changed:visit}}};
+  const cast=M.layout('study',{livingHistory:h,away:{}}),p=cast.people.find(p=>p.id==='bro'),cat=cast.cat;
+  cat.x=p.x+56;cat.y=409;
+  const at=phase=>Array.from({length:67},(_,i)=>now*900+i).find(t=>(t%67+visit%23+13)%67===phase);
+  const before=JSON.stringify({h,p,cat});
+  for(const phase of [50,51,52])assert.equal(Q.studyCatCuriosity(h,p,cat,at(phase),true),true);
+  for(const phase of [46,49,53,60])assert.equal(Q.studyCatCuriosity(h,p,cat,at(phase),true),false);
+  assert.equal(Q.studyCatCuriosity(h,p,cat,at(51)),false);
+  assert.equal(JSON.stringify({h,p,cat}),before);
+  for(const change of [{visible:false},{pose:'read'},{toward:1},{company:'lean'},{token:98},{x:p.x-10}])
+    assert.equal(Q.studyCatCuriosity(h,{...p,...change},cat,at(51),true),false);
+  for(const change of [{visible:false},{action:'sleep'},{y:408},{x:cat.x-10}])
+    assert.equal(Q.studyCatCuriosity(h,p,{...cat,...change},at(51),true),false);
+  for(const change of [{cursor:99},{invitation:{}},{quiet:{cat:{id:'tada',scene:'study',changed:visit}}},
+    {garden:{cat:{scene:'study',action:'near',changed:96}}},{actors:{...h.actors,'尊氏':{...h.actors['尊氏'],until:now}}}])
+    assert.equal(Q.studyCatCuriosity({...h,...change},p,cat,at(51),true),false);
+}
 console.log('study cat curiosity: optional independent response, fixed floor, both rigs and restoration passed');
