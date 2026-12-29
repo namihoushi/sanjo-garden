@@ -11,7 +11,7 @@ const Life = require('../life.js');
 const Env = require('../env.js');
 const M = require('../mountain-model.js');
 const Stage = require('../stage-model.js');
-const { rohi, rohiPool, roSeason, lampPlan } = require('../map-light.js');
+const { rohi, rohiPool, roKurasa, roSeason, lampPlan } = require('../map-light.js');
 const SLOT = Life.SLOT;
 let n = 0;
 const ok = (c, label) => { assert.ok(c, label); n++; console.log('  ok ' + label); };
@@ -77,4 +77,13 @@ ok(rohiPool(rohi(winterDay, cast), 0) === 0 && rohiPool(rohi(winterDay, []), 0) 
 ok(rohiPool(rohi(winterDay, []), 1) === .5 && rohiPool(rohi(winterDay, cast), 1) === .8, '夜里：埋み火 .5，有人看火 .8');
 ok(rohiPool(rohi(winterDay, []), .5) === .25, '薄暮：火影随天色渐显');
 ok(rohiPool(rohi(g('2027-07-10'), []), 1) === 0, '夏夜炉里是灰，没有火影');
+// 曇り・雪の日の炉火 (2026-12-29): a grey day is a little like dusk for the hearth (roKurasa), never less than the night
+const wx = (kind, alt = 30) => ({ sun: { alt }, weather: { kind } });
+ok(roKurasa(wx('clear'), 0) === 0, '晴天白天：不另加暗（炉火照旧）');
+ok(roKurasa(wx('rain'), 0) === .35 && roKurasa(wx('cloudy'), 0) === .21 && roKurasa(wx('snow'), 0) === .175, '雨 .35 > 阴 .21 > 雪 .175');
+ok(roKurasa(wx('rain', -10), 1) === 1 && roKurasa(wx('rain', 0), .5) === .5 && roKurasa(wx('rain', 0), .1) === .35, '夜里、薄暮：取天色本身（不会比它少），日落时灰天的那份不先退');
+ok(rohiPool(rohi(winterDay, cast), roKurasa(wx('rain'), 0)) === .28, '雨天白天有人看火：火影 .28');
+{ let last = .35, jump = 0; // 日落前后不跳、不先暗后亮：只升不降
+  for (let a = 10; a >= -8; a -= .25) { const dk = Math.min(1, Math.max(0, (2 - a) / 10)), v = roKurasa(wx('rain', a), dk); jump = Math.max(jump, Math.abs(v - last)); if (v < last) jump = 1; last = v; }
+  ok(jump < .06, `雨天傍晚 roKurasa 连续、只升不降（最大一步 ${jump.toFixed(3)}）`); }
 console.log(`robata: ${n} 项全部通过`);
