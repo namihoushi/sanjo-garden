@@ -565,9 +565,9 @@
       beat('A','うむ。','嗯。')];
     else if (row.id==='bird-observation-shared') {
       const words={
-        'bird-report-building':['先ほど松の枝で、鳥が草をくわえておるのを見たぞ。','方才我看见松枝间有鸟衔草。'],
-        'bird-report-nesting':['先ほど鳥が巣に伏しておるのを見たぞ。','方才我看见鸟伏在巢里。'],
-        'bird-report-empty':['先ほど見た時は、鳥の巣が空であったぞ。','方才我看时，鸟巢是空的。']
+        'bird-report-building':['この前、松の枝で、鳥が草をくわえておるのを見たぞ。','先前我看见松枝间有鸟衔草。'],
+        'bird-report-nesting':['この前、鳥が巣に伏しておるのを見たぞ。','先前我看见鸟伏在巢里。'],
+        'bird-report-empty':['先に見た時は、鳥の巣が空であったぞ。','先前我看时，鸟巢是空的。']
       };
       if (!Object.hasOwn(words,row.fact)) return null;
       beats=[beat('A',...words[row.fact]),
