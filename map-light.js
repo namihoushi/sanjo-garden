@@ -395,6 +395,17 @@
     const k = f.fire ? .8 : f.ember ? .5 : 0;
     return +(k * clamp(dark)).toFixed(3);
   }
+  // 曇り・雪の日の炉火 (Claude, 2026-12-29): on a grey day the 炉端 is dimmed like the other rooms (#closeKumori), and the
+  // fire's glow, laid at its daylight strength, sank with it into the grey (pit and boards measured the same as on a clear
+  // noon). A dull day is a little like dusk for the hearth: the glow and its pool go by this darkness instead of the sun's
+  // alone, so the fire tells a little more in rain (.35), cloud (.21) and falling snow (.175): the pit stays about as bright as
+  // on a clear noon (the fire gives what it gave), only the boards round it are dimmer. Never less than the night's.
+  // The weather's weight is kumoriShoji's without its fade at sunset: that fade (4° → −2°) runs before the night's own
+  // darkness rises, and the glow would have sunk and come back at dusk; held, it simply hands over to the night.
+  function roKurasa(g, dark) {
+    const w = { cloudy: .6, rain: 1, snow: .5 }[g && g.weather.kind] || 0;
+    return +Math.max(clamp(dark), .35 * w).toFixed(3);
+  }
   // 小佛堂 (Claude): the two 常灯明 before the 地蔵 burn day and night, whoever is there (the same lamp lampPlan keeps lit on
   // the map after dark); in daylight they are only small flames, after dark their glow fills the little hall. Incense smoke
   // rises from the 香炉 only while someone is there awake to have lit it.
@@ -545,7 +556,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -871,8 +882,8 @@
     closeFire.querySelector('.cf-yuki').setAttribute('opacity', (.85 * yk.lying * (1 - .6 * dark)).toFixed(3));
     closeFire.querySelector('.cf-kumori').setAttribute('opacity', madoKumori(g, yk));
     drawMadoKure(closeFire, 'cf', g);
-    const f = rohi(g, cast);
-    closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * dark)).toFixed(3));
+    const f = rohi(g, cast), rk = roKurasa(g, dark);
+    closeFire.querySelector('.cf-glow').setAttribute('opacity', (Math.max(f.fire, f.ember * .5) * (.45 + .55 * rk)).toFixed(3));
     if (closeFirePool) {
       const shade = document.getElementById('shade');
       if (shade && !closeFirePool.parentNode) shade.after(closeFirePool);
@@ -880,7 +891,7 @@
       const [rx, ry, cy] = f.fire ? [260, 140, 352] : [150, 60, 372];
       closeFirePool.setAttribute('rx', rx); closeFirePool.setAttribute('ry', ry); closeFirePool.setAttribute('cy', cy);
       closeFirePool.setAttribute('fill', f.fire ? 'url(#cfPoolFire)' : 'url(#cfPoolEmber)');
-      closeFirePool.setAttribute('opacity', rohiPool(f, dark));
+      closeFirePool.setAttribute('opacity', rohiPool(f, rk));
     }
     // 炉端の連子の光: the window's bars of sun on the boards, as the 小佛堂's lattice light (madoHi)
     const hi = madoHi(g, 'robata'), hiEl = closeFire.querySelector('.cf-hi');

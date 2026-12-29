@@ -15,6 +15,8 @@
 #   9. 炉端、小佛堂连子窗里的山：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动。
 #  10. 溪边、松径近景的地面、松和水：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动，远山和金霞不动。
 #  11. 炉端、小佛堂的房间：阴雨雪天同样压暗（#closeKumori，无纸层，2026-12-29），晴天、夜里不动，离开后归零。
+#  12. 曇り・雪の日の炉火（2026-12-29）：有人看火时，阴雨雪天白天炉火的火影（#closeFirePool）按 roKurasa 透出一点
+#      （雨 > 阴 > 雪 > 0，晴天 0）；炉膛亮度和晴天中午差不多（不更亮），周围地板更暗；雨天傍晚火影只升不降（不先暗后亮）。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -207,6 +209,28 @@ async def main():
                         os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-room-{room}-{"dango" if dango else "emaki"}.png'))
                 check(drop['rain'] > drop['cloudy'] > .03 and abs(drop['clear']) < .003,
                       f'{style} {name}地板变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}')
+            # 12. 曇り・雪の日の炉火
+            await pg.evaluate('SanjoPresentation.openScene("robata")')
+            await pg.evaluate('''()=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
+              for(const w of ['尊氏','直义'])h.actors[w]={id:'hearth',scene:'robata',status:'active',since:now,until:now+99,intent:'rest'};paint();}''')
+            POOL = '''(ms) => { garden = () => Env.at(ms); paint(); const e = document.getElementById('closeFirePool'), f = document.querySelector('#closeFire .cf-flame');
+              return { pool: e ? +e.getAttribute('opacity') : -1, flame: !!f && f.style.display !== 'none' } }'''
+            fp = {k: await pg.evaluate(POOL, d + 10.5 * 3600e3) for k, d in days.items()}
+            check(all(v['flame'] for v in fp.values()) and fp['rain']['pool'] > fp['cloudy']['pool'] > fp['snow']['pool'] > 0 and fp['clear']['pool'] == 0,
+                  f'{style} 炉火白天火影：雨 {fp["rain"]["pool"]} 阴 {fp["cloudy"]["pool"]} 雪 {fp["snow"]["pool"]} 晴 {fp["clear"]["pool"]}')
+            pit, flo = {}, {}
+            await pg.add_style_tag(content='#rain,#snow{visibility:hidden!important}')
+            for k in ('clear', 'rain', 'snow'):
+                await pg.evaluate(POOL, days[k] + 10.5 * 3600e3); await pg.wait_for_timeout(300)
+                pit[k], img = await luma(pg, (330, 330, 470, 375)); flo[k], _ = await luma(pg, (560, 380, 700, 430))
+                if k == 'rain' and OUT:
+                    os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-rohi-{"dango" if dango else "emaki"}.png'))
+            check(all(abs(pit[k] - pit['clear']) < 6 and flo[k] < flo['clear'] - 3 for k in ('rain', 'snow')),
+                  f'{style} 炉膛 晴 {pit["clear"]:.0f} 雨 {pit["rain"]:.0f} 雪 {pit["snow"]:.0f}；地板 晴 {flo["clear"]:.0f} 雨 {flo["rain"]:.0f} 雪 {flo["snow"]:.0f}')
+            seq = [(await pg.evaluate(POOL, days['rain'] + m * 60e3)) for m in range(15 * 60, 18 * 60 + 31, 10)]
+            # 傍晚 dusk 时段这里的人可能离开炉边（山居图的 cast 只在白天按 actor 走），火只剩埋み火：分开看，各自只升不降
+            dips = [(a, b) for (a, b) in zip(seq, seq[1:]) if a['flame'] == b['flame'] and b['pool'] < a['pool'] - .005]
+            check(len(seq) > 10 and not dips, f'{style} 雨天 15:00→18:30 火影只升不降（同一火况内）{dips[:2]}')
             await pg.evaluate('SanjoPresentation.openScene("stream")')
             away = await pg.evaluate(SET, days['rain'] + 10.5 * 3600e3)
             check(away['scene'] == 'stream' and away['room'] == 0, f'{style} 离开小佛堂到溪边：房间灰幕 {away["room"]}')
