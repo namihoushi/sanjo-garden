@@ -600,7 +600,7 @@
         beat('A','直義、小さな絵が一枚ある。見るか。','直义，有张小画，要看看么？'),
         beat('B','兄上、今は書を読みとうございます。そのままおしまいくださいませ。','兄长，我此刻想读书，请先收着吧。'),
         beat('A','うむ。','嗯。')];
-      return {id:'live-portrait',opener:'尊氏',beats,replay:key};
+      return {id:'live-portrait',opener:'尊氏',beats,replay:key,portraitPresent:row.id!=='portrait-decline'};
     }
     if (stone) {
       const item=c.life?.depth?.items?.stone, study=c.scene==='study', recall=row.id==='round-stone-recall';
@@ -691,6 +691,9 @@
       // A witnessed drawing stays in its owner's hands for the first two beats only.
       if (t.id==='live-plant-sketch' && t.sketchSubject && i<=2)
         liveGesture={kind:'life-sketch',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // Only a witnessed, accepted portrait offer raises the finished sheet.
+      if (t.id==='live-portrait' && t.portraitPresent && i<=2)
+        liveGesture={kind:'life-portrait',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // A remembered stone is not a present inspection.
       if (t.id==='live-round-stone' && t.stonePresent && i<=2)
         liveGesture={kind:'life-stone',topic:t,scene:c.scene,line:mine,started:Date.now()};
@@ -838,6 +841,15 @@
     return age>=0&&age<6500;
   }
   function studyPaintShow(){
+    const portrait=liveGesture;
+    if(portrait?.kind==='life-portrait'){
+      if(!talking||!writable()||box()?.textContent!==portrait.line||
+         window.SanjoPresentation?.browsing()||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||Date.now()<manual)return false;
+      const age=Date.now()-portrait.started;
+      if(age<0||age>=6500)return false;
+      const current=lifeReportTopic(ctx(),simMs(),true);
+      return current?.replay===portrait.topic.replay&&current.portraitPresent===true?'portrait':false;
+    }
     const cue=validLiveGesture('paint');
     if(!cue||!SanjoLife.visible(s)||window.SanjoPresentation?.browsing())return false;
     const age=Date.now()-cue.started;

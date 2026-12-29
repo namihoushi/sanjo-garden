@@ -264,3 +264,16 @@ for(const change of [
  f.run();f.run();assert.equal(f.box.textContent,'');
 }
 console.log('hat captions: both established activities, actual offer, three outcomes, no private reveal or state mutation');
+
+// The finished portrait is held for the first two accepted lines only.
+for(const id of ['portrait-seen','portrait-question','portrait-decline']){
+ const f=portraitFixture(id),show=()=>f.root.SanjoChat.studyPaintShow(),before=JSON.stringify(f.state);
+ assert.equal(show(),false);f.tick();assert.equal(show(),id==='portrait-decline'?false:'portrait');
+ f.run();assert.equal(show(),id==='portrait-decline'?false:'portrait');
+ f.run();assert.equal(show(),false);f.run();assert.equal(show(),false);
+ assert.equal(JSON.stringify(f.state),before);assert.equal(f.memories(),0);
+}
+for(const change of [f=>f.root.readOnly=true,f=>f.box.textContent='other caption',f=>f.stage.dataset.scene='veranda',f=>f.setMs((slot+1)*SLOT),f=>f.state.livingHistory.keepsakes.portraitOffer.reply='portrait-decline',f=>f.root.SanjoPresentation={browsing:()=>true},f=>f.root.SanjoMetaPlaying=()=>true]){
+ const f=portraitFixture();f.tick();assert.equal(f.root.SanjoChat.studyPaintShow(),'portrait');change(f);assert.equal(f.root.SanjoChat.studyPaintShow(),false);
+}
+console.log('portrait gesture: accepted only, first two lines, interruptions, no saved changes');
