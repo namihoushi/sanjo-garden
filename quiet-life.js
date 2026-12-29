@@ -172,7 +172,16 @@
     if(cat.action==='near'){
       // A veranda visitor can also attend to the room of its own accord.
       // Use a later, separate beat; an invitation or a real paw beat takes precedence.
-      if(!['study','veranda'].includes(scene)||h.invitation||token%3===0)return 0;
+      if(h.invitation||token%3===0)return 0;
+      // An awake hearth visitor has its own quiet beat, only while its real
+      // visit is still current. It stays clear of the hearth and changes no state.
+      if(scene==='robata'){
+        const visit=h.quiet?.cat;
+        const phase=(second%67+token%23+13)%67;
+        if(visit?.scene===scene&&visit.changed===token&&['bro','tada'].includes(visit.id)&&
+           phase>=46&&phase<49)return token%2===0?-1:1;
+        return 0;
+      }
       const phase=(second%67+token%23+13)%67;
       const start=scene==='veranda'?54:46;
       const side=token%2===0?-1:1;

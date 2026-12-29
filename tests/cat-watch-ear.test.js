@@ -53,7 +53,7 @@ for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;tok
     const phase=(second+token%23+13)%67;
     const start=scene==='veranda'?54:46;
     const side=token%2===0?-1:1;
-    const eligible=['study','veranda'].includes(scene)&&token%3!==0;
+    const eligible=token%3!==0;
     const expected=!eligible?0:phase>=start&&phase<start+3?side:
       token%4===1&&((scene==='veranda'&&phase>=60&&phase<63)||
       (scene==='study'&&phase>=56&&phase<59))?-side:0;
@@ -66,8 +66,8 @@ for(const scene of ['study','veranda','robata'])for(let token=100;token<=123;tok
     assert.equal(svg.includes('L8 -42'),ear===1);
     if(ear){count++;assert.ok(phase<21||phase>=29);}
   }
-  assert.equal(count,['study','veranda'].includes(scene)&&token%3!==0?
-    token%4===1?6:3:0);
+  assert.equal(count,token%3!==0?
+    scene!=='robata'&&token%4===1?6:3:0);
   assert.equal(JSON.stringify({h,cat}),before);
   // The return turn obeys the same stale/offstage/changed-activity guards.
   for(const phase of [46,54,56,60]){
@@ -91,6 +91,18 @@ for(const id of ['bro','tada']){
     assert.equal(Q.catWatchEar({...h,quiet},cat,scene,slot,at(57)),0);
     assert.equal(Q.catWatchEar({...h,quiet},cat,scene,slot,at(47)),1);
   }
+}
+// A real hearth visitor can turn an ear without implying contact or movement.
+for(const id of ['bro','tada']){
+  const token=109,slot=124,scene='robata',cat={visible:true,action:'near',x:632,y:412};
+  const h={cursor:slot,garden:{cat:{scene,action:'near',changed:token}},
+    quiet:{cat:{id,scene,changed:token}}};
+  const at=phase=>(phase-token%23-13+67)%67;
+  for(const phase of [45,49,50,56,58,60])assert.equal(Q.catWatchEar(h,cat,scene,slot,at(phase)),0);
+  for(const phase of [46,47,48])assert.equal(Q.catWatchEar(h,cat,scene,slot,at(phase)),1);
+  for(const quiet of [undefined,{}, {cat:{id:'cat',scene,changed:token}},
+    {cat:{id,scene:'study',changed:token}},{cat:{id,scene,changed:token-1}}])
+    assert.equal(Q.catWatchEar({...h,quiet},cat,scene,slot,at(47)),0);
 }
 const p=read('presentation.js'),fig=read('figures.js');
 assert.ok(fig.includes('M291 360Q286 346 296 340L294 328L304 336'));
