@@ -254,11 +254,11 @@
     return !!h.recent?.some(e=>e.id==='shoot-guess'&&e.date===g.date&&e.text===caption);
   }
   // A short present-time glimpse of a real accepted offer, never the declined or private sketch.
-  function sketchEvent(scene,h,g,ms,people){
+  function sketchEvent(scene,h,g,ms,people,liveSubject=null){
     if(scene!=='veranda'||!Number.isFinite(ms)||!['morning','noon','afternoon'].includes(g?.period)||
       !['clear','cloudy'].includes(g?.weather?.kind))return false;
     const slot=Math.floor(ms/900000);
-    if(h?.cursor!==slot||ms-slot*900000>=45000)return false;
+    if(h?.cursor!==slot||(!liveSubject&&ms-slot*900000>=45000))return false;
     const b=h.actors?.['尊氏'],t=h.actors?.['直义'];
     const seated=a=>a?.status==='active'&&a.scene===scene&&a.intent!=='routine';
     if(!seated(b)||!seated(t)||!['rest','birds'].includes(b.id)||t.id!=='rest')return false;
@@ -268,7 +268,8 @@
     if(!bro||!tada||bro.x-tada.x<90||bro.x-tada.x>200||Math.abs(bro.y-tada.y)>25)return false;
     return h.recent?.findLast(e=>e.id==='plant-sketch-seen'&&e.fact==='plant-sketch-view'&&
       e.source==='simulation'&&e.slot===slot&&e.date===g.date&&e.scene===scene&&
-      e.participants?.length===2&&['尊氏','直义'].every(w=>e.participants.includes(w)));
+      e.participants?.length===2&&['尊氏','直义'].every(w=>e.participants.includes(w))&&
+      (!liveSubject||(Object.hasOwn(inkMotifs,liveSubject)&&e.sketchSubject===liveSubject)));
   }
   function sketchCue(...args){return !!sketchEvent(...args)}
   // The displayed subject belongs to the accepted drawing, never today's plant.
