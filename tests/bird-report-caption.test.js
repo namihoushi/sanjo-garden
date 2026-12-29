@@ -11,7 +11,7 @@ function fixture(fact='bird-report-building',id='bird-observation-shared'){
  let now=1000,ms=slot*SLOT+5000,memories=0,seq=0;
  const timers=new Map();
  const root={s:state,manual:0,isLeader:true,readOnly:false,ownLease:()=>true,
- garden:()=>g,simMs:()=>ms,Date:{now:()=>now},SanjoLife:{SLOT,visible:()=>true},
+ garden:()=>g,simMs:()=>ms,Date:{now:()=>now,parse:Date.parse},SanjoLife:{SLOT,visible:()=>true},
  SanjoChatTopics:[],SanjoMemory:{yearAgo:()=>[],record:()=>memories++},
  document:{getElementById:()=>({nextElementSibling:box}),querySelector:()=>stage},
  setInterval:()=>0,setTimeout:(fn,delay)=>{timers.set(++seq,[fn,delay]);return seq;},
@@ -212,3 +212,55 @@ for(const change of [
  f.run();f.run();assert.equal(f.box.textContent,'');
 }
 console.log('portrait captions: actual completed artwork offer, three outcomes, refusal privacy and replay boundaries');
+
+function hatFixture(id='hat-seen'){
+ const f=portraitFixture(id),h=f.state.livingHistory;
+ h.actors['直义'].since=slot-1;
+ h.keepsakes={hatSketch:'2027-05-10',hatOffer:{slot,date,reply:id}};
+ return f;
+}
+for(const [id,words] of [
+ ['hat-seen',['更喜欢','没有人戴过']],
+ ['hat-joke',['两顶乌帽子','歪的这顶','全在兄长自己']],
+ ['hat-decline',['小图','先收着','知道了']]
+]){
+ const f=hatFixture(id),before=JSON.stringify(f.state);
+ for(let i=0;i<words.length;i++){
+  if(i===0)f.tick();else f.run();
+  assert.ok(f.box.textContent.startsWith(i%2?'尊氏':'直義'));
+  assert.ok(f.box.textContent.includes(words[i]));
+  if(id==='hat-decline')assert.ok(!/烏帽子|乌帽子|歪|傾いた/.test(f.box.textContent));
+ }
+ f.run();f.run();assert.equal(f.box.textContent,'');f.tick();assert.equal(f.box.textContent,'');
+ assert.equal(f.memories(),0);assert.equal(JSON.stringify(f.state),before);
+}
+for(const change of [
+ f=>f.row.id='hat-private',f=>f.row.source='legacy',f=>f.row.fact='private',
+ f=>f.row.participants=['直义'],f=>f.row.slot=slot-1,
+ f=>f.state.livingHistory.keepsakes.hatSketch='2027-05-11',
+ f=>f.state.livingHistory.keepsakes.hatSketch='invalid',
+ f=>delete f.state.livingHistory.keepsakes.hatSketch,
+ f=>f.state.livingHistory.keepsakes.hatOffer.reply='hat-private',
+ f=>f.state.livingHistory.keepsakes.hatOffer.slot=slot-1,
+ f=>f.state.livingHistory.keepsakes.hatOffer.date='2027-05-11',
+ f=>f.state.livingHistory.actors['直义'].since=slot,
+ f=>f.state.livingHistory.actors['尊氏'].since=slot,
+ f=>f.state.livingHistory.actors['直义'].id='sutra',
+ f=>f.state.livingHistory.actors['尊氏'].id='rest',
+ f=>f.state.livingHistory.invitation={},
+ f=>f.setMs(slot*SLOT+90000),f=>f.root.readOnly=true
+]){
+ const f=hatFixture();change(f);f.tick();assert.equal(f.box.textContent,'');
+}
+{
+ const f=hatFixture('hat-joke');f.g.weather.kind='rain';f.setMs(slot*SLOT+85000);
+ f.tick();assert.ok(f.box.textContent.includes('两顶乌帽子'));f.setMs(slot*SLOT+100000);
+ f.run();assert.ok(f.box.textContent.includes('歪的这顶'));
+ f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
+}
+{
+ const f=hatFixture('hat-joke');f.tick();
+ f.state.livingHistory.keepsakes.hatOffer.reply='hat-decline';
+ f.run();f.run();assert.equal(f.box.textContent,'');
+}
+console.log('hat captions: both established activities, actual offer, three outcomes, no private reveal or state mutation');
