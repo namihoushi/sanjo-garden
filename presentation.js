@@ -1398,6 +1398,19 @@
         const teaLook=M.teaBowlLook(scene,story,light,simMs(),p);
         if(teaLook)Object.assign(p,teaLook);
       }
+      // A private cuff adjustment reuses the two existing costume rigs; it
+      // must not interrupt travel, dialogue, custom artwork or another gesture.
+      if(scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!voice&&!talker()&&!greeting&&!help&&
+        !shootWatch&&!sketchView&&!pawBeat&&!soloCat&&!smileBeat&&!sharedCat&&!gardenNod&&!peerLook&&
+        !isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&
+        !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoMetaPlaying?.()&&
+        !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+        !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
+        rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.pose==='sit'&&
+        rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running'&&
+        M.soloVerandaCuff(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id))){
+        p.sleeveCare=true;
+      }
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
