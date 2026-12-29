@@ -185,6 +185,27 @@
     return {pathLook:bro?-6:8};
   }
 
+  // A seated person can straighten his own cuff even when nobody is watching.
+  // Pure display projection: no activity, memory, position or shared event changes.
+  function soloVerandaCuff(scene,h,g,ms,p,peer){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['bro','tada'].includes(p?.id)||!peer||peer.id!==(p.id==='bro'?'tada':'bro')||
+       peer.visible!==false)return false;
+    const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
+    const start=bro?420000:510000;
+    if(h?.cursor!==slot||h.invitation||slot%3!==(bro?0:1)||age<start||age>=start+8000)return false;
+    const a=h.actors?.[bro?'尊氏':'直义'],b=h.actors?.[bro?'直义':'尊氏'];
+    if(a?.id!=='rest'||a.intent!=='rest'||a.status!=='active'||a.scene!==scene||
+       a.since!==slot||!Number.isSafeInteger(a.until)||a.until<=slot||
+       b?.status!=='active'||!spaces[b.scene]||b.scene===scene||
+       !Number.isSafeInteger(b.since)||b.since>slot||!Number.isSafeInteger(b.until)||b.until<=slot||
+       !p.visible||p.outdoor||p.pose!=='sit'||p.token!==a.since||p.toward!==(bro?-1:1)||
+       ![p.x,p.y].every(Number.isFinite))return false;
+    return ![p.company,p.amused,p.catWatch,p.peerLook,p.sleeveCare,p.peek,p.bow,p.gassho,
+      p.pathLook,p.gardenNod,p.sketchView,p.shootWatch].some(Boolean);
+  }
+
   // Close an accepted shared walk without predicting the next activity.
   // This is presentation only: the scheduler remains free to keep them together.
   function pathFarewell(scene,h,g,ms,people){
@@ -285,7 +306,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,soloVerandaCuff,crop,shootCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
