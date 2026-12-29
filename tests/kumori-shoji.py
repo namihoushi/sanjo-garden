@@ -14,6 +14,7 @@
 #   8. 夏至阴天廊下的日轮只透出淡淡一轮（2026-12-28 #435）。
 #   9. 炉端、小佛堂连子窗里的山：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动。
 #  10. 溪边、松径近景的地面、松和水：雨天、阴天白天压同样的灰（2026-12-28），晴天、夜里不动，远山和金霞不动。
+#  11. 炉端、小佛堂的房间：阴雨雪天同样压暗（#closeKumori，无纸层，2026-12-29），晴天、夜里不动，离开后归零。
 # 负对照：旧 main（没有这两层）1、2、3 不通过。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
@@ -183,6 +184,32 @@ async def main():
                         os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-niwa-{room}-{"dango" if dango else "emaki"}.png'))
                 check(drop['rain'] > drop['cloudy'] > .03 and abs(drop['clear']) < .003 and max(abs(v) for v in top.values()) < .003,
                       f'{style} {name}地面变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}；远山 {max(abs(v) for v in top.values()):.3f}')
+            # 11. 炉端、小佛堂的房间（2026-12-29）：连子窗不是纸障子，以前阴雨雪天室内和晴天一样亮。现在同样压 #closeKumori
+            #     （.2 × kumoriShoji：雨 .2、阴 .12、雪 .1），晴天、夜里 0，没有纸层；紧挨 #tada 之前；地板变暗，雨比阴多；
+            #     离开后（溪边）回到 0。
+            for room, name in (('robata', '炉端'), ('shrine', '小佛堂')):
+                await pg.evaluate(f'SanjoPresentation.openScene("{room}")')
+                r = {k: await pg.evaluate(SET, d + 10.5 * 3600e3) for k, d in days.items()}
+                night = await pg.evaluate(SET, days['rain'] + 22 * 3600e3)
+                check(all(v['scene'] == room for v in r.values()) and r['rain']['room'] == .2 and r['cloudy']['room'] == .12 and
+                      r['snow']['room'] == .1 and r['clear']['room'] == 0 and night['room'] == 0 and
+                      all(v['paper'] <= 0 for v in r.values()) and r['rain']['beforeTada'],
+                      f'{style} {name}房间：雨 {r["rain"]["room"]} 阴 {r["cloudy"]["room"]} 雪 {r["snow"]["room"]} 晴 {r["clear"]["room"]} 雨夜 {night["room"]}；无纸层')
+                drop = {}
+                for k in ('rain', 'cloudy', 'clear'):
+                    await pg.evaluate(SET, days[k] + 10.5 * 3600e3); await pg.wait_for_timeout(300)
+                    on, img = await luma(pg, (330, 330, 700, 420))
+                    await pg.evaluate(HIDE, True); await pg.wait_for_timeout(100)
+                    off, _ = await luma(pg, (330, 330, 700, 420))
+                    await pg.evaluate(HIDE, False)
+                    drop[k] = 1 - on / off
+                    if k == 'rain' and OUT:
+                        os.makedirs(OUT, exist_ok=True); img.save(os.path.join(OUT, f'kumori-room-{room}-{"dango" if dango else "emaki"}.png'))
+                check(drop['rain'] > drop['cloudy'] > .03 and abs(drop['clear']) < .003,
+                      f'{style} {name}地板变暗 雨 {drop["rain"]:.3f} 阴 {drop["cloudy"]:.3f} 晴 {drop["clear"]:.3f}')
+            await pg.evaluate('SanjoPresentation.openScene("stream")')
+            away = await pg.evaluate(SET, days['rain'] + 10.5 * 3600e3)
+            check(away['scene'] == 'stream' and away['room'] == 0, f'{style} 离开小佛堂到溪边：房间灰幕 {away["room"]}')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')
