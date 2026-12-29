@@ -293,6 +293,23 @@
       const token=h.garden.cat.changed,phase=(second%67+token%23+13)%67;
       if(token%4===1&&token%3!==0&&phase>=50&&phase<53)return true;
     }
+    // A visitor that chose the painter may investigate from his right-hand
+    // floor anchor. The painter need not turn around or pause his brush.
+    if(allowSelf&&p?.id==='bro'&&Number.isSafeInteger(second)&&second>=0&&
+       p.visible&&!p.company&&!p.amused&&!p.outdoor&&p.pose==='paint'&&p.toward===-1&&
+       Number.isSafeInteger(p.token)&&p.token>0&&cat?.visible&&cat.action==='near'&&
+       [p.x,p.y,cat.x,cat.y].every(Number.isFinite)&&cat.y===409&&
+       cat.x-p.x>=52&&cat.x-p.x<=60&&cat.y-p.y>=0&&cat.y-p.y<=85){
+      const slot=Math.floor(second/900),animal=h?.garden?.cat,visit=h?.quiet?.cat,actor=h?.actors?.['尊氏'];
+      if(h?.cursor===slot&&!h.invitation&&animal?.scene==='study'&&animal.action==='near'&&
+         Number.isSafeInteger(animal.changed)&&animal.changed>0&&animal.changed<=slot&&
+         visit?.id==='bro'&&visit.scene==='study'&&visit.changed===animal.changed&&
+         actor?.status==='active'&&actor.scene==='study'&&actor.intent==='project'&&actor.id==='jizo'&&
+         actor.since===p.token&&actor.since<=slot&&actor.until>slot){
+        const token=animal.changed,phase=(second%67+token%23+13)%67;
+        if(token%4===1&&token%3!==0&&phase>=50&&phase<53)return true;
+      }
+    }
     if(p?.studyCatOffer!==true||!studyCatOffer(h,p,cat,second))return false;
     const visit=h.garden.cat.changed;
     if(visit%3===1)return false;
