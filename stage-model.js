@@ -281,6 +281,15 @@
     return b.pose==='paint'&&['read','write'].includes(t.pose)&&b.toward===-1&&t.toward===1&&
       b.x-t.x>=90&&b.x-t.x<=220&&Math.abs(b.y-t.y)<=30;
   }
+  // Only the witnessed accepted hat offer can raise this sheet in the study.
+  function hatSketchCue(scene,people,live){
+    if(!live||scene!=='study'||people?.length!==2)return false;
+    const b=people.find(p=>p.id==='bro'),t=people.find(p=>p.id==='tada');
+    if(![b,t].every(p=>p?.visible&&!p.company&&!p.outdoor&&!p.amused&&
+       !p.peek&&!p.bow&&!p.gassho&&[p.x,p.y].every(Number.isFinite)))return false;
+    return b.pose==='paint'&&t.pose==='read'&&b.toward===-1&&t.toward===1&&
+      b.x-t.x>=90&&b.x-t.x<=220&&Math.abs(b.y-t.y)<=30;
+  }
   function sketchCue(...args){return !!sketchEvent(...args)}
   // The displayed subject belongs to the accepted drawing, never today's plant.
   // Old accepted events have no subject: keep the original generic ink motif.
@@ -296,6 +305,8 @@
     return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?subject:'';
   }
   function sketchInk(subject){
+    // Two eboshi, one straight and one leaning. Not a botanical subject.
+    if(subject==='hat-pair')return 'M-15 7Q-16 1-13-4L-12-9L-7-8L-6-2Q-4 2-4 7ZM-15 4Q-9 2-4 4M2 7Q0 1 5-3L9-9L13-6L10 0Q15 3 15 7ZM2 4Q8 2 15 4';
     return typeof subject==='string'&&Object.hasOwn(inkMotifs,subject)?inkMotifs[subject]:
       'M0 9Q-3 0 2-7M0 3Q-13-7-12-2Q-9 3 0 3M1-1Q13-11 13-5Q11 0 1-1';
   }
@@ -317,7 +328,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);

@@ -642,7 +642,7 @@
       // The owner keeps the sheet in his own hand; this is a view, not a gift.
       // 差し出す (Claude, 2026-12-20): the forearm goes out toward the brother, so the sheet sits in the gap
       // between the two rather than against Tadayoshi's own chest; still well inside SHOOT_REACH.
-      r.added.innerHTML='<g data-sketch-view="show">'+arm(near*2.5,-45)+
+      r.added.innerHTML='<g data-sketch-view="show">'+(p.sketchSubject==='hat-pair'?prop('book',-near*.55,-23)+hand(-near*.55,-18):'')+arm(near*2.5,-45)+
         '<g transform="translate('+near*2.5+' -58) rotate('+(near>0?-5:5)+')"><path d="M-17 -11h34v24h-34Z" fill="#f4ead0" stroke="#927e5f" stroke-width=".9"/><path d="'+M.sketchInk(p.sketchSubject)+'" fill="none" stroke="#77786b" stroke-width=".9"/></g></g>';
     }
     else if(p.shootPoint){
@@ -1220,11 +1220,16 @@
     const liveSketch=voice&&!document.hidden&&!reduced.matches&&
       cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
       window.SanjoChat?.plantSketchShowing?.();
-    const sketchView=calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&(!voice||liveSketch)&&!isBrowsing()&&
+    const hatView=voice&&calm&&!document.hidden&&!reduced.matches&&!isBrowsing()&&
+      !daily&&!winterReading&&!smileBeat&&!pawBeat&&!s.story&&!s.storyCaption&&
+      !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
+      cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
+      M.hatSketchCue(scene,cast.people,window.SanjoChat?.hatSketchShowing?.());
+    const sketchView=hatView||calm&&!daily&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&(!voice||liveSketch)&&!isBrowsing()&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&
       !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
       M.sketchCue(scene,story,light,simMs(),cast.people,liveSketch||null);
-    const sketchSubject=sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people,liveSketch||null):'';
+    const sketchSubject=hatView?'hat-pair':sketchView?M.sketchSubject(scene,story,light,simMs(),cast.people,liveSketch||null):'';
     const quietCatLook=!soloCat&&!sketchView&&scene==='veranda'&&calm&&(!daily||sharedCatPaperClear)&&!winterReading&&!smileBeat&&!pawBeat&&!shootWatch&&!voice&&
       !reduced.matches&&!s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&SanjoLife.visible(s);
     // Study naps are chosen by Keepsakes; the matching worker can glance
