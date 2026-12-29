@@ -88,7 +88,13 @@
   function cast(s,g){
     const actors=s.livingHistory?.actors;
     const company=Company.current(s,g);
-    const awake=['morning','noon','afternoon'].includes(g.period);
+    // The clock can enter dusk between 15-minute life ticks. The close-up
+    // still displays both active actors until the scheduler interrupts them.
+    // Follow that same live cast during this short interval, not into night.
+    const liveDusk=g.period==='dusk' && g.minutes<21*60 && !s.story && !s.storyCaption &&
+      !Object.keys(s.away||{}).length &&
+      ['尊氏','直义'].every(who=>actors?.[who]?.status==='active');
+    const awake=['morning','noon','afternoon'].includes(g.period)||liveDusk;
     return [['bro','尊氏'],['tada','直义']].map(([id,who],i)=>{
       const actor=actors?.[who];
       let zone='veranda',pose='sit',action='在廊下';
