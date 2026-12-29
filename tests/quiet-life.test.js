@@ -168,3 +168,20 @@ console.log('90-day story, personal seats, desk, gaze, bedding and cat passed');
  assert.equal(Q.attention(bro,tada,cat,20,'tada'),'listen');
  assert.equal(JSON.stringify({bro,tada,cat}),before);
 }
+
+{
+ // The visitor may lean of its own accord, not just in response to the reader.
+ const slot=100, token=97, actor={status:'active',scene:'study',intent:'project',id:'reading',since:99,until:102};
+ const h={cursor:slot,actors:{直义:actor},garden:{cat:{scene:'study',action:'near',changed:token}},quiet:{cat:{id:'tada',scene:'study',changed:token}}};
+ const p={id:'tada',visible:true,pose:'read',token:99,toward:1,x:280,y:375};
+ const cat={visible:true,action:'near',x:336,y:409};
+ const at=phase=>Array.from({length:67},(_,i)=>slot*900+i).find(t=>(t%67+token%23+13)%67===phase);
+ const before=JSON.stringify(h);
+ for(const phase of [50,51,52])assert.equal(Q.studyCatCuriosity(h,p,cat,at(phase),true),true);
+ for(const phase of [46,49,53,60])assert.equal(Q.studyCatCuriosity(h,p,cat,at(phase),true),false);
+ assert.equal(Q.studyCatCuriosity(h,p,cat,at(51)),false);
+ for(const change of [{visible:false},{toward:-1},{pose:'write'},{token:98},{x:270}])assert.equal(Q.studyCatCuriosity(h,{...p,...change},cat,at(51),true),false);
+ for(const change of [{visible:false},{action:'sleep'},{y:400},{x:350}])assert.equal(Q.studyCatCuriosity(h,p,{...cat,...change},at(51),true),false);
+ for(const change of [{cursor:99},{invitation:{}},{quiet:{cat:{id:'bro',scene:'study',changed:token}}},{garden:{cat:{scene:'study',action:'near',changed:96}}}])assert.equal(Q.studyCatCuriosity({...h,...change},p,cat,at(51),true),false);
+ assert.equal(JSON.stringify(h),before);
+}
