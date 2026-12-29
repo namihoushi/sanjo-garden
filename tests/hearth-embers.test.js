@@ -63,11 +63,32 @@ for(const [i,t] of pair.entries()){
   q.advance();assert.equal(q.box.textContent,last);
  }
  const summer=fixture(t);summer.g.season.name='夏';assert.equal(summer.api.fits(t,summer.api.ctx()),false);
+ const liveDusk=fixture(t);liveDusk.g.period='dusk';liveDusk.g.minutes=1080;assert.equal(liveDusk.api.fits(t,liveDusk.api.ctx()),true);
  const dusk=fixture(t);dusk.g.period='dusk';dusk.g.minutes=1290;assert.equal(dusk.api.fits(t,dusk.api.ctx()),false); // stale day activities cannot light a hearth by themselves (#503: before 21:00 the live dusk cast is followed, so the stale case is after it)
  const absent=fixture(t);delete absent.s.livingHistory.garden.cat;absent.s.away.cat=true;assert.equal(absent.api.fits(t,absent.api.ctx()),true);
  for(const weather of ['rain','snow']){const q=fixture(t);q.g.weather.kind=weather;assert.equal(q.api.fits(t,q.api.ctx()),true);}
  for(const period of ['dawn','night']){const q=fixture(t);q.g.period=period;assert.equal(q.api.fits(t,q.api.ctx()),false);}
 }
+// A real, attended dusk hearth is enough; the conversation never adds charcoal.
+const charcoal=corpus.find(t=>t.id==='gpt-hearth-charcoal-when');
+assert.ok(charcoal);assert.equal(charcoal.cooldownDays,2);assert.equal(charcoal.weight,.35);
+assert.deepEqual(charcoal.when.periods,['dusk']);
+assert.ok(charcoal.beats.every(b=>b.ja&&b.zh&&!b.gesture));
+const evening=()=>{const q=fixture(charcoal);q.g.period='dusk';q.g.minutes=1080;return q;};
+const warm=evening(), snapshot=JSON.stringify(warm.s.livingHistory);
+assert.ok(warm.api.fits(charcoal,warm.api.ctx()));assert.equal(warm.api.poke(charcoal.opener),true);
+for(let j=1;j<charcoal.beats.length;j++){warm.advance();assert.ok(warm.box.textContent.includes(charcoal.beats[j].ja));}
+assert.equal(JSON.stringify(warm.s.livingHistory),snapshot);
+warm.g.date='1353-04-02';assert.equal(warm.api.fits(charcoal,warm.api.ctx()),false);
+warm.g.date='1353-04-03';assert.equal(warm.api.fits(charcoal,warm.api.ctx()),true);
+for(const change of [
+ q=>q.g.period='afternoon',q=>q.g.period='night',q=>q.g.minutes=1290,
+ q=>q.g.season.name='夏',q=>q.s.away.bro=true,
+ q=>q.s.livingHistory.actors['直义'].status='idle',
+ q=>q.s.livingHistory.actors['直义'].scene='study'
+]){const q=evening();change(q);assert.equal(q.api.fits(charcoal,q.api.ctx()),false);}
+const interrupted=evening();assert.equal(interrupted.api.poke(charcoal.opener),true);
+const last=interrupted.box.textContent;interrupted.g.period='night';interrupted.advance();assert.equal(interrupted.box.textContent,last);
 const html=read('index.html'),sw=read('sw.js');
 const version=html.match(/content\/chat-topics\.js\?v=\d+/)?.[0];assert.ok(version&&sw.includes(version));
 for(const [,url] of html.matchAll(/(?:src|href)="([^"]+\?v=\d+)"/g))if(!url.includes('://'))assert.ok(sw.includes("'"+url+"'"),url);
