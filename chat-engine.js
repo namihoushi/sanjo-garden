@@ -580,7 +580,7 @@
         beat('A','直義、見よ。この石、こちらはあまり丸くないぞ。','直义，你看，这块石头这一边不甚圆呢。'),
         beat('B','なるほど、こちらのほうが面白うございますね。','原来如此，倒是这一边更有趣呢。'),
         beat('A','では、元の所へ置いておこう。','那么，还是搁回原处吧。')];
-      return {id:'live-round-stone',opener:study?'直義':'尊氏',beats,replay:key};
+      return {id:'live-round-stone',opener:study?'直義':'尊氏',beats,replay:key,stonePresent:!recall};
     }
     if (plant) {
       if (row.id==='plant-sketch-decline' && row.fact===null && row.sketchSubject==null) beats=[
@@ -651,6 +651,9 @@
       // A witnessed drawing stays in its owner's hands for the first two beats only.
       if (t.id==='live-plant-sketch' && t.sketchSubject && i<=2)
         liveGesture={kind:'life-sketch',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // A remembered stone is not a present inspection.
+      if (t.id==='live-round-stone' && t.stonePresent && i<=2)
+        liveGesture={kind:'life-stone',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       // Leave time for approaching, touching the sleeve, and returning before the next line.
       timer = setTimeout(step, liveGesture ? 6500 : 4200 + Math.random() * 2800);
@@ -809,6 +812,15 @@
     const current=lifeReportTopic(ctx(),simMs(),true);
     return current?.replay===cue.topic.replay&&current.sketchSubject===cue.topic.sketchSubject?current.sketchSubject:null;
   }
+  function roundStoneLooking(){
+    const cue=liveGesture;
+    if(cue?.kind!=='life-stone'||!talking||!writable()||box()?.textContent!==cue.line||
+       window.SanjoPresentation?.browsing()||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||Date.now()<manual)return false;
+    const age=Date.now()-cue.started;
+    if(age<0||age>=6500)return false;
+    const current=lifeReportTopic(ctx(),simMs(),true);
+    return current?.replay===cue.topic.replay&&current.stonePresent===true;
+  }
   function acceptedSleeveHelpPhase(){
     if(!acceptedSleeveHelp())return null;
     const age=Date.now()-liveGesture.started;
@@ -817,5 +829,5 @@
   }
   // A new conversation must not inherit a previous offer's visual continuity.
   function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
-  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, roundStoneLooking, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();
