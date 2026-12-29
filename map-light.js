@@ -892,6 +892,11 @@
   }
   // 障子の日差し in the close-ups (study, bedroom): sunlit paper below the eave's shadow line, and a soft warm patch on the
   // tatami that reaches deeper as the sun gets lower. Window rects are the scene art's, in stage coordinates (art at y -10).
+  // 曇り・雨の炉端と小佛堂 (Claude, 2026-12-29): these two rooms have open lattice windows, not paper shoji, and had no
+  // grey-day dimming at all: a rainy or snowy morning by the hearth was exactly as bright inside as a clear one (only
+  // the hills between the bars greyed, madoKumori). They now take the same room dim as the study and the bedroom
+  // (#closeKumori, .2 × kumoriShoji: rain 1, cloud .6, falling snow .5, faded out between 4° and −2°), with no paper layer.
+  const KUMORI_ROOMS = ['robata', 'shrine'];
   const WIN = { study: { x0: 50, x1: 310, top: 25, bottom: 255, floor: 290 }, bedroom: { x0: 55, x1: 276, top: 33, bottom: 243, floor: 280 } };
   const closeSun = stage && el('g', { 'pointer-events': 'none', opacity: 0, id: 'closeSun' });
   if (closeSun) {
@@ -1069,7 +1074,7 @@
     const own = c => c.classList.contains('cs-engawa') ? 'veranda' : Object.keys(YAMA_ART).find(r => c.classList.contains('cs-' + r)) || 'room';
     const mine = room === 'veranda' || YAMA_ART[room] ? room : 'room';
     for (const c of closeSun.children) c.style.display = own(c) === mine ? '' : 'none';
-    if (closeKumori && !WIN[room]) closeKumori.setAttribute('opacity', 0);
+    if (closeKumori && !WIN[room] && !KUMORI_ROOMS.includes(room)) closeKumori.setAttribute('opacity', 0);
     if (room === 'veranda') { drawEngawa(g, prev); return; }
     if (YAMA_ART[room]) { // only the ranges and the ground change here: the streamside and the path have no shoji or boards
       const ty = tooyama(g), tyEl = closeSun.querySelector('.cs-tooyama-' + room);
@@ -1104,11 +1109,12 @@
       closeSun.setAttribute('opacity', ty.op || ir.op || yk || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
-    const kg = w ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
+    // (the 炉端 and 小佛堂 dim the same way, without paper: see KUMORI_ROOMS)
+    const kg = w || KUMORI_ROOMS.includes(room) ? kumoriShoji(g) : 0, kp = closeSun.querySelector('.cs-kumori-paper'), people = stage.querySelector(':scope > #tada');
     if (people && closeKumori.nextSibling !== people) people.before(closeKumori);
     closeKumori.setAttribute('opacity', (.2 * kg).toFixed(3));
     if (w) { kp.setAttribute('x', w.x0); kp.setAttribute('y', w.top); kp.setAttribute('width', w.x1 - w.x0); kp.setAttribute('height', w.bottom - w.top); }
-    kp.setAttribute('opacity', (.28 * kg).toFixed(3));
+    kp.setAttribute('opacity', w ? (.28 * kg).toFixed(3) : 0);
     if (!w || !sh.k) {
       for (const c of closeSun.querySelectorAll('.cs-shade, .cs-paper, .cs-floor, .cs-sukima, .cs-sudare')) c.setAttribute('opacity', 0);
       closeSun.setAttribute('opacity', kg ? 1 : 0); return;
