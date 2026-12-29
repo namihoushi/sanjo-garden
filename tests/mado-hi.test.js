@@ -14,7 +14,11 @@ const mean = (cs, f) => cs.reduce((a, c) => a + f(c), 0) / cs.length;
 const w830 = madoHi(sky(JST(2026, 12, 18, 8, 30))), w1030 = madoHi(sky(JST(2026, 12, 18, 10, 30)));
 const w1200 = madoHi(sky(JST(2026, 12, 18, 12))), w1430 = madoHi(sky(JST(2026, 12, 18, 14, 30)));
 ok(w830.k > .5 && w830.cells.length >= 5, '冬至前后 8:30 晴：格子光落在地板上（k ' + w830.k + '，' + w830.cells.length + ' 格；上排远过 3 m 出画）');
-ok(w1200.cells.length === 15, '冬至正午：簾下的三排十五格都落在地板上（最上一排在簾后，簾の下から）');
+ok(w1200.cells.length === 20, '冬至正午：四排二十格都落在地板上（簾の下から）');
+// 簾脚の実寸（Claude，2026-12-29）：簾下沿在 art y 102（#roomPrint 已经上移 10），最上一排格子（72–108）只露出簾下 6 px，
+// 所以最远一排是很薄的一条（不到 8 px 深），下面三排是整格。
+ok(MADO_HI.sudare === 102 && MADO_HI_ROBATA.sudare === 108, '簾下沿：小佛堂 art 102、炉端 art 108（room-scroll.js blind 的 66+36 / 66+42）');
+ok(w1200.cells.slice(0, 5).every(c => c[3][1] - c[0][1] < 8) && w1200.cells.slice(5).every(c => c[3][1] - c[0][1] > 20), '冬至正午：最远一排是簾下露出的薄条，其余三排是整格');
 ok(w1200.cells.every(c => c[3][1] <= MADO_HI.floor + (MADO_HI.floor - MADO_HI.sudare) / MADO_HI.px / Math.tan(31 * Math.PI / 180) * MADO_HI.fy + 2), '冬至正午：最远的光不超过簾下沿投到的地方');
 ok(mean(w830.cells, cx) > 280, '早晨东南的太阳把格子光投向右边、地藏前（中心 x ' + mean(w830.cells, cx).toFixed(0) + '）');
 ok(mean(w1030.cells, cx) < mean(w830.cells, cx) && mean(w1430.cells, cx) < 155, '太阳西移，格子光往左移：10:30 ' + mean(w1030.cells, cx).toFixed(0) + '，14:30 ' + mean(w1430.cells, cx).toFixed(0));

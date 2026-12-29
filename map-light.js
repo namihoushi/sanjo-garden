@@ -500,18 +500,20 @@
   // (a morning sun in the south-east sends them right, toward the altar) and reaching nearer the wall as it climbs.
   // The high summer sun stays off it (the eave), and so does a sun round the side of the house. Heights use the study's
   // wall scale (px per metre) on this art; depth on the boards as the study's tatami (fy px per metre).
-  // 簾の下から (Claude, 2026-12-26): the rolled reed blind (room-scroll.js blind(), stage y 66 + its height, art y +10)
-  // hangs over the top of both windows; the sun comes in only below its hem (sudare, art y). In the 小佛堂 that hides
-  // the whole top row of the lattice (blind to art 112), so a clear winter noon now lays three rows, not four.
+  // 簾の下から (Claude, 2026-12-26): the rolled reed blind (room-scroll.js blind(), y 66 + its height)
+  // hangs over the top of both windows; the sun comes in only below its hem (sudare, art y). 簾脚の実寸 (Claude,
+  // 2026-12-29): #roomPrint is already shifted by the art's -10 (presentation.js), so blind() draws in art coordinates
+  // and the hem is art 66 + 36 = 102 here (66 + 42 = 108 in the 炉端), not +10 more. In the 小佛堂 the blind covers
+  // all but the bottom 6 px of the top row (72–108), so a clear winter noon lays three full rows and a thin fourth.
   const MADO_HI = { x: [[63, 96], [101, 134], [139, 172], [177, 210], [215, 247]], rows: [[72, 108], [113, 146], [151, 184], [189, 222]],
-    floor: 290, px: 109, fy: 55, depth: 3, sudare: 112,
+    floor: 290, px: 109, fy: 55, depth: 3, sudare: 102,
     pole: { x: [262, 538], y: 384, h: 1.2 } };
   // 炉端の連子 (Claude, 2026-12-26): the 炉端's window is the same opening in the same south wall (assets/robata.svg,
   // frame 60–250 × 72–222, floor line 290), but a true 連子窓: upright slats only (x 72, 93 … 240, 7 wide), so the sun
-  // comes through as tall bars of light, one per gap, cut at the top by the blind (dry: stage 66+42 → art 118) or the
+  // comes through as tall bars of light, one per gap, cut at the top by the blind (dry: 66+42 = art 108) or the
   // eave's shadow, whichever is lower. The 金霞 band across the window is the painting's convention, not a rail.
   const MADO_HI_ROBATA = { x: [[64, 72], [79, 93], [100, 114], [121, 135], [142, 156], [163, 177], [184, 198], [205, 219], [226, 240]],
-    rows: [[76, 218]], floor: 290, px: 109, fy: 55, depth: 3, sudare: 118 };
+    rows: [[76, 218]], floor: 290, px: 109, fy: 55, depth: 3, sudare: 108 };
   const MADO_HI_ROOMS = { shrine: MADO_HI, robata: MADO_HI_ROBATA };
   function madoHi(g, room = 'shrine') {
     const none = { k: 0, cells: [], kage: [] };
