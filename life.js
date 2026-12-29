@@ -784,6 +784,24 @@
       });
   }
 
+  // Two independent garden projects may share the veranda without turning
+  // either into a joint task. Keep the record sparse and replay-safe.
+  function recordGardenParallel(h,g,slot) {
+    if(!Number.isSafeInteger(slot)||slot<0||!['morning','noon','afternoon'].includes(g?.period)||
+       typeof g.date!=='string'||h.invitation||
+       (h.milestones||[]).some(e=>e.id==='garden-parallel'&&
+         (e.date===g.date||(Number.isSafeInteger(e.slot)&&e.slot<=slot&&slot-e.slot<3*96))))return false;
+    if(!people.every(who=>{
+      const a=h.actors?.[who];
+      return a?.id===(who==='尊氏'?'birds':'flowers')&&a.scene==='veranda'&&
+        a.status==='active'&&a.intent==='project'&&Number.isSafeInteger(a.since)&&
+        Number.isSafeInteger(a.until)&&a.since<=slot&&slot<a.until;
+    }))return false;
+    entry(h,g,slot,{id:'garden-parallel',scene:'veranda',participants:people.slice(),
+      fact:'garden-parallel',text:'尊氏留意庭中有没有鸟儿飞来，直义在廊下观察花木。两人各自看着自己感兴趣的东西。'});
+    return true;
+  }
+
   function advance(state, from, to, env, blocked = () => false) {
     if (to < from) return;
     const h = history(state,from);
@@ -801,6 +819,7 @@
         entry(h,g,slot,{id:'stream-parallel',text:'尊氏沿溪寻石，直义在不远处观察水流。两人各自做着手边的事。',
           participants:people,fact:'stream-parallel',scene:'stream'});
       }
+      if(!busy&&!state.story&&!state.storyCaption&&!state.away?.bro&&!state.away?.tada)recordGardenParallel(h,g,slot);
       Daily.record(h,g,slot,entry,busy);
       if(!busy&&!state.story&&!state.away?.bro&&!state.away?.tada)Daily.mealCompany(h,g,slot,entry);
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
