@@ -68,7 +68,7 @@ async def main():
             c8, c13, c18, k18, k22 = await at('ameake', 8), await at('ameake', 13), await at('ameake', 18), await at('ameake-kumori', 18), await at('ameake-kumori', 22)
             check(c8['weather'] == 'clear' and c8['op'] == 1 and 0 < c13['op'] < 1 and c18['op'] == 0 and k18['weather'] == 'cloudy' and k18['op'] > 0 and k22['op'] == 0,
                   f'{style} 溪边雨后：晴 8时 {c8["op"]} 13时 {c13["op"]} 18时 {c18["op"]}；阴 18时 {k18["op"]} 22时 {k22["op"]}')
-            freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#closeSun{transition:none!important}')
+            freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#closeSun{transition:none!important}#tada,#bro,#cat{visibility:hidden!important}')
             await at('ameake', 8); await pg.wait_for_timeout(400)
             on = await shot(pg)
             await pg.evaluate("document.querySelector('#closeSun .cs-nigori-stream').style.visibility='hidden'"); await pg.wait_for_timeout(100)

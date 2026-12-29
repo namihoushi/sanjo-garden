@@ -11,6 +11,7 @@
 #   5. 无页面报错。
 #   6. 雨上がり（2026-12-28 晚）：前日下雨、今天晴或阴时，松径的湿路和水洼留着，晴天约 12 时路干、14 时水洼干，阴天晚 4 小时；没有水轮。
 #   7. 水溜まりの照り（2026-12-29）：雨后放晴时每个水洼上一道浅色天光（.cs-nure-teri .85），阴天 0。
+# 比较像素时藏起人物和猫（2026-12-29：人物走到松径土路的取样区上，曾让第 2 项随时间时过时不过）。
 # 只读：全新的浏览器上下文，不写存档。给了输出目录就存雨天截图。
 import asyncio, functools, http.server, os, re, sys, threading
 from io import BytesIO
@@ -75,7 +76,7 @@ async def main():
                           f'；湿路 {r["nure"]}；水轮 {r["rings"]} 个；水洼 {r["puddles"]}；mask {r["mask"]}；动画 {r["anim"]}')
                 check(r['anim'] == 'csMizuwa', f'{style} {name}：水轮有动画 {r["anim"]}')
                 # 比较时停住动画、藏起雨丝
-                freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#rain,#snow{visibility:hidden!important}.cs-mizuwa-ring{animation:none!important;transform:scale(.8)!important;opacity:1!important}#closeSun{transition:none!important}')
+                freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#rain,#snow,#tada,#bro,#cat{visibility:hidden!important}.cs-mizuwa-ring{animation:none!important;transform:scale(.8)!important;opacity:1!important}#closeSun{transition:none!important}')
                 await pg.evaluate(STATE, [days['rain'] + 10.5 * 3600e3, room]); await pg.wait_for_timeout(400)
                 on = await shot(pg)
                 if OUT: os.makedirs(OUT, exist_ok=True); on.save(os.path.join(OUT, f'mizuwa-{room}-{"dango" if dango else "emaki"}.png'))
