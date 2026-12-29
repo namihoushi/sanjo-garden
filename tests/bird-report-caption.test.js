@@ -141,3 +141,22 @@ for(const disrupt of [f=>f.box.textContent='other caption',f=>f.root.readOnly=tr
 f=fixture(null,'plant-sketch-decline');f.tick();assert.equal(showing(f),null);f.run();assert.equal(showing(f),null);
 f=fixture();f.tick();assert.equal(showing(f),null);
 console.log('plant sketch presentation: actual accepted caption, matching ink and late opening, no refusal or interrupted cue');
+
+// Live first inspection, not recollection: a head-only study gesture.
+const looking=f=>f.root.SanjoChat.roundStoneLooking();
+const desk=[{id:'bro',visible:true,pose:'paint',toward:-1,x:437,y:348},{id:'tada',visible:true,pose:'write',toward:1,x:281,y:353}];
+for(const recall of [false,true]){
+ const f=stoneFixture('study',recall),before=JSON.stringify(f.state);f.tick();
+ assert.equal(looking(f),!recall);
+ assert.equal(M.roundStoneGlance('study',f.state.livingHistory,desk,looking(f)),!recall);
+ f.run();assert.equal(looking(f),!recall);f.run();assert.equal(looking(f),false);
+ assert.equal(JSON.stringify(f.state),before);assert.equal(f.memories(),0);
+}
+for(const disrupt of [f=>f.box.textContent='other caption',f=>f.root.readOnly=true,f=>f.stone.position='floor',f=>f.setMs((slot+1)*SLOT),f=>f.root.SanjoPresentation={browsing:()=>true}]){
+ const f=stoneFixture('study');f.tick();assert.equal(looking(f),true);disrupt(f);assert.equal(looking(f),false);
+}
+for(const patch of [{visible:false},{company:'lean'},{pose:'doze'},{toward:1},{x:100},{peek:true}]){
+ const f=stoneFixture('study');f.tick();assert.equal(M.roundStoneGlance('study',f.state.livingHistory,[{...desk[0],...patch},desk[1]],looking(f)),false);
+}
+{const f=stoneFixture();f.tick();assert.equal(M.roundStoneGlance('veranda',f.state.livingHistory,desk,looking(f)),false);}
+console.log('round stone presentation: verified first inspection only; both desks, no mutation');

@@ -1301,6 +1301,12 @@
     // peer rig, never the close-contact or movement rigs. Live winter rooms can
     // have interrupted life actors; the seat gate already excludes static browsing.
     // Use the actual subtitle speaker, as for the other hearth gestures.
+    // Only the witnessed first inspection in the study gets a brief head dip.
+    // Existing desks, hands and possessions remain where they are.
+    const stoneGlance=voice&&calm&&!isBrowsing()&&!document.hidden&&!reduced.matches&&
+      !greeting&&!help&&!studyBookShow&&!studyPaintShow&&!s.story&&!s.storyCaption&&
+      SanjoLife.visible(s)&&cast.people.every(p=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer]))&&
+      M.roundStoneGlance(scene,story,cast.people,window.SanjoChat?.roundStoneLooking?.());
     const hearthPeer=hearthSeats&&!talker()&&!document.hidden&&!reduced.matches&&
       !s.story&&!s.storyCaption&&!Object.keys(s.away||{}).length&&
       window.SanjoQuiet?.hearthPeerGlance?.(cast.people,quietSecond);
@@ -1416,6 +1422,7 @@
         M.soloVerandaCuff(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id))){
         p.sleeveCare=true;
       }
+      if(stoneGlance)p.pathLook=18;
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
