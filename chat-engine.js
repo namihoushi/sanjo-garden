@@ -534,18 +534,64 @@
     return {id:'semantic-'+topic.id,opener,beats,cooldownDays:1,scene:c.scene};
   }
 
+  // Present an already recorded simulation event, not a second conversation
+  // or a new memory. Only the fresh slot and the actual resting pair qualify.
+  let lastBirdReport = null;
+  function birdReportTopic(c, ms) {
+    if (!Number.isFinite(ms) || c.scene!=='veranda' || !SanjoLife.visible(s) ||
+        s.story || s.storyCaption || c.life?.invitation ||
+        Object.keys(s.away || {}).length || window.SanjoMetaPlaying?.() ||
+        !['morning','noon','afternoon'].includes(c.g.period) ||
+        !['clear','cloudy'].includes(c.g.weather?.kind)) return null;
+    const slot=Math.floor(ms/SanjoLife.SLOT);
+    if (ms-slot*SanjoLife.SLOT>=90000) return null;
+    if (!['尊氏','直义'].every(w=>{
+      const a=c.life?.actors?.[w];
+      return a?.scene==='veranda' && a.status==='active' && a.intent==='rest' &&
+        ['rest','look','tea'].includes(a.id) && Number.isSafeInteger(a.since) &&
+        Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
+    })) return null;
+    const row=c.life?.recent?.findLast(e=>e?.slot===slot && e.date===c.g.date &&
+      e.source==='simulation' && e.scene==='veranda' && e.participants?.length===2 &&
+      ['尊氏','直义'].every(w=>e.participants.includes(w)) &&
+      ['bird-observation-shared','bird-observation-declined'].includes(e.id));
+    if (!row) return null;
+    const key=JSON.stringify([row.date,slot,row.id,row.fact]);
+    const beat=(who,ja,zh)=>({who,ja,zh});
+    let beats;
+    if (row.id==='bird-observation-declined' && row.fact===null) beats=[
+      beat('A','直義、鳥のことで面白い話があるぞ。聞くか。','直义，有件关于鸟儿的小事，想听么？'),
+      beat('B','兄上、今はもう少し静かに座っていたいのでございます。','兄长，我此刻想再静坐一会儿。'),
+      beat('A','うむ。','嗯。')];
+    else if (row.id==='bird-observation-shared') {
+      const words={
+        'bird-report-building':['先ほど松の枝で、鳥が草をくわえておるのを見たぞ。','方才我看见松枝间有鸟衔草。'],
+        'bird-report-nesting':['先ほど鳥が巣に伏しておるのを見たぞ。','方才我看见鸟伏在巢里。'],
+        'bird-report-empty':['先ほど見た時は、鳥の巣が空であったぞ。','方才我看时，鸟巢是空的。']
+      };
+      if (!Object.hasOwn(words,row.fact)) return null;
+      beats=[beat('A',...words[row.fact]),
+        beat('B','いつご覧になったのでございますか。','兄长是什么时候看见的呢？'),
+        beat('A','さて、庭の鳥を眺めておった折じゃ。','唔，是先前在庭院观鸟的时候。')];
+    } else return null;
+    return {id:'live-bird-report',opener:'尊氏',beats,replay:key};
+  }
+
   function talk(t, c, starter) {
     const generation = ++chatGeneration;
     talking = true; mine = ''; liveGesture = null;
     let A = t.opener && t.opener !== 'any' ? t.opener : starter || (Math.random() < INIT['尊氏'] ? '尊氏' : '直義');
     const B = A === '尊氏' ? '直義' : '尊氏';
-    s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
-    if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
+    if (!t.replay) {
+      s.chatSeen = s.chatSeen || {}; s.chatSeen[t.id] = c.g.date; saidAt[t.id] = Date.now();
+      if (window.SanjoMemory) SanjoMemory.record('chat', t.id, { participants:[A,B] });
+    }
     let i = 0, endedAt = null;
     const teaAgreement = t.id === 'gpt-tea-quiet-choice' ? teaSession(c) : null;
     function step() {
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
+      if (t.replay && birdReportTopic(ctx(),simMs())?.replay!==t.replay) return finish();
       if (shrineQuiet(ctx())) return finish();
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
       if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat','hearth-lit'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
@@ -644,6 +690,14 @@
         pendingArrival = null;
       }
       lastViewedScene = view;
+    }
+    // A fresh simulation report can be shown before the ordinary chat gap,
+    // but never interrupts an existing caption, story, quiet tea or conversation.
+    if (writable() && !talking && idle() && typeof simMs==='function') {
+      const c=ctx(), report=birdReportTopic(c,simMs());
+      if (report && report.replay!==lastBirdReport) {
+        lastBirdReport=report.replay; talk(report,c); return;
+      }
     }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
     const c = ctx(); if (!together(c.scene) || shrineQuiet(c)) return; if (Math.random() < 0.18 && s.livingHistory?.habits && sharedMoment(c,s.livingHistory)) return; let ok = SanjoChatTopics.filter(t => fits(t, c));
