@@ -271,6 +271,16 @@
       e.participants?.length===2&&['尊氏','直义'].every(w=>e.participants.includes(w))&&
       (!liveSubject||(Object.hasOwn(inkMotifs,liveSubject)&&e.sketchSubject===liveSubject)));
   }
+  // Head-only acknowledgment of the present desk stone. No reaching or movement.
+  function roundStoneGlance(scene,h,people,live){
+    if(!live||scene!=='study'||h?.depth?.items?.stone?.place!==scene||
+       h.depth.items.stone.position==='floor'||people?.length!==2)return false;
+    const b=people.find(p=>p.id==='bro'),t=people.find(p=>p.id==='tada');
+    if(![b,t].every(p=>p?.visible&&!p.company&&!p.outdoor&&!p.amused&&
+       !p.peek&&!p.bow&&!p.gassho&&[p.x,p.y].every(Number.isFinite)))return false;
+    return b.pose==='paint'&&['read','write'].includes(t.pose)&&b.toward===-1&&t.toward===1&&
+      b.x-t.x>=90&&b.x-t.x<=220&&Math.abs(b.y-t.y)<=30;
+  }
   function sketchCue(...args){return !!sketchEvent(...args)}
   // The displayed subject belongs to the accepted drawing, never today's plant.
   // Old accepted events have no subject: keep the original generic ink motif.
@@ -307,7 +317,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,soloVerandaCuff,crop,shootCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
