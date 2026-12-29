@@ -548,20 +548,40 @@
     const row=c.life?.recent?.findLast(e=>e?.slot===slot && e.date===c.g.date &&
       e.source==='simulation' && e.scene===c.scene && e.participants?.length===2 &&
       ['尊氏','直义'].every(w=>e.participants.includes(w)) &&
-      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline','round-stone-seen','round-stone-recall'].includes(e.id));
+      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline','round-stone-seen','round-stone-recall','portrait-seen','portrait-question','portrait-decline'].includes(e.id));
     if (!row) return null;
-    const plant=row.id.startsWith('plant-sketch-'), stone=row.id.startsWith('round-stone-');
-    if (!stone && c.scene!=='veranda') return null;
+    const plant=row.id.startsWith('plant-sketch-'), stone=row.id.startsWith('round-stone-'), portrait=row.id.startsWith('portrait-');
+    if (portrait ? c.scene!=='study' : !stone && c.scene!=='veranda') return null;
     if (!['尊氏','直义'].every(w=>{
       const a=c.life?.actors?.[w];
       return a?.scene===c.scene && a.status==='active' &&
-        (stone ? (c.scene==='study' ? (w==='尊氏'?a.id==='jizo':['reading','sutra'].includes(a.id)) : ['rest','look','tea'].includes(a.id)) : plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
+        (portrait ? (w==='尊氏'?a.id==='jizo':a.id==='reading'&&a.since===slot) : stone ? (c.scene==='study' ? (w==='尊氏'?a.id==='jizo':['reading','sutra'].includes(a.id)) : ['rest','look','tea'].includes(a.id)) : plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
           a.intent==='rest' && ['rest','look','tea'].includes(a.id)) && Number.isSafeInteger(a.since) &&
         Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
     })) return null;
     const key=JSON.stringify([row.date,slot,row.scene,row.id,row.fact,row.sketchSubject]);
     const beat=(who,ja,zh)=>({who,ja,zh});
     let beats;
+    if (portrait) {
+      // The completed drawing and the actual offer must agree with this witnessed row.
+      // A refusal never reveals the subject of the picture.
+      const k=c.life?.keepsakes, offer=k?.portraitOffer;
+      if (row.fact!==null || typeof k?.finished!=='string' ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(k.finished) || k.finished>=row.date ||
+          offer?.slot!==slot || offer.date!==row.date || offer.reply!==row.id) return null;
+      if (row.id==='portrait-seen') beats=[
+        beat('A','直義、先ごろ描いたお前の絵じゃ。','直义，这是前些日子给你画的小像。'),
+        beat('B','この眉間の一筆、昔、裁許をしておりました折のようでございますね。','眉间这一笔，倒像从前断案时的模样呢。')];
+      else if (row.id==='portrait-question') beats=[
+        beat('A','直義、これを見よ。','直义，你看看这个。'),
+        beat('B','兄上、なぜうつむいておるところばかりお描きになるのでございますか。','兄长，何以偏画我低头的时候？'),
+        beat('A','顔を上げられては、描いておるのが知れるからの。','你一抬头，岂不就知道我在画你了。')];
+      else beats=[
+        beat('A','直義、小さな絵が一枚ある。見るか。','直义，有张小画，要看看么？'),
+        beat('B','兄上、今は書を読みとうございます。そのままおしまいくださいませ。','兄长，我此刻想读书，请先收着吧。'),
+        beat('A','うむ。','嗯。')];
+      return {id:'live-portrait',opener:'尊氏',beats,replay:key};
+    }
     if (stone) {
       const item=c.life?.depth?.items?.stone, study=c.scene==='study', recall=row.id==='round-stone-recall';
       if (!item || item.author!=='尊氏' || item.source!=='stream' || item.place!==c.scene ||
