@@ -588,14 +588,14 @@
         beat('B','今はもう少し、静かに座っておりたい。','此刻还想再静坐片刻。'),
         beat('A','さようでございますか。','这样啊。')];
       else if (row.id==='plant-sketch-seen' && row.fact==='plant-sketch-view') {
-        const subjects={shoot:['若芽','小芽'],leaf:['若葉','新叶'],flower:['花びら','花瓣'],fruit:['実','果实'],dormant:['枝葉','枝叶']};
+        const subjects={shoot:['若芽','小芽'],leaf:['若葉','新叶'],flower:['花びら','花瓣'],fruit:['実','果实'],dormant:['冬木の枝','冬枝']};
         if (!Object.hasOwn(subjects,row.sketchSubject)) return null;
         const [ja,zh]=subjects[row.sketchSubject];
         beats=[beat('A','兄上、先ごろ描いた'+ja+'の絵でございます。','兄长，这是前些日子画的'+zh+'小图。'),
           beat('B','墨は薄いが、形はよう分かるな。','墨色虽淡，形状却看得分明。'),
           beat('A','ありがとうございます。では、しまっておきましょう。','多谢兄长。那么，我先收起来了。')];
       } else return null;
-      return {id:'live-plant-sketch',opener:'直義',beats,replay:key};
+      return {id:'live-plant-sketch',opener:'直義',beats,replay:key,sketchSubject:row.id==='plant-sketch-seen'?row.sketchSubject:null};
     }
     if (row.id==='bird-observation-declined' && row.fact===null) beats=[
       beat('A','直義、鳥のことで面白い話があるぞ。聞くか。','直义，有件关于鸟儿的小事，想听么？'),
@@ -648,6 +648,9 @@
         liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (i===3 && A==='尊氏' && beat.who==='A' && beat.gesture==='show-study-paint' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-paint' && c.scene==='study' && t.when?.activities)
         liveGesture={kind:'paint',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // A witnessed drawing stays in its owner's hands for the first two beats only.
+      if (t.id==='live-plant-sketch' && t.sketchSubject && i<=2)
+        liveGesture={kind:'life-sketch',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       // Leave time for approaching, touching the sleeve, and returning before the next line.
       timer = setTimeout(step, liveGesture ? 6500 : 4200 + Math.random() * 2800);
@@ -797,6 +800,15 @@
     const age=Date.now()-cue.started;
     return age>=0&&age<6500;
   }
+  function plantSketchShowing(){
+    const cue=liveGesture;
+    if(cue?.kind!=='life-sketch'||!talking||!writable()||box()?.textContent!==cue.line||
+       window.SanjoPresentation?.browsing()||window.SanjoFestivalPlaying?.()||window.SanjoHistoricalPlaying?.()||Date.now()<manual)return null;
+    const age=Date.now()-cue.started;
+    if(age<0||age>=6500)return null;
+    const current=lifeReportTopic(ctx(),simMs(),true);
+    return current?.replay===cue.topic.replay&&current.sketchSubject===cue.topic.sketchSubject?current.sketchSubject:null;
+  }
   function acceptedSleeveHelpPhase(){
     if(!acceptedSleeveHelp())return null;
     const age=Date.now()-liveGesture.started;
@@ -805,5 +817,5 @@
   }
   // A new conversation must not inherit a previous offer's visual continuity.
   function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
-  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();

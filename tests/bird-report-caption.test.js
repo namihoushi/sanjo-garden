@@ -58,7 +58,7 @@ f=fixture();f.tick();f.state.livingHistory.actors['直义'].scene='study';f.run(
 f=fixture();f.tick();f.box.textContent='new owner';f.run();f.run();assert.equal(f.box.textContent,'new owner');
 console.log('bird report captions: replay, refusal, interruption and no duplicate state');
 
-for(const [subject,word] of [['shoot','小芽'],['leaf','新叶'],['flower','花瓣'],['fruit','果实'],['dormant','枝叶']]){
+for(const [subject,word] of [['shoot','小芽'],['leaf','新叶'],['flower','花瓣'],['fruit','果实'],['dormant','冬枝']]){
  const f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject=subject;
  const before=JSON.stringify(f.state);f.tick();assert.ok(f.box.textContent.includes(word));assert.ok(f.box.textContent.includes('直義'));
  f.run();assert.ok(f.box.textContent.includes('墨色虽淡'));f.run();assert.ok(f.box.textContent.includes('收起来'));
@@ -119,3 +119,25 @@ f=stoneFixture();f.state.livingHistory.depth.items={};f.tick();assert.equal(f.bo
 f=stoneFixture('study');f.setMs(slot*SLOT+90000);f.tick();assert.equal(f.box.textContent,'');
 f=stoneFixture('study');f.setMs(slot*SLOT+85000);f.tick();assert.ok(f.box.textContent.includes('更平'));f.setMs(slot*SLOT+100000);f.run();assert.ok(f.box.textContent.includes('没留意'));f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
 console.log('round stone captions: first encounter and recall, both rooms, actual object and activity gates');
+
+// A real accepted report drives the paper pose through the first two spoken beats.
+const M=require('../stage-model.js');
+const people=[{id:'bro',visible:true,pose:'sit',x:440,y:376},{id:'tada',visible:true,pose:'sit',x:291,y:375}];
+const showing=f=>f.root.SanjoChat.plantSketchShowing();
+for(const subject of ['shoot','leaf','flower','fruit','dormant']){
+ const f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject=subject;
+ const h=f.state.livingHistory;h.cursor=slot;f.setMs(slot*SLOT+85000);f.tick();
+ assert.equal(showing(f),subject);
+ assert.equal(M.sketchCue('veranda',h,f.g,slot*SLOT+85000,people),false);
+ assert.equal(M.sketchSubject('veranda',h,f.g,slot*SLOT+85000,people,showing(f)),subject);
+ assert.equal(M.sketchCue('veranda',h,f.g,slot*SLOT+85000,people,'invalid'),false);
+ f.setMs(slot*SLOT+100000);f.run();assert.equal(showing(f),subject);
+ assert.equal(M.sketchSubject('veranda',h,f.g,slot*SLOT+100000,people,showing(f)),subject);
+ f.run();assert.equal(showing(f),null);assert.equal(f.memories(),0);
+}
+for(const disrupt of [f=>f.box.textContent='other caption',f=>f.root.readOnly=true,f=>f.state.livingHistory.actors['直义'].scene='study',f=>f.setMs((slot+1)*SLOT),f=>f.row.sketchSubject='fruit',f=>f.root.SanjoPresentation={browsing:()=>true}]){
+ const f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='leaf';f.tick();assert.equal(showing(f),'leaf');disrupt(f);assert.equal(showing(f),null);
+}
+f=fixture(null,'plant-sketch-decline');f.tick();assert.equal(showing(f),null);f.run();assert.equal(showing(f),null);
+f=fixture();f.tick();assert.equal(showing(f),null);
+console.log('plant sketch presentation: actual accepted caption, matching ink and late opening, no refusal or interrupted cue');
