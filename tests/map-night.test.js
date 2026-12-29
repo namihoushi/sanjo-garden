@@ -633,6 +633,16 @@ console.log('雪の夜の地面（近景积雪的白不随天色再暗一次，�
   ok(/\.cs-yuki'\)\.setAttribute\('opacity', \(\.55 \* yk\.shiro\)/.test(src), '廊下的庭雪也用 shiro');
 }
 
+console.log('近景の霜（溪边、松径的地面和山居图一样在晴冬清晨结霜）');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  const { SHIMO } = require('../map-light.js');
+  ok(SHIMO > 0 && SHIMO <= 1, '近景霜的强度 ' + SHIMO);
+  ok(/cs-shimo-\$\{room\}" mask="url\(#csYukiNiwa-\$\{room\}\)"/.test(src), '霜只铺在地面（和雪同一个 mask：流水、前景松除外）');
+  ok(/SHIMO \* frost\(g, prev\) \* \(1 - yuki\(g, prev\)\.lying\)/.test(src), '近景和山居图共用 frost()，地上有雪时不画');
+  ok(/ty\.op \|\| ir\.op \|\| yk \|\| sm \|\|/.test(src), '只有霜的早上近景光影层也要打开');
+}
 console.log('近景の松の雪（溪边、松径前景的松和山居图的松一样积雪）');
 {
   const fs = require('node:fs'), path = require('node:path');
