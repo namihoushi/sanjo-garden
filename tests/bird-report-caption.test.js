@@ -78,3 +78,44 @@ f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='flower';
 f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='shoot';f.setMs(slot*SLOT+85000);f.tick();assert.ok(f.box.textContent.includes('小芽'));f.setMs(slot*SLOT+100000);f.run();assert.ok(f.box.textContent.includes('墨色虽淡'));f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
 f=fixture('plant-sketch-view','plant-sketch-seen');f.row.sketchSubject='leaf';f.setMs(slot*SLOT+90000);f.tick();assert.equal(f.box.textContent,'');
 console.log('plant sketch captions: five subjects, refusal, project activities, late continuation and state protection');
+
+function stoneFixture(scene='veranda',recall=false){
+ const f=fixture(recall?'stone-recalled':'stone-seen',recall?'round-stone-recall':'round-stone-seen');
+ f.row.scene=f.stage.dataset.scene=scene;
+ const h=f.state.livingHistory;
+ const stone={author:'尊氏',source:'stream',place:scene,slot:slot-400,seenTogether:recall?slot-200:slot};
+ if(recall)stone.recalledTogether=slot;
+ if(scene==='study'){stone.position='paper';stone.firstUse=slot-300;f.g.weather.kind='rain';}
+ h.depth={items:{stone}};
+ for(const [who,a] of Object.entries(h.actors)){
+  a.scene=scene;
+  if(scene==='study'){a.id=who==='尊氏'?'jizo':'sutra';a.intent='project';}
+ }
+ return {...f,stone};
+}
+for(const scene of ['veranda','study'])for(const recall of [false,true]){
+ const f=stoneFixture(scene,recall),before=JSON.stringify(f.state);
+ f.tick();assert.ok(f.box.textContent.startsWith(scene==='study'?'直義':'尊氏'));
+ assert.ok(f.box.textContent.includes(recall?'端详':scene==='study'?'更平':'不甚圆'));
+ f.run();assert.ok(f.box.textContent.startsWith(scene==='study'?'尊氏':'直義'));
+ if(!recall){f.run();assert.ok(f.box.textContent.includes(scene==='study'?'卷角':'原处'));}
+ f.run();f.run();assert.equal(f.box.textContent,'');f.tick();assert.equal(f.box.textContent,'');
+ assert.equal(f.memories(),0);assert.equal(JSON.stringify(f.state),before);
+}
+for(const patch of [{source:'legacy'},{author:'直义'},{place:'stream'},{slot},{seenTogether:slot-1},{position:'paper'}]){
+ const f=stoneFixture();Object.assign(f.stone,patch);f.tick();assert.equal(f.box.textContent,'');
+}
+for(const patch of [{firstUse:slot},{firstUse:undefined},{position:'shelf'}]){
+ const f=stoneFixture('study');Object.assign(f.stone,patch);f.tick();assert.equal(f.box.textContent,'');
+}
+for(const patch of [{fact:'stone-seen'},{source:'legacy'},{scene:'study'},{participants:['尊氏']}]){
+ const f=stoneFixture('veranda',true);Object.assign(f.row,patch);f.tick();assert.equal(f.box.textContent,'');
+}
+f=stoneFixture('study');f.state.livingHistory.actors['直义'].id='reading';f.tick();assert.ok(f.box.textContent.includes('更平'));f.stone.place='veranda';f.run();f.run();assert.equal(f.box.textContent,'');
+f=stoneFixture('study');f.state.livingHistory.actors['尊氏'].id='rest';f.tick();assert.equal(f.box.textContent,'');
+f=stoneFixture();f.g.weather.kind='rain';f.tick();assert.equal(f.box.textContent,'');
+f=stoneFixture('study',true);f.stone.recalledTogether=slot-1;f.tick();assert.equal(f.box.textContent,'');
+f=stoneFixture();f.state.livingHistory.depth.items={};f.tick();assert.equal(f.box.textContent,'');
+f=stoneFixture('study');f.setMs(slot*SLOT+90000);f.tick();assert.equal(f.box.textContent,'');
+f=stoneFixture('study');f.setMs(slot*SLOT+85000);f.tick();assert.ok(f.box.textContent.includes('更平'));f.setMs(slot*SLOT+100000);f.run();assert.ok(f.box.textContent.includes('没留意'));f.setMs((slot+1)*SLOT);f.run();f.run();assert.equal(f.box.textContent,'');
+console.log('round stone captions: first encounter and recall, both rooms, actual object and activity gates');
