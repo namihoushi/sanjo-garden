@@ -284,7 +284,15 @@
   // The visitor may investigate the offered hand, or simply ignore it.
   // The cat's own activity token, not the reader's, selects the response.
   // A visual lean only: feet, activity, memory and contact stay unchanged.
-  function studyCatCuriosity(h,p,cat,second){
+  function studyCatCuriosity(h,p,cat,second,allowSelf=false){
+    // An independent sniff/lean after the ear turn, even without an offered hand.
+    // The same real visitor anchor is required; no claim of contact or a new event.
+    if(allowSelf&&p?.studyCatOffer!==true&&studyVisitAnchor(h,p,cat,Math.floor(second/900))&&
+       Number.isSafeInteger(second)&&second>=0&&p.toward===1&&cat.y===409&&
+       cat.x-p.x>=52&&cat.x-p.x<=60){
+      const token=h.garden.cat.changed,phase=(second%67+token%23+13)%67;
+      if(token%4===1&&token%3!==0&&phase>=50&&phase<53)return true;
+    }
     if(p?.studyCatOffer!==true||!studyCatOffer(h,p,cat,second))return false;
     const visit=h.garden.cat.changed;
     if(visit%3===1)return false;
