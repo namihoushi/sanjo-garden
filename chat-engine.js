@@ -536,37 +536,54 @@
 
   // Present an already recorded simulation event, not a second conversation
   // or a new memory. Only the fresh slot and the actual resting pair qualify.
-  let lastBirdReport = null;
-  function birdReportTopic(c, ms) {
+  let lastLifeReport = null;
+  function lifeReportTopic(c, ms, continuing = false) {
     if (!Number.isFinite(ms) || c.scene!=='veranda' || !SanjoLife.visible(s) ||
         s.story || s.storyCaption || c.life?.invitation ||
         Object.keys(s.away || {}).length || window.SanjoMetaPlaying?.() ||
         !['morning','noon','afternoon'].includes(c.g.period) ||
         !['clear','cloudy'].includes(c.g.weather?.kind)) return null;
     const slot=Math.floor(ms/SanjoLife.SLOT);
-    if (ms-slot*SanjoLife.SLOT>=90000) return null;
-    if (!['尊氏','直义'].every(w=>{
-      const a=c.life?.actors?.[w];
-      return a?.scene==='veranda' && a.status==='active' && a.intent==='rest' &&
-        ['rest','look','tea'].includes(a.id) && Number.isSafeInteger(a.since) &&
-        Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
-    })) return null;
+    if (!continuing && ms-slot*SanjoLife.SLOT>=90000) return null;
     const row=c.life?.recent?.findLast(e=>e?.slot===slot && e.date===c.g.date &&
       e.source==='simulation' && e.scene==='veranda' && e.participants?.length===2 &&
       ['尊氏','直义'].every(w=>e.participants.includes(w)) &&
-      ['bird-observation-shared','bird-observation-declined'].includes(e.id));
+      ['bird-observation-shared','bird-observation-declined','plant-sketch-seen','plant-sketch-decline'].includes(e.id));
     if (!row) return null;
-    const key=JSON.stringify([row.date,slot,row.id,row.fact]);
+    const plant=row.id.startsWith('plant-sketch-');
+    if (!['尊氏','直义'].every(w=>{
+      const a=c.life?.actors?.[w];
+      return a?.scene==='veranda' && a.status==='active' &&
+        (plant ? a.intent!=='routine' && ['rest','look',w==='尊氏'?'birds':'flowers'].includes(a.id) :
+          a.intent==='rest' && ['rest','look','tea'].includes(a.id)) && Number.isSafeInteger(a.since) &&
+        Number.isSafeInteger(a.until) && a.since<=slot && slot<a.until;
+    })) return null;
+    const key=JSON.stringify([row.date,slot,row.id,row.fact,row.sketchSubject]);
     const beat=(who,ja,zh)=>({who,ja,zh});
     let beats;
+    if (plant) {
+      if (row.id==='plant-sketch-decline' && row.fact===null && row.sketchSubject==null) beats=[
+        beat('A','兄上、小さな絵を一枚お目にかけてもよろしゅうございますか。','兄长，可愿看一张小图？'),
+        beat('B','今はもう少し、静かに座っておりたい。','此刻还想再静坐片刻。'),
+        beat('A','さようでございますか。','这样啊。')];
+      else if (row.id==='plant-sketch-seen' && row.fact==='plant-sketch-view') {
+        const subjects={shoot:['若芽','小芽'],leaf:['若葉','新叶'],flower:['花びら','花瓣'],fruit:['実','果实'],dormant:['枝葉','枝叶']};
+        if (!Object.hasOwn(subjects,row.sketchSubject)) return null;
+        const [ja,zh]=subjects[row.sketchSubject];
+        beats=[beat('A','兄上、先ごろ描いた'+ja+'の絵でございます。','兄长，这是前些日子画的'+zh+'小图。'),
+          beat('B','墨は薄いが、形はよう分かるな。','墨色虽淡，形状却看得分明。'),
+          beat('A','ありがとうございます。では、しまっておきましょう。','多谢兄长。那么，我先收起来了。')];
+      } else return null;
+      return {id:'live-plant-sketch',opener:'直義',beats,replay:key};
+    }
     if (row.id==='bird-observation-declined' && row.fact===null) beats=[
       beat('A','直義、鳥のことで面白い話があるぞ。聞くか。','直义，有件关于鸟儿的小事，想听么？'),
-      beat('B','兄上、今はもう少し静かに座っていたいのでございます。','兄长，我此刻想再静坐一会儿。'),
+      beat('B','兄上、今しばし、静かに座っておりとうございます。','兄长，我此刻想再静坐一会儿。'),
       beat('A','うむ。','嗯。')];
     else if (row.id==='bird-observation-shared') {
       const words={
-        'bird-report-building':['この前、松の枝で、鳥が草をくわえておるのを見たぞ。','先前我看见松枝间有鸟衔草。'],
-        'bird-report-nesting':['この前、鳥が巣に伏しておるのを見たぞ。','先前我看见鸟伏在巢里。'],
+        'bird-report-building':['先ごろ、松の枝で、鳥が草をくわえておるのを見たぞ。','先前我看见松枝间有鸟衔草。'],
+        'bird-report-nesting':['先ごろ、鳥が巣に伏しておるのを見たぞ。','先前我看见鸟伏在巢里。'],
         'bird-report-empty':['先に見た時は、鳥の巣が空であったぞ。','先前我看时，鸟巢是空的。']
       };
       if (!Object.hasOwn(words,row.fact)) return null;
@@ -591,7 +608,7 @@
     function step() {
       const b = box();
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
-      if (t.replay && birdReportTopic(ctx(),simMs())?.replay!==t.replay) return finish();
+      if (t.replay && lifeReportTopic(ctx(),simMs(),true)?.replay!==t.replay) return finish();
       if (shrineQuiet(ctx())) return finish();
       if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
       if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat','hearth-lit'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
@@ -694,9 +711,9 @@
     // A fresh simulation report can be shown before the ordinary chat gap,
     // but never interrupts an existing caption, story, quiet tea or conversation.
     if (writable() && !talking && idle() && typeof simMs==='function') {
-      const c=ctx(), report=birdReportTopic(c,simMs());
-      if (report && report.replay!==lastBirdReport) {
-        lastBirdReport=report.replay; talk(report,c); return;
+      const c=ctx(), report=lifeReportTopic(c,simMs());
+      if (report && report.replay!==lastLifeReport) {
+        lastLifeReport=report.replay; talk(report,c); return;
       }
     }
     if (!writable() || talking || Date.now() < nextAt || !window.SanjoChatTopics || !idle()) return;
