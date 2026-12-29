@@ -229,6 +229,38 @@
       {id:'plant-sketch-decline',text:'直义问兄长要不要看一张小图。尊氏说想再静坐片刻。直义便仍将纸收着。',participants:people.slice(),scene:'veranda'});
   }
 
+  // A private observation is not shared knowledge until its owner tells it.
+  // Use only a recent completed observation, and allow a quiet refusal.
+  function shareBirdObservation(h,g,slot) {
+    if(!Number.isSafeInteger(slot)||slot<0||h.invitation||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g.weather?.kind)||
+       h.recent.some(e=>e.slot===slot))return false;
+    const at=a=>a?.status==='active'&&a.scene==='veranda'&&a.intent==='rest'&&
+      ['rest','look','tea'].includes(a.id)&&Number.isSafeInteger(a.since)&&
+      Number.isSafeInteger(a.until)&&a.since<=slot&&slot<a.until;
+    if(!people.every(w=>at(h.actors?.[w])))return false;
+    const reports=[...(h.milestones||[]),...h.recent].filter(e=>
+      ['bird-observation-shared','bird-observation-declined'].includes(e.id)&&
+      e.source==='simulation'&&e.scene==='veranda'&&e.participants?.length===2&&
+      people.every(w=>e.participants.includes(w))&&Number.isSafeInteger(e.slot)&&e.slot<=slot);
+    const last=reports.reduce((n,e)=>Math.max(n,e.slot),-Infinity);
+    if(slot-last<3*96)return false;
+    const words={building:'先前看见松枝间有鸟衔草',nesting:'先前看见鸟伏在巢里',empty:'先前看见鸟巢空了'};
+    const prior=h.recent.findLast(e=>e.id==='birds'&&e.source==='simulation'&&e.done===true&&
+      e.participants?.length===1&&e.participants[0]==='尊氏'&&Object.hasOwn(words,e.fact)&&
+      Number.isSafeInteger(e.slot)&&e.slot>=0&&e.slot>last&&e.slot<slot&&
+      slot-e.slot<=96&&[0,DAY].includes(Date.parse(g.date)-Date.parse(e.date)));
+    if(!prior||random(slot,(h.seed||'')+'bird-observation-offer')>=.24)return false;
+    const accept=random(slot,(h.seed||'')+'bird-observation-reply')<.67;
+    entry(h,g,slot,accept?
+      {id:'bird-observation-shared',scene:'veranda',participants:people.slice(),fact:'bird-report-'+prior.fact,
+        text:'尊氏提起'+words[prior.fact]+'。直义听罢，问他是何时看见的。尊氏想了想，才答他。两人仍在廊下歇息。'}:
+      {id:'bird-observation-declined',scene:'veranda',participants:people.slice(),
+        text:'尊氏问直义可要听一件观鸟的小事。直义说想先静坐片刻。尊氏便也安静下来。'});
+    return true;
+  }
+
   // A real collected stone can become a small shared discovery. Keep its
   // provenance and position; the optional slot records only this witnessed event.
   function shareRoundStone(h,g,slot) {
@@ -826,6 +858,7 @@
       Quiet?.settle(h,g,slot,random,entry,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)){
         if(!state.story && !state.away?.bro && !state.away?.tada)sharePlantSketch(h,g,slot);
+        if(!state.story&&!state.storyCaption&&!state.away?.bro&&!state.away?.tada)shareBirdObservation(h,g,slot);
         Keepsakes.settle(h,g,slot,entry,!!state.away?.cat);
         if(!state.story&&!state.away?.bro&&!state.away?.tada)shareRoundStone(h,g,slot);
         mischief(h,g,slot,!!state.away?.cat);
