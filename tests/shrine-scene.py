@@ -32,11 +32,11 @@ SIT = '''()=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
 LOOK = '''()=>{const st=document.querySelector('main > svg'),bg=[...st.querySelectorAll(':scope > image')].find(i=>(i.getAttribute('href')||'').startsWith('assets/'));
   const shown=id=>{const n=document.getElementById(id);return !!n&&getComputedStyle(n).display!=='none'&&+getComputedStyle(n).opacity>0};
   const f=document.getElementById('closeShrine'),d=n=>!!f&&!!f.querySelector(n)&&f.querySelector(n).style.display!=='none';
-  const w=document.querySelector('#sceneWindow rect');
+  const w=document.querySelector('#sceneWindow path'),wb=w&&w.getBBox();
   return {scene:st.dataset.scene,href:bg&&bg.getAttribute('href'),bro:shown('bro'),tada:shown('tada'),
     on:f&&+f.getAttribute('opacity'),flames:f?f.querySelectorAll('.cs-flame').length:0,smoke:d('.cs-smoke'),
     glow:f&&+f.querySelector('.cs-glow').style.opacity,fire:+(document.getElementById('closeFire')?.getAttribute('opacity')||0),
-    win:w&&[w.getAttribute('x'),w.getAttribute('y'),w.getAttribute('width'),w.getAttribute('height')].join(),
+    win:wb&&[wb.x,wb.y,wb.width,wb.height].join(),
     snowClip:document.getElementById('snow')?.getAttribute('clip-path')||'',kind:garden().weather.kind,
     pool:(()=>{const P=document.getElementById('closeShrinePool'),sh=document.getElementById('shade'),k=[...st.children];
       return P?{k:+P.getAttribute('opacity'),over:!!sh&&k.indexOf(P)>k.indexOf(sh),blend:P.querySelector('.csp-light').style.mixBlendMode,
@@ -73,7 +73,7 @@ async def main():
         check(i['on'] == 1 and i['flames'] == 2 and i['smoke'], '常灯明两盏都有火苗，香炉有烟')
         check(i['fire'] == 0, '炉端的火不会出现在小佛堂')
         check(i['pool'] and i['pool']['k'] == 0, '白天不另加夜色上的灯影（%s）' % i['pool'])
-        check(i['win'] == '60,62,190,150', '雨雪只落在格子窗里')
+        check(i['win'] == '63,92,184,120', '雨雪只落在格子窗里：簾の下、格子の間（2026-12-29）')
         check(back, '「返回山居全图」正常')
         check(not errs, '无页面报错 ' + str(errs))
         day_glow = i['glow']
