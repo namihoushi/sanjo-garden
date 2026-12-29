@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE } = require('../ambient.js');
+const { mix, ZOUSUI, zousuiOf, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -249,5 +249,28 @@ console.log('軒の雨垂れ：雨天近景里檐下的单滴（Claude）');
   for (const room of ['study', 'bedroom', 'robata', 'shrine'])
     ok(amadarePlan({ ...o, room }, 0, AMADARE_WAIT, () => 0).length === 10, room + '：下雨时也听得见');
   ok(mix({ ...base, weather: 'rain', room: 'robata' }).rain > 0, '雨声层照旧（雨垂れ只是叠在上面）');
+}
+
+// 雨後の増水 (Claude 2026-12-29): 下雨和雨后第二天，溪声跟溪边近景的「濁り川」一起变大、一起变回
+{
+  console.log('雨後の増水');
+  const ML = require('../map-light.js');
+  const G = (kind, h, month = 6) => ({ weather: { kind }, minutes: h * 60, sun: { alt: 20 }, date: '2026-0' + month + '-10', period: 'afternoon' });
+  ok(zousuiOf(ML, G('rain', 14), 'clear') === 1, '下雨时满涨（1）');
+  ok(zousuiOf(ML, G('clear', 8), 'rain') === 1 && zousuiOf(ML, G('clear', 17), 'rain') === 0, '雨后晴天：早上还涨，17 时退回（同 amaato().nigori）');
+  ok(zousuiOf(ML, G('clear', 13), 'rain') === ML.amaato(G('clear', 13), 'rain').nigori, '雨后中午：和画面的濁り同一个钟');
+  ok(zousuiOf(ML, G('cloudy', 17), 'rain') > 0 && zousuiOf(ML, G('cloudy', 21), 'rain') === 0, '雨后阴天晚 4 小时');
+  ok(zousuiOf(ML, G('clear', 8), 'clear') === 0 && zousuiOf(ML, G('cloudy', 8), 'cloudy') === 0, '平常晴天、阴天不涨');
+  const kawa = mix({ ...base, room: 'stream' }), high = mix({ ...base, room: 'stream', zousui: 1 }), half = mix({ ...base, room: 'stream', zousui: .5 });
+  ok(Math.abs(high.water - kawa.water * (1 + ZOUSUI)) < 1e-9 && ZOUSUI <= 0.5, '溪边近景：满涨时溪声大 ' + ZOUSUI * 100 + '%（' + high.water.toFixed(3) + '）');
+  ok(half.water > kawa.water && half.water < high.water, '退水途中介于两者之间');
+  ok(mix({ ...base, room: 'study', zousui: 1 }).water < high.water / 3, '书斋里仍然隔着纸门，远远一点');
+  const far = mix({ ...base, view: FULL }), farHigh = mix({ ...base, view: FULL, zousui: 1 });
+  ok(farHigh.water > far.water && farHigh.water < 0.06, '山居全图：也略涨，仍很轻');
+  ok(high.kajika === kawa.kajika, '河鹿的叫声不跟着变大');
+  ok(mix({ ...base, room: 'stream', zousui: 1, snow: 1 }).water < high.water, '积雪的静けさ照样压低');
+  ok(mix({ ...base, room: 'stream', zousui: 3 }).water === high.water && mix({ ...base, room: 'stream', zousui: -1 }).water === kawa.water, '超出 0–1 的值被夹住');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'ambient.js'), 'utf8');
+  ok(/zousui: zousuiNow\(g\)/.test(src) && /return zousuiOf\(ML, g, prev\)/.test(src), '正式页面用同一函数、同一 map-light 计算');
 }
 console.log(`ambient: ${checks} 项全部通过`);
