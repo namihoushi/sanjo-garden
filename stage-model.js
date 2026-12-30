@@ -267,6 +267,28 @@
       p.pathLook,p.gardenNod,p.sketchView,p.shootWatch].some(Boolean);
   }
 
+  // Even when resting together, each person may quietly change his own gaze.
+  // No claim that the other noticed; no activity or memory is written.
+  function sharedRestTilt(scene,h,g,ms,p,peer){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period))return null;
+    const slot=Math.floor(ms/900000),age=ms-slot*900000,id=slot%2?'tada':'bro';
+    const start=id==='bro'?670000:700000;
+    if(h?.cursor!==slot||h.invitation||age<start||age>=start+8000||
+       p?.id!==id||peer?.id!==(id==='bro'?'tada':'bro'))return null;
+    const valid=q=>{
+      const a=h.actors?.[q.id==='bro'?'尊氏':'直义'];
+      return a?.id==='rest'&&a.scene===scene&&a.status==='active'&&a.intent==='rest'&&
+        Number.isSafeInteger(a.since)&&a.since<=slot&&Number.isSafeInteger(a.until)&&a.until>slot&&
+        q.visible&&!q.outdoor&&q.pose==='sit'&&q.token===a.since&&q.toward===(q.id==='bro'?-1:1)&&
+        [q.x,q.y].every(Number.isFinite)&&
+        ![q.company,q.amused,q.catWatch,q.peerLook,q.pathLook,q.peek,q.bow,q.gassho,q.gardenNod,
+          q.sleeveCare,q.sketchView,q.shootWatch].some(Boolean);
+    };
+    if(![p,peer].every(valid))return null;
+    return {pathLook:id==='bro'?-6:8};
+  }
+
   // Close an accepted shared walk without predicting the next activity.
   // This is presentation only: the scheduler remains free to keep them together.
   function pathFarewell(scene,h,g,ms,people){
@@ -389,7 +411,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
