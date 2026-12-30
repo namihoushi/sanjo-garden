@@ -1332,6 +1332,10 @@
       cast.people.every(p=>rigs[p.id]?.last?.scene==='robata'&&rigs[p.id].last.visible&&
         rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')&&
       window.SanjoQuiet?.hearthCatAttention?.(cast.people,cat,quietSecond);
+    const spokenSmile=voice&&calm&&!daily&&!water&&!winterReading&&!smileBeat&&!pawBeat&&
+      !shootWatch&&!sketchView&&!greeting&&!help&&!studyBookShow&&!studyPaintShow&&
+      !isBrowsing()&&!document.hidden&&!reduced.matches&&SanjoLife.visible(s)&&
+      window.SanjoChat?.spokenSmile?.();
     for(const p of cast.people){
       p.studyBookShow=!!studyBookShow&&p.id==='tada';
       p.studyPaintShow=studyPaintShow?(p.id==='bro'?(studyPaintShow==='portrait'?'portrait':'show'):'look'):'';
@@ -1446,6 +1450,12 @@
         p.sleeveCare=true;
       }
       if(stoneGlance)p.pathLook=18;
+      // Reuse both styles' existing smile, without moving a hand, bowl or body.
+      if(spokenSmile===p.id&&voice===p.id&&p.visible&&!p.outdoor&&['sit','tea'].includes(p.pose)&&
+        !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
+        ![p.company,p.catWatch,p.peerLook,p.pathLook,p.sleeveCare,p.peek,p.bow,p.gassho].some(Boolean)&&
+        rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.x===p.x&&
+        rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')p.amused=true;
       move(rigs[p.id],p,scene);
     }
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
