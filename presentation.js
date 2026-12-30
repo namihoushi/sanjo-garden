@@ -1414,13 +1414,13 @@
         const teaLook=M.teaBowlLook(scene,story,light,simMs(),p);
         if(teaLook)Object.assign(p,teaLook);
       }
-      // A real stream observation can include another glance downward.
+      // Real stream projects can include a brief, independent change of gaze.
       if(scene==='stream'&&calm&&!daily&&!water&&!winterReading&&!voice&&!talker()&&!greeting&&!help&&
         !isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&
         !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoMetaPlaying?.()&&
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])){
-        const streamLook=M.streamSecondLook(scene,story,light,simMs(),p);
+        const streamLook=M.streamSecondLook(scene,story,light,simMs(),p)||M.streamStoneCompare(scene,story,light,simMs(),p);
         if(streamLook)Object.assign(p,streamLook);
       }
       // A private cuff adjustment reuses the two existing costume rigs; it
