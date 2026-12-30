@@ -53,3 +53,20 @@ assert.equal(draw('pines'),'');
   // the red 幡 keep their 菊 pattern in every season
   for(const d of ['2026-12-20','2027-04-20','2027-07-20','2026-10-10'])assert.equal((at(d).match(/href="#rs-flower"/g)||[]).length,(at("2026-10-10").match(/href="#rs-flower"/g)||[]).length);
 }
+// 書架の一輪 (Claude, 2026-12-30): the study shelf's vase takes the same 花期 key; no key (or ''/unknown) is the old 菊 shelf.
+{
+  const old=SanjoRooms.shelf();
+  assert.equal(SanjoRooms.shelf(''),old);
+  assert.equal(SanjoRooms.shelf('nope'),old);
+  assert.ok(old.includes('href="#rs-vase"'));
+  const study=SanjoRooms.paint('study',{period:'morning',weather:{kind:'clear'}});
+  for(const k of ['tsubaki','yamabuki','kikyo']){
+    const svg=SanjoRooms.shelf(k);
+    assert.equal((svg.match(new RegExp('href="#rs-vase-'+k+'"','g'))||[]).length,1,k);
+    assert.ok(!svg.includes('href="#rs-vase"')&&!/NaN|undefined/.test(svg));
+    // the study's own panels carry the defs the shelf points at
+    assert.ok(study.includes('id="rs-vase-'+k+'"'),k+' defs in the study print');
+    // same screen, same place: only the flowers change
+    assert.equal(svg.replace('#rs-vase-'+k,'#rs-vase'),old);
+  }
+}

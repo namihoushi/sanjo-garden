@@ -43,6 +43,11 @@ async def main():
             state, errors = await visit(b, f'2026-06-{day}T{hm}:00+09:00', 'study', pose)
             print(day, hm, pose, state, errors)
             sky = state.pop('sky', None)
+            # 書架の一輪 (Claude, 2026-12-30): in June the shelf vase holds 桔梗, carried in the bay state
+            assert state.pop('kuge', None) == 'kikyo', state
+            # 出窓の暮色 (Claude, 2026-12-28): only the dusk visit carries the madoKure wash
+            assert ('kure' in state) == (hm == '18:40'), state
+            state.pop('kure', None)
             assert not errors and state == dict(zip(('open','drop','papers'),expected))
             # 窓の空 (Claude, 2026-12-19): an open panel carries the scene's sky; a shut one none
             assert (sky is not None) == state['open'], sky

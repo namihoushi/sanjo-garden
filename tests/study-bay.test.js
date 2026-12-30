@@ -57,3 +57,20 @@ console.log('bay sky ok');
   }finally{if(prev)globalThis.SanjoMapLight=prev;else delete globalThis.SanjoMapLight;}
   console.log('bay dusk ok');
 }
+// 書架の一輪 (Claude, 2026-12-30): with room-scroll loaded the bay state carries the shelf's 花期, so the season redraws it.
+{
+  const prev=globalThis.SanjoRooms;
+  require('../room-scroll');
+  try{
+    const on=date=>arrange([tada],{sun:{alt:30},weather:{kind:'clear'},date});
+    assert.equal(on('2026-12-20').kuge,'tsubaki');
+    assert.equal(on('2027-04-20').kuge,'yamabuki');
+    assert.equal(on('2027-07-20').kuge,'kikyo');
+    assert.equal('kuge' in on('2026-10-10'),false,'autumn keeps the old 菊 and the old key');
+    assert.equal('kuge' in arrange([],{sun:{alt:30},weather:{kind:'clear'}}),false);
+    const r=k=>bay.render({open:true,drop:19,papers:true,...(k?{kuge:k}:{})});
+    assert.ok(r('tsubaki').includes('href="#rs-vase-tsubaki"')&&!r('tsubaki').includes('href="#rs-vase"'));
+    assert.ok(r().includes('href="#rs-vase"'));
+  }finally{if(prev===undefined)delete globalThis.SanjoRooms;else globalThis.SanjoRooms=prev;}
+}
+console.log('shelf kuge ok');

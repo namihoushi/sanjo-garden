@@ -162,5 +162,7 @@
     }
     return defs+art;
   }
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
+    // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
+  const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf};
 })(globalThis);
