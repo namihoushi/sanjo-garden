@@ -3,7 +3,7 @@
 #   1. 点一下开始环境音之后，8 分钟内不会叫（不跟着点击出现）；
 #   2. 之后偶尔有千鳥的声音（每 5 秒一次 update()，Math.random 固定种子，结果可重复）；
 #   3. 环境音关掉时，同样的一夜一声也没有；
-#   4. 四种声音都能在浏览器里合成，没有页面报错。
+#   4. 五种声音都能在浏览器里合成，没有页面报错。
 # 只读：每次全新的浏览器上下文，不保留存档。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -42,7 +42,7 @@ async def night(p, on):
     calls = [(t - t0) / 60e3 for t in sorted(set(await pg.evaluate('__far')))]   # 一声千鳥有三个音
     synth = None
     if on:
-        synth = await pg.evaluate('''() => { for (const n of ['uguisu','hototogisu','shika','chidori']) SanjoAmbient.farVoice(n); return true; }''')
+        synth = await pg.evaluate('''() => { for (const n of ['uguisu','hototogisu','shika','chidori','sasanaki']) SanjoAmbient.farVoice(n); return true; }''')
     await b.close()
     return calls, errs, synth
 
@@ -54,7 +54,7 @@ async def main():
         check(len(calls) <= 12, '不超过 12 次（低频）')
         check(not calls or calls[0] >= 8, '点击开始后 8 分钟内不叫')
         check(all(b - a >= 8 for a, b in zip(calls, calls[1:])), '两声之间至少 8 分钟')
-        check(synth is True and not errs, f'四种声音都能合成，没有页面报错 {errs[:2]}')
+        check(synth is True and not errs, f'五种声音都能合成，没有页面报错 {errs[:2]}')
         calls, errs, _ = await night(p, False)
         check(len(calls) == 0, f'环境音关掉时一声也没有（{len(calls)}）')
         check(not errs, f'没有页面报错 {errs[:2]}')
