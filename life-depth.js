@@ -194,6 +194,15 @@
           r('cat-veranda-waking-watch') < .50) {
         scene = 'veranda';
       }
+      // Waking in the study need not entail a move to the veranda.
+      // Keep an independently chosen watch, even in rain or an empty room;
+      // the earlier waking stretch and all normal action choices still win.
+      if (!catAway && !h.invitation && cat.scene === 'study' &&
+          cat.action === 'sleep' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'watch' &&
+          r('cat-study-waking-watch') < .50) {
+        scene = 'study';
+      }
       Object.assign(cat,{scene,action,changed:slot});
       // Use the existing per-nap floor anchor. Keepsakes.settle must not
       // reroll it later or drag the sleeping cat after its companion.
