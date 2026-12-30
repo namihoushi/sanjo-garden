@@ -105,6 +105,11 @@ console.log('7. 四季の遠音');
   ok(m('hototogisu') === '5,6,7', '時鳥：5–7 月 ' + m('hototogisu'));
   ok(m('shika') === '9,10,11', '鹿：9–11 月 ' + m('shika'));
   ok(m('chidori') === '1,2,12', '千鳥：12–2 月 ' + m('chidori'));
+  ok(m('sasanaki') === '1,2,12', '笹鳴：12–2 月 ' + m('sasanaki'));
+  ok(farVoices('2027-01-10', 'morning', 'clear').join() === 'sasanaki' && farVoices('2027-01-10', 'afternoon', 'cloudy').join() === 'sasanaki', '冬天白天只有笹鳴（鶯的地鳴き）');
+  ok(!farVoices('2027-01-10', 'night', 'clear').includes('sasanaki') && !farVoices('2027-01-10', 'dawn', 'clear').includes('sasanaki'), '笹鳴不在夜里和黎明');
+  ok(farVoices('2027-02-28', 'noon', 'clear').join() === 'sasanaki' && farVoices('2027-03-01', 'noon', 'clear').join() === 'uguisu', '2/28 还是笹鳴，3/1 换成鶯的初音（同一只鸟）');
+  ok(farVoices('2027-01-10', 'noon', 'snow').length === 0, '下雪时笹鳴也不出声');
 
   // 频率：在季节里，按 5 秒一次的 update() 模拟 6 小时，平均约 20 分钟一声，任何两声间隔 ≥ 8 分钟
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;

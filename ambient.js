@@ -94,11 +94,14 @@
   //   時鳥 (夏)  キョッキョキョキョ, at night and dawn, from mid-May to early July
   //   鹿   (秋)  the stag's long call, at dusk and night, late September to November (奥山に紅葉踏み分け…)
   //   千鳥 (冬)  川千鳥, a few thin notes from the stream on winter nights
+  //   笹鳴 (冬)  the 鶯 before it sings: in winter it only gives a dry チャッ チャッ from the bushes by day
+  //              (地鳴き, the winter word 笹鳴). Its season ends the day before the 鶯's 初音, so one bird hands over to itself.
   const VOICES = {
     uguisu: { from: 301, to: 630, periods: ['dawn', 'morning', 'noon', 'afternoon'], vol: 0.05 },
     hototogisu: { from: 515, to: 710, periods: ['night', 'dawn', 'morning'], vol: 0.05 },
     shika: { from: 920, to: 1130, periods: ['dusk', 'night'], vol: 0.06 },
     chidori: { from: 1201, to: 229, periods: ['dusk', 'night'], vol: 0.035 },
+    sasanaki: { from: 1201, to: 229, periods: ['morning', 'noon', 'afternoon'], vol: 0.03 },
   };
   const FAR_GAP = 8 * 60e3, FAR_P = 5 / (20 * 60);   // 5 s ticks: about one call in 20 min, never two within 8
   function farVoices(date, period, weather) {
@@ -311,6 +314,8 @@
       for (const d of [0, 2.6]) { note(out, t + d, 950, 1500, .45, .8, 0); note(out, t + d + .45, 1500, 720, 1.1, .8, 18); }
     } else if (name === 'chidori') {               // ピォ ピォ ピォ
       for (const d of [0, .34, .68]) note(out, t + d, 2900, 2200, .16, .8);
+    } else if (name === 'sasanaki') {              // チャッ … チャッ チャッ, short dry ticks, unevenly spaced
+      for (const d of [0, .55, .9, 1.6]) if (d < 1.5 || Math.random() < .5) note(out, t + d, 3300, 2500, .045, .9);
     }
     setTimeout(() => out.disconnect(), 8000);
   }
