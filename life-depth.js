@@ -159,6 +159,15 @@
           choices.includes(cat.scene) && r('cat-watch-after-visit') < .50) {
         scene = cat.scene;
       }
+      // An independent stretch after play can happen without changing rooms.
+      // Keep the next action and normal timing; neither person is required.
+      if (!catAway && !h.invitation && cat.action === 'pounce' &&
+          Number.isSafeInteger(cat.changed) && cat.changed >= 0 &&
+          slot - cat.changed === 2 && action === 'stretch' &&
+          (cat.scene === 'study' || (!wet && cat.scene === 'veranda')) &&
+          r('cat-stretch-after-play') < .50) {
+        scene = cat.scene;
+      }
       // After playing, an independently chosen nap can start right here.
       // Preserve the normal nap accounting and do not invent a visit.
       if (!catAway && !wet && !h.invitation && cat.scene === 'veranda' &&
