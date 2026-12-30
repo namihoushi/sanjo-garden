@@ -166,10 +166,11 @@
     if (x <= 110) return 1;                             // to about Feb 20
     return clamp((140 - x) / 30);                       // gone by about Mar 20
   }
-  function frost(g, prev) {
+  // end: the sun's altitude by which it has gone (20°). 日陰の霜 (Claude, 2026-12-30): in the shade it lasts longer (SHIMO_KAGE).
+  function frost(g, prev, end = 20) {
     if (!g || g.weather.kind !== 'clear' || prev === 'rain' || prev === 'snow') return 0;
     if (g.minutes < 120 || g.minutes >= 720) return 0;  // from the small hours, mornings only
-    const t = g.sun.alt <= 4 ? 1 : clamp((20 - g.sun.alt) / 16);
+    const t = g.sun.alt <= 4 ? 1 : clamp((end - g.sun.alt) / (end - 4));
     return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
   }
   // 雪明かり: snow lying in the south garden. On the day it snows the ground whitens through the morning; the day after
@@ -362,6 +363,11 @@
   // water does not frost) now takes a thin 胡粉 wash with a fine grain of rime on it, at SHIMO × frost(), and never over
   // lying snow. Plain fills (a blend inside a masked group would only see the group). Under the night shade like the art.
   const SHIMO = .9;
+  // 庭の霜・日陰の霜 (Claude, 2026-12-30): the veranda garden (csYukiGarden: the boards, shoji, post, the five pines and the
+  // camellia left out) takes the same rime. In the shade — under each pine, away from the low morning sun (toward the
+  // viewer and a little west), and the strip the house's own shadow keeps beside the boards — it stays on until the sun
+  // is up to SHIMO_KAGE° instead of 20°: the sunny ground goes green first, the shaded patches stay white a while.
+  const SHIMO_KAGE = 30;
   function tooyama(g) {
     if (!g || g.weather.kind !== 'clear') return { op: 0, color: TOOYAMA.pm[0] };
     const alt = g.sun.alt, am = g.minutes < 720, [warm, kure] = TOOYAMA[am ? 'am' : 'pm'];
@@ -561,7 +567,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, SHIMO, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -935,6 +941,11 @@
       ENGAWA_MATSU.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') +
       '<path d="M742 300q-6-60 10-110q6-30-6-70M748 220q20-14 40-18M750 170q-22-10-40-30M744 250q-18-8-34-6" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>' +
       ENGAWA_TSUBAKI.map(t => `<path transform="${t}" d="M-10 0q10-7 20 0q-10 7-20 0Z" fill="#000" stroke="#000"/>`).join('') + '</g></mask>' +
+      // 日陰の霜: the shade of the five pines and of the house beside the boards, on the same ground (csYukiGarden inside)
+      '<filter id="csKageSoft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5 3"/></filter>' +
+      '<mask id="csShimoKage" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g fill="#fff" filter="url(#csKageSoft)">' +
+      '<rect x="-20" y="292" width="500" height="22"/><g transform="translate(0 -10)">' +
+      ENGAWA_MATSU.map(t => `<ellipse transform="${t}" cx="18" cy="9" rx="44" ry="9"/>`).join('') + '</g></g></mask>' +
       // veranda.svg coordinates (the art sits at y −10): far range white, near range grey, everything in front black
       '<mask id="csYama" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">' +
       '<path fill="#fff" d="M0 190Q100 60 200 135T400 110T600 125T800 80V290H0Z"/><path fill="#808080" d="M0 220Q110 130 220 190T430 155T640 180T800 130V300H0Z"/>' +
@@ -980,6 +991,11 @@
       '<g class="cs-engawa" mask="url(#csGarden)"><rect class="cs-teri" x="0" y="170" width="800" height="270" fill="#fff4d6"/>' +
       '<rect class="cs-dull" x="0" y="170" width="800" height="270" fill="#6a727b"/>' +
       '<rect class="cs-yuki" x="0" y="170" width="800" height="270" fill="url(#csYukiGround)" mask="url(#csYukiGarden)"/></g>' +
+      // 庭の霜 (SHIMO) and the longer 日陰の霜: their own groups, as the stream's and the path's
+      '<g class="cs-engawa cs-shimo-engawa" mask="url(#csGarden)" opacity="0"><g mask="url(#csYukiGarden)">' +
+        '<rect x="0" y="170" width="800" height="270" fill="#dfe7eb" opacity=".34"/><rect x="0" y="170" width="800" height="270" fill="url(#csShimoTen)" opacity=".75"/></g></g>' +
+      '<g class="cs-engawa cs-shimo-kage" mask="url(#csGarden)" opacity="0"><g mask="url(#csYukiGarden)"><g mask="url(#csShimoKage)">' +
+        '<rect x="0" y="170" width="800" height="270" fill="#dfe7eb" opacity=".34"/><rect x="0" y="170" width="800" height="270" fill="url(#csShimoTen)" opacity=".75"/></g></g></g>' +
       // 雨落ち: its own masked group, multiplied as a whole
       (() => { const a = amaochi(); return '<g class="cs-engawa cs-amaochi" mask="url(#csGarden)" opacity="0" fill="#4f4a3c">' +
         `<path d="${a.strip}" filter="url(#csBand)" opacity=".8"/>` + a.pits.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('') + '</g>'; })() +
@@ -1063,6 +1079,11 @@
     closeSun.querySelector('.cs-dull').setAttribute('opacity', (.4 * km.dull * (1 - yk.lying)).toFixed(3)); // never grey the snow
     closeSun.querySelector('.cs-yuki').setAttribute('opacity', (.55 * yk.shiro).toFixed(3)); // under the night shade: see yuki shiro
     closeSun.querySelector('.cs-yukiref').setAttribute('opacity', (.22 * yk.boards).toFixed(3));
+    // 庭の霜: the open ground at SHIMO × frost(); the shade adds only what the sunny ground has already lost, so together
+    // they never pass SHIMO (1 − (1 − a)(1 − b) = kage) and the shaded patches are no whiter than the whole garden at dawn
+    const shimo = +(SHIMO * frost(g, prev) * (1 - yk.lying)).toFixed(3), kage = +(SHIMO * frost(g, prev, SHIMO_KAGE) * (1 - yk.lying)).toFixed(3);
+    closeSun.querySelector('.cs-shimo-engawa').setAttribute('opacity', shimo);
+    closeSun.querySelector('.cs-shimo-kage').setAttribute('opacity', kage > shimo ? +(1 - (1 - kage) / (1 - shimo)).toFixed(3) : 0);
     // 雨上がり: the day after rain the boards' edge and the 雨落ち line stay dark a while and dry (amaato)
     const at = amaato(g, prev), wet = Math.max(km.wet, at.en), ochi = Math.max(km.wet, at.ochi);
     closeSun.querySelector('.cs-wet').setAttribute('opacity', (.4 * wet).toFixed(3));
@@ -1079,7 +1100,7 @@
     cool.setAttribute('y', cy.toFixed(1)); cool.setAttribute('height', Math.max(0, B.y1 + 10 - cy).toFixed(1));
     cool.setAttribute('opacity', (.2 * tk.shade).toFixed(3));
     for (const c of closeSun.querySelectorAll('.cs-band, .cs-post')) c.style.display = sh.k ? '' : 'none';
-    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || wet || ochi || yk.shiro || yk.boards || ir.op || ty.op ? 1 : 0);
+    closeSun.setAttribute('opacity', sh.k || tk.glare || km.dull || wet || ochi || yk.shiro || yk.boards || ir.op || ty.op || kage ? 1 : 0);
     if (!sh.k) return;
     closeSun.querySelector('.cs-band').setAttribute('fill', hidamariIro(g).band);
     closeSun.querySelector('.cs-band').setAttribute('d', `M-10 ${B.y0 - 8}H${B.x0 + 12}L${xr.toFixed(1)} ${y.toFixed(1)}H-10Z`);
