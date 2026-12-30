@@ -398,7 +398,18 @@
   // The stone must really have been used as a paperweight today.
   // A fallen or displaced stone is not available, nor is an unknown legacy object.
   function readingLine(h,who,actor,g,slot,n,step) {
-    if(who!=='直义'||actor.id!=='reading'||actor.scene!=='study'||n!==2)return step;
+    if(who!=='直义'||actor.id!=='reading'||actor.scene!=='study')return step;
+    // Reading for its own sake: two possible ways of attending to this passage.
+    // Only a completed real project interval earns the existing single step.
+    if(n===1 && step && actor.status==='active' && actor.intent==='project' &&
+       Number.isSafeInteger(slot)&&slot>=0 &&
+       Number.isSafeInteger(actor.since)&&actor.since<slot &&
+       Number.isSafeInteger(actor.until)&&actor.until>actor.since&&actor.until<=slot){
+      const choice=random(slot,(h.seed||'')+'reading-attention');
+      if(choice<.25)return '回读方才的一段，想一想前后文如何相接';
+      if(choice<.50)return '在一处尚未读明白的地方停了片刻，且不急着下结论';
+    }
+    if(n!==2)return step;
     const stone=h.depth?.items?.stone, use=stone?.uses?.[who];
     if(stone?.author!=='尊氏'||stone.source!=='stream'||stone.place!=='study'||
        (stone.position!==undefined&&stone.position!=='paper')||
