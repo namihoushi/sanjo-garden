@@ -267,6 +267,28 @@
       p.pathLook,p.gardenNod,p.sketchView,p.shootWatch].some(Boolean);
   }
 
+  // A quiet gaze during an independent veranda rest, even without company.
+  // Pure projection; it does not claim that a particular object was seen.
+  function soloRestTilt(scene,h,g,ms,p,peer){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro')||
+       peer.visible!==false)return null;
+    const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
+    const start=bro?580000:620000;
+    if(h?.cursor!==slot||h.invitation||slot%3!==(bro?1:2)||age<start||age>=start+8000)return null;
+    const a=h.actors?.[bro?'尊氏':'直义'],b=h.actors?.[bro?'直义':'尊氏'];
+    if(a?.id!=='rest'||a.intent!=='rest'||a.status!=='active'||a.scene!==scene||
+       !Number.isSafeInteger(a.since)||a.since>slot||!Number.isSafeInteger(a.until)||a.until<=slot||
+       b?.status!=='active'||!spaces[b.scene]||b.scene===scene||
+       !Number.isSafeInteger(b.since)||b.since>slot||!Number.isSafeInteger(b.until)||b.until<=slot||
+       !p.visible||p.outdoor||p.pose!=='sit'||p.token!==a.since||p.toward!==(bro?-1:1)||
+       ![p.x,p.y].every(Number.isFinite)||
+       [p.company,p.amused,p.catWatch,p.peerLook,p.sleeveCare,p.peek,p.bow,p.gassho,
+        p.pathLook,p.gardenNod,p.sketchView,p.shootWatch].some(Boolean))return null;
+    return {pathLook:bro?-6:8};
+  }
+
   // Even when resting together, each person may quietly change his own gaze.
   // No claim that the other noticed; no activity or memory is written.
   function sharedRestTilt(scene,h,g,ms,p,peer){
@@ -411,7 +433,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
