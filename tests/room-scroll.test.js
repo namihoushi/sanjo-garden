@@ -30,7 +30,7 @@ assert.equal(draw('pines'),'');
   assert.equal(count(at('2027-01-10')),6,'some eaten after New Year');
   for(const d of ['2026-11-01','2026-12-20','2027-01-10'])assert.ok(!/NaN|undefined/.test(at(d)));
   // the window, blind and brocade band are unchanged by the season
-  assert.equal(at('2026-06-21'),at('2026-05-01'));
+  assert.equal(at('2026-06-21').replace(/<g class="rs-uchiwa">.*?<\/g><\/g>/,''),at('2026-05-01'));
   assert.ok(at('2026-06-21').length>0);
 }
 // 季節の供花 (Claude, 2026-12-30): the 地蔵's two vases follow the season; autumn keeps the old 菊 vase unchanged.
@@ -130,6 +130,17 @@ assert.equal(draw('pines'),'');
   assert.equal(logs(at('2027-03-10')),1);assert.ok(!shiba(at('2027-03-10')));
   for(const d of ['2026-10-20','2027-01-15','2027-03-10'])assert.ok(!/NaN|undefined/.test(at(d)));
   // only the pile differs between two winter-free dates with the same persimmon stage
-  assert.equal(at('2026-07-01'),at('2026-10-01'));
+  assert.equal(at('2026-05-01'),at('2026-10-01'));
   assert.notEqual(at('2026-10-01'),at('2026-10-15'));
+}
+// 柱の団扇 (Claude, 2026-12-30): a fan on the 炉端 pillar in the heat only; other seasons keep the base art.
+{
+  const U=SanjoRooms.uchiwa,at=date=>SanjoRooms.paint('robata',{period:'morning',weather:{kind:'clear'},date});
+  for(const [date,k] of [['2027-06-09',''],['2027-06-10','natsu'],['2027-08-01','natsu'],['2027-09-15','natsu'],['2027-09-16',''],
+    ['2027-01-15',''],['2027-04-20','']])assert.equal(U(date),k,date);
+  assert.equal(U(undefined),'');
+  assert.ok(at('2027-07-20').includes('rs-uchiwa'));assert.ok(!at('2027-05-20').includes('rs-uchiwa'));
+  assert.ok(!/NaN|undefined/.test(at('2027-07-20')));
+  // only the fan differs from early June, same persimmon (none) and woodpile (none)
+  assert.equal(at('2027-07-20').replace(/<g class="rs-uchiwa">.*?<\/g><\/g>/,''),at('2027-06-01'));
 }

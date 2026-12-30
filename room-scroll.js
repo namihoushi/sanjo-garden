@@ -206,6 +206,25 @@
       (shiba?`<g transform="translate(0 ${top})"><path d="M718 9q32-9 66-6M716 12q34-6 70-3M720 15q30-3 64 0M722 6q30-8 58-9M719 13l-6 4M782 2l7-5M784 6l8-1" fill="none" stroke="#6b5136" stroke-width="1.5" stroke-linecap="round"/>`+
         `<path d="M744 2q-2 8 1 15M758 0q-2 9 1 16" fill="none" stroke="#c7ab6c" stroke-width="3"/></g>`:'')+'</g>';
   }
+  // 柱の団扇 (Claude, 2026-12-30): in the heat (6/10, 入梅 – 9/15, 残暑) a round 団扇 hangs by its cord from a peg on
+  // the 炉端's right hearth pillar (robata.svg x 505–515), just below the shelf: 胡粉 paper on split-bamboo ribs with
+  // 群青 流水 and a 緑青 edge, as the fans in the 絵巻 are drawn. Outside the heat the pillar is bare (base art only).
+  function uchiwa(date){
+    const t=md(date);
+    return t>=610&&t<916?'natsu':'';
+  }
+  function uchiwaArt(k){
+    if(!k)return '';
+    return '<g class="rs-uchiwa"><circle cx="513" cy="146" r="1.8" fill="#3e2f22"/>'+
+      '<path d="M513 147q-3 7 6 12q6-4-6-12" fill="none" stroke="#8f3b2a" stroke-width="1.1"/>'+
+      '<path d="M519 158l4 17" stroke="#7c6a3e" stroke-width="3" stroke-linecap="round"/><path d="M519.5 159l3.6 15" stroke="#c4ad6a" stroke-width="1"/>'+
+      '<g transform="rotate(-9 527 192)"><ellipse cx="527" cy="192" rx="15" ry="16" fill="#3e2f22" opacity=".14" transform="translate(2 2)"/>'+
+      '<ellipse cx="527" cy="192" rx="15" ry="16" fill="#f1e8d0" stroke="#3f6b5c" stroke-width="2"/>'+
+      '<path d="M527 177v31M527 178l-9 27M527 178l9 27M527 178l-14 19M527 178l14 19" stroke="#b9a676" stroke-width=".6" opacity=".55"/>'+
+      '<path d="M513 195q5-4 9 0t9 0t9 0M514 201q5-4 9 0t9 0t8 0" fill="none" stroke="#35557e" stroke-width="1.5" stroke-linecap="round"/>'+
+      '<path d="M519 184q4-4 8-1q3-3 6 0" fill="none" stroke="#c6a565" stroke-width="1.2" stroke-linecap="round"/>'+
+      '<ellipse cx="527" cy="192" rx="15" ry="16" fill="none" stroke="#2e231a" stroke-width=".7"/></g></g>';
+  }
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -227,7 +246,7 @@
         break;}
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
-          tsurushi(hoshigaki(g.date))+makiArt(maki(g.date));
+          tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
@@ -238,5 +257,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa};
 })(globalThis);
