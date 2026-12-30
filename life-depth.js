@@ -176,6 +176,15 @@
           r('cat-veranda-watch-doze') < .45) {
         scene = 'veranda';
       }
+      // A watching cat may stretch where it is before deciding where to go.
+      // Keep only the place of an independent stretch choice; no visit,
+      // human activity, or nap accounting changes.
+      if (!catAway && !h.invitation && cat.scene === 'study' &&
+          cat.action === 'watch' && Number.isSafeInteger(cat.changed) &&
+          cat.changed >= 0 && slot - cat.changed === 2 && action === 'stretch' &&
+          r('cat-study-watch-stretch') < .55) {
+        scene = 'study';
+      }
       // A cat watching in the study may choose to nap without changing rooms.
       // This only keeps the place of its independent sleep choice, even when
       // nobody is reading. Use normal nap accounting and don't invent a visit.
