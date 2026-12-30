@@ -1,7 +1,7 @@
 // 运行：node tests/ambient.test.js
 // 环境音跟随「玩家的视点」：山居全图上以镜头中心为听者，近景房间内以房间为听者。
 const assert = require('node:assert/strict');
-const { mix, ZOUSUI, zousuiOf, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE } = require('../ambient.js');
+const { mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE } = require('../ambient.js');
 const Env = require('../env.js');
 const base = { period: 'afternoon', month: 6, weather: 'clear' };
 const FULL = [0, 0, 1400, 860];
@@ -277,5 +277,21 @@ console.log('軒の雨垂れ：雨天近景里檐下的单滴（Claude）');
   ok(mix({ ...base, room: 'stream', zousui: 3 }).water === high.water && mix({ ...base, room: 'stream', zousui: -1 }).water === kawa.water, '超出 0–1 的值被夹住');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'ambient.js'), 'utf8');
   ok(/zousui: zousuiNow\(g\)/.test(src) && /return zousuiOf\(ML, g, prev\)/.test(src), '正式页面用同一函数、同一 map-light 计算');
+}
+{
+  console.log('冬の風：有霜的早晨无风（霜の朝凪），晴天午后略起北风（木枯らし）');
+  const W = (o = {}) => mix({ period: 'morning', month: 12, weather: 'clear', room: 'veranda', ...o }).wind;
+  ok(Math.abs(W() - 0.05) < 1e-9, '冬季晴天、没有霜的早上：和以前一样 0.05');
+  ok(Math.abs(W({ frost: 1 }) - 0.05 * (1 - NAGI)) < 1e-9 && NAGI >= 0.5 && NAGI < 1, '满地白霜的早上风停（' + W({ frost: 1 }).toFixed(3) + '），但不是完全无声');
+  ok(W({ frost: .5 }) < W() && W({ frost: .5 }) > W({ frost: 1 }), '霜一点点化去，风也慢慢回来');
+  ok(Math.abs(W({ period: 'afternoon' }) - 0.05 * KOGARASHI) < 1e-9 && KOGARASHI <= 1.5, '冬季晴天午后风略大（木枯らし ×' + KOGARASHI + '）');
+  ok(W({ period: 'noon' }) === W() && W({ period: 'night' }) === W(), '中午、夜里不变');
+  ok(W({ weather: 'cloudy', period: 'afternoon', frost: 1 }) === 0.05 && Math.abs(W({ weather: 'snow', period: 'afternoon' }) - 0.03) < 1e-9, '阴天、雪天不变');
+  ok(W({ month: 6, period: 'afternoon', frost: 1 }) === 0.025 && W({ month: 3, period: 'afternoon' }) === 0.025, '冬季以外不变（3 月有霜时风也不变）');
+  ok(Math.abs(mix({ ...base, month: 1, room: 'study', frost: 1, period: 'morning' }).wind - W({ month: 1, frost: 1 }) * 0.4) < 1e-9, '书斋隔着障子，按同样比例更轻');
+  ok(W({ room: 'pines', period: 'afternoon' }) > W({ period: 'afternoon' }) * 1.5, '午后松径的松风仍然最厚');
+  ok(W({ frost: 3 }) === W({ frost: 1 }) && W({ frost: -1 }) === W(), '超出 0–1 的值被夹住');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'ambient.js'), 'utf8');
+  ok(/frost: frostNow\(g\)/.test(src) && /return ML\.frost\(g, prev\)/.test(src), '正式页面用 map-light 的同一个 frost()（画面上的霜）');
 }
 console.log(`ambient: ${checks} 项全部通过`);

@@ -22,7 +22,7 @@
   // 松径 (Claude): the pine path close-up is open sky under the pines, like the veranda and the stream — full rain, no
   // shoji, and 松風 at its thickest. No eave there, nor at the stream, so no 雨垂れ or 雪の玉水 from either.
   const OPEN_AIR = new Set(['veranda', 'stream', 'pines']), EAVELESS = new Set(['stream', 'pines']);
-  const ZOUSUI = 0.5;
+  const ZOUSUI = 0.5, NAGI = 0.6, KOGARASHI = 1.3;
   // how high the stream runs, 0–1, on the close-up's own clock (ML = map-light.js; prev = yesterday's weather kind)
   const zousuiOf = (ML, g, prev) => Math.max(ML.kumori(g).wet * (1 - ML.yuki(g, prev).lying), ML.amaato(g, prev).nigori);
   const underEave = room => !!room && !EAVELESS.has(room);
@@ -55,10 +55,16 @@
     water *= 1 + ZOUSUI * clamp(o.zousui || 0);
     // 雪の静けさ: lying snow swallows sound. o.snow is how white the ground is (map-light.js yuki().lying)
     const hush = 1 - 0.35 * clamp(o.snow || 0);
+    // 冬の風 (Claude, 2026-12-30): the winter wind was one level all day. On a clear winter day it now keeps the day's
+    // own shape: still in the frost of the morning (霜の朝凪 — frost forms only on a calm, clear night; o.frost is the
+    // white the picture shows, map-light.js frost()), and a little stronger in the afternoon (木枯らし, the dry north
+    // wind of early winter). Cloudy and snowy days, and the other seasons, are as before.
+    const winter = m >= 11 || m <= 2;
+    const kaze = winter && w === 'clear' ? (1 - NAGI * clamp(o.frost || 0)) * (period === 'afternoon' ? KOGARASHI : 1) : 1;
     return {
       indoor, pine,
       rain: w === 'rain' ? 0.18 * muffle : 0,
-      wind: (w === 'snow' ? 0.03 : m >= 11 || m <= 2 ? 0.05 : 0.025) * muffle * (1 + 0.8 * pine) * hush,
+      wind: (w === 'snow' ? 0.03 : winter ? 0.05 : 0.025) * kaze * muffle * (1 + 0.8 * pine) * hush,
       water: water * hush,
       insects: night && m >= 8 && m <= 10 && w !== 'rain' && !o.snow ? 0.06 * muffle : 0,
       // 河鹿: the stream frog of 万葉 poems, calling from the rocks in early summer
@@ -170,7 +176,7 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, ZOUSUI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -236,6 +242,14 @@
     try { prev = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
     return { lying: ML.yuki(g, prev).lying, matsu: ML.matsu(g, prev), yane: ML.yane ? ML.yane(g, prev) : 0, sunny: g.weather.kind === 'clear' && g.sun.alt > 2, snowing: g.weather.kind === 'snow' };
   }
+  // the same morning frost you see on the mountain print (map-light.js frost, the open ground, not the longer shade)
+  function frostNow(g) {
+    const ML = window.SanjoMapLight;
+    if (!g || !ML || !ML.frost) return 0;
+    let prev = null;
+    try { prev = Env._internal.weather(Date.parse(g.date + 'T12:00:00+09:00') - 864e5).kind; } catch (e) {}
+    try { return ML.frost(g, prev); } catch (e) { return 0; }
+  }
   // the same high, cloudy stream you see in the 溪边 close-up (map-light.js: rain, or amaato().nigori; never over lying snow)
   function zousuiNow(g) {
     const ML = window.SanjoMapLight;
@@ -263,6 +277,7 @@
       snow: snowNow(g).lying,
       fire: fireNow(g),
       zousui: zousuiNow(g),
+      frost: frostNow(g),
     });
   }
   // 入相の鐘: a distant temple bell once, in the 20 minutes after the real sunset
