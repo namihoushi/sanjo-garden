@@ -1450,8 +1450,9 @@
         p.sleeveCare=true;
       }
       if(stoneGlance)p.pathLook=18;
+      // Explicit authored smiles may accompany speech (talk); silent smiles still yield to dialogue.
       // Reuse both styles' existing smile, without moving a hand, bowl or body.
-      if(spokenSmile===p.id&&voice===p.id&&p.visible&&!p.outdoor&&['sit','tea'].includes(p.pose)&&
+      if(spokenSmile===p.id&&voice===p.id&&p.visible&&!p.outdoor&&['sit','tea','talk'].includes(p.pose)&&
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         ![p.company,p.catWatch,p.peerLook,p.pathLook,p.sleeveCare,p.peek,p.bow,p.gassho].some(Boolean)&&
         rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.x===p.x&&
