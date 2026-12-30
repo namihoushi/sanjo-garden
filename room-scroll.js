@@ -121,7 +121,29 @@
       ${band(0,h-10,w)}${[0,w-9].map(u=>`<rect x="${u}" width="9" height="${h}" fill="#334d42"/>`).join('')}
       ${[19,w-19].map(u=>`<path transform="translate(${u} ${h})" fill="#994930" stroke="#6e3b2d" d="M0-6q-7 7 0 10l-4 18h8L0 4q7-3 0-10Z"/>`).join('')}</g>`;
   }
-  function screen(x,y,w,h,night){
+  // 四季の屏風 (Claude, 2026-12-30): the 寝所's six-fold screen used to show the same moonlit pine hills all year. Like the
+  // 四季絵 屏風 of the 絵巻 age it now turns with the 旧暦 season (garden().lunar, as for the 衣更え): 1–3月 山桜 on the
+  // hills, 4–6月 the old green hills (unchanged), 7–9月 紅葉 and a line of 雁 under the moon, 10–12月 snow on the
+  // peaks and on the pines. A 閏月 counts as the month it follows. Same frame, same folds, same moon.
+  function byobu(l){
+    const m=l&&l.month;
+    if(!m)return '';
+    return m<=3?'haru':m<=6?'':m<=9?'aki':'fuyu';
+  }
+  const puff=(x,y,r,c1,c2)=>`<g transform="translate(${x} ${y})">${[[0,0,1],[-.9,.35,.75],[.9,.3,.8],[.15,-.6,.7]].map(([a,b,k])=>
+    `<circle cx="${(a*r).toFixed(1)}" cy="${(b*r).toFixed(1)}" r="${(k*r).toFixed(1)}" fill="${c1}"/>`).join('')}<path d="M${-r*.6} ${r*.2}h1M${r*.2} ${-r*.3}h1M${r*.5} ${r*.4}h1" stroke="${c2}" stroke-width="1.4" stroke-linecap="round"/></g>`;
+  // where the 山桜 and 紅葉 stand: on the hillsides, clear of the two pines
+  const HILLS=[[148,78,6],[166,88,7],[196,74,6],[236,66,6],[240,100,6],[30,128,5],[104,104,5],[132,92,4]];
+  function shiki(k){
+    if(k==='haru')return '<g class="rs-byobu-haru">'+HILLS.map(([x,y,r])=>puff(x,y,r,'#f2dcd6','#c98f8a')).join('')+'</g>';
+    if(k==='aki')return '<g class="rs-byobu-aki">'+HILLS.map(([x,y,r],i)=>puff(x,y,r,['#b8452c','#d07a2e','#c9622f'][i%3],'#7a2e1e')).join('')+
+      '<path d="M120 22l4 3 4-3M134 28l3 2.5 3-2.5M146 20l4 3 4-3M108 30l3 2.5 3-2.5M158 27l3 2.5 3-2.5" fill="none" stroke="#3d3a30" stroke-width="1.3" stroke-linecap="round"/></g>';
+    if(k==='fuyu')return '<g class="rs-byobu-fuyu">'+
+      '<path d="M95 58L103 39L122 34L131 54L124 50L117 55L110 48L102 56ZM160 56Q174 46 190 56L180 58L172 55L165 58ZM236 59L252 51V57L244 60ZM18 73Q30 66 44 71L36 73L28 71Z" fill="#f4f1e6"/>'+
+      [[20,72,.8],[47,46,.8],[85,77,.8],[75,57,.75],[191,94,.55],[216,115,.55],[209,102,.5]].map(([x,y,s])=>`<path transform="translate(${x} ${y}) scale(${s})" d="M-14-5q14-8 28 0q-14 3-28 0ZM-6-22q8-6 16 0q-8 3-16 0Z" fill="#f4f1e6" opacity=".92"/>`).join('')+'</g>';
+    return '';
+  }
+  function screen(x,y,w,h,night,season=''){
     const fold=w/6;
     // The central bay belongs to the two alternate Jizo scrolls.
     return `<g transform="translate(${x} ${y})">
@@ -135,7 +157,7 @@
         <path fill="none" stroke="#f1deaf" stroke-width="2" d="M115 66q5 18-1 30t-3 22m7-50q4 25-3 39m-14 14h28m-54 6h47m14 5h24m-4 10h54M11 41h66m-43 4h65m58 18h85"/>
         <path fill="#a39659" d="M0 123Q48 108 80 134L140 149L76 155L0 152ZM252 130Q185 145 124 165L108 174H252Z"/>
         ${use('pine',57,136,night?.79:.61)}${use('pine',197,155,night?.53:.79)}
-        <path stroke="#433e32" fill="none" stroke-width="1.7" d="M134 34q6-3 10 2q2-6 9-7m-13 17q5-4 9 0q2-5 6-6"/>
+        <path stroke="#433e32" fill="none" stroke-width="1.7" d="M134 34q6-3 10 2q2-6 9-7m-13 17q5-4 9 0q2-5 6-6"/>${shiki(season)}
       </g>
       <rect width="${w}" height="${h}" fill="url(#rs-fleck)" opacity=".46"/>
       ${repeat(6,i=>`<rect x="${i*fold}" width="${fold}" height="${h}" fill="#482d20" fill-opacity="${i%2?.12:0}" stroke="#5b4530" stroke-width="1.4"/>`)}
@@ -172,7 +194,7 @@
           '<path d="M217 372H549L564 384H208Z" fill="#64492d" opacity=".17"/>';
         break;
       case 'bedroom':
-        art=screen(369,114,256,175,true)+blind(53,41,222,rest?169:55)+band(0,401,800)+
+        art=screen(369,114,256,175,true,byobu(g.lunar))+blind(53,41,222,rest?169:55)+band(0,401,800)+
           koromoArt(koromo(g.lunar));
         break;
       case 'shrine':{
@@ -194,5 +216,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu};
 })(globalThis);

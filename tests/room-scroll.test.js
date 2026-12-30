@@ -93,3 +93,27 @@ assert.equal(draw('pines'),'');
   for(const scene of ['veranda','study','shrine','robata'])
     assert.equal(SanjoRooms.paint(scene,{period:'morning',weather:{kind:'clear'},lunar:{month:6,day:1}}),SanjoRooms.paint(scene,{period:'morning',weather:{kind:'clear'},lunar:{month:11,day:1}}));
 }
+// 四季の屏風 (Claude, 2026-12-30): the 寝所 screen turns with the 旧暦 season; 4–6月 (and no calendar) is the old screen.
+{
+  const B=SanjoRooms.byobu,at=(lunar,period='night')=>SanjoRooms.paint('bedroom',{period,weather:{kind:'clear'},lunar});
+  for(const [m,leap,k] of [[1,0,'haru'],[3,0,'haru'],[3,1,'haru'],[4,0,''],[6,0,''],[6,1,''],[7,0,'aki'],[9,0,'aki'],[10,0,'fuyu'],[12,0,'fuyu']])
+    assert.equal(B({month:m,day:1,leap:!!leap}),k,`${leap?'閏':''}${m}月`);
+  assert.equal(B(undefined),'');assert.equal(B(null),'');
+  // summer is byte for byte the screen as it was (with the same 衣桁)
+  const strip=svg=>svg.replace(/<g class="rs-byobu-.*?(?=\n\s*<\/g>\n\s*<rect width=)/s,'');
+  for(const m of [2,8,11]){
+    const k=B({month:m,day:1}),svg=at({month:m,day:1});
+    assert.ok(svg.includes('class="rs-byobu-'+k+'"'),k);
+    assert.ok(!/NaN|undefined/.test(svg));
+    for(const [,id] of svg.matchAll(/href="#([^"]+)"/g))assert.ok(svg.includes('id="'+id+'"'),id);
+    assert.equal((svg.match(/class="rs-byobu-/g)||[]).length,1,'one season at a time');
+  }
+  assert.ok(!at({month:5,day:1}).includes('rs-byobu'));
+  assert.equal(at(undefined),at({month:4,day:10}),'no calendar → the old screen and 袷');
+  // only the screen changes: same 衣桁 for months in the same 衣更え band
+  for(const m of [1,2,11])assert.equal(strip(at({month:m,day:1})),strip(at({month:12,day:20})),m+'月: 綿入, only the screen differs');
+  assert.equal(strip(at({month:7,day:1})),at({month:5,day:20}),'autumn without its overlay is the summer screen in 帷子');
+  assert.notEqual(at({month:7,day:1}),at({month:5,day:20}));
+  // the study shelf's small screen keeps the plain landscape
+  assert.ok(!SanjoRooms.shelf().includes('rs-byobu'));
+}
