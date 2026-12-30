@@ -56,6 +56,8 @@ async def run(b, dango):
     await pg.wait_for_selector('#mountainTargets .mountain-target', state='attached')
     await pg.evaluate(PICK, '廊下'); await pg.evaluate(GO); await pg.wait_for_timeout(300)
     await pg.evaluate(NOTRANS)
+    # 人和猫按真实时刻的作息站位，可能正好挡在量点上（2026-12-30 正午前后挡住了空地）：只量庭院本身
+    await pg.add_style_tag(content='#tada,#bro,#cat{visibility:hidden!important}')
     clear, ake, snow = [await pg.evaluate(FIND, k) for k in ('clear', 'yukiake', 'snow')]
     check(clear and ake and snow, f'{tag} 找到晴天 {clear}、雪后晴天 {ake}、雪天 {snow}')
     J = lambda d, h: f'{d}T{h:02d}:00:00+09:00'

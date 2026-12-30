@@ -647,6 +647,10 @@ console.log('近景の霜（溪边、松径的地面和山居图一样在晴冬�
   ok(/cs-shimo-\$\{room\}" mask="url\(#csYukiNiwa-\$\{room\}\)"/.test(src), '霜只铺在地面（和雪同一个 mask：流水、前景松除外）');
   ok(/SHIMO \* frost\(g, prev\) \* \(1 - yuki\(g, prev\)\.lying\)/.test(src), '近景和山居图共用 frost()，地上有雪时不画');
   ok(/ty\.op \|\| ir\.op \|\| yk \|\| sm \|\|/.test(src), '只有霜的早上近景光影层也要打开');
+  // 日陰の霜・近景（2026-12-30）：前景松下的树影里霜留到 SHIMO_KAGE°，仍只在地面上，和向阳层合起来不超过 SHIMO
+  ok(/cs-shimokage-\$\{room\}" mask="url\(#csYukiNiwa-\$\{room\}\)" opacity="0"><g mask="url\(#csShimoKage-\$\{room\}\)">/.test(src), '近景日陰霜：地面 mask 里再套松影 mask');
+  ok(/smk = \+\(SHIMO \* frost\(g, prev, SHIMO_KAGE\)/.test(src) && /smk > sm \? \+\(1 - \(1 - smk\) \/ \(1 - sm\)\)/.test(src), '近景日陰霜：和廊下同一算法，只补向阳处已化掉的部分');
+  ok(/yk \|\| sm \|\| smk \|\|/.test(src), '只剩日陰霜的上午近景光影层也要打开');
 }
 console.log('近景の松の雪（溪边、松径前景的松和山居图的松一样积雪）');
 {
