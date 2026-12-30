@@ -431,6 +431,20 @@
     return step;
   }
 
+  // A stone can appeal to its finder without being useful or perfectly round.
+  // Record only the real comparison interval, not a second collected object.
+  function stoneChoiceLine(h,who,actor,slot,n,step) {
+    if(who!=='尊氏'||actor.id!=='stones'||actor.scene!=='stream'||n!==1||!step||
+       actor.status!=='active'||actor.intent!=='project'||
+       !Number.isSafeInteger(slot)||slot<0||
+       !Number.isSafeInteger(actor.since)||actor.since>=slot||
+       !Number.isSafeInteger(actor.until)||actor.until<=actor.since||actor.until>slot)return step;
+    const choice=random(slot,(h.seed||'')+'stone-shape-attention');
+    if(choice<.25)return '将石头在掌中转了转，觉得不甚圆的一面反倒有趣';
+    if(choice<.50)return '不急着挑最圆的石头，先留意握在手中的分量';
+    return step;
+  }
+
   function finish(h, who, actor, g, slot) {
     const project = projects.find(p => p.id === actor.id);
     if (!project) return;
@@ -438,7 +452,7 @@
     if (!current || current.id !== project.id || current.date === g.date || h.worked[who]===g.date) return;
     const step = project.steps[current.n];
     const sketch = flowerSketch(h,who,actor,g,slot,current.n);
-    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : project.id === 'birds' ? birdLine(h,who,actor,slot,current.n,step) : project.id === 'reading' ? readingLine(h,who,actor,g,slot,current.n,step) : project.id === 'sutra' ? sutraLine(h,who,actor,slot,current.n,step) : step;
+    const line = project.id === 'flowers' && step ? flowerLine(h,who,actor,g,slot,current.n,step)+(sketch?(current.n===2?'，又以淡墨描下眼前的形态':'，顺手以淡墨描了几笔'):reviewPlantSketch(h,who,actor,g,slot,current.n,sketch)) : project.id === 'jizo' ? jizoLine(h,who,actor,g,slot,current.n,step) : project.id === 'stream' ? streamLine(h,who,actor,g,slot,current.n,step) : project.id === 'birds' ? birdLine(h,who,actor,slot,current.n,step) : project.id === 'reading' ? readingLine(h,who,actor,g,slot,current.n,step) : project.id === 'stones' ? stoneChoiceLine(h,who,actor,slot,current.n,step) : project.id === 'sutra' ? sutraLine(h,who,actor,slot,current.n,step) : step;
     if (!line) return;
     current.n++;
     current.date = g.date;
