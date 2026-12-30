@@ -33,3 +33,23 @@ assert.equal(draw('pines'),'');
   assert.equal(at('2026-06-21'),at('2026-03-01'));
   assert.ok(at('2026-06-21').length>0);
 }
+// 季節の供花 (Claude, 2026-12-30): the 地蔵's two vases follow the season; autumn keeps the old 菊 vase unchanged.
+{
+  const K=SanjoRooms.kuge,at=date=>SanjoRooms.paint('shrine',{period:'morning',weather:{kind:'clear'},date});
+  for(const [date,k] of [['2026-12-01','tsubaki'],['2027-01-15','tsubaki'],['2027-03-10','tsubaki'],['2027-03-11','yamabuki'],
+    ['2027-05-31','yamabuki'],['2027-06-01','kikyo'],['2027-09-08','kikyo'],['2027-09-09',''],['2027-11-30',''],['2026-12-31','tsubaki']])
+    assert.equal(K(date),k,date);
+  assert.equal(K(undefined),'');
+  for(const [date,k] of [['2026-12-20','tsubaki'],['2027-04-20','yamabuki'],['2027-07-20','kikyo']]){
+    const svg=at(date);
+    assert.equal((svg.match(new RegExp('href="#rs-vase-'+k+'"','g'))||[]).length,2,'two '+k+' vases');
+    assert.ok(!svg.includes('href="#rs-vase"'),'no 菊 vase in '+date);
+    assert.ok(!/NaN|undefined/.test(svg));
+    for(const [,id] of svg.matchAll(/href="#([^"]+)"/g))assert.ok(svg.includes('id="'+id+'"'),id);
+  }
+  // 重陽 to November, and an undated paint, are exactly the old shrine
+  assert.equal(at('2026-10-10'),at(undefined));
+  assert.equal((at('2026-10-10').match(/href="#rs-vase"/g)||[]).length,2);
+  // the red 幡 keep their 菊 pattern in every season
+  for(const d of ['2026-12-20','2027-04-20','2027-07-20','2026-10-10'])assert.equal((at(d).match(/href="#rs-flower"/g)||[]).length,(at("2026-10-10").match(/href="#rs-flower"/g)||[]).length);
+}

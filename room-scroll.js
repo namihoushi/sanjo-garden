@@ -5,6 +5,30 @@
   const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   const use=(id,x,y,s=1)=>`<use href="#rs-${id}" transform="translate(${x} ${y}) scale(${s})"/>`;
   const band=(x,y,w,h=10)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#rs-brocade)" stroke="#523d2e"/>`;
+  // 季節の供花 (Claude, 2026-12-30): the two vases before the 地蔵 used to hold the same pale 菊 all year. They now hold
+  // what a mountain hermitage would cut in that season: 椿 in winter (12/1–3/10, glossy dark leaves), 山吹 in spring
+  // (3/11–5/31, arching sprays), 桔梗 in summer (6/1–9/8, with one balloon bud), and from 重陽 (9/9) to the end of
+  // November the 菊 that was always there (rs-vase, unchanged). Same vases, same places; the red 幡 keep their pattern.
+  const KUGE=[
+    ['tsubaki','#24483a','#3b4a2c','M0 0Q6-30-16-52M0 0Q-2-28 22-41M1-12Q5-40 4-58'],
+    ['yamabuki','#6f9a4a','#5c6b35','M0 0Q-6-30-26-46Q-31-50-34-44M0 0Q4-26 26-40Q31-44 34-38M1-10Q3-40-2-60'],
+    ['kikyo','#55794c','#4a6539','M0 0Q4-36-12-56M0 0Q-1-30 18-46M1-12Q4-44 4-62']];
+  const KUGE_LEAF={
+    tsubaki:'M-2-20Q-20-20-22-34Q-8-34-2-20M3-22Q15-36 28-28Q19-17 3-22M-5-38Q-24-36-26-46Q-12-50-5-38M5-38Q14-55 21-50Q22-40 5-38',
+    yamabuki:'M-8-24q-9-1-12-8q9 0 12 8M-18-36q-8 0-11-7q8 0 11 7M10-24q8-2 10-9q-8 1-10 9M20-33q8-1 10-8q-8 1-10 8M1-34q-6-6-4-13q5 6 4 13',
+    kikyo:'M-3-20q-10-2-12-10q9 1 12 10M4-24q9-4 10-12q-8 3-10 12M-7-40q-9-1-11-8q8 1 11 8M8-36q8-4 8-11q-7 3-8 11'};
+  const KUGE_AT={
+    tsubaki:[[-16,-53,1],[22,-41,.9],[4,-59,.75]],
+    yamabuki:[[-34,-45,.8],[-26,-47,.9],[34,-39,.8],[26,-41,.9],[-2,-61,.85],[3,-52,.7]],
+    kikyo:[[-12,-57,1],[18,-47,.95],[4,-63,.85]]};
+  function kuge(date){
+    const t=md(date);
+    if(!t)return '';
+    if(t>=1201||t<311)return 'tsubaki';
+    if(t<601)return 'yamabuki';
+    if(t<909)return 'kikyo';
+    return '';
+  }
   const defs=`<defs>
     <pattern id="rs-brocade" width="20" height="10" patternUnits="userSpaceOnUse">
       <path fill="#253e3e" d="M0 0H20V10H0Z"/>
@@ -41,6 +65,26 @@
       <path fill="#558580" stroke="#463f31" stroke-width="1.5" d="M-9-6H9L6 2C25 11 12 29 8 29H-8C-12 29-25 11-6 2Z"/>
       <path fill="none" stroke="#c6d2ad" stroke-width="2" d="M-6-3H6M-10 10Q-15 16-8 23M-9 26H9"/>
     </g>
+    <g id="rs-tsubaki">
+      ${repeat(5,i=>`<circle transform="rotate(${72*i})" cy="-3.6" r="3.9" fill="#b3302b" stroke="#6e2420" stroke-width=".55"/>`)}
+      <circle r="2.3" fill="#f0dc8a" stroke="#c49a33" stroke-width=".6"/>
+    </g>
+    <g id="rs-yamabuki">
+      ${repeat(5,i=>`<ellipse transform="rotate(${72*i})" cy="-3.4" rx="2.6" ry="3.4" fill="#e3ab1f" stroke="#a87014" stroke-width=".5"/>`)}
+      <circle r="1.4" fill="#c27a12"/>
+    </g>
+    <g id="rs-kikyo">
+      ${repeat(5,i=>`<path transform="rotate(${72*i})" d="M0 0L-2.7-3.6L0-7.4L2.7-3.6Z" fill="#6553a2" stroke="#3f3470" stroke-width=".55"/>`)}
+      <path d="M0 0v-5.6M0 0l5.3-1.7M0 0l3.3 4.5M0 0l-3.3 4.5M0 0l-5.3-1.7" stroke="#c9c2e8" stroke-width=".5"/>
+      <circle r="1.3" fill="#ece6f6"/>
+    </g>
+    ${KUGE.map(([k,leaf,stem,lines])=>`<g id="rs-vase-${k}">
+      <path stroke="${stem}" stroke-width="2" fill="none" d="${lines}"/>
+      <path fill="${leaf}" d="${KUGE_LEAF[k]}"/>
+      ${KUGE_AT[k].map(([x,y,sc])=>use(k,x,y,sc)).join('')}${k==='kikyo'?'<ellipse cx="-4" cy="-47" rx="2.4" ry="3.6" fill="#7c6cb4" stroke="#3f3470" stroke-width=".5"/>':''}
+      <path fill="#558580" stroke="#463f31" stroke-width="1.5" d="M-9-6H9L6 2C25 11 12 29 8 29H-8C-12 29-25 11-6 2Z"/>
+      <path fill="none" stroke="#c6d2ad" stroke-width="2" d="M-6-3H6M-10 10Q-15 16-8 23M-9 26H9"/>
+    </g>`).join('')}
   </defs>`;
   function blind(x,y,w,h){
     return `<g transform="translate(${x} ${y})"><path d="M0 0H${w}V${h}H0Z" fill="url(#rs-reed)" opacity=".9"/>
@@ -101,11 +145,12 @@
         art=screen(369,114,256,175,true)+blind(53,41,222,rest?169:55)+band(0,401,800)+
           '<path d="M658 113h103v4H658zM707 38v78h3V38" fill="#735237"/><path d="M665 112H749L752 166Q747 176 729 170L731 226Q706 233 682 226L687 170Q660 174 664 159Z" fill="#4b6262" stroke="#363e36" stroke-width="2"/><path d="M687 114l23 40 17-40m-43 102q24 5 45 0M710 154l-13 65m-4-77-6 27m40-30 2 31M667 119v42m79-42v46" stroke="#dabf84" stroke-width="3" fill="none"/>';
         break;
-      case 'shrine':
-        art=blind(59,66,193,36)+band(298,55,204)+use('vase',306,249,.82)+use('vase',493,249,.82)+
+      case 'shrine':{
+        const k=kuge(g.date),vase=k?'vase-'+k:'vase';
+        art=blind(59,66,193,36)+band(298,55,204)+use(vase,306,249,.82)+use(vase,493,249,.82)+
           [292,508].map(x=>`<g transform="translate(${x} 55)"><path d="M-11 0H11V91L0 80-11 91Z" fill="#904433" stroke="#56442b"/>${repeat(3,i=>use('flower',0,15+i*25,.72))}</g>`).join('')+
           '<path d="M298 261h204v9H298Z" fill="#863f2c"/>'+band(303,270,194);
-        break;
+        break;}
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
           tsurushi(hoshigaki(g.date));
@@ -117,5 +162,5 @@
     }
     return defs+art;
   }
-  root.SanjoRooms={paint,hoshigaki,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
 })(globalThis);
