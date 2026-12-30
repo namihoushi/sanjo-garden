@@ -153,14 +153,17 @@
     const h=s.livingHistory,slot=Math.floor(ms/900000),age=ms-slot*900000;
     if(h?.cursor!==slot||h.invitation||age<420000||age>=438000)return null;
     const animal=h.garden?.cat;
-    if(animal?.scene!=='veranda'||!['watch','near','stretch'].includes(animal.action)||
+    if(animal?.scene!=='veranda'||!['watch','near','stretch','pounce'].includes(animal.action)||
        !Number.isSafeInteger(animal.changed)||animal.changed>slot||
        !cat?.visible||cat.action!==animal.action||![cat.x,cat.y].every(Number.isFinite))return null;
+    // A fresh pounce may catch one resting person's eye. The cat remains
+    // autonomous; reuse the existing gaze only, without contact or a new event.
     // A real stretch may catch just one resting person's eye, even alone.
     // Use the final displayed anchor (including a held visit position), not
     // the previous visitor's identity or an inferred touch. No forced turn.
-    if(animal.action==='stretch'){
-      if(animal.changed!==slot||age>=431000)return null;
+    if(animal.action==='stretch'||animal.action==='pounce'){
+      const pounce=animal.action==='pounce';
+      if(animal.changed!==slot||age>=(pounce?428000:431000))return null;
       const candidates=(people||[]).filter(p=>{
         const who=p.id==='bro'?'尊氏':p.id==='tada'?'直义':null;
         const a=who&&h.actors?.[who];
@@ -171,8 +174,8 @@
           Number.isSafeInteger(a.since)&&a.since<=slot&&Number.isSafeInteger(a.until)&&
           a.until>slot&&p.token===a.since&&dx>=48&&dx<=110&&Math.abs(cat.y-p.y)<=35;
       });
-      const key=(h.seed||'')+':'+slot+':cat-stretch-attention';
-      if(!candidates.length||roll(key)>=.4)return null;
+      const key=(h.seed||'')+':'+slot+(pounce?':cat-pounce-attention':':cat-stretch-attention');
+      if(!candidates.length||roll(key)>=(pounce?.5:.4))return null;
       const first=candidates[Math.floor(roll(key+':first')*candidates.length)].id;
       return {first,observers:[first]};
     }
