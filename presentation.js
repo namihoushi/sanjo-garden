@@ -1124,7 +1124,7 @@
     }
     const studyNapSeated=scene==='study'&&SanjoLife.visible(s)&&SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
-    const light=garden(),printKey=[scene,light.period,light.weather.kind,scene==='robata'?SanjoRooms.hoshigaki(light.date):''].join('/');
+    const light=garden(),printKey=[scene,light.period,light.weather.kind,scene==='robata'?SanjoRooms.hoshigaki(light.date):scene==='shrine'?SanjoRooms.kuge?.(light.date)||'':''].join('/');
     if(panels.dataset.key!==printKey){
       panels.innerHTML=SanjoRooms.paint(scene,light);
       panels.dataset.key=printKey;
