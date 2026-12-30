@@ -678,6 +678,10 @@
       let v = beat[who] || [beat.ja, beat.zh];
       if (beat.alt && Math.random() < 0.5) v = beat.alt[Math.floor(Math.random() * beat.alt.length)];
       b.textContent = mine = who + ' · ' + fill(v[0], c) + ' / ' + fill(v[1], c);
+      // An explicitly authored smile belongs to the speaker and this exact subtitle only.
+      // Ephemeral; it must not lengthen the line.
+      if (beat.expression==='smile' && t.when?.activities)
+        liveGesture={kind:'spoken-smile',speaker:who==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // Only after the brother's final assent is actually spoken; an interrupted offer is not agreement.
       if (teaAgreement && i === t.beats.length && teaAgreement === teaSession(ctx())) quietTea = teaAgreement;
       // Only a recipient's explicit acceptance authorizes the visual cue.
@@ -701,7 +705,7 @@
         liveGesture={kind:'life-stone',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (beat.end && Math.random() < beat.end) { i = t.beats.length; endedAt = beat; }
       // Leave time for approaching, touching the sleeve, and returning before the next line.
-      timer = setTimeout(step, liveGesture ? 6500 : 4200 + Math.random() * 2800);
+      timer = setTimeout(step, liveGesture && liveGesture.kind!=='spoken-smile' ? 6500 : 4200 + Math.random() * 2800);
     }
     advance = () => { clearTimeout(timer); step(); return talking; };
     step();
@@ -834,6 +838,12 @@
     const c=ctx();
     return c.scene===cue.scene&&together(c.scene)&&fits(cue.topic,c,true)?cue:null;
   }
+  function spokenSmile(){
+    const cue=validLiveGesture('spoken-smile');
+    if(!cue||!SanjoLife.visible(s)||window.SanjoPresentation?.browsing()||asleep())return null;
+    const age=Date.now()-cue.started;
+    return age>=0&&age<2200?cue.speaker:null;
+  }
   function acceptedSleeveHelp(){return validLiveGesture('sleeve')?.helper||null;}
   // Presentation only; never transfers ownership or records a completed action.
   function studyBookShow(){
@@ -892,5 +902,5 @@
   }
   // A new conversation must not inherit a previous offer's visual continuity.
   function acceptedSleeveHelpToken(){return acceptedSleeveHelp()?chatGeneration:null;}
-  window.SanjoChat = { poke, compose, tick, reprise, gap, studyBookShow, studyPaintShow, plantSketchShowing, hatSketchShowing, roundStoneLooking, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
+  window.SanjoChat = { poke, compose, tick, reprise, gap, spokenSmile, studyBookShow, studyPaintShow, plantSketchShowing, hatSketchShowing, roundStoneLooking, acceptedSleeveHelp, acceptedSleeveHelpPhase, acceptedSleeveHelpToken, force: () => { nextAt = 0; talking = false; liveGesture=null; tick(); }, ctx, fits };
 })();
