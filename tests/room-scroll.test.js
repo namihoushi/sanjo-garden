@@ -70,3 +70,26 @@ assert.equal(draw('pines'),'');
     assert.equal(svg.replace('#rs-vase-'+k,'#rs-vase'),old);
   }
 }
+// 衣更え (Claude, 2026-12-30): the 寝所's 衣桁 follows the 武家 衣更え by the 旧暦; 袷 keeps the old drawing unchanged.
+{
+  const K=SanjoRooms.koromo,at=lunar=>SanjoRooms.paint('bedroom',{period:'morning',weather:{kind:'clear'},lunar});
+  for(const [m,d,leap,k] of [[4,1,0,''],[5,4,0,''],[5,5,0,'katabira'],[6,15,0,'katabira'],[8,30,0,'katabira'],[9,1,0,''],[9,8,0,''],
+    [9,9,0,'wata'],[11,20,0,'wata'],[1,1,0,'wata'],[3,30,0,'wata'],[4,29,1,''],[5,2,1,'katabira'],[8,10,1,'katabira'],[9,3,1,'wata'],[3,15,1,'wata']])
+    assert.equal(K({month:m,day:d,leap:!!leap}),k,`${leap?'閏':''}${m}/${d}`);
+  assert.equal(K(undefined),'');assert.equal(K(null),'');
+  const awase=at({month:4,day:10}),kata=at({month:6,day:1}),wata=at({month:11,day:1});
+  // the old 袷 drawing, byte for byte
+  assert.ok(awase.includes('<path d="M665 112H749L752 166Q747 176 729 170L731 226Q706 233 682 226L687 170Q660 174 664 159Z" fill="#4b6262" stroke="#363e36" stroke-width="2"/>'));
+  assert.equal(at(undefined),awase,'no calendar → 袷 as before');
+  assert.ok(!awase.includes('#8e3d2e')&&!awase.includes('url(#rs-asa)'));
+  assert.ok(kata.includes('url(#rs-asa)')&&kata.includes('fill-opacity=".86"')&&!kata.includes('#4b6262'),'帷子: pale unlined hemp');
+  assert.ok(wata.includes('#4b6262')&&wata.includes('#8e3d2e'),'綿入: same 小袖 with 袘');
+  for(const svg of [awase,kata,wata]){
+    assert.ok(!/NaN|undefined/.test(svg));
+    for(const [,id] of svg.matchAll(/href="#([^"]+)"|url\(#([^)]+)\)/g))if(id)assert.ok(svg.includes('id="'+id+'"'),id);
+    assert.equal((svg.match(/M658 113h103v4H658z/g)||[]).length,1,'one rod, same place');
+  }
+  // other rooms do not change with the 衣更え
+  for(const scene of ['veranda','study','shrine','robata'])
+    assert.equal(SanjoRooms.paint(scene,{period:'morning',weather:{kind:'clear'},lunar:{month:6,day:1}}),SanjoRooms.paint(scene,{period:'morning',weather:{kind:'clear'},lunar:{month:11,day:1}}));
+}

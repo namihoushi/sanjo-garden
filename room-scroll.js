@@ -29,6 +29,33 @@
     if(t<909)return 'kikyo';
     return '';
   }
+  // 衣更え (Claude, 2026-12-30): the 小袖 on the 寝所's 衣桁 used to be the same lined 袷 all year. It now follows the
+  // 武家 rule as 『貞丈雑記』 records it, by the 旧暦 (garden().lunar, like 端午 and 重陽 in festivals.js): 4/1–5/4 and
+  // 9/1–9/8 袷 (the old drawing, unchanged), 5/5–8月末 帷子 (unlined 麻: pale, a little see-through, 浅葱 water lines),
+  // 9/9–3月末 綿入 (the same 小袖 padded, with the round 袘 of its red lining at hem and sleeve ends). A 閏月 counts as
+  // the month it follows. Same rod, same place; only the cloth changes.
+  function koromo(l){
+    if(!l||!l.month)return '';
+    const t=l.month*100+(l.leap?40:0)+l.day;
+    if(t>=505&&t<901)return 'katabira';
+    if((t>=401&&t<505)||(t>=901&&t<909))return '';
+    return 'wata';
+  }
+  const KOSODE='M665 112H749L752 166Q747 176 729 170L731 226Q706 233 682 226L687 170Q660 174 664 159Z',
+    EMON='M687 114l23 40 17-40m-43 102q24 5 45 0M710 154l-13 65m-4-77-6 27m40-30 2 31M667 119v42m79-42v46';
+  function koromoArt(k){
+    const rod='<path d="M658 113h103v4H658zM707 38v78h3V38" fill="#735237"/>';
+    if(k==='katabira')return rod+
+      `<path d="${KOSODE}" fill="#e3e1cc" fill-opacity=".86" stroke="#8c8d76" stroke-width="1.6"/>`+
+      `<path d="${KOSODE}" fill="url(#rs-asa)" stroke="none"/>`+
+      '<path d="M690 200q7-4 13 0t13 0t12 0M688 212q8-4 15 0t14 0t12 0M670 140q6-3 11 0t11 0M724 140q6-3 11 0t11 0" fill="none" stroke="#7fa59d" stroke-width="1.3" stroke-linecap="round"/>'+
+      `<path d="${EMON}" stroke="#b8a77c" stroke-width="2" fill="none"/>`;
+    const wata=k==='wata';
+    return rod+`<path d="${KOSODE}" fill="#4b6262" stroke="#363e36" stroke-width="2"/>`+
+      (wata?'<path d="M683 226Q706 232 730 226M665 160Q672 172 686 170M730 170Q745 174 751 167" fill="none" stroke="#8e3d2e" stroke-width="4.5" stroke-linecap="round"/>'+
+        '<path d="M683 224Q706 230 730 224" fill="none" stroke="#363e36" stroke-width="1" opacity=".6"/>':'')+
+      `<path d="${EMON}" stroke="#dabf84" stroke-width="3" fill="none"/>`;
+  }
   const defs=`<defs>
     <pattern id="rs-brocade" width="20" height="10" patternUnits="userSpaceOnUse">
       <path fill="#253e3e" d="M0 0H20V10H0Z"/>
@@ -39,6 +66,9 @@
     <linearGradient id="rs-jade" x2="0" y2="1"><stop stop-color="#27636a"/><stop offset=".53" stop-color="#448779"/><stop offset="1" stop-color="#93925c"/></linearGradient>
     <pattern id="rs-reed" width="14" height="5" patternUnits="userSpaceOnUse">
       <rect width="14" height="5" fill="#908249"/><path d="M0 1H14M0 3H14" stroke="#cbab6b"/><path d="M4 0V5" stroke="#474e39"/>
+    </pattern>
+    <pattern id="rs-asa" width="4" height="9" patternUnits="userSpaceOnUse">
+      <path d="M1 0V9" stroke="#b7b59b" stroke-width=".6" opacity=".7"/><path d="M0 6H4" stroke="#c9c7ae" stroke-width=".4" opacity=".5"/>
     </pattern>
     <pattern id="rs-fleck" width="67" height="49" patternUnits="userSpaceOnUse">
       <path stroke="#fff1b6" stroke-width="1.6" d="M3 6h3m15 18h5m-14 9h2m32-21h1m9 25h4M32 30h1"/>
@@ -143,7 +173,7 @@
         break;
       case 'bedroom':
         art=screen(369,114,256,175,true)+blind(53,41,222,rest?169:55)+band(0,401,800)+
-          '<path d="M658 113h103v4H658zM707 38v78h3V38" fill="#735237"/><path d="M665 112H749L752 166Q747 176 729 170L731 226Q706 233 682 226L687 170Q660 174 664 159Z" fill="#4b6262" stroke="#363e36" stroke-width="2"/><path d="M687 114l23 40 17-40m-43 102q24 5 45 0M710 154l-13 65m-4-77-6 27m40-30 2 31M667 119v42m79-42v46" stroke="#dabf84" stroke-width="3" fill="none"/>';
+          koromoArt(koromo(g.lunar));
         break;
       case 'shrine':{
         const k=kuge(g.date),vase=k?'vase-'+k:'vase';
@@ -164,5 +194,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo};
 })(globalThis);
