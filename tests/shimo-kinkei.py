@@ -6,7 +6,9 @@
 #   2. 6 时地面（路左草地）比藏起霜层时亮（≥4%），溪水区域不变（流水不结霜）；
 #   3. 廊下近景的庭院（2026-12-30）：同样的霜（csYukiGarden 里，廊板、障子、柱、松、椿除外）6 时 .9、10 时半 0；
 #      日陰（松下、屋影，csShimoKage）的霜化得晚：9 时半向阳处已化尽，日陰层仍 >0；6 时庭院变亮，廊板不变；
-#   4. 无页面报错。给了输出目录就存霜晨截图。
+#   4. 溪边、松径的日陰の霜（2026-12-30）：前景松下的树影（csShimoKage-*）里霜同样留到 SHIMO_KAGE°：6 时日陰层 0（向阳处已满），
+#      9 时半向阳处化尽、日陰层仍 >0，正午 0；9 时半松下变亮（≥1.2%，相当于满霜的约四分之一），远离松树的地面不变；
+#   5. 无页面报错。给了输出目录就存霜晨截图。
 # 只读：全新的浏览器上下文，不写存档。
 import asyncio, functools, http.server, os, re, sys, threading
 from io import BytesIO
@@ -75,6 +77,27 @@ async def main():
                     await pg.evaluate(STATE, [days['frost'] + 8 * 3600e3, room]); await pg.wait_for_timeout(200)
                     (await shot(pg)).save(os.path.join(OUT, f'shimo-{room}-{"dango" if dango else "emaki"}-8.png'))
                 await freeze.evaluate('e => e.remove()')
+                # 日陰の霜：松下的树影
+                K = '''(([ms, room]) => { garden = () => Env.at(ms); paint(); const cs = document.getElementById('closeSun');
+                  const op = c => { const e = cs.querySelector(c); return e && e.style.display !== 'none' ? +e.getAttribute('opacity') * +cs.getAttribute('opacity') : -1 };
+                  const k = cs.querySelector('.cs-shimokage-' + room);
+                  return { hi: op('.cs-shimo-' + room), kage: op('.cs-shimokage-' + room), outer: k.getAttribute('mask'), inner: k.firstChild.getAttribute('mask') } })'''
+                k6, k95, k105 = [await pg.evaluate(K, [days['frost'] + h * 3600e3, room]) for h in (6, 9.5, 12)]
+                ko = [(await pg.evaluate(K, [days[k] + 9.5 * 3600e3, room]))['kage'] for k in ('cloudy', 'rain', 'yukiake')]
+                check(k6['kage'] == 0 and k95['hi'] == 0 and 0 < k95['kage'] < .9 and k105['kage'] == 0 and all(v == 0 for v in ko) and
+                      k6['outer'] == f'url(#csYukiNiwa-{room})' and k6['inner'] == f'url(#csShimoKage-{room})',
+                      f'{style} {name}：日陰 6时 {k6["kage"]} 9时半 {k95["kage"]}（向阳 {k95["hi"]}）正午 {k105["kage"]}；阴/雨/雪后 {ko}')
+                freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#rain,#snow,#tada,#bro,#cat{visibility:hidden!important}#closeSun{transition:none!important}')
+                await pg.evaluate(K, [days['frost'] + 9.5 * 3600e3, room]); await pg.wait_for_timeout(300)
+                kon = await shot(pg)
+                if OUT: kon.save(os.path.join(OUT, f'shimo-{room}-{"dango" if dango else "emaki"}-9.5.png'))
+                await pg.evaluate(f"document.querySelector('#closeSun .cs-shimokage-{room}').style.visibility='hidden'"); await pg.wait_for_timeout(100)
+                koff = await shot(pg)
+                await pg.evaluate(f"document.querySelector('#closeSun .cs-shimokage-{room}').style.visibility=''")
+                await freeze.evaluate('e => e.remove()')
+                kage, hinata = ((80, 298, 140, 310), (300, 250, 380, 275)) if room == 'stream' else ((190, 304, 240, 316), (400, 300, 470, 330))
+                dk, dh = luma(kon, kage) / luma(koff, kage) - 1, abs(1 - luma(kon, hinata) / luma(koff, hinata))
+                check(dk >= .012 and dh < .005, f'{style} {name}：9时半松下变亮 {dk:.3f}，向阳地面 {dh:.4f}')
                 grass = (120, 290, 220, 320) if room == 'stream' else (40, 320, 110, 350)
                 d = luma(on, grass) / luma(off, grass) - 1
                 msg = f'{style} {name}：霜晨地面变亮 {d:.3f}'

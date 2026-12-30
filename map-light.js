@@ -964,6 +964,10 @@
       // 雪 on the ground of the stream and the pine path: the ground white, the water and the pines in front of it black
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csYukiNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.ground}"/>` + (a.water ? `<path fill="#000" d="${a.water}"/>` : '') + a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
+      // 日陰の霜・近景 (Claude, 2026-12-30): the shade of the pines of the stream and the path, the veranda's shape (csShimoKage) on
+      // each pine's foot. The two close-ups give no bearing of their own, so the low morning sun is taken as the veranda's.
+      Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csShimoKage-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g fill="#fff" filter="url(#csKageSoft)">` +
+        '<g transform="translate(0 -10)">' + a.matsu.map(t => `<ellipse transform="${t}" cx="18" cy="9" rx="44" ry="9"/>`).join('') + '</g></g></mask>').join('') +
       // 入り日 on the ground of the stream and the pine path: ground and its pines full, the water a third (NIWA_WATER)
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
         `<path fill="#fff" d="${a.ground}"/>` + a.matsu.map(t => `<use href="#csMatsuW" transform="${t}"/>`).join('') +
@@ -1021,6 +1025,8 @@
         MIZUWA.pines.puddles.map(([x, y, rx], i) => mizuwaRing([x + (i % 2 ? 5 : -6), y, Math.round(rx * .45)], i + 3)).join('') + '</g></g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimo-${room}" mask="url(#csYukiNiwa-${room})" opacity="0">` +
         '<rect x="0" y="150" width="800" height="300" fill="#dfe7eb" opacity=".34"/><rect x="0" y="150" width="800" height="300" fill="url(#csShimoTen)" opacity=".75"/></g>').join('') +
+      Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimokage-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><g mask="url(#csShimoKage-${room})">` +
+        '<rect x="0" y="150" width="800" height="300" fill="#dfe7eb" opacity=".34"/><rect x="0" y="150" width="800" height="300" fill="url(#csShimoTen)" opacity=".75"/></g></g>').join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-yuki-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><rect x="0" y="150" width="800" height="300" fill="url(#csYukiGround)"/></g>`).join('') +
       // 近景の松の雪: the map's pine caps (PINE_TOP, the crown's own highlight line) on the pines in front of the stream and
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
@@ -1127,8 +1133,10 @@
       const yk = yukiakari(g, prev, room, 0).ground;
       closeSun.querySelector('.cs-yuki-' + room).setAttribute('opacity', yk);
       // 近景の霜: frost and snow never lie together (frost() is 0 the day after snow); the (1 − lying) is only a guard
-      const sm = +(SHIMO * frost(g, prev) * (1 - yuki(g, prev).lying)).toFixed(3);
+      const sm = +(SHIMO * frost(g, prev) * (1 - yuki(g, prev).lying)).toFixed(3), smk = +(SHIMO * frost(g, prev, SHIMO_KAGE) * (1 - yuki(g, prev).lying)).toFixed(3);
       closeSun.querySelector('.cs-shimo-' + room).setAttribute('opacity', sm);
+      // 日陰の霜: as on the veranda, the shade adds only what the open ground has lost (together never past SHIMO)
+      closeSun.querySelector('.cs-shimokage-' + room).setAttribute('opacity', smk > sm ? +(1 - (1 - smk) / (1 - sm)).toFixed(3) : 0);
       const mk = +(MATSU_YUKI * matsu(g, prev)).toFixed(3);
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
       const dk = kumoriNiwa(g, yuki(g, prev));
@@ -1152,7 +1160,7 @@
       // 松の露: only once it has cleared (no sun to catch under cloud), never over snow on the pines
       const ts = g.weather.kind === 'clear' ? +(at.tsuyu * (1 - matsu(g, prev))).toFixed(3) : 0;
       closeSun.querySelector('.cs-tsuyu-' + room).setAttribute('opacity', ts);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     // (the 炉端 and 小佛堂 dim the same way, without paper: see KUMORI_ROOMS)
