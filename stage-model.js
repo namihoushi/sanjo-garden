@@ -200,6 +200,33 @@
     return {pathLook:24};
   }
 
+  // A guest may look toward the inviter during a genuinely accepted stream visit.
+  // The later return glance is optional presentation, not a new shared memory.
+  function sharedStreamGlance(scene,h,g,ms,p,peer){
+    if(scene!=='stream'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000),elapsed=ms-slot*900000,r=h?.response;
+    if(h?.cursor!==slot||h.invitation||r?.slot!==slot||r.accepted!==true||
+       !['尊氏','直义'].includes(r.from)||!['尊氏','直义'].includes(r.to)||r.from===r.to)return null;
+    const who=elapsed>=610000&&elapsed<616000?r.from:elapsed>=620000&&elapsed<626000?r.to:null;
+    if(!who)return null;
+    const id=who==='尊氏'?'bro':'tada',other=id==='bro'?'tada':'bro';
+    if(p?.id!==id||peer?.id!==other)return null;
+    const valid=(name,intent)=>{
+      const a=h.actors?.[name];
+      return a?.id==='listen'&&a.scene===scene&&a.status==='active'&&
+        a.intent===intent&&a.since===slot-1&&a.until===slot+1;
+    };
+    if(!valid(r.from,'join')||!valid(r.to,'share'))return null;
+    if(![p,peer].every(q=>q.visible&&q.outdoor&&q.pose==='watch'&&q.token===slot-1&&
+       q.toward===(q.id==='bro'?-1:1)&&[q.x,q.y].every(Number.isFinite)&&
+       ![q.company,q.amused,q.catWatch,q.peerLook,q.pathLook,q.peek,q.bow,q.gassho,q.gardenNod,q.sleeveCare].some(Boolean)))return null;
+    const b=id==='bro'?p:peer,t=id==='bro'?peer:p;
+    if(b.x-t.x<90||b.x-t.x>200||Math.abs(b.y-t.y)>30)return null;
+    return {peerLook:Math.sign(peer.x-p.x)};
+  }
+
   // Independent tea gestures: Tadayoshi studies his bowl; Takauji lifts his
   // gaze briefly at a different time. Pure projection, no saved event.
   function teaBowlLook(scene,h,g,ms,p){
@@ -362,7 +389,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
