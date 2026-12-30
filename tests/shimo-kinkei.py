@@ -4,7 +4,9 @@
 # 在真实 Chromium 里检查（一月，两种画风）：
 #   1. 前一天晴、今天晴：6 时霜层 .9，太阳升高后渐化（8 时 0–.9 之间），10 时半 0；阴天、雨天、雪后放晴为 0；mask 正确；
 #   2. 6 时地面（路左草地）比藏起霜层时亮（≥4%），溪水区域不变（流水不结霜）；
-#   3. 无页面报错。给了输出目录就存霜晨截图。
+#   3. 廊下近景的庭院（2026-12-30）：同样的霜（csYukiGarden 里，廊板、障子、柱、松、椿除外）6 时 .9、10 时半 0；
+#      日陰（松下、屋影，csShimoKage）的霜化得晚：9 时半向阳处已化尽，日陰层仍 >0；6 时庭院变亮，廊板不变；
+#   4. 无页面报错。给了输出目录就存霜晨截图。
 # 只读：全新的浏览器上下文，不写存档。
 import asyncio, functools, http.server, os, re, sys, threading
 from io import BytesIO
@@ -80,6 +82,29 @@ async def main():
                 if room == 'stream':
                     water = (600, 300, 700, 330); dw = abs(1 - luma(on, water) / luma(off, water)); ok = ok and dw < .005; msg += f'，溪水 {dw:.4f}'
                 check(ok, msg)
+            await pg.evaluate('SanjoPresentation.openScene("veranda")')
+            V = '''(([ms]) => { garden = () => Env.at(ms); paint(); const cs = document.getElementById('closeSun');
+              const op = c => { const e = cs.querySelector(c); return e && e.style.display !== 'none' ? +e.getAttribute('opacity') * +cs.getAttribute('opacity') : -1 };
+              return { scene: document.querySelector('main > svg').dataset.scene, hi: op('.cs-shimo-engawa'), kage: op('.cs-shimo-kage'),
+                mask: cs.querySelector('.cs-shimo-kage > g > g').getAttribute('mask') } })'''
+            v6, v95, v105 = [await pg.evaluate(V, [days['frost'] + h * 3600e3]) for h in (6, 9.5, 10.5)]
+            vo = [(await pg.evaluate(V, [days[k] + 6 * 3600e3]))['hi'] for k in ('cloudy', 'rain', 'yukiake')]
+            check(v6['scene'] == 'veranda' and v6['hi'] == .9 and v6['kage'] == 0 and v95['hi'] == 0 and 0 < v95['kage'] < .9 and
+                  v105['hi'] == 0 and all(v == 0 for v in vo) and v6['mask'] == 'url(#csShimoKage)',
+                  f'{style} 廊下：庭霜 6时 {v6["hi"]}（日陰补 {v6["kage"]}）9时半 {v95["hi"]}／日陰 {v95["kage"]} 10时半 {v105["hi"]}；阴/雨/雪后 {vo}')
+            freeze = await pg.add_style_tag(content='*{animation-play-state:paused!important}#rain,#snow,#tada,#bro,#cat{visibility:hidden!important}#closeSun{transition:none!important}')
+            shots = {}
+            for h in (6, 8.5, 9.5):
+                await pg.evaluate(V, [days['frost'] + h * 3600e3]); await pg.wait_for_timeout(300); shots[h] = await shot(pg)
+                if OUT: shots[h].save(os.path.join(OUT, f'shimo-veranda-{"dango" if dango else "emaki"}-{h}.png'))
+            await pg.evaluate(V, [days['frost'] + 6 * 3600e3])
+            await pg.evaluate("document.querySelectorAll('#closeSun .cs-shimo-engawa, #closeSun .cs-shimo-kage').forEach(e => e.style.visibility='hidden')"); await pg.wait_for_timeout(100)
+            off = await shot(pg)
+            await pg.evaluate("document.querySelectorAll('#closeSun .cs-shimo-engawa, #closeSun .cs-shimo-kage').forEach(e => e.style.visibility='')")
+            await freeze.evaluate('e => e.remove()')
+            niwa, ita = (560, 250, 700, 290), (60, 380, 300, 420)
+            dn, db = luma(shots[6], niwa) / luma(off, niwa) - 1, abs(1 - luma(shots[6], ita) / luma(off, ita))
+            check(dn >= .04 and db < .005, f'{style} 廊下：霜晨庭院变亮 {dn:.3f}，廊板 {db:.4f}')
             check(not errs, f'{style}：无页面报错 {errs}')
             await ctx.close()
     print('全部通过' if not fails else f'{fails} 项不通过')

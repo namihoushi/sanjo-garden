@@ -164,6 +164,11 @@ console.log('霜の朝');
   ok(frost(dawn, 'rain') === 0 && frost(dawn, 'snow') === 0, '前一天下雨、下雪没有');
   ok(frost(dawn, 'cloudy') === .5, '前一天阴，夜里半遮：减半');
   ok(frost(morning(2027, 6, 15, 4, 30), 'clear') === 0, '夏天的清晨没有');
+  // 日陰の霜：日陰里化得晚（太阳升到 SHIMO_KAGE° 才化尽），但不会比向阳处更早出现、更浓
+  const { SHIMO_KAGE } = require('../map-light.js');
+  ok(SHIMO_KAGE > 20 && frost(nine, 'clear', SHIMO_KAGE) > 0 && frost(nine, 'clear', SHIMO_KAGE) < 1, '9:30 向阳处化尽，日陰还剩 ' + frost(nine, 'clear', SHIMO_KAGE));
+  ok(frost(dawn, 'clear', SHIMO_KAGE) === 1 && frost(eight, 'clear', SHIMO_KAGE) > frost(eight, 'clear'), '拂晓一样满，8:15 日陰更浓');
+  ok(frost(noon, 'clear', SHIMO_KAGE) === 0 && frost(dawn, 'rain', SHIMO_KAGE) === 0 && frost({ ...dawn, weather: { kind: 'cloudy' } }, 'clear', SHIMO_KAGE) === 0, '日陰的霜：正午、雨后、阴天同样没有');
   // 一个冬天（2026-12 ～ 2027-02）按真实天气：07:00 有霜的早晨
   let n = 0, total = 0;
   for (let t = JST(2026, 12, 1, 7); t < JST(2027, 3, 1, 7); t += 864e5) { total++; if (frost(Env.at(t), w(t - 864e5).kind) > .5) n++; }
