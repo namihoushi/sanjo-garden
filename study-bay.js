@@ -20,6 +20,11 @@
       const yama=t(kure.yama),niwa=t(kure.niwa);
       if(yama.op>0||niwa.op>0)state.kure={yama,niwa};
     }
+    // 書架の一輪 (Claude, 2026-12-30): the little vase on the shelf follows the same 花期 as the 小佛堂's 供花
+    // (room-scroll.js kuge: 椿 / 山吹 / 桔梗, 菊 from 重陽 to the end of November). Only a key, so the bay is redrawn when
+    // the season turns; absent (the old 菊) when room-scroll is not loaded or the date is unknown.
+    const kuge=root.SanjoRooms?.kuge?.(g.date);
+    if(kuge)state.kuge=kuge;
     return state;
   }
   const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
@@ -80,7 +85,7 @@
         <g transform="translate(0 -14)"><path d="${crown}" fill="#2f5a47" stroke="#1f3a2f" stroke-width="1.3"/><path d="${crown}" fill="url(#sbHari)"/>
         <path d="M-26-54q11-5 19-3m-8-10q12-6 27-5M8-50q13-5 26-3" stroke="#7d9775" stroke-width="1.5" fill="none"/></g></g></g>`;
   }
-  function render({open,drop,papers,sky,kure}){
+  function render({open,drop,papers,sky,kure,kuge}){
     return `<g transform="translate(50 26)">
       ${open?niwa(sky,kure):''}${blind(drop)}
       <rect width="260" height="229" fill="none" stroke="#513927" stroke-width="6"/></g>
@@ -92,7 +97,7 @@
         <path fill="#4b706c" d="M715 124q-13-9 0-21v-7h13v7q13 12 0 21Z"/>
         <path fill="#917554" d="M651 124l-5-13h27l-5 13Z"/>
       </g>
-      ${root.SanjoRooms?.shelf()||''}
+      ${root.SanjoRooms?.shelf(kuge)||''}
       <g transform="translate(52 349) scale(.62)">${chest(0,0,papers)}</g>`;
   }
   const api={arrange,render,paper,niwa,panel,blind,chest,GAP};
