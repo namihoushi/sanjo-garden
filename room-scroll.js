@@ -68,6 +68,26 @@
       ${band(0,0,w)}${band(0,h-10,w)}
     </g>`;
   }
+  // 吊るし柿 (Claude, 2026-12-30): the three strings of persimmons on the 炉端 wall used to hang all year, fresh orange in
+  // June. Now they follow the tree behind the 炉端 (map-scenery.js kaki(): fruit 10/1–11/20): peeled and hung from 霜降
+  // (10/25), plump and orange for a month; then shrunk, dark amber with a little white bloom (11/25 on); after New
+  // Year a few have been eaten (1/1–1/31); from February to late October the wall is bare. Same strings, same places.
+  const md=date=>{const m=/^\d{4}-(\d\d)-(\d\d)/.exec(date||'');return m?+m[1]*100+ +m[2]:0;};
+  function hoshigaki(date){
+    const t=md(date);
+    if(t>=1025&&t<1125)return 'nama';
+    if(t>=1125)return 'ame';
+    if(t>=101&&t<201)return 'nokori';
+    return '';
+  }
+  const KAKI=[[-5,60],[5,73],[-5,86],[5,99]],NOKORI=[2,3,1];
+  function tsurushi(stage){
+    if(!stage)return '';
+    const dry=stage!=='nama';
+    return `<g class="rs-kaki rs-kaki-${stage}">`+repeat(3,i=>`<g transform="translate(${313+28*i} 56)"><path d="M0 0v62m-7-8h14" stroke="#65492e" stroke-width="2"/>${
+      KAKI.slice(0,stage==='nokori'?NOKORI[i]:4).map(([x,y])=>`<g transform="translate(${x} ${y})${dry?' scale(.84)':''}"><path d="M-7 0q7-5 14 0q4 13-7 14Q-10 13-7 0" fill="${dry?'#8f4a25':'#b05a2c'}" stroke="${dry?'#5c3420':'#75432b'}"/>${
+        dry?'<path d="M-3 3q-2 4 0 8" fill="none" stroke="#efe2c4" stroke-width="1.6" stroke-linecap="round" opacity=".4"/>':''}</g>`).join('')}</g>`)+'</g>';
+  }
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -88,7 +108,7 @@
         break;
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
-          repeat(3,i=>`<g transform="translate(${313+28*i} 56)"><path d="M0 0v62m-7-8h14" stroke="#65492e" stroke-width="2"/>${repeat(4,j=>`<path transform="translate(${j%2?5:-5} ${60+j*13})" d="M-7 0q7-5 14 0q4 13-7 14Q-10 13-7 0" fill="#b05a2c" stroke="#75432b"/>`)}</g>`);
+          tsurushi(hoshigaki(g.date));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
@@ -97,5 +117,5 @@
     }
     return defs+art;
   }
-  root.SanjoRooms={paint,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
+  root.SanjoRooms={paint,hoshigaki,shelf:()=>screen(583,143,174,78,false)+use('vase',722,102,.74)};
 })(globalThis);
