@@ -420,7 +420,7 @@
   // Only the reader changes pose; neither project nor any memory is changed.
   function studyReadingPeerGlance(h,p,peer,second){
     if(!studyReadingRest(h,p,second)||p.studyCatOffer||p.studyWindowLook||
-       Math.floor(p.token/5)%2!==1||!peer?.visible||peer.id!=='bro'||
+       !peer?.visible||peer.id!=='bro'||
        peer.pose!=='paint'||peer.company||peer.amused||peer.outdoor||
        ![peer.x,peer.y].every(Number.isFinite))return 0;
     const a=h.actors?.['尊氏'],slot=Math.floor(second/900);
@@ -430,7 +430,13 @@
     const dx=peer.x-p.x;
     if(dx<90||dx>235||Math.abs(peer.y-p.y)>45)return 0;
     const phase=(second+p.token%31)%127;
-    return phase>=88&&phase<90?1:0;
+    // Some longer rests end with a glance only after the book has settled.
+    // Keep the original odd-session beat; the extra beat is never a request.
+    const ordinary=Math.floor(p.token/5)%2===1;
+    const settled=p.token%50===21&&!peer.catWatch&&!peer.peerLook&&!peer.studyPaintShow&&
+      !peer.sketchView&&!peer.sleeveCare&&!peer.studyWindowLook;
+    return (ordinary&&phase>=88&&phase<90)||
+      (settled&&phase>=90&&phase<92)?1:0;
   }
 
   // A reader may lower the open book for a quiet look at a real cat companion.
