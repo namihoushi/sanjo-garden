@@ -1422,6 +1422,11 @@
         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])){
         const streamLook=M.streamSecondLook(scene,story,light,simMs(),p)||M.streamStoneCompare(scene,story,light,simMs(),p);
         if(streamLook)Object.assign(p,streamLook);
+        // Both visible rigs must be uncustomized for a shared glance.
+        if(!streamLook&&cast.people.every(q=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[q.id]?.[q.pose]?.[layer]))){
+          const glance=M.sharedStreamGlance(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id));
+          if(glance)Object.assign(p,glance);
+        }
       }
       // A private cuff adjustment reuses the two existing costume rigs; it
       // must not interrupt travel, dialogue, custom artwork or another gesture.
