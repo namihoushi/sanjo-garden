@@ -1413,6 +1413,10 @@
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])){
         const teaLook=M.teaBowlLook(scene,story,light,simMs(),p);
         if(teaLook)Object.assign(p,teaLook);
+        else if(!talker()&&cast.people.every(q=>!['body','expression'].some(layer=>artwork[q.id]?.[q.pose]?.[layer]))){
+          const restTilt=M.sharedRestTilt(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id));
+          if(restTilt)Object.assign(p,restTilt);
+        }
       }
       // Real stream projects can include a brief, independent change of gaze.
       if(scene==='stream'&&calm&&!daily&&!water&&!winterReading&&!voice&&!talker()&&!greeting&&!help&&
