@@ -184,6 +184,28 @@
       KAKI.slice(0,stage==='nokori'?NOKORI[i]:4).map(([x,y])=>`<g transform="translate(${x} ${y})${dry?' scale(.84)':''}"><path d="M-7 0q7-5 14 0q4 13-7 14Q-10 13-7 0" fill="${dry?'#8f4a25':'#b05a2c'}" stroke="${dry?'#5c3420':'#75432b'}"/>${
         dry?'<path d="M-3 3q-2 4 0 8" fill="none" stroke="#efe2c4" stroke-width="1.6" stroke-linecap="round" opacity=".4"/>':''}</g>`).join('')}</g>`)+'</g>';
   }
+  // 薪の嵩 (Claude, 2026-12-30): the split logs by the 炉端's cupboard (robata.svg, three logs at x 702–790) used to be
+  // the same three all year. Now the pile follows the fire it feeds: from mid-October (冬支度, a month before 炉開き)
+  // one more log and a 柴束 of brushwood tied with straw lie on top; in deep winter (12/1–2月末) two more logs and the
+  // bundle; in March's 余寒 one extra log is left; from April to mid-October only the three of the base art remain.
+  // Drawn on the base logs in the same lean and colours; the art, the third 円座 and the seats are not moved.
+  function maki(date){
+    const t=md(date);
+    if(!t)return '';
+    if(t>=1201||t<301)return 'fuyu';
+    if(t>=1015)return 'aki';
+    if(t<401)return 'nagori';
+    return '';
+  }
+  const LOGS=[['M712 268l72-4v16l-72 4Z','#93754f',712,276],['M716 252l66-4v16l-66 4Z','#8a6c4c',716,260]];
+  function makiArt(k){
+    if(!k)return '';
+    const n=k==='fuyu'?2:1,top=k==='fuyu'?236:252,shiba=k!=='nagori';
+    return `<g class="rs-maki rs-maki-${k}"><g stroke="#5e4a35" stroke-width="1.4">${LOGS.slice(0,n).map(([d,f])=>`<path d="${d}" fill="${f}"/>`).join('')}</g>`+
+      `<g fill="#c9b28c" stroke="#5e4a35" stroke-width="1">${LOGS.slice(0,n).map(([,,x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="8"/>`).join('')}</g>`+
+      (shiba?`<g transform="translate(0 ${top})"><path d="M718 9q32-9 66-6M716 12q34-6 70-3M720 15q30-3 64 0M722 6q30-8 58-9M719 13l-6 4M782 2l7-5M784 6l8-1" fill="none" stroke="#6b5136" stroke-width="1.5" stroke-linecap="round"/>`+
+        `<path d="M744 2q-2 8 1 15M758 0q-2 9 1 16" fill="none" stroke="#c7ab6c" stroke-width="3"/></g>`:'')+'</g>';
+  }
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -205,7 +227,7 @@
         break;}
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
-          tsurushi(hoshigaki(g.date));
+          tsurushi(hoshigaki(g.date))+makiArt(maki(g.date));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
@@ -216,5 +238,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki};
 })(globalThis);

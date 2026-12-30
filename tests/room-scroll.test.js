@@ -30,7 +30,7 @@ assert.equal(draw('pines'),'');
   assert.equal(count(at('2027-01-10')),6,'some eaten after New Year');
   for(const d of ['2026-11-01','2026-12-20','2027-01-10'])assert.ok(!/NaN|undefined/.test(at(d)));
   // the window, blind and brocade band are unchanged by the season
-  assert.equal(at('2026-06-21'),at('2026-03-01'));
+  assert.equal(at('2026-06-21'),at('2026-05-01'));
   assert.ok(at('2026-06-21').length>0);
 }
 // 季節の供花 (Claude, 2026-12-30): the 地蔵's two vases follow the season; autumn keeps the old 菊 vase unchanged.
@@ -116,4 +116,20 @@ assert.equal(draw('pines'),'');
   assert.notEqual(at({month:7,day:1}),at({month:5,day:20}));
   // the study shelf's small screen keeps the plain landscape
   assert.ok(!SanjoRooms.shelf().includes('rs-byobu'));
+}
+// 薪の嵩 (Claude, 2026-12-30): the 炉端 woodpile grows for winter and shrinks back; summer adds nothing to the base art.
+{
+  const M=SanjoRooms.maki,at=date=>SanjoRooms.paint('robata',{period:'morning',weather:{kind:'clear'},date});
+  for(const [date,k] of [['2026-04-01',''],['2026-10-14',''],['2026-10-15','aki'],['2026-11-30','aki'],['2026-12-01','fuyu'],
+    ['2027-01-15','fuyu'],['2027-02-28','fuyu'],['2028-02-29','fuyu'],['2027-03-01','nagori'],['2027-03-31','nagori'],['2027-07-20','']])assert.equal(M(date),k,date);
+  assert.equal(M(undefined),'');
+  const logs=svg=>(svg.match(/rx="4" ry="8"/g)||[]).length,shiba=svg=>svg.includes('#c7ab6c');
+  assert.ok(!at('2027-07-20').includes('rs-maki'),'summer: base art only');
+  assert.equal(logs(at('2026-10-20')),1);assert.ok(shiba(at('2026-10-20')));
+  assert.equal(logs(at('2027-01-15')),2);assert.ok(shiba(at('2027-01-15')));
+  assert.equal(logs(at('2027-03-10')),1);assert.ok(!shiba(at('2027-03-10')));
+  for(const d of ['2026-10-20','2027-01-15','2027-03-10'])assert.ok(!/NaN|undefined/.test(at(d)));
+  // only the pile differs between two winter-free dates with the same persimmon stage
+  assert.equal(at('2026-07-01'),at('2026-10-01'));
+  assert.notEqual(at('2026-10-01'),at('2026-10-15'));
 }
