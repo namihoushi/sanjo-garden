@@ -183,6 +183,23 @@
     return {pathLook:12};
   }
 
+  // While comparing stones, Takauji dips his gaze a little further.
+  // This only changes the head rig; the project alone records a collected stone.
+  function streamStoneCompare(scene,h,g,ms,p){
+    if(scene!=='stream'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind))return null;
+    const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
+    if(h?.cursor!==slot||h.invitation||elapsed<420000||elapsed>=428000)return null;
+    const a=h.actors?.['尊氏'];
+    if(a?.id!=='stones'||a.scene!==scene||a.status!=='active'||
+       a.intent!=='project'||a.since!==slot-1||!(a.until>slot)||
+       p?.id!=='bro'||!p.visible||!p.outdoor||p.company||p.amused||p.pose!=='gather'||
+       p.token!==a.since||p.toward!==-1||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
+       p.pathLook||p.catWatch||p.peerLook||p.peek||p.bow||p.gassho||p.gardenNod)return null;
+    return {pathLook:24};
+  }
+
   // Independent tea gestures: Tadayoshi studies his bowl; Takauji lifts his
   // gaze briefly at a different time. Pure projection, no saved event.
   function teaBowlLook(scene,h,g,ms,p){
@@ -345,7 +362,7 @@
     }
   }
 
-  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,streamSecondLook,streamStoneCompare,teaBowlLook,soloVerandaCuff,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
