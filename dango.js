@@ -110,7 +110,7 @@
     if(walk)body+=group('class="dg-step"',path('M-44 -49Q-67 -15 -44 -13L-29 -19L-28 -44',cloth));
     // Keep the book, brush and body in place while glancing at the sleeping cat.
     const deskLook=catWatch&&(pen||book)&&Math.abs(studyCatSide)===1;
-    const paintRaised=['show','portrait'].includes(studyPaintShow)&&b&&pose==='paint', paintLook=studyPaintShow==='look'&&!b&&pose==='read';
+    const paintRaised=['show','portrait','hand'].includes(studyPaintShow)&&b&&pose==='paint', paintLook=studyPaintShow==='look'&&!b&&pose==='read';
     // When not looking out the window, appraise the sheet during his own brush rest.
     const paintInspect=b&&pose==='paint'&&studyBrushRest&&!studyWindowLook&&!peerLook&&!paintRaised&&!deskLook;
     const tilt=hearthCatSide?10*hearthCatSide*dir:hearthLook?10*dir:pathLook?pathLook:studyWindowLook?0:paintInspect?12:paintLook?0:peerLook?4*peerLook*dir:gardenNod?12*dir:deskLook?10*studyCatSide*dir:moment==='lean'?12:(catWatch||sketchView)?10*dir:pen||book?6:0;
@@ -130,7 +130,7 @@
           studyReadingAdjust&&!studyCatOffer&&!deskLook?group('data-study-reading-adjust="" transform="rotate(-6 -25 -25)"',sheet+hand(49,-24)):sheet+hand(49,-24)):sheet;
     }
     if(pose==='paint'&&!paintRaised)body+=oval(5,-22,7,8,'#a94736',0)+path('M-7 -12Q0 -22 16 -15','none',1);
-    if(paintRaised)body+=group('data-study-paint-show=""',path('M13 -51Q35 -42 45 -44L50 -28Q24 -19 13 -34',cloth)+path('M18 -65h45v32H18Z',white,1)+(studyPaintShow==='portrait'?group('transform="translate(40 -49)"',path('M-10 -5Q-15 -15 -3 -15Q8 -15 10 -6L15 -2L10 0Q9 8 2 9L-5 6Q-12 3 -10 -5M3 -6l5 2m-2 1l3 1M8 3l3 0M-5 7Q-16 9 -18 15M2 9Q11 10 16 15M-5 8l6 7 6-4','none',1)):path('M32 -50Q30 -62 40 -62Q50 -62 49 -50Q47 -42 40 -42Q33 -42 32 -50M34 -51q3 3 5 0m3 0q3 3 5 0M38 -46h4M31 -37Q40 -43 50 -37','none',1))+hand(53,-34)+path('M-18 -51L-7 -18','none',3)+hand(-12,-32));
+    if(paintRaised)body+=group('data-study-paint-show=""',path('M13 -51Q35 -42 45 -44L50 -28Q24 -19 13 -34',cloth)+path('M18 -65h45v32H18Z',white,1)+(studyPaintShow==='hand'?group('transform="translate(40 -49)"',path(SanjoStudySheets.hand,'none',1)):studyPaintShow==='portrait'?group('transform="translate(40 -49)"',path('M-10 -5Q-15 -15 -3 -15Q8 -15 10 -6L15 -2L10 0Q9 8 2 9L-5 6Q-12 3 -10 -5M3 -6l5 2m-2 1l3 1M8 3l3 0M-5 7Q-16 9 -18 15M2 9Q11 10 16 15M-5 8l6 7 6-4','none',1)):path('M32 -50Q30 -62 40 -62Q50 -62 49 -50Q47 -42 40 -42Q33 -42 32 -50M34 -51q3 3 5 0m3 0q3 3 5 0M38 -46h4M31 -37Q40 -43 50 -37','none',1))+hand(53,-34)+path('M-18 -51L-7 -18','none',3)+hand(-12,-32));
     else if(pen&&studyBrushRest)body+=group('data-study-brush-rest="" transform="translate(0 -12)"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
     else if(pen)body+=group(deskLook?'data-desk-pen-paused=""':'class="dg-pen"',path('M39 -63L24 -18','none',4)+path('M24 -18l-2 6')+hand(35,-36));
     else if(book&&!hatRaised){if(!bookRaised&&!bookLowered)body+=hand(49,-24);}

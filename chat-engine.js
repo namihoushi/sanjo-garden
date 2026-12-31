@@ -873,7 +873,9 @@
     const cue=validLiveGesture('paint');
     if(!cue||!SanjoLife.visible(s)||window.SanjoPresentation?.browsing())return false;
     const age=Date.now()-cue.started;
-    return age>=0&&age<6500;
+    // Claude 2026-12-31: a topic may name what the raised sheet shows ("sheet":"hand" for the Jizo hand).
+    // Only 'hand' is recognised; without it the ordinary face study is shown, as before (true).
+    return age>=0&&age<6500?(cue.topic?.sheet==='hand'?'hand':true):false;
   }
   function plantSketchShowing(){
     const cue=liveGesture;
