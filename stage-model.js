@@ -306,6 +306,28 @@
     return {pathLook:bro?-6:8};
   }
 
+  // The final moments of an independent tea break need not predict the next activity.
+  // Lift the gaze from the bowl before the slot ends; no cup, memory or actor changes.
+  function teaClosingLook(scene,h,g,ms,p,peer){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro')||
+       peer.visible!==false)return null;
+    const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
+    const start=bro?876000:884000;
+    if(h?.cursor!==slot||h.invitation||age<start||age>=start+6000)return null;
+    const a=h.actors?.[bro?'尊氏':'直义'],b=h.actors?.[bro?'直义':'尊氏'];
+    if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
+       a.since!==slot||a.until!==slot+1||
+       b?.status!=='active'||!spaces[b.scene]||b.scene===scene||
+       !Number.isSafeInteger(b.since)||b.since>slot||!Number.isSafeInteger(b.until)||b.until<=slot||
+       !p.visible||p.outdoor||p.pose!=='tea'||p.token!==slot||p.toward!==(bro?-1:1)||
+       ![p.x,p.y].every(Number.isFinite)||
+       [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
+        p.gardenNod,p.sleeveCare,p.sketchView,p.shootWatch].some(Boolean))return null;
+    return {pathLook:bro?-9:-6};
+  }
+
   // A seated person can straighten his own cuff even when nobody is watching.
   // Pure display projection: no activity, memory, position or shared event changes.
   function soloVerandaCuff(scene,h,g,ms,p,peer){
@@ -520,7 +542,7 @@
   // hand: Jizo's left hand, palm up and fingers lightly curled, holding the 宝珠 (wish-granting jewel).
   const studySheets={hand:'M1 -13Q6 -8 6 -4Q6 1 1 1Q-4 1 -4 -4Q-4 -8 1 -13ZM-1 -7q2 -2 3 1M-9 -2Q-12 -5 -8 -7M-9 -2Q-6 2 1 2Q8 2 12 -2M12 -2Q15 -5 12 -7M12 1Q16 -1 15 -4M11 4Q15 3 15 0M-9 -2Q-10 4 -4 7Q4 9 11 4M-3 7L-5 15M7 6L9 15M-12 16Q2 12 15 16'};
   root.SanjoStudySheets=studySheets;
-  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,teaBowlLook,teaClosingLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
