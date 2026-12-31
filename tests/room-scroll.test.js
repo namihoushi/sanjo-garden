@@ -144,6 +144,17 @@ assert.equal(draw('pines'),'');
   // only the fan differs from early June, same persimmon (none) and woodpile (none)
   assert.equal(at('2027-07-20').replace(/<g class="rs-uchiwa">.*?<\/g><\/g>/,''),at('2027-06-01'));
 }
+// 蚊遣火 (Claude, 2026-12-31): a smoking pot on the 炉端 boards on summer evenings only.
+{
+  const Y=SanjoRooms.kayari,at=(date,period='dusk')=>SanjoRooms.paint('robata',{period,weather:{kind:'clear'},date});
+  for(const [date,period,k] of [['2027-05-31','dusk',''],['2027-06-01','dusk','kayari'],['2027-08-01','dusk','kayari'],['2027-09-15','dusk','kayari'],
+    ['2027-09-16','dusk',''],['2027-07-20','afternoon',''],['2027-07-20','night',''],['2027-07-20','dawn',''],['2027-01-15','dusk','']])assert.equal(Y(date,period),k,date+' '+period);
+  assert.equal(Y(undefined,'dusk'),'');
+  assert.ok(at('2027-07-20').includes('rs-kayari'));assert.ok(!at('2027-07-20','night').includes('rs-kayari'));
+  assert.ok(!/NaN|undefined/.test(at('2027-07-20')));
+  // only the pot differs from the same evening's base: the daytime print is unchanged
+  assert.equal(at('2027-07-20').replace(/<g class="rs-kayari">(?:(?!<g class="rs-).)*$/,''),at('2027-07-20','afternoon'));
+}
 // 仏前の鏡餅 (Claude, 2026-12-31): a pair of 鏡餅 before the 地蔵 from 旧暦 12/28 until the 鏡開き on 1/20.
 {
   const K=SanjoRooms.kagami,L=(month,day,leap=false)=>({month,day,leap});

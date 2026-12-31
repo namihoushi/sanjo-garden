@@ -225,6 +225,26 @@
       '<path d="M519 184q4-4 8-1q3-3 6 0" fill="none" stroke="#c6a565" stroke-width="1.2" stroke-linecap="round"/>'+
       '<ellipse cx="527" cy="192" rx="15" ry="16" fill="none" stroke="#2e231a" stroke-width=".7"/></g></g>';
   }
+  // 蚊遣火 (Claude, 2026-12-31): on summer evenings (6/1–9/15, at dusk) a shallow 素焼き pot of smouldering 蓬 and
+  // 杉の青葉 sits on the 炉端's boards between the water jar and the window-side seat (robata.svg jar x 58–120; tada sits at
+  // x 222), its smoke curling up toward the lattice window, as 蚊遣火 has been a summer-evening sight since the 万葉集.
+  // Night, other times of day and other seasons keep the base art. Nothing else in the room moves.
+  function kayari(date,period){
+    const t=md(date);
+    return t>=601&&t<916&&period==='dusk'?'kayari':'';
+  }
+  function kayariArt(k){
+    if(!k)return '';
+    return '<g class="rs-kayari"><ellipse cx="146" cy="331" rx="17" ry="3.2" fill="#3e2f22" opacity=".18"/>'+
+      '<g fill="none" stroke-linecap="round"><path d="M146 312q-7-14 2-26q9-12-1-26q-8-12 3-26q8-11 2-24" stroke="#ece6da" stroke-width="5" opacity=".28"/>'+
+      '<path d="M147 312q-5-12 3-23q7-10-2-22q-6-10 4-21" stroke="#f4efe6" stroke-width="2.2" opacity=".45"/>'+
+      '<path d="M143 313q-9-10-4-21q4-9-5-17q-7-7-3-16" stroke="#e4ddd0" stroke-width="1.6" opacity=".35"/></g>'+
+      '<path d="M131 315q4 14 15 15q11-1 15-15Z" fill="#b27c55" stroke="#5e4232" stroke-width="1.3"/>'+
+      '<path d="M129 315h34" stroke="#5e4232" stroke-width="2.2" stroke-linecap="round"/><path d="M134 321q12 3 24 0" fill="none" stroke="#8a5a3c" stroke-width=".8" opacity=".7"/>'+
+      '<path d="M134 315q4-6 9-4q4-5 9-1q5-3 8 5Z" fill="#4f6b3e" stroke="#2f4628" stroke-width=".9"/>'+
+      '<path d="M138 312l3-3M146 310l1-4M153 312l3-2" stroke="#3d5630" stroke-width="1.1" stroke-linecap="round"/>'+
+      '<path d="M142 314q4-2 8 0" fill="none" stroke="#d8692e" stroke-width="1.4" stroke-linecap="round" opacity=".8"/></g>';
+  }
   // 仏前の鏡餅 (Claude, 2026-12-31): at the 年越し a pair of 鏡餅 (餅鏡, as 『源氏物語』初音 calls it) is offered before
   // the 地蔵, one on each side of the 香炉 on the low 前机 (shrine.svg, top y 318, 香炉 x 384–416; drawn at y 326 to undo #roomPrint's lift of 10). Two white rounds on
   // ゆずり葉 (red-stemmed, the 枕草子's 歯固め leaf) on an unpainted 白木 三方. Set out on 旧暦 12/28 (twenty-ninth is
@@ -267,7 +287,7 @@
         break;}
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
-          tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date));
+          tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date))+kayariArt(kayari(g.date,g.period));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
@@ -278,5 +298,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa,kagami};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa,kayari,kagami};
 })(globalThis);
