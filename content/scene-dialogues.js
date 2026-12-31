@@ -95,6 +95,7 @@ window.SanjoDialogue=[
   },
   {
     "place": "veranda",
+    "periods": ["morning", "noon", "afternoon"],
     "lines": [
       [
         "尊氏",
@@ -134,6 +135,16 @@ window.SanjoDialogue=[
         ]
       }
     ]
+  },
+  {
+    "place": "veranda",
+    "periods": ["dusk", "night"],
+    "lines": [
+      ["直義", "兄上、夜の庭は昼とは違う庭のようでございますね。", "兄长，夜里的庭院仿佛与白昼时是两处地方呢。"],
+      ["尊氏", "うむ。見慣れた庭でも、見えぬところは気になるな。", "嗯。即便是看惯的庭院，看不清的地方也叫人好奇。"],
+      ["直義", "ふふ、どこに何があるかは存じておりますのに。", "呵呵，明明知道哪里有什么呢。"]
+    ],
+    "choices": []
   },
   {
     "place": "bedroom",
