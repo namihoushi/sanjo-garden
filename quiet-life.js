@@ -280,6 +280,23 @@
   }
 
   function studyVisitObserver(h,p,cat,second){
+    // The painter may notice his own awake visitor without turning the desk
+    // or offering a hand. The reader's anchor and timing remain unchanged.
+    if(p?.id==='bro'){
+      if(!Number.isSafeInteger(second)||second<0||!p.visible||p.company||p.amused||p.outdoor||
+         p.pose!=='paint'||p.toward!==-1||p.peerLook||p.sleeveCare||p.sketchView||
+         p.studyPaintShow||!Number.isSafeInteger(p.token)||p.token<=0||p.token%3!==1||
+         !cat?.visible||cat.action!=='near'||![p.x,p.y,cat.x,cat.y].every(Number.isFinite)||
+         cat.y!==409||cat.x-p.x<52||cat.x-p.x>60||cat.y-p.y<0||cat.y-p.y>85)return false;
+      const slot=Math.floor(second/900),animal=h?.garden?.cat,visit=h?.quiet?.cat,actor=h?.actors?.['尊氏'];
+      if(h?.cursor!==slot||h.invitation||animal?.scene!=='study'||animal.action!=='near'||
+         !Number.isSafeInteger(animal.changed)||animal.changed<=0||animal.changed>slot||
+         visit?.id!=='bro'||visit.scene!=='study'||visit.changed!==animal.changed||
+         actor?.status!=='active'||actor.scene!=='study'||actor.intent!=='project'||actor.id!=='jizo'||
+         actor.since!==p.token||actor.since>slot||!(actor.until>slot))return false;
+      const phase=(second%67+animal.changed%23+13)%67;
+      return phase>=32&&phase<38;
+    }
     if(!Number.isSafeInteger(second)||second<0||p?.token%3!==0||
        !studyVisitAnchor(h,p,cat,Math.floor(second/900)))return false;
     const phase=(second+h.garden.cat.changed%23+13)%67;
