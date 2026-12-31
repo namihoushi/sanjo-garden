@@ -308,6 +308,28 @@
   function sharedRestTilt(scene,h,g,ms,p,peer){
     if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
        !['morning','noon','afternoon'].includes(g?.period))return null;
+    // An independently resting person can notice the other one's tea.
+    // Head-only glance, not an invitation, a drink, or a shared memory.
+    const mixedSlot=Math.floor(ms/900000),mixedAge=ms-mixedSlot*900000;
+    const mixedStart=p?.id==='bro'?760000:780000;
+    if(mixedAge>=mixedStart&&mixedAge<mixedStart+6000){
+      if(h?.cursor!==mixedSlot||h.invitation||!['bro','tada'].includes(p?.id)||
+         peer?.id!==(p.id==='bro'?'tada':'bro'))return null;
+      const validMixed=(q,activity,pose)=>{
+        const a=h.actors?.[q.id==='bro'?'尊氏':'直义'];
+        return a?.id===activity&&a.scene===scene&&a.status==='active'&&a.intent==='rest'&&
+          Number.isSafeInteger(a.since)&&a.since<=mixedSlot&&
+          Number.isSafeInteger(a.until)&&a.until>mixedSlot&&q.visible&&!q.outdoor&&
+          q.pose===pose&&q.token===a.since&&q.toward===(q.id==='bro'?-1:1)&&
+          [q.x,q.y].every(Number.isFinite)&&
+          ![q.company,q.amused,q.catWatch,q.peerLook,q.pathLook,q.peek,q.bow,q.gassho,
+            q.gardenNod,q.sleeveCare,q.sketchView,q.shootWatch].some(Boolean);
+      };
+      if(!validMixed(p,'rest','sit')||!validMixed(peer,'tea','tea')||
+         Math.abs(peer.x-p.x)<90||Math.abs(peer.x-p.x)>200||
+         Math.abs(peer.y-p.y)>30||Math.sign(peer.x-p.x)!==p.toward)return null;
+      return {peerLook:Math.sign(peer.x-p.x)};
+    }
     const slot=Math.floor(ms/900000),age=ms-slot*900000,id=slot%2?'tada':'bro';
     const start=id==='bro'?670000:700000;
     if(h?.cursor!==slot||h.invitation||age<start||age>=start+8000||
