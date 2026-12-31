@@ -1420,7 +1420,13 @@
         if(teaLook)Object.assign(p,teaLook);
         else if(!talker()){
           const peer=cast.people.find(q=>q.id!==p.id);
-          const restTilt=M.soloRestTilt(scene,story,light,simMs(),p,peer)||
+          // A closing glance is only rendered once the existing tea rig is settled.
+          const closing=rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&
+            rigs[p.id].last.pose==='tea'&&rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&
+            rigs[p.id].animation?.playState!=='running'&&
+            !['sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])?
+              M.teaClosingLook(scene,story,light,simMs(),p,peer):null;
+          const restTilt=closing||M.soloRestTilt(scene,story,light,simMs(),p,peer)||
             (cast.people.every(q=>!['body','expression'].some(layer=>artwork[q.id]?.[q.pose]?.[layer]))?
               M.sharedRestTilt(scene,story,light,simMs(),p,peer):null);
           if(restTilt)Object.assign(p,restTilt);
