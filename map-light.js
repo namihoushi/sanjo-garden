@@ -374,6 +374,34 @@
     const op = .5 * smooth(clamp((10 - alt) / 8)) * (1 - smooth(clamp((-alt - 4) / 6))) * (am ? .6 : 1);
     return { op: +op.toFixed(3), color: mixHex(warm, kure, smooth(clamp((2 - alt) / 6))) };
   }
+  // 曙の雲 (Claude, 2026-12-31): 「やうやう白くなりゆく山ぎは、すこしあかりて、紫だちたる雲の細くたなびきたる」. On a clear
+  // morning, from about 9° below the horizon until the sun is a few degrees up, a few thin bands of cloud lie low in the
+  // sky of the veranda, stream and pine-path close-ups: violet on top, lit from beneath in the warm of the 山際, both
+  // paling as the light comes. Not every clear morning (about three in five, by the date), and where they lie shifts a
+  // little from day to day. Drawn behind the scene art like 月白, so the ranges, pines and eave simply hide what is
+  // behind them. Stage coordinates; [x, y, length, thickness], the tapered tail to the left (−) or right (+).
+  const AKEBONO = {
+    top: ['#76688f', '#a596b4'], under: ['#d9a5a2', '#f4d0ad'], op: .8,
+    bands: {
+      veranda: [[204, 100, 170, 11, -1], [548, 66, 250, 14, 1], [606, 92, 170, 9, -1], [450, 56, 130, 8, 1]],
+      stream: [[262, 56, 270, 14, -1], [330, 80, 200, 10, 1], [596, 64, 190, 11, -1]],
+      pines: [[282, 60, 250, 13, -1], [366, 84, 180, 9, 1], [536, 70, 150, 10, -1]]
+    }
+  };
+  const dateHash = date => { let h = 7; for (const c of String(date)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function akebono(g) {
+    if (!g || g.weather.kind !== 'clear' || g.minutes >= 720) return { op: 0, top: AKEBONO.top[0], under: AKEBONO.under[0], dx: 0 };
+    const h = dateHash(g.date), a = g.sun.alt, k = smooth(clamp((a + 6) / 8));
+    const op = h % 5 < 3 ? AKEBONO.op * smooth(clamp((a + 9) / 4)) * (1 - smooth(clamp((a - 1) / 5))) : 0;
+    return { op: +op.toFixed(3), top: mixHex(AKEBONO.top[0], AKEBONO.top[1], k), under: mixHex(AKEBONO.under[0], AKEBONO.under[1], k), dx: (h >>> 4) % 41 - 20 };
+  }
+  function akebonoBand([x, y, len, th, dir]) { // a flat band, rounded at one end and drawn out thin at the other
+    const r = th / 2, tip = len * .28, f = n => n.toFixed(1);
+    const d = dir < 0
+      ? `M${x} ${f(y + r * .4)}Q${f(x + tip * .45)} ${f(y - r)} ${f(x + tip)} ${f(y - r)}H${f(x + len - r)}A${r} ${r} 0 0 1 ${f(x + len - r)} ${f(y + r)}H${f(x + tip * 1.2)}Q${f(x + tip * .5)} ${f(y + r)} ${x} ${f(y + r * .4)}Z`
+      : `M${f(x + len)} ${f(y + r * .4)}Q${f(x + len - tip * .45)} ${f(y - r)} ${f(x + len - tip)} ${f(y - r)}H${f(x + r)}A${r} ${r} 0 0 0 ${f(x + r)} ${f(y + r)}H${f(x + len - tip * 1.2)}Q${f(x + len - tip * .5)} ${f(y + r)} ${f(x + len)} ${f(y + r * .4)}Z`;
+    return `<path d="${d}"/>`;
+  }
   // 窓景の暮色 (Claude, 2026-12-28): the hills seen through the 炉端 and 小佛堂 lattice windows kept their day 群青 and
   // 緑青 at dusk while the sky behind them went rose and then violet, the same cold cut-out the veranda ranges had. The
   // window's far range now takes the veranda's 遠山 tint (tooyama, full), the near slope the low-sun wash of the ground
@@ -567,7 +595,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, frost, frostSeason, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, AKEBONO, akebono, akebonoBand, frost, frostSeason, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -1071,6 +1099,23 @@
   const closeWhite = stage && el('ellipse', { rx: 150, ry: 70, fill: 'url(#clTsuki)', opacity: 0, id: 'closeTsuki', 'pointer-events': 'none' });
   const stageMoon = stage && stage.querySelector('#moon');
   if (closeWhite && stageMoon) stageMoon.before(closeWhite);
+  // 曙の雲: behind the scene art, in front of the sun (the bands lie across a disc still low on the ridge)
+  if (stage) (stage.querySelector('defs') || stage).insertAdjacentHTML('beforeend',
+    '<linearGradient id="clAkebono" x2="0" y2="1"><stop offset=".25"/><stop offset="1"/></linearGradient>');
+  const closeAkebono = stage && el('g', { fill: 'url(#clAkebono)', opacity: 0, id: 'closeAkebono', 'pointer-events': 'none' });
+  if (closeAkebono && stageMoon) stageMoon.before(closeAkebono);
+  let akebonoScene = null;
+  function drawCloseAkebono(g) {
+    if (!closeAkebono || !closeAkebono.isConnected) return;
+    const scene = stage.dataset.scene, bands = AKEBONO.bands[scene], a = bands ? akebono(g) : { op: 0 };
+    closeAkebono.setAttribute('opacity', a.op);
+    closeAkebono.style.display = a.op > 0 ? '' : 'none';
+    if (!a.op) return;
+    if (akebonoScene !== scene) { closeAkebono.innerHTML = bands.map(akebonoBand).join(''); akebonoScene = scene; }
+    closeAkebono.setAttribute('transform', `translate(${a.dx} 0)`);
+    const st = stage.querySelectorAll('#clAkebono stop');
+    st[0].setAttribute('stop-color', a.top); st[1].setAttribute('stop-color', a.under);
+  }
   function drawCloseWhite(g, k) {
     if (!closeWhite || !closeWhite.isConnected || typeof window.skyPos !== 'function') return;
     const p = window.skyPos(g.moon.az, 0);
@@ -1272,6 +1317,7 @@
     moonWhite.setAttribute('cx', wp.x.toFixed(1)); moonWhite.setAttribute('cy', (wp.y - 10).toFixed(1));
     moonWhite.setAttribute('opacity', ts);
     drawCloseWhite(g, ts);
+    drawCloseAkebono(g);
     // the stage sky behind the close-up art: its horizon end graded (遠山の暮色), and the disc in the same colour as the map's
     const stageSky = stage && stage.querySelectorAll('#sky stop');
     if (stageSky && stageSky[1]) stageSky[1].setAttribute('stop-color', yamagiwa(g));
