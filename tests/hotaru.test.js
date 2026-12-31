@@ -53,6 +53,31 @@ ok(far, '廊下：都在檐柱以外的庭中，不进廊下地板（兄弟座�
 ok(stone, '溪边：水上的萤都在漱玉石右边；只有贴着画面下缘水边的几只在左边（兄弟和猫站在 y 369–402 的岸上）');
 const sm = fs.readFileSync(path.join(__dirname, '..', 'stage-model.js'), 'utf8');
 ok(/stream:\{name:'溪边',bro:\[266,369,[^\]]*\],tada:\[147,374,/.test(sm) && /stream:\{sougyoku:\[396,318,148,72\]\}/.test(sm), '溪边的人物锚点和漱玉石位置还是这里假定的（改了请一起看 ZONES）');
+console.log('山居图（远景）');
+ok(H.mapCount(peak) === H.MAP_MAX && H.mapCount(G('2027-06-07', -10, { w: 'rain' })) === 0 && H.mapCount(G('2027-12-07', -10)) === 0 &&
+  H.mapCount(G('2027-06-07', 50, { period: 'noon', minutes: 720 })) === 0 && H.mapCount(G('2027-06-07', -5)) < H.MAP_MAX, '远景同样的季节、时刻、天气：盛期阴夜 7 只，雨夜、冬夜、白天没有，暮色里少');
+ok(H.mapCount(G('2027-06-25', -10)) < H.MAP_MAX && H.mapCount(G('2027-06-25', -10)) > 0, '六月下旬远景也渐渐少了');
+ok(JSON.stringify(H.mapFlies('2027-06-07')) === JSON.stringify(H.mapFlies('2027-06-07')) && JSON.stringify(H.mapFlies('2027-06-07')) !== JSON.stringify(H.mapFlies('2027-06-08')), '远景：同一晚位置不变，换一晚换一组');
+// distance from a point to the stream's centre line
+const segD = (x, y) => Math.min(...H.MAP_LINE.slice(1).map((b, i) => { const a = H.MAP_LINE[i], dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
+let mAll = true, mNear = true, mAvoid = true, mEdge = true, mSpread = true;
+for (let t = Date.parse('2027-05-20'); t < Date.parse('2027-07-06'); t += 864e5) {
+  const d = new Date(t).toISOString().slice(0, 10), fs_ = H.mapFlies(d);
+  if (fs_.length !== H.MAP_MAX) mAll = false;
+  for (const f of fs_) {
+    if (segD(f.x, f.y) > 57) mNear = false;                                              // 水上和两岸（河宽约 95）
+    if (H.MAP_AVOID.some(([ax, ay, r]) => Math.hypot(f.x - ax, f.y - ay) <= r)) mAvoid = false;
+    if (f.x < 350 || f.x > 1380 || f.y < 270 || f.y > 840) mEdge = false;
+  }
+  for (let i = 0; i < fs_.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(fs_[i].x - fs_[j].x, fs_[i].y - fs_[j].y) <= 34) mSpread = false;
+}
+ok(mAll, '远景：整个季节每一晚都排得下 7 只');
+ok(mNear, '远景：都贴着溪流（中线两侧 57 以内）');
+ok(mAvoid, '远景：避开土桥（922,515）和兄弟在溪边站的地方（989,555）');
+ok(mEdge && mSpread, '远景：都在山居图画框里，彼此不挤在一起');
+const mm = fs.readFileSync(path.join(__dirname, '..', 'mountain-model.js'), 'utf8'), ml = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+ok(mm.includes("stream:{label:'溪边',at:[989,555]") && ml.includes(H.MAP_LINE.slice(0, 10).map(p => p.join(' ')).join('L')), '山居图溪边位置和溪流中线还是这里假定的（改了请一起看 MAP_LINE / MAP_AVOID）');
 console.log('载入');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 const v = (/hotaru\.js\?v=(\d+)/.exec(html) || [])[1];

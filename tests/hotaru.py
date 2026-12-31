@@ -5,7 +5,9 @@
 #   2. 同一天正午、雨夜（2027-06-15 20:15）、冬夜（2027-12-07 20:15）、书斋里：没有萤（图层不在页面上）；
 #   3. 负对照：把廊下尊氏的锚点挪到一只萤的位置，那只必须藏起来；
 #   4. 减少动态：没有动画，萤仍是静止的光点；
-#   5. 全程无页面报错。
+#   5. 山居图远景（2026-12-31 遠目の蛍）：#hotaruMap 紧接在夜色 #mountainLight 之后，亮着的只数 = mapCount − 被人物挡住的，
+#      都不碰 #mountainCast 里的人物；白天、雨夜没有；负对照：把一只萤挪到人物身上，那只藏起来；
+#   6. 全程无页面报错。
 # 只读：每次全新的浏览器上下文，阻止 Service Worker，不保留存档。给了输出目录就存截图（萤闪到最亮时）。
 import asyncio, functools, http.server, json, os, sys, threading
 from playwright.async_api import async_playwright
@@ -94,6 +96,42 @@ async def main():
         st = await pg.evaluate(STATE)
         check(st['connected'] and st['shown'] and st['anim'] == 0 and abs(float(st['op']) - 1) < .01, f'减少动态：萤还在（{len(st["shown"])} 只），不闪不飘')
         errors += errs; await ctx.close()
+        # 山居图远景
+        MAPSTATE = '''()=>{const m=document.getElementById('mountainView'),L=document.getElementById('hotaruMap'),g=garden(),inv=m.getScreenCTM().inverse();
+          const pt=(x,y)=>new DOMPoint(x,y).matrixTransform(inv);
+          const cast=[...document.querySelectorAll('#mountainCast > *')].map(e=>e.getBoundingClientRect()).filter(b=>b.width>0).map(b=>{const p=pt(b.left,b.top),q=pt(b.right,b.bottom);return [p.x,p.y,q.x,q.y]});
+          const fl=L?[...L.querySelectorAll('.hf')].map(e=>{const t=/translate\\(([-\\d.]+) ([-\\d.]+)\\)/.exec(e.getAttribute('transform'));return {i:+e.dataset.i,x:+t[1],y:+t[2],on:e.style.display!=='none'}}):[];
+          return {date:g.date,period:g.period,w:g.weather.kind,n:SanjoHotaru.mapCount(g),connected:!!L&&L.isConnected,afterNight:!!L&&L.previousElementSibling===document.getElementById('mountainLight'),
+            shown:fl.filter(f=>f.on),hidden:fl.filter(f=>!f.on).map(f=>f.i),cast,visible:m.getBoundingClientRect().width>0}}'''
+        for dango in (False, True):
+            style = '团子' if dango else '绘卷'
+            ctx = await b.new_context(viewport={'width': 1200, 'height': 900}, service_workers='block')
+            if dango: await ctx.add_init_script("localStorage.setItem('sanjo-dango','1')")
+            pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.clock.install(time='2027-06-07T20:15:00+09:00'); await pg.goto(URL); await pg.clock.run_for(3000)
+            st = await pg.evaluate(MAPSTATE)
+            print(f'{style} 山居图 {st["date"]} {st["period"]} {st["w"]}：mapCount {st["n"]}，亮 {len(st["shown"])}，被挡 {st["hidden"]}，人物 {len(st["cast"])}')
+            check(st['visible'] and st['n'] > 0 and st['connected'] and st['afterNight'], f'{style} 山居图：盛期阴夜有远景的萤，图层紧接在夜色之后')
+            check(len(st['shown']) + len([i for i in st['hidden'] if i < st['n']]) == st['n'] and all(f['i'] < st['n'] for f in st['shown']), f'{style} 山居图：亮着的 = mapCount − 被挡住的（{len(st["shown"])}/{st["n"]}）')
+            bad = [f['i'] for f in st['shown'] for c in st['cast'] if f['x'] + 14 > c[0] and f['x'] - 14 < c[2] and f['y'] + 10 > c[1] and f['y'] - 10 < c[3]]
+            check(not bad, f'{style} 山居图：亮着的萤都不碰人物 {bad}')
+            if OUT:
+                await pg.evaluate("document.querySelectorAll('#hotaruMap .hf-b').forEach(e=>{e.style.animation='none';e.style.opacity=1})")
+                await pg.locator('#mountainView').screenshot(path=os.path.join(OUT, f'hotaru-map-{"dango" if dango else "emaki"}.png'))
+            if not dango and st['cast'] and st['shown']:
+                c = st['cast'][0]; f = st['shown'][0]
+                await pg.evaluate("([i,x,y])=>{document.querySelector('#hotaruMap .hf[data-i=\"'+i+'\"]').setAttribute('transform','translate('+x+' '+y+')');paint()}", [f['i'], (c[0] + c[2]) / 2, (c[1] + c[3]) / 2])
+                st2 = await pg.evaluate(MAPSTATE)
+                check(f['i'] in st2['hidden'], f'负对照：把第 {f["i"]} 只挪到人物身上，那只藏起来了（被挡 {st2["hidden"]}）')
+            errors += errs; await ctx.close()
+            for at, why in (('2027-06-07T12:00:00+09:00', '正午'), ('2027-06-15T20:15:00+09:00', '雨夜'), ('2027-12-07T20:15:00+09:00', '冬夜')):
+                ctx = await b.new_context(viewport={'width': 1200, 'height': 900}, service_workers='block')
+                if dango: await ctx.add_init_script("localStorage.setItem('sanjo-dango','1')")
+                pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+                await pg.clock.install(time=at); await pg.goto(URL); await pg.clock.run_for(3000)
+                st = await pg.evaluate(MAPSTATE)
+                check(st['n'] == 0 and not st['connected'], f'{style} 山居图 {why}（{st["date"]} {st["period"]} {st["w"]}）：没有萤')
+                errors += errs; await ctx.close()
         check(not errors, f'全程无页面报错 {errors[:2]}')
         await b.close()
     print('NG' if fails else 'OK', f'({fails} 项失败)' if fails else '')
