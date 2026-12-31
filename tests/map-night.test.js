@@ -456,8 +456,9 @@ console.log('遠山の暮色：溪边、松径近景');
   const fs = require('node:fs'), path = require('node:path');
   for (const [room, a] of Object.entries(YAMA_ART)) {
     const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
-    const ranges = [a.far, a.mid, a.ground].filter(Boolean);
-    ok(ranges.every(d => svg.includes(`<path d="${d}"`)), room + '.svg 里的山和地面路径与遮罩一致（' + ranges.length + ' 层）');
+    // 懸樋 (2026-12-31): its ground is two shapes of the art (kkGround, kkSlope), joined with a space in one mask path
+    const ranges = [a.far, a.mid, ...a.ground.split(' M').map((d, i) => i ? 'M' + d : d)].filter(Boolean);
+    ok(ranges.every(d => svg.includes(`<path d="${d}"`) || svg.includes(`d="${d}"`)), room + '.svg 里的山和地面路径与遮罩一致（' + ranges.length + ' 层）');
     ok(svg.includes(`<path d="${a.kasumi}"`), room + '.svg 里的金霞与遮罩一致');
     const uses = [...svg.matchAll(/<use href="#matsu" transform="([^"]+)"/g)].map(m => m[1]);
     ok(uses.length === a.matsu.length && a.matsu.every(t => uses.includes(t)), room + '.svg 的 ' + uses.length + ' 棵松都遮住，不染色');
@@ -658,7 +659,7 @@ console.log('近景の松の雪（溪边、松径前景的松和山居图的松�
   const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
   ok(/cs-matsuyuki-\$\{room\}[\s\S]{0,260}a\.matsu\.map\(t => `<path transform="\$\{t\} translate\(0 -2\.2\)" d="\$\{PINE_TOP\}"/.test(src), '每棵前景松都用山居图同一条树冠上沿（PINE_TOP），按素材的 transform 摆放');
   ok(/MATSU_YUKI \* matsu\(g, prev\)/.test(src) && /pineSnow\.setAttribute\('opacity', \(MATSU_YUKI \* mk\)/.test(src), '近景和山居图共用 matsu() 和同一强度 ' + MATSU_YUKI);
-  for (const room of Object.keys(YAMA_ART)) {
+  for (const room of Object.keys(YAMA_ART).filter(r => YAMA_ART[r].matsu.length)) {   // 懸樋 has no pines
     const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', room + '.svg'), 'utf8');
     ok(svg.includes(`<path d="${PINE_TOP}"`), room + '.svg 的松冠高光线和 PINE_TOP 一致（雪盖在它上面）');
   }

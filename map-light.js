@@ -173,6 +173,38 @@
     const t = g.sun.alt <= 4 ? 1 : clamp((end - g.sun.alt) / (end - 4));
     return +(frostSeason(g.date) * t * (prev === 'cloudy' ? .5 : 1)).toFixed(3);
   }
+  // 懸樋の冬 (Claude, 2026-12-31): on a hard winter morning the 水鉢 by the 懸樋 skins over with thin ice (薄氷), except
+  // where the drip keeps falling (KAKEI.hole), and on the coldest of them a few short icicles hang under the bamboo just
+  // above its mouth (the mouth itself keeps running). The ice needs more cold than frost: only in the heart of the frost
+  // season (frostSeason ≥ .4), from the small hours, and it lasts longer, until the sun is about KAKEI.kooriEnd° up —
+  // about noon at midwinter (Kamakura's noon sun is 31° at the solstice). Clear now is coldest; after a grey or wet day the
+  // night was blanketed (half); under cloud or snow now, less. Never in rain, never in the afternoon. Icicles only on
+  // about one morning in four (by the date) and only while the ice is more than half.
+  const KAKEI = { hole: [435, 330, 11, 2.6], kooriEnd: 32, tsuki: [12, 66], tsukiOp: .85 };
+  function koori(g, prev) {
+    if (!g || g.weather.kind === 'rain' || g.minutes < 120 || g.minutes >= 720) return 0;
+    const s = clamp((frostSeason(g.date) - .4) / .6);
+    if (!s) return 0;
+    const t = g.sun.alt <= 10 ? 1 : clamp((KAKEI.kooriEnd - g.sun.alt) / (KAKEI.kooriEnd - 10));
+    const kind = g.weather.kind, sky = kind === 'clear' ? (prev === 'cloudy' || prev === 'rain' ? .5 : 1) : kind === 'snow' ? .6 : .25;
+    return +(s * t * sky).toFixed(3);
+  }
+  function tsurara(g, prev) {
+    const k = koori(g, prev);
+    return g && dateHash(g.date) % 4 === 1 && k > .5 ? +clamp((k - .5) / .3).toFixed(3) : 0;
+  }
+  // 水鉢の月: on a clear night the moon shows in the 水鉢 — a small pale oval, trembling with the drip. Only while it stands
+  // where one looking down into the basin would catch it (between KAKEI.tsuki°), bright enough (a thin crescent gives
+  // little), and not on ice. dx: a little left or right with the moon's bearing (az 180 a little right of the middle, as skyPos, kept off the
+  // art's own sky gleam on the left of the water, x 402–424).
+  function suigetsu(g, prev, dark) {
+    const none = { op: 0, rx: 0, dx: 0 };
+    if (!g || g.weather.kind !== 'clear') return none;
+    const a = g.moon.alt, [lo, hi] = KAKEI.tsuki, win = clamp((a - lo) / 6) * clamp((hi - a) / 6);
+    const k = win * clamp((g.moon.illum - .15) / .5) * clamp(dark) * (1 - clamp(koori(g, prev) / .5));
+    if (!k) return none;
+    return { op: +(KAKEI.tsukiOp * k).toFixed(3), rx: +(2.2 + 2.6 * g.moon.illum).toFixed(1), dx: +(14 + 12 * Math.max(-1, Math.min(1, (g.moon.az - 180) / 90))).toFixed(1) };
+  }
   // 雪明かり: snow lying in the south garden. On the day it snows the ground whitens through the morning; the day after
   // (clear or cloudy) it lies white until mid-morning, then melts away by night in the sun (by midnight under cloud) —
   // the low hills by Kamakura rarely keep snow a second day. Rain washes it off. By day the white garden throws light
@@ -298,7 +330,21 @@
     stream: { far: 'M0 190Q180 20 400 170T800 90V450H0Z', ground: 'M0 260Q200 150 400 240T800 200V450H0Z', water: 'M800 235Q440 200 520 300T0 420V450H800Z',
       kasumi: KASUMI(343, 112, 464, 491, 258), matsu: ['translate(70 290) scale(2.1) rotate(8)'] },
     pines: { far: 'M0 202Q136 91 331 166T800 96V450H0Z', mid: 'M0 240Q210 134 400 216T800 155V450H0Z', ground: 'M0 307Q168 215 384 260T800 224V450H0Z',
-      kasumi: KASUMI(-17, 150, 384, 131, 188), matsu: ['translate(605 260) scale(1.4)', 'translate(490 230) scale(1.0)', 'translate(174 300) scale(2.3)', 'translate(746 250) scale(2.4)'] }
+      kasumi: KASUMI(-17, 150, 384, 131, 188), matsu: ['translate(605 260) scale(1.4)', 'translate(490 230) scale(1.0)', 'translate(174 300) scale(2.3)', 'translate(746 250) scale(2.4)'] },
+    // 懸樋の光 (Claude, 2026-12-31): the 懸樋 close-up (assets/kakei.svg) joins the stream and the pine path, so its far hills
+    // take the dusk, its ground the low sun, the grey veil, frost, lying snow, 月白 and 雪明かり like theirs. Its ground is
+    // two shapes (the 黄土 bank kkGround and the 緑青 slope kkSlope); water is only the 水鉢. No pines (its trees are
+    // 点叶樹), so nothing is cut out for them. keep: black in the snow and frost mask, so the legs of the 閼伽棚 and the
+    // stone of the 水鉢 do not whiten (only its rim does); snowy: what else holds snow and rime above the ground — the
+    // shelf's board. (The eave of the 小佛堂 lies above these layers' y 150, so it keeps no snow here.)
+    kakei: { far: 'M0 182Q150 86 330 150T800 112V450H0Z',
+      ground: 'M0 318Q190 284 372 312Q450 324 520 360Q600 404 800 396V450H0Z M286 450Q332 318 470 262Q600 206 800 150V450Z',
+      water: 'M386 329a44 7.6 0 1 0 88 0a44 7.6 0 1 0 -88 0Z',
+      kasumi: 'M-24.0 122H300.0a13.0 13.0 0 0 1 0 26H-24.0a13.0 13.0 0 0 1 0 -26ZM96.0 146H262.0a11.0 11.0 0 0 1 0 22H96.0a11.0 11.0 0 0 1 0 -22Z',
+      matsu: [],
+      keep: '<path d="M162 252V366M288 252V366M154 252V362M296 252V362M152 318H298" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>' +
+        '<path fill="#000" d="M364 338Q360 318 392 314Q430 308 470 314Q500 320 496 340Q496 366 476 378Q430 390 388 380Q366 370 364 338Z"/><ellipse cx="430" cy="327" rx="54" ry="11.5" fill="#fff"/>',
+      snowy: '<path fill="#fff" d="M142 249L308 249L299 238L151 238Z"/>' }
   };
   // 入り日の水辺・松径 (Claude): the ground of the two outdoor close-ups (their ground path, the pines standing on it and
   // the stones) takes the same low-sun wash as the map and the veranda garden (irihi). The stream itself only a third:
@@ -324,7 +370,9 @@
       stones: '<ellipse cx="250" cy="384" rx="88" ry="31"/><ellipse cx="690" cy="304" rx="45" ry="19"/>' +
         '<path d="M398 392Q392 358 428 341Q462 325 500 333Q537 341 544 372Q548 392 530 398L470 404L410 400Z"/>' },
     pines: { path: 'M113 450Q177 339 448 318Q607 286 800 314V369Q617 328 528 363Q367 399 351 450Z',
-      puddles: [[288, 392, 30, 7], [520, 334, 22, 5], [706, 326, 18, 4]] }
+      puddles: [[288, 392, 30, 7], [520, 334, 22, 5], [706, 326, 18, 4]] },
+    // 懸樋: rain rings on the 水鉢 (art kkMizu, cx 430 cy 329, 44 × 7.6), small, apart from the drip's own ring at x 435
+    kakei: { rings: [[404, 329, 6], [456, 327, 5], [420, 332, 5], [449, 332, 6]] }
   };
   // 雨上がりの水溜まり (Claude, 2026-12-28): the day after rain (clear or cloudy, no snow) the pine path does not dry at
   // midnight. From the small hours it is still dark and its three puddles still show the sky; in sun the earth pales
@@ -385,7 +433,8 @@
     bands: {
       veranda: [[204, 100, 170, 11, -1], [548, 66, 250, 14, 1], [606, 92, 170, 9, -1], [450, 56, 130, 8, 1]],
       stream: [[262, 56, 270, 14, -1], [330, 80, 200, 10, 1], [596, 64, 190, 11, -1]],
-      pines: [[282, 60, 250, 13, -1], [366, 84, 180, 9, 1], [536, 70, 150, 10, -1]]
+      pines: [[282, 60, 250, 13, -1], [366, 84, 180, 9, 1], [536, 70, 150, 10, -1]],
+      kakei: [[330, 70, 220, 12, -1], [410, 96, 160, 9, 1], [660, 60, 140, 10, -1]]
     },
     // 山居図 (2026-12-31): the same morning's clouds, far off, in the strip of sky between the top 金霞 and the far range
     // (assets/mountain-print.svg, the gh0 ridge). Map coordinates, thinner; the ridge itself hides anything below it.
@@ -466,7 +515,7 @@
   // where it comes only through paper and lattice, by TSUKI.room — and out of doors a pale 月白 wash is laid over the
   // shade on the ground. Cloud, rain, snow and a new moon leave the night as it was. lift: shade taken off; wash: the
   // wash layer's opacity. Nothing by day.
-  const TSUKI = { out: .1, room: .04, wash: .55, outdoor: ['veranda', 'stream', 'pines'], hito: ['tada', 'bro', 'cat'] };
+  const TSUKI = { out: .1, room: .04, wash: .55, outdoor: ['veranda', 'stream', 'pines', 'kakei'], hito: ['tada', 'bro', 'cat'] };
   function tsukiakari(g, scene, dark) {
     if (!g || !scene || g.weather.kind !== 'clear') return { lift: 0, wash: 0 };
     const k = moonlight(g) * clamp(dark), out = TSUKI.outdoor.includes(scene);
@@ -478,7 +527,7 @@
   // .55 × yuki().shiro; the stream water and the pines in front stay as they are. glow: a pale wash over the shade on the
   // snow out of doors after dark, by lying snow × dark, a little even with no moon, more under a bright clear one (the
   // map's 雪明かり). Rooms none; nothing without lying snow; rain melts it (yuki gives none).
-  const YUKI_AKARI = { ground: .55, glow: .34, outdoor: ['veranda', 'stream', 'pines'] };
+  const YUKI_AKARI = { ground: .55, glow: .34, outdoor: ['veranda', 'stream', 'pines', 'kakei'] };
   function yukiakari(g, prev, scene, dark) {
     const none = { ground: 0, glow: 0 };
     if (!g || !YUKI_AKARI.outdoor.includes(scene)) return none;
@@ -493,7 +542,7 @@
   // the ridge up to YAMA_NO_HA.a0 (the map's 2°), climbs clear of it by a1, and from there joins the old track; setting
   // runs the same way back down. Only where the old track would show the body above the ridge too early; where a scene's
   // hills stand higher than that line nothing changes. Ridges are the far ranges of the art (drawn at y −10).
-  const YAMA_NO_HA = { a0: 2, a1: 5.5, ridges: { veranda: 'M0 190Q100 60 200 135T400 110T600 125T800 80', stream: YAMA_ART.stream.far, pines: YAMA_ART.pines.far }, dy: -10 };
+  const YAMA_NO_HA = { a0: 2, a1: 5.5, ridges: { veranda: 'M0 190Q100 60 200 135T400 110T600 125T800 80', stream: YAMA_ART.stream.far, pines: YAMA_ART.pines.far, kakei: YAMA_ART.kakei.far }, dy: -10 };
   function ridgeOf(d) { // the M/Q/T top line of a range → y at x
     const n = d.match(/[MQT]|-?\d*\.?\d+/g), seg = []; let i = 0, p = null, c = null, cmd = '';
     while (i < n.length) {
@@ -599,7 +648,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, AKEBONO, akebono, akebonoBand, frost, frostSeason, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, AKEBONO, akebono, akebonoBand, frost, frostSeason, KAKEI, koori, tsurara, suigetsu, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -900,6 +949,31 @@
     closeYukiPool.style.mixBlendMode = 'screen';
     document.head.insertAdjacentHTML('beforeend', '<style>#closeYukiPool{transition:opacity 2s}</style>');
   }
+  // 水鉢の月 (suigetsu): over the night shade (screened, like 月白), less the people in front of the basin (ctHito)
+  let closeSuigetsu = null;
+  if (stage) {
+    closeSuigetsu = el('g', { id: 'closeSuigetsu', 'pointer-events': 'none', opacity: 0 });
+    closeSuigetsu.innerHTML = '<g mask="url(#ctHito)"><g transform="translate(0 -10)"><g class="kk-suigetsu">' +
+      '<ellipse cx="430" cy="329" rx="9" ry="2.6" fill="#e9ecdc" opacity=".35"/><ellipse cx="430" cy="328.8" rx="4" ry="1.8" fill="#fbf7e4"/>' +
+      '<path d="M421 331.6h18M425 333.4h10" fill="none" stroke="#e6e8da" stroke-width=".8" stroke-linecap="round" opacity=".6"/></g></g></g>';
+    closeSuigetsu.style.mixBlendMode = 'screen';
+    document.head.insertAdjacentHTML('beforeend', '<style>#closeSuigetsu{transition:opacity 2s}' +
+      '.kk-suigetsu{transform-box:fill-box;transform-origin:center;animation:kkSuigetsu 1.35s linear infinite}' +
+      '@keyframes kkSuigetsu{0%,58%{transform:scale(1,1)}66%{transform:scale(1.4,.8)}82%{transform:scale(.9,1.1)}100%{transform:scale(1,1)}}' +
+      '@media (prefers-reduced-motion:reduce){.kk-suigetsu{animation:none}}</style>');
+  }
+  function drawCloseSuigetsu(scene, g, prev, dark) {
+    if (!closeSuigetsu) return;
+    const shade = document.getElementById('shade');
+    if (shade && !closeSuigetsu.parentNode) shade.after(closeSuigetsu);
+    const m = scene === 'kakei' ? suigetsu(g, prev, dark) : { op: 0 };
+    if (m.op) {
+      const [halo, disc] = closeSuigetsu.querySelectorAll('ellipse');
+      disc.setAttribute('rx', m.rx); halo.setAttribute('rx', +(m.rx * 2).toFixed(1));
+      closeSuigetsu.querySelector('.kk-suigetsu').setAttribute('transform', `translate(${m.dx} 0)`);
+    }
+    closeSuigetsu.setAttribute('opacity', m.op);
+  }
   function drawCloseYuki(scene, g, prev, dark) {
     if (!closeYukiPool) return;
     const y = yukiakari(g, prev, scene, dark), shade = document.getElementById('shade');
@@ -1014,7 +1088,7 @@
         a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
       // 雪 on the ground of the stream and the pine path: the ground white, the water and the pines in front of it black
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csYukiNiwa-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)">` +
-        `<path fill="#fff" d="${a.ground}"/>` + (a.water ? `<path fill="#000" d="${a.water}"/>` : '') + a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
+        `<path fill="#fff" d="${a.ground}"/>` + (a.snowy || '') + (a.keep || '') + (a.water ? `<path fill="#000" d="${a.water}"/>` : '') + a.matsu.map(t => `<use href="#csMatsuK" transform="${t}"/>`).join('') + '</g></mask>').join('') +
       // 日陰の霜・近景 (Claude, 2026-12-30): the shade of the pines of the stream and the path, the veranda's shape (csShimoKage) on
       // each pine's foot. The two close-ups give no bearing of their own, so the low morning sun is taken as the veranda's.
       Object.entries(YAMA_ART).map(([room, a]) => `<mask id="csShimoKage-${room}" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g fill="#fff" filter="url(#csKageSoft)">` +
@@ -1032,6 +1106,7 @@
         `<path fill="#fff" d="${YAMA_ART.stream.water}"/><g fill="#000">${MIZUWA.stream.stones}</g></g></mask>` +
       `<mask id="csMizuwa-pines" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><g transform="translate(0 -10)" fill="#fff">` +
         MIZUWA.pines.puddles.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join('') + '</g></mask>' +
+      `<mask id="csMizuwa-kakei" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" transform="translate(0 -10)" d="${YAMA_ART.kakei.water}"/></mask>` +
       `<mask id="csNureMichi" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450"><path fill="#fff" transform="translate(0 -10)" d="${MIZUWA.pines.path}"/></mask>` +
       // 霜の粒: short pale flecks, staggered, a little denser than the snow's smooth white
       '<pattern id="csShimoTen" width="14" height="8" patternUnits="userSpaceOnUse"><g fill="#f6f9fa">' +
@@ -1074,6 +1149,19 @@
         MIZUWA.stream.rings.map(mizuwaRing).join('') + '</g></g>' +
       '<g class="cs-pines cs-mizuwa-pines" opacity="0" mask="url(#csMizuwa-pines)"><g transform="translate(0 -10)" fill="none" stroke="#eef2f2" stroke-width="1.1">' +
         MIZUWA.pines.puddles.map(([x, y, rx], i) => mizuwaRing([x + (i % 2 ? 5 : -6), y, Math.round(rx * .45)], i + 3)).join('') + '</g></g>' +
+      '<g class="cs-kakei cs-mizuwa-kakei" opacity="0" mask="url(#csMizuwa-kakei)"><g transform="translate(0 -10)" fill="none" stroke="#e6eef0" stroke-width="1">' +
+        MIZUWA.kakei.rings.map((r, i) => mizuwaRing(r, i + 5)).join('') + '</g></g>' +
+      // 懸樋の冬: 薄氷 over the 水鉢 less the hole the drip keeps open (even-odd), a few white cracks and the far rim's
+      // gleam; then the icicles under the bamboo just up from its mouth (the pipe's underside rises 1 in 3 to the right)
+      (() => { const [hx, hy, hr, hry] = KAKEI.hole;
+        return '<g class="cs-kakei cs-koori-kakei" opacity="0" transform="translate(0 -10)">' +
+          `<path fill-rule="evenodd" fill="#dbe7ea" fill-opacity=".78" d="${YAMA_ART.kakei.water}M${hx - hr} ${hy}a${hr} ${hry} 0 1 0 ${2 * hr} 0a${hr} ${hry} 0 1 0 ${-2 * hr} 0Z"/>` +
+          '<path fill="none" stroke="#f8fbfb" stroke-width=".8" stroke-linecap="round" d="M391 330l12-2l8 2.5M452 325.5l8 2.6l9-.8M414 334.5l7-1.6l5 1M463 332l-6 1.6"/>' +
+          '<path fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".7" d="M394 325.6q36-5.4 72 0"/>' +
+          `<ellipse cx="${hx}" cy="${hy}" rx="${hr}" ry="${hry}" fill="none" stroke="#f4f8f8" stroke-width=".7" opacity=".8"/></g>`; })() +
+      '<g class="cs-kakei cs-tsurara-kakei" opacity="0" transform="translate(0 -10)" fill="#eef6f8" stroke="#86a9b4" stroke-width=".6" stroke-linejoin="round">' +
+        [[447, 9], [452.5, 6.5], [458, 8], [464, 4.5]].map(([x, l]) => { const y = 287.3 - (x - 441) / 3;
+          return `<path d="M${x - 1.7} ${y.toFixed(1)}L${x + 1.7} ${(y - 1.1).toFixed(1)}L${(x + .3).toFixed(1)} ${(y + l).toFixed(1)}Z"/>`; }).join('') + '</g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimo-${room}" mask="url(#csYukiNiwa-${room})" opacity="0">` +
         '<rect x="0" y="150" width="800" height="300" fill="#dfe7eb" opacity=".34"/><rect x="0" y="150" width="800" height="300" fill="url(#csShimoTen)" opacity=".75"/></g>').join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimokage-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><g mask="url(#csShimoKage-${room})">` +
@@ -1228,7 +1316,10 @@
       // 松の露: only once it has cleared (no sun to catch under cloud), never over snow on the pines
       const ts = g.weather.kind === 'clear' ? +(at.tsuyu * (1 - matsu(g, prev))).toFixed(3) : 0;
       closeSun.querySelector('.cs-tsuyu-' + room).setAttribute('opacity', ts);
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts ? 1 : 0); return;
+      // 懸樋の冬: thin ice on the 水鉢 and, some mornings, icicles (koori, tsurara); none in the other two
+      const ko = room === 'kakei' ? koori(g, prev) : 0, tr = room === 'kakei' ? tsurara(g, prev) : 0;
+      if (room === 'kakei') { closeSun.querySelector('.cs-koori-kakei').setAttribute('opacity', ko); closeSun.querySelector('.cs-tsurara-kakei').setAttribute('opacity', tr); }
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts || ko || tr ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     // (the 炉端 and 小佛堂 dim the same way, without paper: see KUMORI_ROOMS)
@@ -1402,6 +1493,7 @@
       drawCloseShrine(!!art && stage.dataset.scene === 'shrine', g, cast, dark, prevKind);
       drawCloseMoon(art ? stage.dataset.scene : '', g, dark);
       drawCloseYuki(art ? stage.dataset.scene : '', g, prevKind, dark);
+      drawCloseSuigetsu(art ? stage.dataset.scene : '', g, prevKind, dark);
     }
     rain.setAttribute('opacity', g.weather.kind === 'rain' ? .55 : 0);
     snow.setAttribute('opacity', g.weather.kind === 'snow' ? .85 : 0);
