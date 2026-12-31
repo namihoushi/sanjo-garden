@@ -21,8 +21,8 @@ for(const id of ids){
  for(let i=0;i<a.topic.beats.length;i++){
   const b=a.topic.beats[i],who=b.who==='A'?'尊氏':'直義';
   eq(a.box.textContent,who+' · '+b.ja+' / '+b.zh);
-  eq(a.C.studyPaintShow(),id===ids[0]&&i===2);
-  if(i===2&&id===ids[0]){a.time(6499);eq(a.C.studyPaintShow(),true);a.time(1);eq(a.C.studyPaintShow(),false);}
+  eq(a.C.studyPaintShow(),id===ids[0]&&i===2?'hand':false);
+  if(i===2&&id===ids[0]){a.time(6499);eq(a.C.studyPaintShow(),'hand');a.time(1);eq(a.C.studyPaintShow(),false);}
   if(i<a.topic.beats.length-1)a.advance();
  }
  eq(a.s.chatSeen[id],a.g.date);eq(a.C.fits(a.other,a.C.ctx()),false);
