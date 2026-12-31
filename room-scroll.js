@@ -225,6 +225,27 @@
       '<path d="M519 184q4-4 8-1q3-3 6 0" fill="none" stroke="#c6a565" stroke-width="1.2" stroke-linecap="round"/>'+
       '<ellipse cx="527" cy="192" rx="15" ry="16" fill="none" stroke="#2e231a" stroke-width=".7"/></g></g>';
   }
+  // 仏前の鏡餅 (Claude, 2026-12-31): at the 年越し a pair of 鏡餅 (餅鏡, as 『源氏物語』初音 calls it) is offered before
+  // the 地蔵, one on each side of the 香炉 on the low 前机 (shrine.svg, top y 318, 香炉 x 384–416; drawn at y 326 to undo #roomPrint's lift of 10). Two white rounds on
+  // ゆずり葉 (red-stemmed, the 枕草子's 歯固め leaf) on an unpainted 白木 三方. Set out on 旧暦 12/28 (twenty-ninth is
+  // 苦餅, avoided) and taken down for the 鏡開き of the 武家 on 1/20 (二十日正月; the 1/11 date is Edo's). By garden().lunar,
+  // like 正月 in festivals.js (a 閏月 day counts by its day number; 閏正月 is past the 鏡開き). Nothing else on the table or altar moves.
+  function kagami(l){
+    if(!l||!l.month)return '';
+    return (l.month===12&&l.day>=28)||(l.month===1&&!l.leap&&l.day<20)?'kagami':'';
+  }
+  function kagamiArt(k){
+    if(!k)return '';
+    return '<g class="rs-kagami">'+[364,436].map(x=>`<g transform="translate(${x} 326) scale(.86)">`+
+      '<ellipse cx="1" cy="0" rx="13" ry="2.2" fill="#3e2f22" opacity=".16"/>'+
+      '<path d="M-9 0h18l-2-9h-14Z" fill="#d7c29a" stroke="#8b7457" stroke-width=".9"/><path d="M-3 0q0-5 3-5q3 0 3 5Z" fill="#7d6748"/>'+
+      '<path d="M-13-9h26v-3.5h-26Z" fill="#e6d5b0" stroke="#8b7457" stroke-width=".9"/>'+
+      '<g stroke-width=".8"><path d="M-3-14q-12-1-16 3q8 3 16-1" fill="#3f6b5c" stroke="#2f4f44"/><path d="M3-14q12-1 16 3q-8 3-16-1" fill="#47705d" stroke="#2f4f44"/>'+
+      '<path d="M-3-13.5l-5 1M3-13.5l5 1" stroke="#a33b2c" stroke-width="1.2"/></g>'+
+      '<ellipse cx="0" cy="-17.5" rx="10" ry="5.2" fill="#f6f1e4" stroke="#9a8a6a" stroke-width=".9"/>'+
+      '<ellipse cx="0" cy="-23" rx="7" ry="4.4" fill="#fbf7ec" stroke="#9a8a6a" stroke-width=".9"/>'+
+      '<path d="M-5-25q2-2 5-2.2M-7-19q3-2 7-2.3" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></g>').join('')+'</g>';
+  }
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -242,7 +263,7 @@
         const k=kuge(g.date),vase=k?'vase-'+k:'vase';
         art=blind(59,66,193,36)+band(298,55,204)+use(vase,306,249,.82)+use(vase,493,249,.82)+
           [292,508].map(x=>`<g transform="translate(${x} 55)"><path d="M-11 0H11V91L0 80-11 91Z" fill="#904433" stroke="#56442b"/>${repeat(3,i=>use('flower',0,15+i*25,.72))}</g>`).join('')+
-          '<path d="M298 261h204v9H298Z" fill="#863f2c"/>'+band(303,270,194);
+          '<path d="M298 261h204v9H298Z" fill="#863f2c"/>'+band(303,270,194)+kagamiArt(kagami(g.lunar));
         break;}
       case 'robata':
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
@@ -257,5 +278,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa};
+  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa,kagami};
 })(globalThis);
