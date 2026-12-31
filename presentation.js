@@ -1440,7 +1440,7 @@
           if(glance)Object.assign(p,glance);
         }
       }
-      // A solitary bird-watcher may adjust his gaze even on an empty-nest day.
+      // A solitary bird-watcher or rain listener may briefly adjust his gaze.
       if(scene==='veranda'&&calm&&!daily&&!water&&!winterReading&&!voice&&!talker()&&!greeting&&!help&&
         !shootWatch&&!sketchView&&!pawBeat&&!soloCat&&!smileBeat&&!sharedCat&&!gardenNod&&!peerLook&&!sleeveCare&&
         !isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&
@@ -1449,7 +1449,8 @@
         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
         rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.pose==='watch'&&
         rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running'){
-        const tilt=M.quietBirdTilt(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id));
+        const peer=cast.people.find(q=>q.id!==p.id);
+        const tilt=M.quietBirdTilt(scene,story,light,simMs(),p,peer)||M.quietRainTilt(scene,story,light,simMs(),p,peer);
         if(tilt)Object.assign(p,tilt);
       }
       // A private cuff adjustment reuses the two existing costume rigs; it
