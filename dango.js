@@ -83,7 +83,7 @@
         path('M-14 -8Q-30 -9 -46 -19Q-54 -21 -55 -15Q-51 -6 -22 0Z','#fffaeb',1.5)):'')
       ),'scale(1.16)');
   }
-  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0,studyReadingAdjust=false,hearthLook=false,hearthCatSide=0,hush=false,pathLook=0,shrineBeads=false){
+  function person(id,pose,look,dir=1,moment='',outdoor=false,amused=false,catWatch=false,sketchView='',sketchSubject='',studyCatSide=0,gardenNod=false,peerLook=0,studyBookShow=false,studyPaintShow='',studyReadingPause=false,studyCatOffer=false,studyBrushRest=false,studyWindowLook=0,studyReadingAdjust=false,hearthLook=false,hearthCatSide=0,hush=false,pathLook=0,shrineBeads=false,akaBucket=null){
     const b=id==='bro', [cloth,shade]=b?look.palette:['#40424e','#272936'];
     const [,h,motif,,token]=look.v;
     const standing=outdoor||['walk','stand','gather'].includes(pose),walk=pose==='walk';
@@ -144,6 +144,15 @@
       hand(7,-22)+path('M34 -48Q22 -31 10 -30L4 -18Q28 -9 42 -26Z',cloth)+
       path('M10 -30L4 -18',white,2)+hand(5,-25));
     else if(pose==='hearth-warm')body+=group('data-hearth-warm=""',hand(-8,-25)+path('M31 -51Q48 -40 59 -37L56 -22Q32 -21 25 -33Z',cloth)+hand(62,-32));
+    else if(akaBucket){
+      const y=akaBucket==='raised'?-47:-24;
+      body+=group('data-aka-bucket="'+akaBucket+'"',
+        path('M31 -51Q45 -43 49 '+(y-5)+'L55 '+(y+6)+'Q31 -13 25 -32',cloth)+
+        group('transform="translate(49 '+y+')"',
+          path('M-12 12Q-12 0 0 0Q12 0 12 12','none',1.5)+
+          path('M-14 12L-10 32Q0 36 10 32L14 12Z','#b39a72')+
+          oval(0,12,14,4,'#d8c5a1',1.5)+path('M-12 22Q0 26 12 22M-4 16L-3 33M4 16L3 33','none',1))+hand(49,y));
+    }
     else if(reach)body+=group('class="dg-paw"',path('M31 -51Q56 -39 72 -34L69 -16Q30 -13 25 -32',cloth)+hand(74,-29)+(pose==='offer'?oval(78,-39,7,6,'#dc8990'):''));
     else body+=hand(-8,-25)+hand(7,-24);
     if(pray&&!(shrineBeads&&!b)||b&&token===1)for(let i=0;i<9;i++)body+=oval(12+8*Math.cos(i*.7),(pray?-37:-22)+9*Math.sin(i*.7),2,2,'#be9059',1);
