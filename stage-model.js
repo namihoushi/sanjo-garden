@@ -15,7 +15,11 @@
     // 炉端の座 (Claude, 2026-12-24): tada 228→222 so the やまと絵 robe clears the hearth frame's lower-left corner (tests/robata-seki.py)
     robata:{name:'炉端',bro:[574,374,.75],tada:[222,376,.75],cat:[632,412,.58]},
     // 小佛堂 (Claude): the two kneel on the round 円座 either side of the incense table, facing the 厨子 (assets/shrine.svg)
-    shrine:{name:'小佛堂',bro:[574,374,.75],tada:[228,376,.75],cat:[690,412,.58]}
+    shrine:{name:'小佛堂',bro:[574,374,.75],tada:[228,376,.75],cat:[690,412,.58]},
+    // 懸樋 (Claude, 2026-12-31): behind the 小佛堂, where the bamboo pipe drips into the stone 水鉢 (assets/kakei.svg:
+    // 水鉢 x 364–496, 閼伽棚 x 140–310). Standing places either side of the 水鉢, clear of the shelf; the cat by its wet foot.
+    // Nobody goes there yet: the schedule hook is GPT's (Issue #1), so for now the scene is only seen from the map.
+    kakei:{name:'懸樋',bro:[566,384,.64],tada:[330,388,.66],cat:[470,414,.56]}
   };
   const activities={
     breakfast:'eat',supper:'eat',nap:'doze',airing:'air',
@@ -62,7 +66,7 @@
       if (scene==='study' && !autonomous && pose==='read' && i===0) pose='write';
       if (scene==='veranda' && !autonomous && state.pose==='hug') x+=i===0?-19:19;
       if (scene==='bedroom') y=373+i*4;
-      const outdoor=scene==='pines'||scene==='stream'||scene==='veranda'&&pose==='flowers';
+      const outdoor=scene==='pines'||scene==='stream'||scene==='kakei'||scene==='veranda'&&pose==='flowers';
       if (outdoor && ['sit','talk','turn','watch'].includes(pose)) pose=pose==='sit'?'stand':pose;
       let toward=id==='bro'?-1:1;
       if(scene==='stream'&&visible&&autonomous&&!shared&&actor.stoneVisit!=null&&actor.id==='listen'&&actor.stoneVisit===h.cursor){

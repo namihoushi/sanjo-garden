@@ -32,7 +32,7 @@ assert.ok(Math.abs(view.people[0].x-view.people[1].x)>=120);
 teaAndFlowers.livingHistory.actors['尊氏'].id='look';
 const pair=stage.layout('veranda',teaAndFlowers);
 assert.ok(Math.abs(pair.people[0].x-pair.people[1].x)>=120);
-assert.equal(Object.keys(stage.spaces).length,7);
+assert.equal(Object.keys(stage.spaces).length,8);
 // 廊下の円座 (Claude): seated on the veranda both stay on the boards and on their 円座 in assets/veranda.svg;
 // looking at the camellia they stand in the garden, beyond the boards' edge (x 470→540 over art y 320→450, art at stage y −10)
 {
@@ -98,4 +98,4 @@ assert.ok(!still.cat.visible);
     assert.ok(seats.some(([cx,cy])=>Math.abs(cx-p.x)<=4&&cy-10-p.y>=3&&cy-10-p.y<=12),p.id+' kneels on a 円座');
 }
 assert.ok(['zushi','tomyo','koro','kyozukue'].every(k=>stage.objectSites.shrine[k]&&stage.labels[k]));
-console.log('Seven scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');
+console.log('Eight scenes, independent actor visibility, pose mapping, crop bounds and unchanged life state passed.');

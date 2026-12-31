@@ -21,7 +21,8 @@
   function streamDist(p) { let d = Infinity; for (let i = 1; i < STREAM.length; i++) d = Math.min(d, segDist(p, STREAM[i - 1], STREAM[i])); return d; }
   // 松径 (Claude): the pine path close-up is open sky under the pines, like the veranda and the stream — full rain, no
   // shoji, and 松風 at its thickest. No eave there, nor at the stream, so no 雨垂れ or 雪の玉水 from either.
-  const OPEN_AIR = new Set(['veranda', 'stream', 'pines']), EAVELESS = new Set(['stream', 'pines']);
+  // 懸樋 (Claude, 2026-12-31): out in the open behind the 小佛堂, no eave over it either; the stream is far below.
+  const OPEN_AIR = new Set(['veranda', 'stream', 'pines', 'kakei']), EAVELESS = new Set(['stream', 'pines', 'kakei']);
   const ZOUSUI = 0.5, NAGI = 0.6, KOGARASHI = 1.3;
   // how high the stream runs, 0–1, on the close-up's own clock (ML = map-light.js; prev = yesterday's weather kind)
   const zousuiOf = (ML, g, prev) => Math.max(ML.kumori(g).wet * (1 - ML.yuki(g, prev).lying), ML.amaato(g, prev).nigori);
@@ -176,7 +177,19 @@
     for (let i = 0; i < 10; i++) if (rnd() < rate * spell / 2) out.push({ at: +(i / 2 + rnd() / 2).toFixed(3), f: Math.round(1300 + 900 * rnd()), vol: +(vol * (0.6 + 0.4 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
+  // 懸樋の雫 (Claude, 2026-12-31): in the 懸樋 close-up the bamboo pipe drips into the stone 水鉢 — a round, low 'pochan',
+  // nearly in time (a spring keeps an even flow) but never a metronome. In rain the pipe runs fuller and drips faster.
+  // Only in that close-up, not in the first 5 s after the tap that starts the sound. Nothing is recorded.
+  //   木の葉に埋もるる懸樋の雫ならでは、つゆおとなふものなし。 （『徒然草』第十一段）
+  const KAKEHI_VOL = 0.022, KAKEHI_WAIT = 5e3, KAKEHI_GAP = 1.35;   // seconds between drops (assets/kakei.svg's drip)
+  function kakehiPlan(o, startedAt, now, rnd) {
+    if (!o.on || o.room !== 'kakei' || now - startedAt < KAKEHI_WAIT) return [];
+    const gap = KAKEHI_GAP * (o.weather === 'rain' ? 0.6 : 1), out = [];
+    for (let at = gap * rnd(); at < 5; at += gap * (0.85 + 0.3 * rnd()))
+      out.push({ at: +at.toFixed(3), f: Math.round(560 + 220 * rnd()), vol: +(KAKEHI_VOL * (0.75 + 0.25 * rnd())).toFixed(4) });
+    return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { kakehiPlan, KAKEHI_VOL, KAKEHI_WAIT, KAKEHI_GAP, mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -388,6 +401,14 @@
     const t0 = ctx.currentTime + 0.05;
     for (const d of plan) drop(t0 + d.at, d.f, d.vol);
   }
+  function maybeKakehi() {
+    let g; try { g = garden(); } catch (e) { return; }
+    if (!g) return;
+    const room = window.SanjoMountain ? window.SanjoMountain.indoor() : null;
+    const plan = kakehiPlan({ on, room, weather: g.weather.kind }, started, Date.now(), Math.random);
+    const t0 = ctx.currentTime + 0.05;
+    for (const d of plan) drop(t0 + d.at, d.f, d.vol);
+  }
   // はぜ: one pop — a very short bright click with a little woody body under it
   function pop(when, f, vol) {
     const out = ctx.createGain(); out.gain.value = vol; out.connect(master);
@@ -423,7 +444,7 @@
     if (!ctx) return;
     const t = target();
     for (const k in layers) setLevel(layers[k], on ? (t[k] || 0) : 0);
-    if (on) { paperSound(); maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeAmadare(); maybeHaze(); }
+    if (on) { paperSound(); maybeBell(); maybeFar(t); maybeShizuri(t); maybeShizuku(); maybeAmadare(); maybeHaze(); maybeKakehi(); }
   }
   function start() {
     if (!on) return;
