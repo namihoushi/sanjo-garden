@@ -59,7 +59,7 @@
     for(const [i,a] of here.entries()){
       if(!a)continue;
       const b=d.persons[names[i]];
-      if(['walk','stones','stream','pine-watch','reading','sutra','jizo','airing'].includes(a.id))b.effort+=.8;
+      if(['walk','stones','stream','pine-watch','reading','sutra','jizo','airing','aka'].includes(a.id))b.effort+=.8;
       else if(['tea','rest','rain-listen'].includes(a.id))b.effort=Math.max(0,b.effort-.25);
       if(a.since!==slot)continue;
       if(a.id==='airing')log('dry-scrolls','连日阴湿后放晴，直义把书摊到廊下散潮。',['直义']);

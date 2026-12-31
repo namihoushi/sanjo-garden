@@ -18,13 +18,13 @@
     shrine:{name:'小佛堂',bro:[574,374,.75],tada:[228,376,.75],cat:[690,412,.58]},
     // 懸樋 (Claude, 2026-12-31): behind the 小佛堂, where the bamboo pipe drips into the stone 水鉢 (assets/kakei.svg:
     // 水鉢 x 364–496, 閼伽棚 x 140–310). Standing places either side of the 水鉢, clear of the shelf; the cat by its wet foot.
-    // Nobody goes there yet: the schedule hook is GPT's (Issue #1), so for now the scene is only seen from the map.
+    // Autonomous water outings use these standing anchors; no stone-gathering prop.
     kakei:{name:'懸樋',bro:[566,384,.64],tada:[330,388,.66],cat:[470,414,.56]}
   };
   const activities={
     breakfast:'eat',supper:'eat',nap:'doze',airing:'air',
     reading:'read',sutra:'write',jizo:'paint',flowers:'flowers',birds:'watch',stones:'gather',
-    stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','rain-listen':'watch','pine-watch':'walk',hearth:'sit',incense:'sit'
+    stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','rain-listen':'watch','pine-watch':'walk',hearth:'sit',incense:'sit',aka:'stand'
   };
   const objectSites={
     veranda:{tea:[323,392,91,35],flowers:[586,139,194,186]},
