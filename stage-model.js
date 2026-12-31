@@ -173,6 +173,20 @@
        !['morning','noon','afternoon'].includes(g?.period)||
        !['clear','cloudy'].includes(g?.weather?.kind))return null;
     const slot=Math.floor(ms/900000),elapsed=ms-slot*900000;
+    // An unaccompanied rest by the stream has its own quiet listening beat.
+    // No new observation is claimed; the stone conversation keeps priority.
+    if(h?.cursor===slot&&!h.invitation&&elapsed>=510000&&elapsed<518000){
+      const who=p?.id==='bro'?'尊氏':p?.id==='tada'?'直义':null;
+      const a=h.actors?.[who],peer=h.actors?.[who==='尊氏'?'直义':'尊氏'];
+      if(who&&a?.id==='listen'&&a.scene===scene&&a.status==='active'&&
+         a.intent==='rest'&&a.since===slot&&a.until===slot+1&&a.stoneVisit!==slot&&
+         peer?.status==='active'&&peer.scene&&peer.scene!==scene&&
+         p.visible&&p.outdoor&&!p.company&&!p.amused&&p.pose==='watch'&&
+         p.token===slot&&p.toward===(p.id==='bro'?-1:1)&&
+         Number.isFinite(p.x)&&Number.isFinite(p.y)&&
+         ![p.pathLook,p.catWatch,p.peerLook,p.peek,p.bow,p.gassho,p.gardenNod,p.sleeveCare].some(Boolean))
+        return {pathLook:p.id==='bro'?8:12};
+    }
     if(h?.cursor!==slot||h.invitation||elapsed<350000||elapsed>=358000)return null;
     const a=h.actors?.['直义'];
     if(a?.id!=='stream'||a.scene!==scene||a.status!=='active'||
