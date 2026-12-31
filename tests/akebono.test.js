@@ -39,11 +39,11 @@ ok(lum(lo.under) > lum(lo.top) && lum(hi.under) > lum(hi.top), '下缘比云顶�
 ok(lum(hi.top) > lum(lo.top) && lum(hi.under) > lum(lo.under), '天亮时整体变淡');
 ok(parseInt(hi.under.slice(1, 3), 16) > parseInt(hi.under.slice(5, 7), 16), `下缘是暖色（${hi.under}，与山際 ${yamagiwa(as(on, 'clear', 2))} 同调）`);
 
-console.log('3. 位置：每天略有不同，只在三个有天空的近景');
+console.log('3. 位置：每天略有不同，只在四个有天空的近景');
 const dxs = new Set();
 for (let d = 0; d < 60; d++) { const a = akebono(as(Env.at(JST(2027, 4, 1, 6) + d * 864e5), 'clear', -3)); if (a.op) { dxs.add(a.dx); ok(Number.isInteger(a.dx) && Math.abs(a.dx) <= 20, `dx ${a.dx} 在 ±20 内`); } }
 ok(dxs.size > 5, `位置每天不同（${dxs.size} 种）`);
-ok(JSON.stringify(Object.keys(AKEBONO.bands).sort()) === '["pines","stream","veranda"]', '只给廊下、溪边、松径');
+ok(JSON.stringify(Object.keys(AKEBONO.bands).sort()) === '["kakei","pines","stream","veranda"]', '只给廊下、溪边、松径、懸樋（2026-12-31 加入）');
 for (const [room, bands] of Object.entries(AKEBONO.bands)) for (const b of bands) {
   const [x, y, len, th] = b, d = akebonoBand(b);
   ok(/^<path d="M[-\d. QHAZ]+"\/>$/.test(d) && !/NaN|undefined/.test(d), `${room} [${b}] 路径有效`);
