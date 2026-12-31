@@ -266,6 +266,49 @@
       '<ellipse cx="0" cy="-23" rx="7" ry="4.4" fill="#fbf7ec" stroke="#9a8a6a" stroke-width=".9"/>'+
       '<path d="M-5-25q2-2 5-2.2M-7-19q3-2 7-2.3" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></g>').join('')+'</g>';
   }
+  // 閼伽棚の花 (Claude, 2026-12-31): on the 閼伽棚 by the 懸樋 (assets/kakei.svg, shelf top art y 238–252, the gap between
+  // the pail and the jar of 樒 at x 212–262) lie a few flowers cut for the Buddha, by the same seasons as the 供花 above:
+  // 椿, 山吹, 桔梗, and in autumn what 『徒然草』 第十一段 saw on a hermit's shelf, 菊 with 紅葉 —
+  //   閼伽棚に菊・紅葉など折り散らしたる、さすがに住む人のあればなるべし。
+  // A pure function of the date; laid flat (折り散らしたる), not stood in a vase.
+  function akadana(date){
+    if(!md(date))return '';
+    return kuge(date)||'kiku';
+  }
+  const petals=(x,y,r,n,fill,stroke,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">`+
+    repeat(n,i=>`<ellipse cx="0" cy="${-r*.55}" rx="${r*.42}" ry="${r*.6}" transform="rotate(${i*360/n})" fill="${fill}" stroke="${stroke}" stroke-width=".6"/>`)+'</g>';
+  const momiji=(x,y,s,rot)=>`<path transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" d="M0 4L-1-1L-6 1L-3-2L-7-6L-2-5L0-10L2-5L7-6L3-2L6 1L1-1Z" fill="#b9452c" stroke="#6e2a1c" stroke-width=".6" stroke-linejoin="round"/>`;
+  function akadanaArt(k){
+    const stem=(d,c='#4a5b34')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
+    const leaf=(x,y,r,c,s=1)=>`<ellipse cx="${x}" cy="${y}" rx="${4.6*s}" ry="${2*s}" transform="rotate(${r} ${x} ${y})" fill="${c}" stroke="#1d3a2e" stroke-width=".6"/>`;
+    let a='';
+    switch(k){
+      case 'tsubaki':
+        a=stem('M214 248Q232 244 254 241M222 247q8-6 16-7')+leaf(226,243,-20,'#24483a')+leaf(240,246,15,'#24483a')+leaf(250,238,-35,'#2c5240',.9)+
+          petals(254,242,6,5,'#b8303a','#6e1f22',10)+'<circle cx="254" cy="242" r="1.8" fill="#e8c34a"/>'+
+          '<ellipse cx="238" cy="239.5" rx="2.6" ry="3.4" transform="rotate(60 238 239.5)" fill="#a62d33" stroke="#6e1f22" stroke-width=".6"/>';
+        break;
+      case 'yamabuki':
+        a=stem('M212 249Q234 240 262 243M218 248Q236 236 250 236','#5c6b35')+
+          [[222,244,-25],[236,240,-10],[248,239,15],[244,236,-30],[258,242,5]].map(([x,y,r])=>leaf(x,y+2.6,r,'#6f9a4a',.7)).join('')+
+          [[230,242],[246,238],[262,243],[250,235.5]].map(([x,y])=>petals(x,y,4.2,5,'#e8b520','#9a7412')+`<circle cx="${x}" cy="${y}" r="1" fill="#b98a10"/>`).join('');
+        break;
+      case 'kikyo':
+        a=stem('M214 248Q236 243 258 238M226 246q6-6 14-8','#4a6539')+leaf(222,244,-30,'#55794c',.8)+leaf(236,246,20,'#55794c',.8)+leaf(246,240,-15,'#55794c',.7)+
+          [[258,238,0],[240,237.5,20]].map(([x,y,r])=>petals(x,y,5.4,5,'#6a5fb0','#3e3770',r)+`<circle cx="${x}" cy="${y}" r="1.2" fill="#e8e2f0"/>`).join('')+
+          '<ellipse cx="231" cy="243" rx="2.6" ry="3.2" fill="#8f86c8" stroke="#3e3770" stroke-width=".6"/>';
+        break;
+      case 'kiku':
+        a=stem('M213 248Q232 245 252 240M224 247q4-6 10-9')+leaf(222,244,-25,'#5d7546',.8)+leaf(238,247,15,'#5d7546',.75)+
+          petals(252,240,5.4,12,'#f4efdc','#9a8a6a')+'<circle cx="252" cy="240" r="1.7" fill="#e2b844"/>'+
+          petals(234,237.5,4.4,12,'#e8c050','#9a7412',8)+'<circle cx="234" cy="237.5" r="1.4" fill="#b98a10"/>'+
+          momiji(244,248,1,-20)+momiji(262,246,.85,35)+momiji(218,242,.75,70);
+        break;
+      default:return '';
+    }
+    // drawn a little larger than life about the middle of the gap, so the season reads at the close-up's distance
+    return '<g data-akadana="'+k+'" transform="translate(238 244) scale(1.35) translate(-238 -244)">'+a+'</g>';
+  }
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -289,6 +332,9 @@
         art=blind(60,66,191,rain?87:42)+band(564,59,202)+
           tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date))+kayariArt(kayari(g.date,g.period));
         break;
+      case 'kakei':
+        art=akadanaArt(akadana(g.date));
+        break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
         break;
@@ -298,5 +344,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,shelf,koromo,byobu,maki,uchiwa,kayari,kagami};
+  root.SanjoRooms={paint,hoshigaki,kuge,akadana,shelf,koromo,byobu,maki,uchiwa,kayari,kagami};
 })(globalThis);

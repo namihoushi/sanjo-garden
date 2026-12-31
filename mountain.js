@@ -91,6 +91,20 @@
     '<path d="M54 20l16-8l11 5l-16 9Z" fill="#8e6b55"/>');
   room('shrine',1008,251,78,61,
     '<path d="M20-20l23-12v20L20 1Z" fill="#f4e0b4" stroke="#715b44"/><path d="M27-10q4-11 8-6l5 5l-13 7Z" fill="#71624d"/><path d="M43-2l27-15l15 7L57 6Z" fill="#78583d"/>');
+  // 懸樋と閼伽棚 (Claude, 2026-12-31): east of the 小佛堂, a bamboo pipe on forked sticks comes down from the wooded rise
+  // and drips into a stone 水鉢; the 閼伽棚 stands beside it with its pail. Its close-up is assets/kakei.svg.
+  rooms.insertAdjacentHTML('beforeend','<g id="mapKakei" stroke-linecap="round">'+
+    '<path d="M1258 259v12M1236 272v12" stroke="#4a3a2b" stroke-width="1.6"/>'+
+    '<path d="M1322 226L1258 258L1218 282" fill="none" stroke="#2f3a24" stroke-width="4.4" stroke-linejoin="round"/>'+
+    '<path d="M1322 226L1258 258L1218 282" fill="none" stroke="#86a35a" stroke-width="2.6" stroke-linejoin="round"/>'+
+    '<path d="M1217 283v5" stroke="#e9f1ee" stroke-width="1"/>'+
+    '<ellipse cx="1214" cy="295" rx="11" ry="5" fill="#3d4a3c" opacity=".3"/>'+
+    '<path d="M1203 289q0 7 11 8q11-1 11-8Z" fill="#7b8782" stroke="#2f3a3d" stroke-width="1.2"/>'+
+    '<ellipse cx="1214" cy="289" rx="11" ry="4.4" fill="#a7b1aa" stroke="#2f3a3d" stroke-width="1.2"/>'+
+    '<ellipse cx="1214" cy="289.4" rx="7.6" ry="2.6" fill="#326977"/>'+
+    '<path d="M1180 289v12M1196 297v-11M1176 285v12" stroke="#4a3a2b" stroke-width="1.6"/>'+
+    '<path d="M1174 284l14-6l12 5l-14 6Z" fill="#c9a774" stroke="#4a3a2b" stroke-width="1.1" stroke-linejoin="round"/>'+
+    '<path d="M1181 281l1-5h5l1 5Z" fill="#d2b27e" stroke="#4a3a2b" stroke-width=".8"/><path d="M1193 281q-1-5 2-7q2 3 1 7Z" fill="#2c5240"/></g>');
 
   const hotspots=[
     ['study','书斋',542,407,'卷案、册子与挂轴。'],
@@ -103,6 +117,7 @@
     ['pines','松径',906,372,'林梢有鸟声，山路在此转弯。'],
     ['stream','溪边',997,564,'水声绕过露在岸边的圆石。'],
     ['shrine','小佛堂',1057,244,'山径尽头的一间小佛堂。'],
+    ['kakei','懸樋',1212,278,'竹樋从林间引来山水，一滴一滴落进石钵；旁边是供佛的閼伽棚。'],
     ['road','山下道',1189,739,'山道向下，离开庭院。']
   ];
   const gardenLayer=map.querySelector('#mountainGarden'), actors=map.querySelector('#mountainCast');
@@ -129,7 +144,7 @@
     const w=Math.max(326,Math.min(fullW(),view.w*fraction)),h=w*ratio();
     setView({x:view.x+(view.w-w)*at[0],y:view.y+(view.h-h)*at[1],w,h});
   }
-  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine','stream','pines']);
+  const roomsWithCloseups=new Set(['study','bedroom','veranda','robata','shrine','stream','pines','kakei']);
   const backBar=document.createElement('div');
   backBar.className='mountain-return';
   backBar.hidden=true;
@@ -175,7 +190,7 @@
     if(roomsWithCloseups.has(id)){
       const b=document.createElement('button');
       b.type='button';
-      b.textContent=id==='veranda'||id==='stream'||id==='pines'?'到'+location[1]+'近看':'进入'+location[1];
+      b.textContent=id==='veranda'||id==='stream'||id==='pines'||id==='kakei'?'到'+location[1]+'近看':'进入'+location[1];
       b.onclick=()=>openRoom(id,b);
       status.append(b);
     }

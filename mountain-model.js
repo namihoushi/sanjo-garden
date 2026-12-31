@@ -11,6 +11,9 @@
     pines:{label:'松径',at:[902,366],via:[834,436]},
     stream:{label:'溪边',at:[989,555],via:[1027,591]},
     shrine:{label:'小佛堂',at:[1049,259],via:[988,309]},
+    // 懸樋 (Claude, 2026-12-31): east of the 小佛堂, past the pine by its steps; the bamboo pipe comes down from the wooded
+    // rise to the right (mountain.js draws it)
+    kakei:{label:'懸樋',at:[1206,286],via:[1128,300]},
     road:{label:'山下道',at:[1150,700],via:[1086,635]}
   };
   const junction=[710,519], bridge=[922,510], ridge=[793,472];
@@ -22,6 +25,7 @@
     pines:[junction,ridge,sites.pines.via,sites.pines.at],
     stream:[junction,[801,555],[862,540],bridge,sites.stream.via,sites.stream.at],
     shrine:[junction,ridge,sites.pines.via,sites.pines.at,sites.shrine.via,sites.shrine.at],
+    kakei:[junction,ridge,sites.pines.via,sites.pines.at,sites.shrine.via,sites.shrine.at,sites.kakei.via,sites.kakei.at],
     road:[junction,[801,555],[862,540],bridge,[1030,551],sites.road.via,sites.road.at]
   };
   const actions={breakfast:['sit','用朝膳'],supper:['sit','用夕膳'],nap:['sit','午睡'],airing:['sit','晾书'],reading:['read','读书'],sutra:['write','抄经'],jizo:['paint','作画'],
