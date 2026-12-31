@@ -138,6 +138,16 @@ window.SanjoDialogue=[
   },
   {
     "place": "veranda",
+    "periods": ["dawn"],
+    "lines": [
+      ["尊氏", "直義、もう一度寝るか。", "直义，要不要再睡一会儿？"],
+      ["直義", "いえ、せっかく起きましたので。", "不了，难得已经起来了。"],
+      ["尊氏", "そうか。わしもここにおろう。", "这样啊。那我也在这里待一会儿吧。"]
+    ],
+    "choices": []
+  },
+  {
+    "place": "veranda",
     "periods": ["dusk", "night"],
     "lines": [
       ["直義", "兄上、夜の庭は昼とは違う庭のようでございますね。", "兄长，夜里的庭院仿佛与白昼时是两处地方呢。"],
@@ -226,6 +236,7 @@ window.SanjoDialogue=[
   },
   {
     "place": "veranda",
+    "periods": ["dawn", "morning", "noon"],
     "lines": [
       [
         "直義",
@@ -293,6 +304,7 @@ window.SanjoDialogue=[
   },
   {
     "place": "stream",
+    "periods": ["dawn", "morning"],
     "lines": [
       [
         "直義",
