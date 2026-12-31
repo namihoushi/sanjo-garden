@@ -11,6 +11,7 @@
 // The flash keeps the 東日本型 rhythm (about one flash every four seconds); each one drifts slowly on its own path.
 // Reduced motion stops both, leaving soft steady points. The layer sits above the night shade (so they glow) but each
 // firefly that would fall on one of the brothers or the cat is hidden, so nothing glows on a face or a sleeve.
+// On the mountain print (2026-12-31 遠目の蛍) the same evenings show as a few far points along the stream.
 // Nothing here touches the save, the schedule or the sound.
 (function (root) {
   'use strict';
@@ -76,7 +77,39 @@
     return out;
   }
   const FLASH = 4; // seconds between flashes (源氏蛍 東日本型)
-  const calc = { season, evening, sky, count, flies, ZONES, MAX, FLASH };
+  // 山居図 (Claude, 2026-12-31 遠目の蛍): the same evenings, seen from afar — a few points along the stream on the mountain
+  // print (map coordinates, 1400×860). They keep to the stream's line (map-light.js's frost mask / 月影 glints use the
+  // same one) a little over the water and its two banks, away from the bridge and from where the brothers stand at the
+  // stream (mountain-model.js stream.at 989,555), and inside the print's edges.
+  const MAP_LINE = [[1420, 260], [1280, 345], [1120, 415], [990, 478], [922, 515], [860, 625], [740, 690], [600, 730], [500, 777], [400, 837], [330, 900]];
+  const MAP_AVOID = [[922, 515, 55], [989, 555, 70]];
+  const MAP_MAX = 7;
+  function mapCount(g) {
+    if (!g || !g.date) return 0;
+    return Math.round(MAP_MAX * season(g.date) * evening(g) * sky(g));
+  }
+  function mapFlies(date) {
+    let h = 2166136261; for (const c of 'map' + date) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const r = rng(h), out = [];
+    const seg = MAP_LINE.slice(1).map((b, i) => { const a = MAP_LINE[i]; return { a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]) }; });
+    const total = seg.reduce((t, q) => t + q.len, 0);
+    const okAt = (x, y) => x > 350 && x < 1380 && y > 270 && y < 840 && MAP_AVOID.every(([ax, ay, rr]) => Math.hypot(x - ax, y - ay) > rr) &&
+      out.every(f => Math.hypot(f.x - x, f.y - y) > 34);
+    for (let i = 0; i < MAP_MAX; i++) {
+      let f = null;
+      for (let tries = 0; tries < 60 && !f; tries++) {
+        let k = r() * total, z = 0; while (k > seg[z].len && z < seg.length - 1) k -= seg[z++].len;
+        const { a, b, len } = seg[z], t = Math.min(1, k / len), nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+        const off = (r() - .5) * 2 * 56, x = +(a[0] + (b[0] - a[0]) * t + nx * off).toFixed(1), y = +(a[1] + (b[1] - a[1]) * t + ny * off).toFixed(1);
+        const rest = [r(), r(), r(), r(), r()];
+        if (okAt(x, y)) f = { x, y, dx: +((rest[0] - .5) * 12).toFixed(1), dy: +((rest[1] - .5) * 7).toFixed(1),
+          drift: +(10 + rest[2] * 8).toFixed(2), phase: +(rest[3] * 4).toFixed(2), size: +(.85 + rest[4] * .3).toFixed(2) };
+      }
+      if (f) out.push(f);
+    }
+    return out;
+  }
+  const calc = { season, evening, sky, count, flies, ZONES, MAX, FLASH, MAP_LINE, MAP_AVOID, MAP_MAX, mapCount, mapFlies };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const stage = document.querySelector('main > svg');
@@ -127,5 +160,49 @@
       el.style.display = i < n && !under ? '' : 'none';
     }
   };
-  root.SanjoHotaru = { ...calc, now: () => last };
+  // 山居図: right above the night (#mountainLight, multiplied) so they glow, under the sun/moon/lamps/weather/霞 layer;
+  // one that would fall on a figure (#mountainCast) is hidden, as in the close-ups.
+  const map = document.getElementById('mountainView'), mapNight = map && map.querySelector('#mountainLight');
+  let mapLast = 0;
+  if (map && mapNight) {
+    const ml = document.createElementNS(ns, 'g');
+    ml.id = 'hotaruMap'; ml.setAttribute('pointer-events', 'none'); ml.setAttribute('aria-hidden', 'true');
+    // its own keyframes: the close-up layer (and its <style>) is off the page whenever the map is shown
+    ml.innerHTML = '<style>#hotaruMap .hf{opacity:.85}#hotaruMap .hf-b{animation:hfmBlink ' + FLASH + 's ease-in-out infinite}#hotaruMap .hf-d{animation:hfmDrift var(--d) ease-in-out infinite alternate}' +
+      '@keyframes hfmBlink{0%,100%{opacity:.2}16%{opacity:1}40%{opacity:.24}}@keyframes hfmDrift{to{transform:translate(var(--dx),var(--dy))}}</style><g class="hf-all"></g>';
+    const mall = ml.lastChild, cast = map.querySelector('#mountainCast');
+    let mkey = '';
+    const mapCovers = () => {
+      const m = map.getScreenCTM(); if (!m || !cast) return [];
+      const inv = m.inverse(), pt = (x, y) => new DOMPoint(x, y).matrixTransform(inv);
+      return [...cast.children].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(b => b.width > 0)
+        .map(b => { const p = pt(b.left, b.top), q = pt(b.right, b.bottom); return [p.x - 6, p.y - 6, q.x + 6, q.y + 6]; });
+    };
+    const prev2 = paint;
+    paint = function () {
+      prev2();
+      let g; try { g = garden(); } catch (e) { return; }
+      const n = mapCount(g);
+      mapLast = n;
+      if (!n) { if (ml.isConnected) ml.remove(); mkey = ''; return; }
+      if (ml.previousSibling !== mapNight) mapNight.after(ml);
+      if (mkey !== g.date) {
+        mkey = g.date;
+        mall.innerHTML = mapFlies(g.date).map((f, i) =>
+          '<g class="hf" data-i="' + i + '" transform="translate(' + f.x + ' ' + f.y + ')"><g class="hf-d" style="--d:' + f.drift + 's;--dx:' + f.dx + 'px;--dy:' + f.dy + 'px">' +
+          '<g class="hf-b" style="animation-delay:-' + f.phase + 's"><circle r="' + (11 * f.size).toFixed(1) + '" fill="url(#hotaruMapGlow)"/>' +
+          '<circle r="' + (2.3 * f.size).toFixed(2) + '" fill="#f6ffd0"/></g></g></g>').join('');
+      }
+      const hide = mapCovers();
+      for (const e of mall.children) {
+        const t = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(e.getAttribute('transform')), x = +t[1], y = +t[2], i = +e.dataset.i;
+        const under = hide.some(([l, tp, rr, b]) => x + 14 > l && x - 14 < rr && y + 10 > tp && y - 10 < b);
+        e.style.display = i < n && !under ? '' : 'none';
+      }
+    };
+    const mdefs = map.querySelector('defs') || map.insertBefore(document.createElementNS(ns, 'defs'), map.firstChild);
+    mdefs.insertAdjacentHTML('beforeend', '<radialGradient id="hotaruMapGlow"><stop stop-color="#f2ffa6"/><stop offset=".25" stop-color="#d8f070" stop-opacity=".55"/>' +
+      '<stop offset="1" stop-color="#b8dc58" stop-opacity="0"/></radialGradient>');
+  }
+  root.SanjoHotaru = { ...calc, now: () => last, map: () => mapLast };
 })(globalThis);
