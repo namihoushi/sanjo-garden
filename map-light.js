@@ -386,7 +386,11 @@
       veranda: [[204, 100, 170, 11, -1], [548, 66, 250, 14, 1], [606, 92, 170, 9, -1], [450, 56, 130, 8, 1]],
       stream: [[262, 56, 270, 14, -1], [330, 80, 200, 10, 1], [596, 64, 190, 11, -1]],
       pines: [[282, 60, 250, 13, -1], [366, 84, 180, 9, 1], [536, 70, 150, 10, -1]]
-    }
+    },
+    // 山居図 (2026-12-31): the same morning's clouds, far off, in the strip of sky between the top 金霞 and the far range
+    // (assets/mountain-print.svg, the gh0 ridge). Map coordinates, thinner; the ridge itself hides anything below it.
+    map: [[176, 54, 150, 10, -1], [236, 71, 104, 7, 1], [462, 64, 128, 8, -1], [1036, 54, 168, 10, 1], [1148, 72, 108, 7, -1]],
+    ridge: 'M0 129q168-72 328-34T635 85Q772 29 932 78t468-18V860H0Z'
   };
   const dateHash = date => { let h = 7; for (const c of String(date)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   function akebono(g) {
@@ -632,6 +636,25 @@
   frostLayer.innerHTML = '<rect width="1400" height="860" fill="#dfe7ec" style="mix-blend-mode:screen" opacity=".3"/>' +
     '<rect width="1400" height="860" fill="url(#mlFrostDots)" opacity=".7"/>';
   sky.after(frostLayer);
+  // 曙の雲, far off: in the sky strip just above the far range, behind it (masked by the ridge line), under the houses and people
+  defs.insertAdjacentHTML('beforeend',
+    '<linearGradient id="mlAkebono" x2="0" y2="1"><stop offset=".25"/><stop offset="1"/></linearGradient>' +
+    `<mask id="mlAkebonoMask" maskUnits="userSpaceOnUse" x="-60" y="0" width="1520" height="860"><rect x="-60" width="1520" height="860" fill="#fff"/><path d="${AKEBONO.ridge}" fill="#000"/></mask>`);
+  const mapAkebonoClip = el('g', { mask: 'url(#mlAkebonoMask)', id: 'mlAkebonoClip', 'pointer-events': 'none' });
+  const mapAkebono = el('g', { fill: 'url(#mlAkebono)', opacity: 0, id: 'mlAkebonoBands' });
+  mapAkebono.innerHTML = AKEBONO.map.map(akebonoBand).join('');
+  mapAkebono.style.display = 'none';
+  mapAkebonoClip.append(mapAkebono);
+  frostLayer.before(mapAkebonoClip);
+  function drawMapAkebono(g) {
+    const a = akebono(g);
+    mapAkebono.setAttribute('opacity', a.op);
+    mapAkebono.style.display = a.op > 0 ? '' : 'none';
+    if (!a.op) return;
+    mapAkebono.setAttribute('transform', `translate(${a.dx} 0)`);
+    const st = map.querySelectorAll('#mlAkebono stop');
+    st[0].setAttribute('stop-color', a.top); st[1].setAttribute('stop-color', a.under);
+  }
   // 松の雪: a warm grey-white cap along the top of each crown, on the print but under the houses and people. Each pine
   // keeps its own scale, so the far ones get thinner caps; the line is the crown's own highlight, lifted a little toward the edge.
   const pineSnow = el('g', { fill: 'none', stroke: '#ece8de', 'stroke-width': 4.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
@@ -1318,6 +1341,7 @@
     moonWhite.setAttribute('opacity', ts);
     drawCloseWhite(g, ts);
     drawCloseAkebono(g);
+    drawMapAkebono(g);
     // the stage sky behind the close-up art: its horizon end graded (遠山の暮色), and the disc in the same colour as the map's
     const stageSky = stage && stage.querySelectorAll('#sky stop');
     if (stageSky && stageSky[1]) stageSky[1].setAttribute('stop-color', yamagiwa(g));

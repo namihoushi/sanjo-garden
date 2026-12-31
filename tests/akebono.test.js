@@ -49,4 +49,25 @@ for (const [room, bands] of Object.entries(AKEBONO.bands)) for (const b of bands
   ok(/^<path d="M[-\d. QHAZ]+"\/>$/.test(d) && !/NaN|undefined/.test(d), `${room} [${b}] 路径有效`);
   ok(x >= 150 && x + len <= 820 && y > 45 && y < 110 && th >= 6 && th <= 16, `${room} [${b}] 在天空低处，细长`);
 }
+
+console.log('4. 山居图：远远的几道，在金霞和远山之间');
+const fs = require('node:fs'), path = require('node:path');
+const print = fs.readFileSync(path.join(__dirname, '../assets/mountain-print.svg'), 'utf8');
+ok(print.includes(`<path d="${AKEBONO.ridge.replace('V860H0Z', 'V442H0Z')}" fill="url(#gh0)"/>`), '遮罩用的山线就是山居图最远一道山（gh0）');
+// gh0 山线：四段二次曲线，逐点取样
+const SEG = [[[0, 129], [168, 57], [328, 95]], [[328, 95], [488, 133], [635, 85]], [[635, 85], [772, 29], [932, 78]], [[932, 78], [1092, 127], [1400, 60]]];
+const ridgeY = x => { let best = null; for (const [a, c, b] of SEG) for (let t = 0; t <= 1; t += .001) {
+  const px = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0];
+  if (Math.abs(px - x) < 1.5) { const py = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]; best = best == null ? py : Math.min(best, py); } }
+  return best; };
+const kasumiBottom = x => x > 500 && x < 1010 ? 40 : 24; // map-light.js 上方金霞的下缘（保守）
+ok(AKEBONO.map.length === 5, '山居图 5 道');
+for (const b of AKEBONO.map) {
+  const [x, y, len, th] = b, d = akebonoBand(b);
+  ok(/^<path d="M[-\d. QHAZ]+"\/>$/.test(d) && !/NaN|undefined/.test(d), `山居图 [${b}] 路径有效`);
+  let low = Infinity; for (let px = x - 20; px <= x + len + 20; px += 2) low = Math.min(low, ridgeY(px));
+  ok(y - th / 2 > kasumiBottom(x - 20) + 4 && y - th / 2 > kasumiBottom(x + len + 20) + 4, `山居图 [${b}] 在上方金霞下面`);
+  ok(y + th / 2 < low - 4, `山居图 [${b}] 左右挪 ±20 也在远山线上方（山线最高处 ${low.toFixed(1)}）`);
+  ok(th >= 6 && th <= 10 && len >= 100 && len <= 180, `山居图 [${b}] 比近景细、短（远处）`);
+}
 console.log(`akebono: ${checks} checks passed`);
