@@ -27,6 +27,7 @@
   const ordinary = {
     ...Daily.activities,
     rest:{id:'rest',scene:'veranda',name:'在廊下歇息'},
+    'rain-listen':{id:'rain-listen',scene:'veranda',name:'在廊下听檐雨'},
     tea:{id:'tea',scene:'veranda',name:'沏茶'},
     listen:{id:'listen',scene:'stream',name:'听水'},
     look:{id:'look',scene:'veranda',name:'看庭院'},
@@ -777,7 +778,11 @@
       const previous = actors[who];
       const pausedProject = h.worked[who]!==g.date && previous?.status === 'interrupted' && h.active[who]?.id === previous.id &&
         !(wet && ['stream','pines'].includes(previous.scene));
-      const p = pausedProject ? projects.find(p => p.id === previous.id) : select(h,who,g,slot);
+      let p = pausedProject ? projects.find(p => p.id === previous.id) : select(h,who,g,slot);
+      // A rest already chosen for oneself may become listening to the rain.
+      // This is not another competing project, and never asks the other to join.
+      if(p.id==='rest'&&g.weather.kind==='rain'&&random(slot,(h.seed||'')+who+'rain-listen')<.25)
+        p=ordinary['rain-listen'];
       const existing = h.active[who];
       if (existing && existing.id !== p.id) {
         h.paused[existing.id] = existing;
@@ -792,7 +797,7 @@
       actors[who] = {id:p.id,scene:Culture.relocate(h,p,who,g),attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
-      if (!(h.banter?.pending && slot-h.banter.slot<3) && !h.invitation && !p.who && p.id !== 'rest' && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
+      if (!(h.banter?.pending && slot-h.banter.slot<3) && !h.invitation && !p.who && !['rest','rain-listen'].includes(p.id) && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
         h.invitation = {from:who,to,id:p.id,scene:p.scene,slot};
         actors[who].intent = 'invite';
       }
@@ -877,6 +882,16 @@
           participants:people,fact:'stream-parallel',scene:'stream'});
       }
       if(!busy&&!state.story&&!state.storyCaption&&!state.away?.bro&&!state.away?.tada)recordGardenParallel(h,g,slot);
+      // Record the first actual start per person/day, not a claim of shared attention.
+      if(!busy&&!state.story&&!state.storyCaption&&g.weather.kind==='rain'){
+        for(const who of people){
+          const a=h.actors[who],id=who==='尊氏'?'bro':'tada';
+          if(!state.away?.[id]&&a?.id==='rain-listen'&&a.scene==='veranda'&&
+             a.intent==='rest'&&a.status==='active'&&a.since===slot&&slot<a.until&&
+             !h.recent.some(e=>e.id==='rain-listen'&&e.date===g.date&&e.participants?.includes(who)))
+            entry(h,g,slot,{id:'rain-listen',text:who+'在廊下坐下，听了一会儿檐雨。',participants:[who],scene:'veranda'});
+        }
+      }
       Daily.record(h,g,slot,entry,busy);
       if(!busy&&!state.story&&!state.away?.bro&&!state.away?.tada)Daily.mealCompany(h,g,slot,entry);
       if(!busy&&(g.period==='night'||g.period==='dawn'))bedside(h,g,slot,state);
