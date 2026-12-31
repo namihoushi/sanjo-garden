@@ -49,6 +49,20 @@
     return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
   }
 
+  // Distinguish the two listeners' own curiosity, without making either a shared event.
+  function rainAttentionLine(h,who,slot) {
+    const plain=who+'在廊下坐下，听了一会儿檐雨。';
+    const choice=random(slot,(h.seed||'')+who+'rain-attention');
+    if(who==='尊氏'){
+      if(choice<.25)return '尊氏坐在廊下，留意雨落在屋檐与庭中的声音有何不同。';
+      if(choice<.50)return '尊氏听着檐雨，觉得一滴一滴的水声颇有趣味。';
+    }else if(who==='直义'){
+      if(choice<.25)return '直义坐在廊下听雨，试着分辨雨点声息的疏密。';
+      if(choice<.50)return '直义听了一阵檐雨，又留意起两声水滴之间的间隔。';
+    }
+    return plain;
+  }
+
   function history(state, from) {
     const h = state.livingHistory ||= {};
     for (const field of ['active','paused','counts','completed','years','traces','jokes','habits','actors','objects','worked']) h[field] ||= {};
@@ -889,7 +903,7 @@
           if(!state.away?.[id]&&a?.id==='rain-listen'&&a.scene==='veranda'&&
              a.intent==='rest'&&a.status==='active'&&a.since===slot&&slot<a.until&&
              !h.recent.some(e=>e.id==='rain-listen'&&e.date===g.date&&e.participants?.includes(who)))
-            entry(h,g,slot,{id:'rain-listen',text:who+'在廊下坐下，听了一会儿檐雨。',participants:[who],scene:'veranda'});
+            entry(h,g,slot,{id:'rain-listen',text:rainAttentionLine(h,who,slot),participants:[who],scene:'veranda'});
         }
       }
       Daily.record(h,g,slot,entry,busy);
