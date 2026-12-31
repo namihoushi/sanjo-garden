@@ -34,7 +34,8 @@
     'pine-watch':{id:'pine-watch',scene:'pines',name:'沿松径看鸟'},
     hearth:{id:'hearth',scene:'robata',name:'围炉烤火'},
     // 小佛堂 (Claude): going up the path to burn incense (焼香) before the little 地蔵; never on wet days (the path runs by the pines)
-    incense:{id:'incense',scene:'shrine',name:'佛前焚香'}
+    incense:{id:'incense',scene:'shrine',name:'佛前焚香'},
+    aka:{id:'aka',scene:'kakei',name:'汲閼伽水'}
   };
   // 炉端 (Claude): the hearth is lit from 立冬 until 春分 (炉開き in the first cold month, 炉塞ぎ as spring settles in).
   // Only then is sitting by it one of the ordinary choices, a little likelier on wet days and on cold mornings.
@@ -120,6 +121,16 @@
     } else if (bird.stage === 'empty' && month >= 9) {
       bird.stage = 'away';
     }
+  }
+
+  // An optional detour from an already chosen water outing, never a required rite.
+  function akaChoice(h,who,g,slot,p,roll=random){
+    const body=h.household?.persons?.[who];
+    return p?.id==='listen'&&people.includes(who)&&body&&body.effort<body.restThreshold&&
+      ['morning','noon','afternoon'].includes(g.period)&&['clear','cloudy'].includes(g.weather?.kind)&&
+      !h.invitation&&h.actors?.[who]?.id!=='aka'&&
+      !(h.recent||[]).some(e=>e.id==='aka'&&e.date===g.date&&e.participants?.includes(who))&&
+      roll(slot,(h.seed||'')+who+'aka-outing')<.32 ? ordinary.aka : p;
   }
 
   function select(h, who, g, slot) {
@@ -751,7 +762,7 @@
     for (const who of people) {
       const actor = actors[who];
       if (!actor || actor.status !== 'active') continue;
-      if (wet && ['stream','pines','shrine'].includes(actor.scene)) actor.status = 'interrupted';
+      if (wet && ['stream','pines','shrine','kakei'].includes(actor.scene)) actor.status = 'interrupted';
       else if (slot >= actor.until) {
         finish(h,who,actor,g,slot);
         actor.status = 'ended';
@@ -797,6 +808,7 @@
       // This is not another competing project, and never asks the other to join.
       if(p.id==='rest'&&g.weather.kind==='rain'&&random(slot,(h.seed||'')+who+'rain-listen')<.25)
         p=ordinary['rain-listen'];
+      p=akaChoice(h,who,g,slot,p);
       const existing = h.active[who];
       if (existing && existing.id !== p.id) {
         h.paused[existing.id] = existing;
@@ -811,7 +823,7 @@
       actors[who] = {id:p.id,scene:Culture.relocate(h,p,who,g),attention:subjects[p.id] || (p.id==='pine-watch'?'bird':p.id),observed,
         intent:p.who ? 'project' : 'rest',status:'active',since:slot,until:slot+(p.who ? 2 : 1)};
       const to = people.find(person => person !== who);
-      if (!(h.banter?.pending && slot-h.banter.slot<3) && !h.invitation && !p.who && !['rest','rain-listen'].includes(p.id) && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
+      if (!(h.banter?.pending && slot-h.banter.slot<3) && !h.invitation && !p.who && !['rest','rain-listen','aka'].includes(p.id) && random(slot,who+'invite') < 0.38+Inner.social(h,who)*.16) {
         h.invitation = {from:who,to,id:p.id,scene:p.scene,slot};
         actors[who].intent = 'invite';
       }
@@ -910,14 +922,19 @@
       Inner.begin(h,g,slot,random);
       Wardrobe.settle(h,g,random);
       // tick mutates the outgoing actor's status, so copy the actual prior interval.
-      const priorTea={};
+      const priorTea={},priorAka={};
       if(!busy&&!state.story&&!state.storyCaption&&!h.invitation){
         for(const who of people){
           const a=h.actors[who],id=who==='尊氏'?'bro':'tada';
           if(!state.away?.[id]&&a?.id==='tea'&&a.until===slot)priorTea[who]={...a};
+          if(!state.away?.[id]&&a?.id==='aka'&&a.scene==='kakei'&&a.status==='active'&&a.intent==='rest'&&a.since===slot-1&&a.until===slot)priorAka[who]=true;
         }
       }
       tick(h,g,slot,busy,!!state.away?.cat);
+      if(!busy&&['morning','noon','afternoon'].includes(g.period)&&['clear','cloudy'].includes(g.weather.kind)){
+        for(const who of people)if(priorAka[who]&&!h.recent.some(e=>e.id==='aka'&&e.date===g.date&&e.participants?.includes(who)))
+          entry(h,g,slot,{id:'aka',scene:'kakei',participants:[who],text:who+'到懸樋汲了一些水，留作佛前供水。'});
+      }
       for(const who of people){
         if(!priorTea[who])continue;
         const transition=teaGardenTransition(h,g,slot,who,priorTea[who]);
@@ -963,7 +980,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,pathEncounter,streamParallel,teaGardenTransition,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,pathEncounter,streamParallel,teaGardenTransition,akaChoice,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
