@@ -1124,7 +1124,7 @@
     }
     const studyNapSeated=scene==='study'&&SanjoLife.visible(s)&&SanjoKeepsakes.seat(story,cat);
     if(scene==='study'&&cat.visible&&cat.x>=213&&cat.x<570)cat.y=409;
-    const light=garden(),printKey=[scene,light.period,light.weather.kind,scene==='robata'?SanjoRooms.hoshigaki(light.date)+'-'+(SanjoRooms.maki?.(light.date)||'')+'-'+(SanjoRooms.uchiwa?.(light.date)||''):scene==='shrine'?SanjoRooms.kuge?.(light.date)||'':scene==='bedroom'?(SanjoRooms.koromo?.(light.lunar)||'')+'-'+(SanjoRooms.byobu?.(light.lunar)||''):''].join('/');
+    const light=garden(),printKey=[scene,light.period,light.weather.kind,scene==='robata'?SanjoRooms.hoshigaki(light.date)+'-'+(SanjoRooms.maki?.(light.date)||'')+'-'+(SanjoRooms.uchiwa?.(light.date)||''):scene==='shrine'?(SanjoRooms.kuge?.(light.date)||'')+'-'+(SanjoRooms.kagami?.(light.lunar)||''):scene==='bedroom'?(SanjoRooms.koromo?.(light.lunar)||'')+'-'+(SanjoRooms.byobu?.(light.lunar)||''):''].join('/');
     if(panels.dataset.key!==printKey){
       panels.innerHTML=SanjoRooms.paint(scene,light);
       panels.dataset.key=printKey;

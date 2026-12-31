@@ -144,3 +144,18 @@ assert.equal(draw('pines'),'');
   // only the fan differs from early June, same persimmon (none) and woodpile (none)
   assert.equal(at('2027-07-20').replace(/<g class="rs-uchiwa">.*?<\/g><\/g>/,''),at('2027-06-01'));
 }
+// 仏前の鏡餅 (Claude, 2026-12-31): a pair of 鏡餅 before the 地蔵 from 旧暦 12/28 until the 鏡開き on 1/20.
+{
+  const K=SanjoRooms.kagami,L=(month,day,leap=false)=>({month,day,leap});
+  const at=(lunar,date='2027-02-10')=>SanjoRooms.paint('shrine',{period:'morning',weather:{kind:'clear'},date,lunar});
+  for(const [l,k] of [[L(12,27),''],[L(12,28),'kagami'],[L(12,30),'kagami'],[L(1,1),'kagami'],[L(1,19),'kagami'],[L(1,20),''],
+    [L(1,5,true),''],[L(11,29),''],[L(6,1),''],[L(12,28,true),'kagami']])assert.equal(K(l),k,JSON.stringify(l));
+  assert.equal(K(undefined),'');assert.equal(K({}),'');
+  const on=at(L(1,3)),off=at(L(1,20));
+  assert.equal((on.match(/<g transform="translate\((364|436) 326\) scale\(.86\)">/g)||[]).length,2,'one on each side of the 香炉');
+  assert.ok(on.includes('rs-kagami')&&!off.includes('rs-kagami'));
+  assert.ok(!/NaN|undefined/.test(on));
+  // outside the season the shrine is exactly as before (the flowers still follow the solar date)
+  assert.equal(off,at(undefined));
+  assert.equal(on.replace(/<g class="rs-kagami">.*$/,''),off,'only the 鏡餅 are added');
+}
