@@ -20,7 +20,7 @@
   const activities={
     breakfast:'eat',supper:'eat',nap:'doze',airing:'air',
     reading:'read',sutra:'write',jizo:'paint',flowers:'flowers',birds:'watch',stones:'gather',
-    stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','pine-watch':'walk',hearth:'sit',incense:'sit'
+    stream:'watch',listen:'watch',look:'flowers',tea:'tea',rest:'sit','rain-listen':'watch','pine-watch':'walk',hearth:'sit',incense:'sit'
   };
   const objectSites={
     veranda:{tea:[323,392,91,35],flowers:[586,139,194,186]},
@@ -68,7 +68,7 @@
       if(scene==='stream'&&visible&&autonomous&&!shared&&actor.stoneVisit!=null&&actor.id==='listen'&&actor.stoneVisit===h.cursor){
         x=space.stone[0]-130;y=space.stone[1]+44;toward=1;pose='talk';
       }
-      if (pose==='flowers') toward=1;
+      if (pose==='flowers'||(autonomous&&actor.id==='rain-listen'&&pose==='watch')) toward=1;
       if (outdoor && pose==='walk') {
         toward=1;
         x+=actor ? (actor.since%3)*15 : 0;
