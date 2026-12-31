@@ -671,7 +671,8 @@
       if (!writable() || asleep() || (window.SanjoPresentation?.browsing() && !SanjoLife.visible(s) && !drawnHere()) || Date.now() < manual || i >= t.beats.length || !b || !together(c.scene) || ctx().scene !== c.scene || window.SanjoFestivalPlaying?.() || window.SanjoHistoricalPlaying?.() || s.story || (mine && b.textContent !== mine)) return finish(); // someone else took the box
       if (t.replay && lifeReportTopic(ctx(),simMs(),true)?.replay!==t.replay) return finish();
       if (shrineQuiet(ctx())) return finish();
-      if (t.when?.activities && !activitiesFit(t, ctx())) return finish();
+      // Activity-bound present-tense topics must retain their weather and period as well.
+      if (t.when?.activities && !fits(t, ctx(), true)) return finish();
       if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat','hearth-lit'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
