@@ -49,13 +49,21 @@
     // A cat already visiting the reader may choose to doze after one slot.
     // A dated visit to this very person is required; don't follow a departing
     // reader or infer contact from mere co-location. This is the cat's choice.
-    const reader=h.actors?.['直义'], visit=h.quiet?.cat;
+    const reader=h.actors?.['直义'], painter=h.actors?.['尊氏'], visit=h.quiet?.cat;
     const readerNap=!catAway&&!h.invitation&&cat.scene==='study'&&cat.action==='near'&&
       Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
       visit?.id==='tada'&&visit.scene==='study'&&visit.changed===cat.changed&&
       reader?.status==='active'&&reader.scene==='study'&&reader.id==='reading'&&
       reader.intent==='project'&&reader.since<=slot&&reader.until>slot&&
       r('cat-reader-doze')<.30;
+    // A real visit to the painter can likewise turn into a nap in place.
+    const painterNap=!catAway&&!h.invitation&&cat.scene==='study'&&cat.action==='near'&&
+      Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
+      visit?.id==='bro'&&visit.scene==='study'&&visit.changed===cat.changed&&
+      painter?.status==='active'&&painter.scene==='study'&&painter.id==='jizo'&&
+      painter.intent==='project'&&painter.since<=slot&&painter.until>slot&&
+      r('cat-painter-doze')<.30;
+    const studyNap=readerNap||painterNap;
     // An awake cat may choose to approach a still-resting verandah companion
     // after one slot of watching. The ordinary two-slot choice then resumes;
     // no summons, contact, new memory or obligation to stay.
@@ -86,7 +94,7 @@
       return;
     }
     // The cat ranges around the dwelling. It never appears on a distant trail.
-    if (readerNap || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
+    if (studyNap || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
       const sunlight = g.period === 'morning' && !wet;
       const choices = wet ? ['study','veranda'] : ['veranda','study'];
       // 炉端 (Claude): when someone has the hearth going, the cat may come in to the warm ash as well
@@ -98,8 +106,8 @@
       const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
       const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
-      const action = readerNap?'sleep':actions[Math.floor(r('cat-act')*actions.length)];
-      if(readerNap)scene='study';
+      const action = studyNap?'sleep':actions[Math.floor(r('cat-act')*actions.length)];
+      if(studyNap)scene='study';
       // A cat that has actually napped here can stretch in place before
       // moving on. Do not invent a wake-up from an undated/overnight sleep,
       // prolong a nap the cat would rather continue, or keep a cold hearth.
@@ -239,7 +247,7 @@
       Object.assign(cat,{scene,action,changed:slot});
       // Use the existing per-nap floor anchor. Keepsakes.settle must not
       // reroll it later or drag the sleeping cat after its companion.
-      if(readerNap)(h.keepsakes||={}).nap={since:slot,spot:'reader'};
+      if(studyNap)(h.keepsakes||={}).nap={since:slot,spot:painterNap?'painter':'reader'};
       if (!catAway && action === 'sleep' && d.catRestDay !== day) {
         d.catRestDay = day;
         d.catNaps = [...naps.filter(n=>n.day!==day),{day,scene}];
