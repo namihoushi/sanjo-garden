@@ -171,21 +171,29 @@
   function quietRainTilt(scene,h,g,ms,p,peer){
     if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
        !['morning','noon','afternoon'].includes(g?.period)||g?.weather?.kind!=='rain'||
-       !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro')||
-       peer.visible!==false)return null;
+       !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro'))return null;
     const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
     const start=bro?460000:480000;
     const a=h?.actors?.[bro?'尊氏':'直义'],other=h?.actors?.[bro?'直义':'尊氏'];
     if(h?.cursor!==slot||h.invitation||age<start||age>=start+7000||
        a?.id!=='rain-listen'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
        a.since!==slot||a.until!==slot+1||
-       other?.status!=='active'||!spaces[other.scene]||other.scene===scene||
+       other?.status!=='active'||!spaces[other.scene]||
        !Number.isSafeInteger(other.since)||other.since>slot||
        !Number.isSafeInteger(other.until)||other.until<=slot||
        !p.visible||p.outdoor||p.pose!=='watch'||p.token!==slot||p.toward!==1||
        ![p.x,p.y].every(Number.isFinite)||
        [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
         p.gardenNod,p.sleeveCare,p.sketchView,p.shootWatch].some(Boolean))return null;
+    // Being in the same place need not mean sharing an activity.
+    // Permit only a genuine, independent neighbouring rest, tea or garden look.
+    if(other.scene===scene){
+      if(peer.visible!==true||other.intent!=='rest'||!['rest','tea','look'].includes(other.id)||
+         peer.pose!==activities[other.id]||peer.token!==other.since||
+         ![peer.x,peer.y].every(Number.isFinite)||
+         [peer.company,peer.amused,peer.catWatch,peer.peerLook,peer.pathLook,peer.peek,
+          peer.bow,peer.gassho,peer.gardenNod,peer.sleeveCare,peer.sketchView,peer.shootWatch].some(Boolean))return null;
+    }else if(peer.visible!==false)return null;
     return {pathLook:bro?8:12};
   }
 

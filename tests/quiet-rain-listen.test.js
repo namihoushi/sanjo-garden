@@ -20,6 +20,18 @@ for(const id of ['bro','tada']){
  for(const patch of [{scene:'veranda'},{scene:'unknown'},{status:'done'},{since:slot+1},{until:slot}])eq(run(ms,p,peer,{...h,actors:{...h.actors,[other]:{...b,...patch}}}),null);
  for(const period of ['dawn','morning','noon','afternoon','dusk','night'])eq(run(ms,p,peer,h,{...g,period}),['morning','noon','afternoon'].includes(period)?expected:null);
  for(const kind of ['clear','cloudy','rain','snow'])eq(run(ms,p,peer,h,{...g,weather:{kind}}),kind==='rain'?expected:null);
+ for(const activity of ['rest','tea','look']){
+   const hh={...h,actors:{...h.actors,[other]:{...b,id:activity,scene:'veranda',intent:'rest',since:slot}}};
+   const pp=M.layout('veranda',{livingHistory:hh}).people;
+   const me=pp.find(q=>q.id===id),neighbor=pp.find(q=>q.id!==id);
+   const snapshot=JSON.stringify({hh,pp});
+   eq(run(ms,me,neighbor,hh),expected);
+   eq(run(ms-1,me,neighbor,hh),null);
+   eq(run(ms+7000,me,neighbor,hh),null);
+   for(const patch of [{visible:false},{pose:'talk'},{token:slot-1},{x:NaN},{company:true},{pathLook:8},{catWatch:true},{sleeveCare:true}])eq(run(ms,me,{...neighbor,...patch},hh),null);
+   for(const patch of [{intent:'invite'},{id:'rain-listen'},{id:'birds'},{status:'done'},{until:slot}])eq(run(ms,me,neighbor,{...hh,actors:{...hh.actors,[other]:{...hh.actors[other],...patch}}}),null);
+   eq(JSON.stringify({hh,pp}),snapshot);
+ }
  eq(run(ms,p,{...peer,visible:true}),null);eq(run(ms,p,null),null);eq(run(ms,p,peer,{...h,invitation:{}}),null);eq(run(ms,p,peer,{...h,cursor:slot-1}),null);
  eq(run(ms,p,peer,h,g,'study'),null);eq(run(NaN),null);eq(JSON.stringify({h,p,peer}),before);
 }
