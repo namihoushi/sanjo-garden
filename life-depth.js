@@ -70,6 +70,21 @@
       Object.assign(cat,{action:'near',changed:slot});
       return;
     }
+    // A watching cat may choose the company of a solitary worker in the study.
+    // This is an independent visit, not a summons or a change to the project.
+    const studyVisit=!catAway&&!h.invitation&&cat.scene==='study'&&cat.action==='watch'&&
+      Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
+      ['尊氏','直义'].some(w=>{
+        const a=h.actors?.[w],peer=h.actors?.[w==='尊氏'?'直义':'尊氏'];
+        return a?.status==='active'&&a.scene==='study'&&a.id===(w==='尊氏'?'jizo':'reading')&&
+          a.intent==='project'&&a.since<=slot&&a.until>slot&&
+          peer?.status==='active'&&peer.scene&&peer.scene!=='study'&&
+          peer.since<=slot&&peer.until>slot;
+      })&&r('cat-study-approach')<.25;
+    if(studyVisit){
+      Object.assign(cat,{action:'near',changed:slot});
+      return;
+    }
     // The cat ranges around the dwelling. It never appears on a distant trail.
     if (readerNap || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
       const sunlight = g.period === 'morning' && !wet;
