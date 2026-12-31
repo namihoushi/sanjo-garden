@@ -878,6 +878,25 @@
     return true;
   }
 
+  // A real finished tea interval may lead to an independent, unhurried activity.
+  // Only describe a transition already selected by tick; never select it here.
+  function teaGardenTransition(h,g,slot,who,previous){
+    if(!people.includes(who)||!Number.isSafeInteger(slot)||slot<1||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       typeof g.date!=='string'||h?.invitation||
+       previous?.id!=='tea'||previous.scene!=='veranda'||previous.intent!=='rest'||
+       previous.status!=='active'||previous.since!==slot-1||previous.until!==slot)return null;
+    const next=h.actors?.[who];
+    if(next?.scene!=='veranda'||next.intent!=='rest'||next.status!=='active'||
+       next.since!==slot||next.until!==slot+1||
+       !['rest','look','rain-listen'].includes(next.id)||
+       (next.id==='rain-listen'&&g.weather?.kind!=='rain')||
+       (h.recent||[]).some(e=>e.id==='tea-garden-transition'&&e.date===g.date&&e.participants?.includes(who)))return null;
+    const line=next.id==='rain-listen'?'茶歇过后，仍坐在廊下听檐雨。':
+      next.id==='look'?'饮茶之后，在原处看看庭院。':'茶歇过后，仍在廊下歇息片刻。';
+    return {id:'tea-garden-transition',scene:'veranda',participants:[who],text:who+' · '+line};
+  }
+
   function advance(state, from, to, env, blocked = () => false) {
     if (to < from) return;
     const h = history(state,from);
@@ -890,7 +909,20 @@
       Daily.begin(h,g,Math.floor((slot*SLOT+JST)/DAY),slot,random,busy);
       Inner.begin(h,g,slot,random);
       Wardrobe.settle(h,g,random);
+      // tick mutates the outgoing actor's status, so copy the actual prior interval.
+      const priorTea={};
+      if(!busy&&!state.story&&!state.storyCaption&&!h.invitation){
+        for(const who of people){
+          const a=h.actors[who],id=who==='尊氏'?'bro':'tada';
+          if(!state.away?.[id]&&a?.id==='tea'&&a.until===slot)priorTea[who]={...a};
+        }
+      }
       tick(h,g,slot,busy,!!state.away?.cat);
+      for(const who of people){
+        if(!priorTea[who])continue;
+        const transition=teaGardenTransition(h,g,slot,who,priorTea[who]);
+        if(transition)entry(h,g,slot,transition);
+      }
       if(!busy && !state.story && !state.away?.bro && !state.away?.tada && streamParallel(h,g,slot)){
         entry(h,g,slot,{id:'stream-parallel',text:'尊氏沿溪寻石，直义在不远处观察水流。两人各自做着手边的事。',
           participants:people,fact:'stream-parallel',scene:'stream'});
@@ -931,7 +963,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,pathEncounter,streamParallel,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,pathEncounter,streamParallel,teaGardenTransition,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
