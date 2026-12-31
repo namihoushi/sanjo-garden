@@ -138,6 +138,13 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    // Match the actual summer-night layer and both awake characters, never a calendar guess.
+    if (w.needs === 'hotaru-present') {
+      const H=window.SanjoHotaru, M=window.SanjoMountainModel, shown=H?.now?.();
+      if (shown?.scene!==c.scene || !(shown.n>0) || !(H.count?.(c.scene,c.g)>0) ||
+          !M?.cast || !['bro','tada'].every(id=>M.cast(s,c.g).some(p=>p.id===id && p.zone===c.scene && !p.away && p.pose!=='sleep')) ||
+          !Array.from(document.querySelectorAll('#hotaru .hf')).some(el=>el.style.display!=='none')) return false;
+    }
     if (['winter-hearth','hearth-neighbor','hearth-neighbor-cat'].includes(w.needs) && (c.scene!=='robata' || !winterHearth(c.g))) return false;
     // Use the same live fire calculation as the close-up, not an assumed ember phase.
     if (w.needs === 'hearth-lit') {
@@ -673,7 +680,7 @@
       if (shrineQuiet(ctx())) return finish();
       // Activity-bound present-tense topics must retain their weather and period as well.
       if (t.when?.activities && !fits(t, ctx(), true)) return finish();
-      if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat','hearth-lit'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
+      if ((catNeeds.has(t.when?.needs) || ['winter-hearth','hearth-neighbor','hearth-neighbor-cat','hearth-lit','hotaru-present'].includes(t.when?.needs)) && !fits(t, ctx(), true)) return finish();
       liveGesture = null;
       const beat = t.beats[i++], who = beat.who === 'A' ? A : B;
       let v = beat[who] || [beat.ja, beat.zh];
