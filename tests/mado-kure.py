@@ -5,6 +5,9 @@
 #   · 窗棂、金霞的像素不变（不染窗框、不染霞）；
 #   · 17:05（约 −3.8°）：远山仍染（转暮紫），近坡不再有日色；正午两层都是 0；
 #   · 无页面报错。只读，不保留存档。
+# 2026-12-31：以前用 setAttribute('opacity',0) 关层，但假时钟照常走，map-light 的光影更新会在截图前把 opacity 写回去，
+#   所以「关层」那张有时其实没关，结果时好时坏（团子、绘卷都会）。现在用 style.display='none' 关层（光影更新不碰它），
+#   并且截图前等画面稳定。
 import asyncio, functools, http.server, io, os, sys, threading
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -31,7 +34,14 @@ PTS = {'robata': {'far': (86, 175), 'near': (107, 202), 'kasumi': (128, 157), 'b
 PREFIX = {'robata': 'cf', 'shrine': 'cs'}
 
 async def shot(pg):
+    # 等画面稳定：连拍到前后两张完全一样为止（最多 6 张）。
+    await pg.wait_for_timeout(150)
     png = await pg.locator('main > svg').screenshot(animations='disabled')
+    for _ in range(5):
+        await pg.wait_for_timeout(120)
+        again = await pg.locator('main > svg').screenshot(animations='disabled')
+        if again == png: break
+        png = again
     im = Image.open(io.BytesIO(png)).convert('RGB')
     return png, im, im.size[0] / 800, im.size[1] / 450
 
@@ -59,7 +69,7 @@ async def run(b, dango):
             if None in op:
                 await ctx.close(); continue
             on_png, on, sx, sy = await shot(pg)
-            await pg.evaluate('''(c)=>{for(const k of ['madokure','madoakane'])document.querySelector('.'+c+'-'+k).setAttribute('opacity',0)}''', c)
+            await pg.evaluate('''(c)=>{for(const k of ['madokure','madoakane'])document.querySelector('.'+c+'-'+k).style.display='none'}''', c)
             _, off, _, _ = await shot(pg)
             P = PTS[sc]
             d = {k: (px(on, sx, sy, p), px(off, sx, sy, p)) for k, p in P.items()}
