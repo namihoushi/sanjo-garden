@@ -596,7 +596,7 @@
     // with this same wide-sleeved arm. The hand ends where the old stage-level stroke ended (x 380 or 411, y 343 on the
     // stage), at the other's sleeve; playing, the arm (not the whole figure) gives its three little tugs.
     const tug=['sleeve','play','pass-stone'].includes(p.company)&&p.companyBy===id;
-    const reach=p.sleeveCare||p.sketchView==='show'||p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
+    const reach=p.akaBucket||p.sleeveCare||p.sketchView==='show'||p.gassho||tug||p.shootPoint||['eat','read','tea','offer','write','paint','pet','gather'].includes(p.pose);
     const both=p.sleeveCare||p.gassho||['read','write','paint'].includes(p.pose);   // the other hand holds the book or steadies the paper
     const sleeve=r.native.querySelector('[data-layer="sleeve"]');
     if(sleeve)sleeve.setAttribute('opacity',reach||p.hearthWarm?'0':'1');
@@ -628,6 +628,15 @@
     if(tug){
       const sx=p.company==='pass-stone'?370:id==='bro'?380:411,sy=343;
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
+    }
+    else if(p.akaBucket){
+      const x=near*1.65,y=p.akaBucket==='raised'?-53:-29;
+      r.added.innerHTML='<g data-aka-bucket="'+p.akaBucket+'">'+arm(x,y)+
+        '<g transform="translate('+x+' '+y+')" stroke="#66513c" stroke-width="1.4" stroke-linejoin="round">'+
+        '<path d="M-14 18Q-15 0 0 0Q15 0 14 18" fill="none"/>'+
+        '<path d="M-15 17L-11 39Q0 44 11 39L15 17Z" fill="#b39a72"/>'+
+        '<ellipse cy="17" rx="15" ry="4" fill="#d8c5a1"/><path d="M-13 26Q0 30 13 26M-12 34Q0 38 12 34M-5 21L-4 40M5 21L4 40" fill="none"/>'+
+        '</g>'+hand(x,y)+'</g>';
     }
     else if(p.hearthWarm){
       // Warm one hand above the lap; the other remains at rest.
@@ -724,7 +733,7 @@
     const id=r.actor.id;
     const mode=D.on;
     const look=mode?SanjoWardrobe.current(s.livingHistory,garden()):null;
-    const key=[p.peek,p.cloth,p.gassho,p.beads,p.bow,p.gardenNod,p.peerLook,p.pathLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide].join(':')+(p.hearthWarm?':warm':'');
+    const key=[p.peek,p.cloth,p.gassho,p.beads,p.bow,p.gardenNod,p.peerLook,p.pathLook,scene,p.visible,p.pose,p.x,p.y,p.scale,p.toward,p.token,p.company,p.companyBy,p.amused,p.catWatch,p.studyCatSide,p.shootWatch,p.shootPoint,p.sketchView,p.sketchSubject,artwork[id]?.revision,mode,look?.key,p.sleeveCare,p.studyBookShow,p.studyPaintShow,p.studyCatCurious,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.catWatchEar,p.studyWindowLook,p.catNapShape,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide,p.akaBucket].join(':')+(p.hearthWarm?':warm':'');
     r.actor.style.translate='';r.actor.style.rotate='';r.actor.style.opacity=p.visible?'1':'0';
     r.actor.style.pointerEvents=p.visible?'auto':'none';
     r.actor.removeAttribute('transform');
@@ -740,7 +749,7 @@
     r.doll.innerHTML=!mode?'':id==='cat'?D.cat(pose,p.catNapShape==='scale(.92 1)',p.catWatchEar):
       D.person(id,pose,look,p.toward,p.company,p.outdoor,p.amused,p.catWatch,p.sketchView,p.sketchSubject,p.studyCatSide,p.gardenNod,p.peerLook,p.studyBookShow,p.studyPaintShow,p.studyReadingPause,p.studyCatOffer,p.studyBrushRest,p.studyWindowLook,p.studyReadingAdjust,p.hearthLook,p.hearthCatSide,
         // 灯明の前（Claude, 2026-12-26）: a dango face gazing at the shrine lamp keeps the quiet mouth, not the everyday grin.
-        scene==='shrine'&&p.pose==='watch',p.pathLook,!!p.beads&&!!p.gassho);
+        scene==='shrine'&&p.pose==='watch',p.pathLook,!!p.beads&&!!p.gassho,p.akaBucket);
     if(p.peek&&mode)r.doll.setAttribute('transform','rotate(-14)');
     else if(p.bow&&mode)r.doll.setAttribute('transform','rotate('+(p.toward*12)+')');
     else if(p.company==='lean'&&mode)
@@ -1472,6 +1481,15 @@
         M.soloVerandaCuff(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id))){
         p.sleeveCare=true;
       }
+      // Only a settled live actor with the default rig can show the pail.
+      if(scene==='kakei'&&calm&&!daily&&!water&&!winterReading&&!voice&&!talker()&&!greeting&&!help&&
+         !isBrowsing()&&!document.hidden&&!reduced.matches&&!s.story&&!s.storyCaption&&
+         !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoMetaPlaying?.()&&
+         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
+         !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
+         rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.pose==='stand'&&
+         rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')
+        p.akaBucket=M.akaBucket(scene,story,light,simMs(),p);
       if(stoneGlance)p.pathLook=18;
       // Explicit authored smiles may accompany speech (talk); silent smiles still yield to dialogue.
       // Reuse both styles' existing smile, without moving a hand, bowl or body.
