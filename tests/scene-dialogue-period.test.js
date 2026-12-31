@@ -5,8 +5,8 @@ const src=read('scene-live.js'),w={};
 new Function('window',read('content/scene-dialogues.js'))(w);
 const daylight=w.SanjoDialogue.find(d=>d.lines[0][1]==='そろそろ戻るか。');
 const night=w.SanjoDialogue.find(d=>d.place==='veranda'&&d.periods?.includes('night'));
-function fixture(period,topics){
- const win={SanjoDialogue:topics,SanjoPresentation:{scene:()=>'veranda',browsing:()=>false}};
+function fixture(period,topics,place='veranda'){
+ const win={SanjoDialogue:topics,SanjoPresentation:{scene:()=>place,browsing:()=>false}};
  const g={period};let pending=null,box;
  const el=()=>({style:{},dataset:{},children:[],setAttribute(){},append(x){this.children.push(x)},replaceChildren(){this.children=[];this.textContent=''},insertBefore(x){return x},querySelector(){return null},removeAttribute(){}});
  const stage=el(),anchor=el(),dialog=el();dialog.after=x=>box=x;
@@ -33,4 +33,22 @@ eq(fixture('night',[untagged]).box.textContent.includes(untagged.lines[0][1]),tr
 eq(fixture('night',[daylight,night]).box.textContent.includes(night.lines[0][1]),true);
 eq(fixture('afternoon',[night,daylight]).box.textContent.includes(daylight.lines[0][1]),true);
 eq(fixture('night',[]).box.textContent,'');
+const plan=w.SanjoDialogue.find(d=>d.lines[0][1]==='今日は何をなさいますか。');
+const camp=w.SanjoDialogue.find(d=>d.lines[0][1].startsWith('昔、陣中で'));
+const dawn=w.SanjoDialogue.find(d=>d.place==='veranda'&&d.periods?.length===1&&d.periods[0]==='dawn');
+for(const [topic,allowed] of [[plan,['dawn','morning','noon']],[camp,['dawn','morning']],[dawn,['dawn']]]){
+ eq(Boolean(topic),true);
+ for(const p of ['dawn','morning','noon','afternoon','dusk','night','unknown']){
+  const y=fixture(p,[topic],topic.place);
+  if(allowed.includes(p)){
+   for(const l of topic.lines){eq(y.box.textContent,l[0]+' · '+l[1]+' / '+l[2]);y.tick()}
+   eq(y.box.textContent,'');
+  }else eq(y.box.textContent,'');
+ }
+}
+x=fixture('dawn',[dawn]);x.g.period='morning';x.tick();eq(x.box.textContent,'');
+x=fixture('dawn',[daylight,night,dawn]);eq(x.box.textContent.includes(dawn.lines[0][1]),true);
+x=fixture('night',[plan,night]);eq(x.box.textContent.includes(night.lines[0][1]),true);
+const stone=w.SanjoDialogue.find(d=>d.place==='stream'&&!d.periods);
+x=fixture('night',[camp,stone],'stream');eq(x.box.textContent.includes(stone.lines[0][1]),true);
 console.log(n+' scene dialogue assertions passed');
