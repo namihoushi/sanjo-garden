@@ -25,6 +25,20 @@ for(const id of ['bro','tada']){
  const early=slot*900000+(bro?180000:90000);
  eq(M.teaBowlLook('veranda',h,g,early,p),{pathLook:bro?-6:8});
  eq(run(early),null);eq(M.teaBowlLook('veranda',h,g,ms,p),null);
+ // A real seated brother may be present at the end of the tea break.
+ for(const activity of ['rest','tea']){
+  const hh={...h,actors:{...h.actors,[other]:{...b,id:activity,intent:'rest',scene:'veranda'}}};
+  const pp=M.layout('veranda',{livingHistory:hh}).people;
+  const drinker=pp.find(q=>q.id===id),neighbour=pp.find(q=>q.id!==id);
+  const sharedBefore=JSON.stringify({hh,pp}),want={peerLook:drinker.toward};
+  eq(run(ms,drinker,neighbour,hh),want);eq(run(ms-1,drinker,neighbour,hh),null);
+  eq(run(ms+5999,drinker,neighbour,hh),want);eq(run(ms+6000,drinker,neighbour,hh),null);
+  for(const k of ['company','amused','catWatch','peerLook','pathLook','peek','bow','gassho','gardenNod','sleeveCare','sketchView','shootWatch','outdoor'])eq(run(ms,drinker,{...neighbour,[k]:true},hh),null);
+  for(const patch of [{visible:false},{pose:'read'},{token:slot+1},{toward:0},{x:NaN},{x:drinker.x+drinker.toward*89},{x:drinker.x+drinker.toward*201},{x:drinker.x-drinker.toward*149},{y:drinker.y+31}])eq(run(ms,drinker,{...neighbour,...patch},hh),null);
+  for(const patch of [{id:'reading'},{intent:'share'},{status:'done'},{scene:'study'},{since:slot+1},{until:slot}])eq(run(ms,drinker,neighbour,{...hh,actors:{...hh.actors,[other]:{...hh.actors[other],...patch}}}),null);
+  eq(run(ms,drinker,neighbour,{...hh,invitation:{}}),null);
+  eq(JSON.stringify({hh,pp}),sharedBefore);
+ }
  eq(JSON.stringify({h,p,peer}),before);
 }
 console.log('Tea closing look: '+n+' assertions passed');
