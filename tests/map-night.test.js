@@ -700,8 +700,34 @@ console.log('小佛堂の軒の雫（懸樋近景：雪后晴天，檐雪化开�
   const xs = NOKI.map(p => p[0]), onEdge = NOKI.every(([x, y]) => Math.abs(y - (116 + x * 30 / 106)) < 1.2);
   ok(onEdge && Math.max(...xs) < 106 && NOKI.every(([, y, gy]) => gy - y > 150), '滴水点在檐的下缘（0,116 → 106,146）上，落到下面的黄土坡');
   ok(new Set(NOKI.map(p => p[3])).size === NOKI.length, '三处滴水的间隔各不相同（たえだえ，不齐）');
-  ok(/closeSun\.querySelector\('\.cs-noki-kakei'\)\.setAttribute\('opacity', ns\)/.test(src) && /\|\| tr \|\| ns \? 1 : 0/.test(src), '画面用 nokiShizuku 开关 cs-noki-kakei，也算进 closeSun 的显示');
+  ok(/closeSun\.querySelector\('\.cs-noki-kakei'\)\.setAttribute\('opacity', ns\)/.test(src) && /\|\| tr \|\| ns( \|\| \w+)* \? 1 : 0/.test(src), '画面用 nokiShizuku 开关 cs-noki-kakei，也算进 closeSun 的显示');
   ok(/prefers-reduced-motion:reduce\)\{\.cs-noki-drop,\.cs-noki-splash\{animation:none/.test(src), '减少动态时水滴不动');
+}
+
+console.log('懸樋の朝の湯気（严寒晴朝，泉水比空气暖，水鉢和落水上升起薄薄的水汽；只画，不加声音）');
+{
+  const { YUGE, yuge, koori, KAKEI } = require('../map-light.js');
+  const fs = require('node:fs'), path = require('node:path'), src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const D = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  const y5 = yuge(w(D(5), 'clear'), 'clear'), y7 = yuge(w(D(7), 'clear'), 'clear'), y8 = yuge(w(D(8), 'clear'), 'clear'), y10 = yuge(w(D(10), 'clear'), 'clear');
+  ok(y5 === 0 && y7 === 1 && y8 > 0 && y8 < y7 && y10 === 0, '大寒前后晴朝：天还黑看不见（5:00 ' + y5 + '），日出最浓（7:00 ' + y7 + '），8:00 渐散（' + y8 + '），10:00 散尽');
+  ok(yuge(w(D(7), 'clear'), 'cloudy') === .5 && yuge(w(D(7), 'cloudy'), 'clear') < .4, '阴夜之后减半，阴天再淡');
+  ok(['rain', 'snow'].every(k => yuge(w(D(7), k), 'clear') === 0 && yuge(w(D(7), 'clear'), k) === 0), '下雨、下雪，或雨后、雪后的早晨都没有');
+  ok(yuge(w(JST(2027, 5, 10, 6), 'clear'), 'clear') === 0 && yuge(w(JST(2026, 11, 5, 6, 30), 'clear'), 'clear') === 0, '初夏、十一月上旬都没有');
+  ok(yuge(w(D(16), 'clear'), 'clear') === 0 && yuge(w(D(3), 'clear'), 'clear') === 0, '午后、夜里都没有');
+  let days = 0, iceFree = 0;
+  for (let d = 0; d < 365; d++) {
+    const ms = JST(2027, 1, 1, 7) + d * 864e5, g = Env.at(ms), pv = Env._internal.weather(ms - 864e5).kind, v = yuge(g, pv);
+    assert.ok(v >= 0 && v <= 1);
+    if (v > .3) { days++; if (!koori(g, pv)) iceFree++; }
+  }
+  ok(days > 30 && days < 100, '一年里 7:00 看得清（> .3）的早晨：' + days + ' 天（其中不结冰的 ' + iceFree + ' 天）');
+  ok([...YUGE.hole, ...YUGE.basin].every(([x, y]) => x > 390 && x < 475 && Math.abs(y - KAKEI.hole[1]) < 8) && YUGE.hole.every(([x]) => Math.abs(x - KAKEI.hole[0]) < 10),
+    '水汽从水鉢水面升起，其中两处在滴水口（冰盖不住的地方）');
+  ok(/const yu = closeSun\.querySelector\('\.cs-yuge-kakei'\); yu\.setAttribute\('opacity', yg\); yu\.querySelector\('\.cs-yuge-basin'\)\.setAttribute\('opacity', \(1 - \.75 \* clamp\(ko\)\)/.test(src) && /\|\| ns \|\| yg \? 1 : 0/.test(src),
+    '画面用 yuge 开关 cs-yuge-kakei，薄氷压低水鉢那两缕，也算进 closeSun 的显示');
+  ok(/prefers-reduced-motion:reduce\)\{\.cs-yuge-wisp\{animation:none!important/.test(src), '减少动态时水汽不动');
 }
 
 console.log('月白・雪明かりは人に被らない（月白、雪光不叠在人物和前景松上）');
