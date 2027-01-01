@@ -26,7 +26,8 @@ INIT = '''(() => { let s = 4242; Math.random = () => (s = (s * 1103515245 + 1234
   window.__sh = []; const st = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...a) { if (a.length === 2) __sh.push(Date.now()); return st.apply(this, a); };
   window.__vol = []; const pd = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value');   // しずり的整体音量 0.03–0.08
-  Object.defineProperty(AudioParam.prototype, 'value', { get: pd.get, set(v) { if (v >= 0.025 && v <= 0.08) __vol.push(v); pd.set.call(this, v); } }); })()'''
+  Object.defineProperty(AudioParam.prototype, 'value', { get: pd.get, set(v) { if (v >= 0.025 && v <= 0.08 || v === 2400) __vol.push([v, Date.now()]); pd.set.call(this, v); } }); })()'''
+# 同一范围里还有别的音（笹鳴的远音 0.03、玉水の雫 等），所以也记下しずり第一段滤波的 2400 Hz，只算紧挨在它前面设下的音量
 # 和 ambient-tamamizu.py 一样，点山居图上廊下的屋顶，再点「近看」进入近景
 ENTER = '''(()=>{const r=document.querySelector('.mountain-roof[data-cover="veranda"]');if(!r)return false;
   r.dispatchEvent(new MouseEvent('click',{bubbles:true}));const b=[...document.querySelectorAll('button')].find(x=>/近看|进入/.test(x.textContent)&&x.offsetParent);
@@ -52,7 +53,10 @@ async def run(p, start, hours, on=True, room=None):
     calls = []
     for t in raw:                       # 一次しずり有三段噪声，2 秒内算一次
         if not calls or t - calls[-1] > 2000: calls.append(t)
-    info['vols'] = await pg.evaluate('__vol'); info['entered'] = entered
+    vol = await pg.evaluate('__vol')
+    # しずり() 先设整体音量，紧接着第一段 burst 设 2400 Hz：取每个 2400 前面紧挨着的那个音量（同一时刻）
+    info['vols'] = [vol[i - 1][0] for i in range(1, len(vol)) if vol[i][0] == 2400 and vol[i - 1][0] <= 0.08 and vol[i - 1][1] == vol[i][1]]
+    info['entered'] = entered
     await b.close()
     return [(t - t0) / 60e3 for t in calls], errs, info
 
@@ -70,7 +74,7 @@ async def main():
         far = info['vols']
         calls, errs, info = await run(p, '2027-02-02T08:00:00+09:00', 3, room='veranda')
         check(info['entered'] and info['room'] == 'veranda', f'进入廊下近景（{info["room"]!r}）')
-        near = [v for v in info['vols'] if v >= 0.03]
+        near = info['vols']
         print(f'  廊下近景：落雪声 {len(near)} 次，音量 ' + ', '.join(f'{v:.4f}' for v in near) + f'（全景 {max(far) if far else "-"}）')
         check(2 <= len(near) <= 20, f'廊下近景 3 小时里落雪声 {len(near)} 次（低频）')
         check(near and far and min(near) > max(far) and max(near) <= 0.07, '廊下近景的落雪声比山居图全景近一点，最大不超过 0.07')
