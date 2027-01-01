@@ -700,6 +700,9 @@
         liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (i===3 && A==='尊氏' && beat.who==='A' && beat.gesture==='show-study-paint' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-paint' && c.scene==='study' && t.when?.activities)
         liveGesture={kind:'paint',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // The painter may also explicitly accept a reader's request and show his own sheet.
+      if (i===2 && A==='直義' && beat.who==='B' && beat.gesture==='accept-and-show-study-paint' && t.beats[0]?.who==='A' && t.beats[0]?.gesture==='request-study-paint' && c.scene==='study' && t.when?.activities)
+        liveGesture={kind:'paint',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // A witnessed drawing stays in its owner's hands for the first two beats only.
       if (t.id==='live-plant-sketch' && t.sketchSubject && i<=2)
         liveGesture={kind:'life-sketch',topic:t,scene:c.scene,line:mine,started:Date.now()};
