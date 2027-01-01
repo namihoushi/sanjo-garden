@@ -182,6 +182,16 @@
           choices.includes(cat.scene) && r('cat-watch-after-visit') < .50) {
         scene = cat.scene;
       }
+      // An ended visit can turn into an ordinary floor nap in the same room.
+      // Keep only the place of an independently chosen sleep; the person may
+      // have left. Do not carry over a lap/visit anchor or prefer a wet veranda.
+      if (!catAway && !h.invitation && cat.action === 'near' &&
+          Number.isSafeInteger(cat.changed) && cat.changed >= 0 &&
+          slot - cat.changed === 2 && action === 'sleep' &&
+          (cat.scene === 'study' || (!wet && cat.scene === 'veranda')) &&
+          choices.includes(cat.scene) && r('cat-nap-after-visit') < .50) {
+        scene = cat.scene;
+      }
       // An independent stretch after play can happen without changing rooms.
       // Keep the next action and normal timing; neither person is required.
       if (!catAway && !h.invitation && cat.action === 'pounce' &&
