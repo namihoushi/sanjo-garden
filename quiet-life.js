@@ -452,8 +452,15 @@
     const ordinary=Math.floor(p.token/5)%2===1;
     const settled=p.token%50===21&&!peer.catWatch&&!peer.peerLook&&!peer.studyPaintShow&&
       !peer.sketchView&&!peer.sleeveCare&&!peer.studyWindowLook;
+    // In a few even reading sessions, a real, visible brush rest can catch
+    // his attention before he adjusts the book. The open-window look still
+    // takes precedence in presentation; no response or shared event is implied.
+    const brushPause=p.token%50===1&&phase>=85&&phase<87&&
+      peer.studyBrushRest===true&&!peer.studyWindowLook&&!peer.peerLook&&
+      !peer.studyPaintShow&&!peer.studyBookShow&&!peer.sketchView&&!peer.sleeveCare&&
+      studyBrushRest(h,peer,second);
     return (ordinary&&phase>=88&&phase<90)||
-      (settled&&phase>=90&&phase<92)?1:0;
+      (settled&&phase>=90&&phase<92)||brushPause?1:0;
   }
 
   // A reader may lower the open book for a quiet look at a real cat companion.
