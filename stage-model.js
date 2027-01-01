@@ -420,20 +420,30 @@
     if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
        !['morning','noon','afternoon'].includes(g?.period)||
        !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro')||
-       peer.visible!==false)return null;
+       typeof peer.visible!=='boolean')return null;
     const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
     const start=bro?876000:884000;
     if(h?.cursor!==slot||h.invitation||age<start||age>=start+6000)return null;
     const a=h.actors?.[bro?'尊氏':'直义'],b=h.actors?.[bro?'直义':'尊氏'];
     if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
        a.since!==slot||a.until!==slot+1||
-       b?.status!=='active'||!spaces[b.scene]||b.scene===scene||
+       b?.status!=='active'||!spaces[b.scene]||
        !Number.isSafeInteger(b.since)||b.since>slot||!Number.isSafeInteger(b.until)||b.until<=slot||
        !p.visible||p.outdoor||p.pose!=='tea'||p.token!==slot||p.toward!==(bro?-1:1)||
        ![p.x,p.y].every(Number.isFinite)||
        [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
         p.gardenNod,p.sleeveCare,p.sketchView,p.shootWatch].some(Boolean))return null;
-    return {pathLook:bro?-9:-6};
+    if(!peer.visible)return b.scene!==scene?{pathLook:bro?-9:-6}:null;
+    // A tea break may end with a glance toward a real, independently seated brother.
+    // No invitation, cup transfer, reciprocal response or next activity is implied.
+    if(b.scene!==scene||b.intent!=='rest'||!['rest','tea'].includes(b.id)||
+       peer.pose!==activities[b.id]||peer.outdoor||peer.token!==b.since||
+       peer.toward!==(bro?1:-1)||![peer.x,peer.y].every(Number.isFinite)||
+       [peer.company,peer.amused,peer.catWatch,peer.peerLook,peer.pathLook,peer.peek,
+        peer.bow,peer.gassho,peer.gardenNod,peer.sleeveCare,peer.sketchView,peer.shootWatch].some(Boolean)||
+       (peer.x-p.x)*p.toward<90||(peer.x-p.x)*p.toward>200||
+       Math.abs(peer.y-p.y)>30)return null;
+    return {peerLook:p.toward};
   }
 
   // A seated person can straighten his own cuff even when nobody is watching.
