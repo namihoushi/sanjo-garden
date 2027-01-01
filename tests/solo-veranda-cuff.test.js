@@ -25,4 +25,29 @@ for(const id of ['bro','tada']){
   eq(run(h,{period:'night'}),false);eq(run(h,g,ms,p,peer,'study'),false);
   eq(run(h,g,NaN),false);eq(run(null),false);eq(JSON.stringify({h,p,peer}),before);
 }
+
+ // Independently resting in the same room is not a joint interaction.
+for(const id of ['bro','tada']){
+  const bro=id==='bro',slot=bro?300:301;
+  const actor={id:'rest',intent:'rest',status:'active',scene:'veranda',since:slot-1,until:slot+1};
+  const h={cursor:slot,actors:{'尊氏':{...actor},'直义':{...actor}}};
+  const p=M.layout('veranda',{livingHistory:h}).people.find(q=>q.id===id);
+  const peer=M.layout('veranda',{livingHistory:h}).people.find(q=>q.id!==id);
+  const start=bro?450000:540000,ms=slot*SLOT+start,g={period:'afternoon'};
+  const run=(t=ms,pp=p,q=peer,hh=h,gg=g)=>M.soloVerandaCuff('veranda',hh,gg,t,pp,q);
+  const before=JSON.stringify({h,p,peer});
+  eq(run(),true);eq(run(ms-1),false);eq(run(ms+7999),true);eq(run(ms+8000),false);
+  eq(run(ms,peer,p),false);eq(run(ms,p,{...peer,visible:false}),false);
+  for(const field of ['company','amused','catWatch','peerLook','sleeveCare','peek','bow','gassho','pathLook','gardenNod','sketchView','shootWatch','outdoor']){
+    eq(run(ms,{...p,[field]:true}),false);eq(run(ms,p,{...peer,[field]:true}),false);
+  }
+  for(const who of ['尊氏','直义'])for(const patch of [{id:'tea'},{intent:'join'},{status:'done'},{scene:'study'},{since:slot+1},{until:slot}]){
+    eq(run(ms,p,peer,{...h,actors:{...h.actors,[who]:{...actor,...patch}}}),false);
+  }
+  eq(run(ms,p,{...peer,x:p.x+30}),false);eq(run(ms,p,{...peer,y:p.y+31}),false);
+  eq(run(ms,p,peer,{...h,invitation:{}}),false);eq(run(ms,p,peer,{...h,cursor:slot-1}),false);
+  eq(run(ms,p,peer,h,{period:'night'}),false);
+  eq(JSON.stringify({h,p,peer}),before);
+}
+
 console.log('solo veranda cuff: '+checks+' assertions');
