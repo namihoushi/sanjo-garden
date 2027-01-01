@@ -299,6 +299,31 @@
     return {peerLook:Math.sign(peer.x-p.x)};
   }
 
+  // Two independently chosen rests can briefly intersect, without an invitation
+  // or a new memory. A glance is not evidence that the other person noticed.
+  function independentStreamGlance(scene,h,g,ms,p,peer){
+    if(scene!=='stream'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['clear','cloudy'].includes(g?.weather?.kind)||
+       !['bro','tada'].includes(p?.id)||peer?.id!==(p.id==='bro'?'tada':'bro'))return null;
+    const slot=Math.floor(ms/900000),age=ms-slot*900000;
+    // Alternate who looks first between slots; neither actor is obliged to respond.
+    const first=slot%2===0?'tada':'bro',start=p.id===first?540000:550000;
+    if(h?.cursor!==slot||h.invitation||age<start||age>=start+6000)return null;
+    if(!['尊氏','直义'].every(who=>{
+      const a=h.actors?.[who];
+      return a?.id==='listen'&&a.scene===scene&&a.status==='active'&&
+        a.intent==='rest'&&a.since===slot&&a.until===slot+1&&a.stoneVisit!==slot;
+    }))return null;
+    if(![p,peer].every(q=>q.visible&&q.outdoor&&q.pose==='watch'&&q.token===slot&&
+       q.toward===(q.id==='bro'?-1:1)&&[q.x,q.y].every(Number.isFinite)&&
+       ![q.company,q.amused,q.catWatch,q.peerLook,q.pathLook,q.peek,q.bow,q.gassho,
+        q.gardenNod,q.sleeveCare,q.sketchView,q.shootWatch].some(Boolean)))return null;
+    const b=p.id==='bro'?p:peer,t=p.id==='tada'?p:peer;
+    if(b.x-t.x<90||b.x-t.x>200||Math.abs(b.y-t.y)>30)return null;
+    return {peerLook:Math.sign(peer.x-p.x)};
+  }
+
   // Two-height pail gesture during an actual water outing. No inventory or ritual state.
   function akaBucket(scene,h,g,ms,p){
     if(scene!=='kakei'||!Number.isSafeInteger(ms)||ms<0||
@@ -623,7 +648,7 @@
   // hand: Jizo's left hand, palm up and fingers lightly curled, holding the 宝珠 (wish-granting jewel).
   const studySheets={hand:'M1 -13Q6 -8 6 -4Q6 1 1 1Q-4 1 -4 -4Q-4 -8 1 -13ZM-1 -7q2 -2 3 1M-9 -2Q-12 -5 -8 -7M-9 -2Q-6 2 1 2Q8 2 12 -2M12 -2Q15 -5 12 -7M12 1Q16 -1 15 -4M11 4Q15 3 15 0M-9 -2Q-10 4 -4 7Q4 9 11 4M-3 7L-5 15M7 6L9 15M-12 16Q2 12 15 16'};
   root.SanjoStudySheets=studySheets;
-  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,akaBucket,akaWaterLook,teaCatGlance,teaBowlLook,teaClosingLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,independentStreamGlance,akaBucket,akaWaterLook,teaCatGlance,teaBowlLook,teaClosingLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
