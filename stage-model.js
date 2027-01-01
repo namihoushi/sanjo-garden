@@ -444,21 +444,22 @@
        !['bro','tada'].includes(p?.id)||!peer||peer.id!==(p.id==='bro'?'tada':'bro')||
        typeof peer.visible!=='boolean')return false;
     const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
-    // Two independently resting people need not sit motionless in company.
-    // The existing self-cuff gesture is still self-directed, not touching the peer.
+    // Two people independently at rest need not sit motionless in company.
+    // A neighbour may be drinking tea; only the seated non-drinker adjusts his own cuff.
     if(peer.visible){
       const start=bro?450000:540000;
       if(h?.cursor!==slot||h.invitation||slot%3!==(bro?0:1)||age<start||age>=start+8000)return false;
-      const valid=q=>{
+      const valid=(q,neighbour=false)=>{
         const a=h.actors?.[q.id==='bro'?'尊氏':'直义'];
-        return a?.id==='rest'&&a.intent==='rest'&&a.status==='active'&&a.scene===scene&&
+        const activity=a?.id;
+        return (activity==='rest'||neighbour&&activity==='tea')&&a.intent==='rest'&&a.status==='active'&&a.scene===scene&&
           Number.isSafeInteger(a.since)&&a.since<=slot&&Number.isSafeInteger(a.until)&&a.until>slot&&
-          q.visible&&!q.outdoor&&q.pose==='sit'&&q.token===a.since&&q.toward===(q.id==='bro'?-1:1)&&
+          q.visible&&!q.outdoor&&q.pose===activities[activity]&&q.token===a.since&&q.toward===(q.id==='bro'?-1:1)&&
           [q.x,q.y].every(Number.isFinite)&&
           ![q.company,q.amused,q.catWatch,q.peerLook,q.sleeveCare,q.peek,q.bow,q.gassho,
             q.pathLook,q.gardenNod,q.sketchView,q.shootWatch].some(Boolean);
       };
-      return valid(p)&&valid(peer)&&Math.abs(p.x-peer.x)>=90&&Math.abs(p.y-peer.y)<=30;
+      return valid(p)&&valid(peer,true)&&Math.abs(p.x-peer.x)>=90&&Math.abs(p.y-peer.y)<=30;
     }
     const start=bro?420000:510000;
     if(h?.cursor!==slot||h.invitation||slot%3!==(bro?0:1)||age<start||age>=start+8000)return false;
