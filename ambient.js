@@ -338,19 +338,21 @@
     return { gain: g };
   }
   // 蝉時雨: band-limited noise around 4–5 kHz with two slow swells out of step, so the chorus rises and ebbs like
-  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it, offset in
-  // time) rather than drawing another 4 s of Math.random, so the seeded far-voice tests hear the same nights as before.
+  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it; the two are
+  // never heard together, there are no cicadas in rain) rather than drawing another 4 s of Math.random, so the seeded
+  // far-voice tests hear the same nights as before. Started with start() and no offset, and no 0.025–0.08 AudioParam
+  // value, so ambient-shizuri.py does not mistake it for a しずり (it listens for start(t, offset) and those volumes).
   function semiLayer(buffer) {
     const src = ctx.createBufferSource(); src.buffer = buffer || noiseBuffer(); src.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4600; f.Q.value = 3;
     const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.Q.value = 6; f2.gain.value = 6;
     const swell = ctx.createGain(); swell.gain.value = 0.7;
-    for (const [hz, depth] of [[0.07, 0.2], [0.19, 0.1]]) {
+    for (const [hz, depth] of [[0.09, 0.2], [0.19, 0.1]]) {
       const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = hz; lg.gain.value = depth;
       l.connect(lg).connect(swell.gain); l.start();
     }
     const g = ctx.createGain(); g.gain.value = 0;
-    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start(0, 1.7);
+    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start();
     return { gain: g };
   }
   // ひぐらし: カナカナカナ… — a run of short bright pulses, quick at first and slowing and fading, from here or there
