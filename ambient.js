@@ -49,6 +49,10 @@
     }
     const muffle = indoor ? 0.4 : 1;
     if (indoor) water *= 0.5;
+    // 蝉 (Claude, 2027-01-01): the hills are wooded all round, so the cicadas are heard everywhere, a little thicker the
+    // nearer you stand to the trees (懸樋 and 松径 are in them). mix() only knows the month; target() passes o.date.
+    const trees = o.room ? (o.room === 'kakei' || o.room === 'pines' ? 1 : SEMI_OPEN) : o.view ? SEMI_MAP : SEMI_OPEN;
+    const semiSky = w === 'clear' ? 1 : w === 'cloudy' ? SEMI_CLOUDY : 0;
     // 雨後の増水 (Claude, 2026-12-29): in rain, and the day after it, the stream runs high and cloudy (the 濁り川 the
     // close-up shows, map-light.js amaato().nigori) and is heard so: up to ZOUSUI louder wherever the stream is heard at
     // all, fading on the picture's clock. The 河鹿 still calls from the rocks at its own level.
@@ -72,8 +76,28 @@
       kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, kajikaWater * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
       // 炉端 (Claude): the pot over a tended fire simmers — a low, steady hiss the 宋 tea poets called 松風
       kama: o.room === 'robata' && o.fire ? KAMA_VOL : 0,
+      semi: +(SEMI_VOL * semiSeason(o.date, m) * (SEMI_DAY[period] || 0) * semiSky * trees * muffle).toFixed(5),
+      higurashi: +(HIGURASHI_VOL * higurashiSeason(o.date, m) * (period === 'dawn' || period === 'dusk' ? 1 : 0) *
+        (w === 'rain' || w === 'snow' ? 0 : 1) * trees * muffle).toFixed(5),
     };
   }
+  // 蝉時雨 (Claude, 2027-01-01): high summer in the daytime, the trees on the hills ring with cicadas — a thick, swelling
+  // buzz (アブラゼミ, ミンミンゼミ). In Kyoto the first are heard about mid-July; they fill late July and August and thin out
+  // through early September. Strongest at noon, silent at night and from dusk to dawn, silent in rain, half under cloud.
+  // ひぐらし: at dawn and dusk from early July to mid-September, the evening cicada's カナカナカナ, a few voices at a time.
+  //   ひぐらしの鳴きつるなへに日は暮れぬと思ふは山の陰にぞありける （古今集 秋上・よみ人しらず）
+  // A layer like the wind and the water, nothing recorded, nothing unlocked. Dates without a year: MMDD.
+  const SEMI_VOL = 0.03, SEMI_CLOUDY = 0.5, SEMI_OPEN = 0.8, SEMI_MAP = 0.6, HIGURASHI_VOL = 0.04;
+  const SEMI_DAY = { morning: 0.8, noon: 1, afternoon: 0.9 };
+  const mdOf = (date, month) => typeof date === 'string' && /^\d{4}-\d\d-\d\d/.test(date) ? +date.slice(5, 7) * 100 + +date.slice(8, 10) : month * 100 + 15;
+  const dayOfYear = md => { const m = Math.floor(md / 100); return [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m - 1] + md % 100; };
+  // 0 before a, rising to 1 at b, 1 until c, falling to 0 at d (all MMDD)
+  function ramp(md, a, b, c, d) {
+    const x = dayOfYear(md), A = dayOfYear(a), B = dayOfYear(b), C = dayOfYear(c), D = dayOfYear(d);
+    return x <= A || x >= D ? 0 : x < B ? (x - A) / (B - A) : x <= C ? 1 : (D - x) / (D - C);
+  }
+  const semiSeason = (date, month) => ramp(mdOf(date, month), 708, 725, 820, 915);
+  const higurashiSeason = (date, month) => ramp(mdOf(date, month), 625, 710, 825, 920);
   // 炭のはぜる音: in the 炉端 close-up, while someone tends the fire (map-light.js rohi().fire), a stick or a piece of
   // charcoal now and then gives a small pop — single, sometimes two close together, never a crackling bonfire.
   // Banked fire (埋み火), out of season, on the map or any other room: silent. Not in the first 20 s after the tap.
@@ -189,7 +213,7 @@
       out.push({ at: +at.toFixed(3), f: Math.round(560 + 220 * rnd()), vol: +(KAKEHI_VOL * (0.75 + 0.25 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { kakehiPlan, KAKEHI_VOL, KAKEHI_WAIT, KAKEHI_GAP, mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { semiSeason, higurashiSeason, SEMI_VOL, SEMI_CLOUDY, SEMI_OPEN, SEMI_MAP, SEMI_DAY, HIGURASHI_VOL, kakehiPlan, KAKEHI_VOL, KAKEHI_WAIT, KAKEHI_GAP, mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -210,7 +234,7 @@
     const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = ctx.createGain(); g.gain.value = 0;
     src.connect(f).connect(g).connect(master); src.start();
-    return { gain: g, filter: f };
+    return { gain: g, filter: f, buffer: src.buffer };
   }
   // 虫の音: short pulsed tones (鈴虫-like), scheduled while audible
   function insectLayer() {
@@ -241,6 +265,43 @@
         o.connect(e).connect(g); o.start(s); o.stop(s + 0.12);
       }
       setTimeout(call, 3000 + Math.random() * 6000);
+    }
+    call();
+    return { gain: g };
+  }
+  // 蝉時雨: band-limited noise around 4–5 kHz with two slow swells out of step, so the chorus rises and ebbs like
+  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it, offset in
+  // time) rather than drawing another 4 s of Math.random, so the seeded far-voice tests hear the same nights as before.
+  function semiLayer(buffer) {
+    const src = ctx.createBufferSource(); src.buffer = buffer || noiseBuffer(); src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4600; f.Q.value = 3;
+    const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.Q.value = 6; f2.gain.value = 6;
+    const swell = ctx.createGain(); swell.gain.value = 0.7;
+    for (const [hz, depth] of [[0.07, 0.2], [0.19, 0.1]]) {
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = hz; lg.gain.value = depth;
+      l.connect(lg).connect(swell.gain); l.start();
+    }
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start(0, 1.7);
+    return { gain: g };
+  }
+  // ひぐらし: カナカナカナ… — a run of short bright pulses, quick at first and slowing and fading, from here or there
+  function higurashiLayer() {
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    function call() {
+      if (!ctx || g.gain.value < 0.001) { setTimeout(call, 3000); return; }
+      const t = ctx.currentTime + 0.05, n = 10 + Math.floor(Math.random() * 12), base = 4300 + Math.random() * 500;
+      const out = ctx.createGain(); out.gain.value = 0.4 + 0.6 * Math.random(); out.connect(g);
+      let s = t;
+      for (let k = 0; k < n; k++) {
+        const o = ctx.createOscillator(), e = ctx.createGain(), fade = 1 - k / (n + 4), f0 = base * (1 - 0.004 * k);
+        o.frequency.setValueAtTime(f0 * 1.06, s); o.frequency.exponentialRampToValueAtTime(f0, s + 0.05);
+        e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(0.3 * fade, s + 0.012); e.gain.exponentialRampToValueAtTime(0.001, s + 0.09);
+        o.connect(e).connect(out); o.start(s); o.stop(s + 0.1);
+        s += 0.11 + 0.006 * k;
+      }
+      setTimeout(() => out.disconnect(), (s - t) * 1000 + 500);
+      setTimeout(call, 4000 + Math.random() * 7000);
     }
     call();
     return { gain: g };
@@ -283,7 +344,7 @@
     const st = document.querySelector('main > svg'), mv = document.getElementById('mountainView');
     const vb = mv && !mv.closest('[hidden]') && (mv.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
     return mix({
-      period: g.period, month: +g.date.slice(5, 7), weather: g.weather.kind,
+      period: g.period, month: +g.date.slice(5, 7), date: g.date, weather: g.weather.kind,
       room: window.SanjoMountain ? window.SanjoMountain.indoor() : null,
       view: vb && vb.length === 4 && vb.every(Number.isFinite) ? vb : null,
       legacyScene: (st && st.dataset.scene) || 'veranda',
@@ -459,6 +520,8 @@
         kajika: kajikaLayer(),
         kama: noiseLayer('bandpass', 620, 1.6),
       };
+      layers.semi = semiLayer(layers.rain.buffer);
+      layers.higurashi = higurashiLayer();
       lastFar = lastShizuri = started = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
