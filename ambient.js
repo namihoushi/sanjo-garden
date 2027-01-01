@@ -64,6 +64,7 @@
     // own shape: still in the frost of the morning (霜の朝凪 — frost forms only on a calm, clear night; o.frost is the
     // white the picture shows, map-light.js frost()), and a little stronger in the afternoon (木枯らし, the dry north
     // wind of early winter). Cloudy and snowy days, and the other seasons, are as before.
+    const mushiNight = night && w !== 'rain' && !o.snow ? muffle : 0;
     const winter = m >= 11 || m <= 2;
     const kaze = winter && w === 'clear' ? (1 - NAGI * clamp(o.frost || 0)) * (period === 'afternoon' ? KOGARASHI : 1) : 1;
     return {
@@ -71,7 +72,11 @@
       rain: w === 'rain' ? 0.18 * muffle : 0,
       wind: (w === 'snow' ? 0.03 : winter ? 0.05 : 0.025) * kaze * muffle * (1 + 0.8 * pine) * hush,
       water: water * hush,
-      insects: night && m >= 8 && m <= 10 && w !== 'rain' && !o.snow ? 0.06 * muffle : 0,
+      // 秋の虫 (Claude, 2027-01-01): three voices by the calendar instead of one all autumn (see MUSHI below).
+      // insects is still the 鈴虫 layer, at its old level in its season.
+      insects: +(mushiNight * MUSHI.suzu.vol * mushiSeason('suzu', o.date, m)).toFixed(5),
+      matsumushi: +(mushiNight * MUSHI.matsu.vol * mushiSeason('matsu', o.date, m)).toFixed(5),
+      korogi: +(mushiNight * MUSHI.koro.vol * mushiSeason('koro', o.date, m)).toFixed(5),
       // 河鹿: the stream frog of 万葉 poems, calling from the rocks in early summer
       kajika: m >= 5 && m <= 7 && w !== 'snow' ? Math.min(0.05, kajikaWater * 0.45) * (night ? 0.7 : 1) * (indoor ? 0.5 : 1) : 0,
       // 炉端 (Claude): the pot over a tended fire simmers — a low, steady hiss the 宋 tea poets called 松風
@@ -97,6 +102,25 @@
     return x <= A || x >= D ? 0 : x < B ? (x - A) / (B - A) : x <= C ? 1 : (D - x) / (D - C);
   }
   const semiSeason = (date, month) => ramp(mdOf(date, month), 708, 725, 820, 915);
+  // 秋の虫 (Claude, 2027-01-01): the autumn night was one 鈴虫-like voice from August to October. Now the three that
+  // are heard in turn round a mountain hut near Kyoto, each in its own weeks, so early autumn and late autumn sound
+  // different, the way the picture's colours do:
+  //   鈴虫   リーン — from mid-August, fullest late August to late September, gone by mid-October
+  //   松虫   チン・チロリン — from late August, fullest in September, gone by late October
+  //   蟋蟀   リッ リッ リッ (ツヅレサセコオロギ) — from late August, fullest October, the last voice into late November,
+  //          and slower as the nights get cold (a cricket's chirp rate follows the temperature)
+  // In 古今集 and 源氏 the two names are thought to be the other way round (their 松虫 is our 鈴虫), and the
+  // きりぎりす of the old poems is our 蟋蟀:
+  //   きりぎりす鳴くや霜夜のさむしろに衣かたしきひとりかも寝む （新古今集 秋下・後京極摂政前太政大臣）
+  // Only at dusk and night, not in rain or over lying snow, through the walls indoors. Nothing recorded or unlocked.
+  const MUSHI = {
+    suzu: { ramp: [810, 825, 925, 1015], vol: 0.06 },
+    matsu: { ramp: [825, 905, 930, 1025], vol: 0.045 },
+    koro: { ramp: [825, 920, 1031, 1125], vol: 0.04 },
+  };
+  const mushiSeason = (k, date, month) => ramp(mdOf(date, month), ...MUSHI[k].ramp);
+  // 0 while the nights are warm (to the end of September), 1 by late November: the 蟋蟀's pulses space out
+  const korogiCold = date => { const x = dayOfYear(mdOf(date, 9)); return Math.min(1, Math.max(0, (x - dayOfYear(930)) / (dayOfYear(1120) - dayOfYear(930)))); };
   const higurashiSeason = (date, month) => ramp(mdOf(date, month), 625, 710, 825, 920);
   // 炭のはぜる音: in the 炉端 close-up, while someone tends the fire (map-light.js rohi().fire), a stick or a piece of
   // charcoal now and then gives a small pop — single, sometimes two close together, never a crackling bonfire.
@@ -213,7 +237,7 @@
       out.push({ at: +at.toFixed(3), f: Math.round(560 + 220 * rnd()), vol: +(KAKEHI_VOL * (0.75 + 0.25 * rnd())).toFixed(4) });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { semiSeason, higurashiSeason, SEMI_VOL, SEMI_CLOUDY, SEMI_OPEN, SEMI_MAP, SEMI_DAY, HIGURASHI_VOL, kakehiPlan, KAKEHI_VOL, KAKEHI_WAIT, KAKEHI_GAP, mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { MUSHI, mushiSeason, korogiCold, semiSeason, higurashiSeason, SEMI_VOL, SEMI_CLOUDY, SEMI_OPEN, SEMI_MAP, SEMI_DAY, HIGURASHI_VOL, kakehiPlan, KAKEHI_VOL, KAKEHI_WAIT, KAKEHI_GAP, mix, ZOUSUI, NAGI, KOGARASHI, zousuiOf, streamDist, OPEN_AIR, underEave, dawnBellDue, farVoices, farVoiceDue, VOICES, FAR_GAP, shizuriRate, shizuriDue, SHIZURI_GAP, SHIZURI_VOL, SHIZURI_ENGAWA, shizukuRate, shizukuPlan, SHIZUKU_VOL, SHIZUKU_WAIT, hazePlan, HAZE_VOL, HAZE_WAIT, HAZE_RATE, KAMA_VOL, amadarePlan, AMADARE_VOL, AMADARE_WAIT, AMADARE_RATE }; return; }
   if (typeof document === 'undefined') return;
 
   const KEY = 'sanjo-ambient';
@@ -236,7 +260,7 @@
     src.connect(f).connect(g).connect(master); src.start();
     return { gain: g, filter: f, buffer: src.buffer };
   }
-  // 虫の音: short pulsed tones (鈴虫-like), scheduled while audible
+  // 鈴虫: リーン — short pulsed tones, scheduled while audible (the 秋の虫 insects layer)
   function insectLayer() {
     const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
     let next = 0;
@@ -250,6 +274,50 @@
       next = setTimeout(chirp, 700 + Math.random() * 1600);
     }
     chirp();
+    return { gain: g };
+  }
+  // The autumn insects keep their own random stream, so adding them never shifts the seeded far-voice tests.
+  let mushiSeed = (Date.now() % 2147483647) || 1;
+  const mushiRnd = () => (mushiSeed = (mushiSeed * 48271) % 2147483647) / 2147483647;
+  let mushiCold = 0;   // korogiCold(today), set by update()
+  // 松虫: チン・チロリン — one clear note, a breath, then two quick ones, a voice now near, now far
+  function matsumushiLayer() {
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    function call() {
+      if (!ctx || g.gain.value < 0.001) { setTimeout(call, 2000); return; }
+      const t = ctx.currentTime + 0.05, f = 4700 + mushiRnd() * 400, out = ctx.createGain();
+      out.gain.value = 0.35 + 0.65 * mushiRnd(); out.connect(g);
+      const reps = 1 + Math.floor(mushiRnd() * 3);
+      for (let r = 0; r < reps; r++) for (const [dt, len, a] of [[0, 0.06, 0.28], [0.2, 0.035, 0.22], [0.26, 0.05, 0.25]]) {
+        const s = t + r * 0.55 + dt, o = ctx.createOscillator(), e = ctx.createGain();
+        o.frequency.value = f * (dt ? 1.02 : 1);
+        e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(a, s + 0.008); e.gain.exponentialRampToValueAtTime(0.001, s + len);
+        o.connect(e).connect(out); o.start(s); o.stop(s + len + 0.02);
+      }
+      setTimeout(() => out.disconnect(), reps * 550 + 600);
+      setTimeout(call, 1800 + mushiRnd() * 4200);
+    }
+    call();
+    return { gain: g };
+  }
+  // 蟋蟀: リッ リッ リッ — a run of soft short chirps, lower than the 鈴虫, spaced wider as the nights get cold
+  function korogiLayer() {
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    function call() {
+      if (!ctx || g.gain.value < 0.001) { setTimeout(call, 2000); return; }
+      const t = ctx.currentTime + 0.05, f = 3500 + mushiRnd() * 400, gap = 0.16 + 0.22 * mushiCold;
+      const n = 5 + Math.floor(mushiRnd() * 8), out = ctx.createGain(); out.gain.value = 0.4 + 0.6 * mushiRnd(); out.connect(g);
+      for (let k = 0; k < n; k++) {
+        const s = t + k * gap, o = ctx.createOscillator(), e = ctx.createGain();
+        o.frequency.value = f;
+        e.gain.setValueAtTime(0, s);
+        for (let q = 0; q < 3; q++) { e.gain.linearRampToValueAtTime(0.22, s + q * 0.018 + 0.006); e.gain.linearRampToValueAtTime(0, s + q * 0.018 + 0.015); }
+        o.connect(e).connect(out); o.start(s); o.stop(s + 0.07);
+      }
+      setTimeout(() => out.disconnect(), n * gap * 1000 + 500);
+      setTimeout(call, n * gap * 1000 + 1200 + mushiRnd() * 3000);
+    }
+    call();
     return { gain: g };
   }
   // 河鹿の声: a clear rising trill (フィフィフィ…), a few pulses, from the stream
@@ -270,19 +338,21 @@
     return { gain: g };
   }
   // 蝉時雨: band-limited noise around 4–5 kHz with two slow swells out of step, so the chorus rises and ebbs like
-  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it, offset in
-  // time) rather than drawing another 4 s of Math.random, so the seeded far-voice tests hear the same nights as before.
+  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it; the two are
+  // never heard together, there are no cicadas in rain) rather than drawing another 4 s of Math.random, so the seeded
+  // far-voice tests hear the same nights as before. Started with start() and no offset, and no 0.025–0.08 AudioParam
+  // value, so ambient-shizuri.py does not mistake it for a しずり (it listens for start(t, offset) and those volumes).
   function semiLayer(buffer) {
     const src = ctx.createBufferSource(); src.buffer = buffer || noiseBuffer(); src.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4600; f.Q.value = 3;
     const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.Q.value = 6; f2.gain.value = 6;
     const swell = ctx.createGain(); swell.gain.value = 0.7;
-    for (const [hz, depth] of [[0.07, 0.2], [0.19, 0.1]]) {
+    for (const [hz, depth] of [[0.09, 0.2], [0.19, 0.1]]) {
       const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = hz; lg.gain.value = depth;
       l.connect(lg).connect(swell.gain); l.start();
     }
     const g = ctx.createGain(); g.gain.value = 0;
-    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start(0, 1.7);
+    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start();
     return { gain: g };
   }
   // ひぐらし: カナカナカナ… — a run of short bright pulses, quick at first and slowing and fading, from here or there
@@ -341,6 +411,7 @@
   function target() {
     const g = typeof garden === 'function' ? garden() : null;
     if (!g) return {};
+    mushiCold = korogiCold(g.date);
     const st = document.querySelector('main > svg'), mv = document.getElementById('mountainView');
     const vb = mv && !mv.closest('[hidden]') && (mv.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
     return mix({
@@ -522,6 +593,8 @@
       };
       layers.semi = semiLayer(layers.rain.buffer);
       layers.higurashi = higurashiLayer();
+      layers.matsumushi = matsumushiLayer();
+      layers.korogi = korogiLayer();
       lastFar = lastShizuri = started = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
