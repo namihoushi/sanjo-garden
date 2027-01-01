@@ -679,6 +679,31 @@ console.log('小佛堂の軒の雪（懸樋近景：地面雪层够不到的屋�
   ok(/yn\.setAttribute\('opacity', yane\(g, prev\)\)/.test(src), '檐雪用山居图屋顶同一个 yane()');
 }
 
+console.log('小佛堂の軒の雫（懸樋近景：雪后晴天，檐雪化开从檐下缘滴水；时段和廊下的雪の玉水同一个条件）');
+{
+  const { NOKI, nokiShizuku } = require('../map-light.js'), A = require('../ambient.js');
+  const fs = require('node:fs'), path = require('node:path'), src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  const w = (ms, kind) => { const g = Env.at(ms); return { ...g, weather: { ...g.weather, kind } }; };
+  const D = (h, mi = 0) => JST(2027, 1, 20, h, mi);
+  const n7 = nokiShizuku(w(D(7, 30), 'clear'), 'snow'), n8 = nokiShizuku(w(D(8), 'clear'), 'snow'), n11 = nokiShizuku(w(D(11), 'clear'), 'snow');
+  ok(n7 === 0 && n8 > 0 && n8 < n11 && n11 === 1, '雪后晴天：日出不久太阳还低不滴（7:30 ' + n7 + '），8:00 稀疏（' + n8 + '），近午最密（11:00 ' + n11 + '）');
+  ok(nokiShizuku(w(D(12), 'snow'), 'snow') === 0 && nokiShizuku(w(D(12), 'cloudy'), 'snow') === 0 && nokiShizuku(w(D(12), 'clear'), 'clear') === 0 && nokiShizuku(w(D(22), 'clear'), 'snow') === 0,
+    '下雪时、阴天、没有雪、夜里都不滴');
+  let same = 0, n = 0;
+  for (let d = 0; d < 90; d++) for (const h of [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) for (const [k, pv] of [['clear', 'snow'], ['cloudy', 'snow'], ['snow', 'snow'], ['clear', 'clear']]) {
+    const g = w(JST(2026, 12, 1, h) + d * 864e5, k), v = nokiShizuku(g, pv);
+    const r = A.shizukuRate({ room: 'veranda', yane: yane(g, pv), sunny: g.weather.kind === 'clear' && g.sun.alt > 2, sunAlt: g.sun.alt });
+    n++; if ((v > 0) === (r > 0)) same++;
+    assert.ok(v >= 0 && v <= 1 && (v === 0 || yane(g, pv) > 0));
+  }
+  ok(same === n, '冬天 90 天 × 11 个时刻 × 天气：看得见的軒の雫和廊下听得见的雪の玉水同时有、同时无（' + same + '/' + n + '）');
+  const xs = NOKI.map(p => p[0]), onEdge = NOKI.every(([x, y]) => Math.abs(y - (116 + x * 30 / 106)) < 1.2);
+  ok(onEdge && Math.max(...xs) < 106 && NOKI.every(([, y, gy]) => gy - y > 150), '滴水点在檐的下缘（0,116 → 106,146）上，落到下面的黄土坡');
+  ok(new Set(NOKI.map(p => p[3])).size === NOKI.length, '三处滴水的间隔各不相同（たえだえ，不齐）');
+  ok(/closeSun\.querySelector\('\.cs-noki-kakei'\)\.setAttribute\('opacity', ns\)/.test(src) && /\|\| tr \|\| ns \? 1 : 0/.test(src), '画面用 nokiShizuku 开关 cs-noki-kakei，也算进 closeSun 的显示');
+  ok(/prefers-reduced-motion:reduce\)\{\.cs-noki-drop,\.cs-noki-splash\{animation:none/.test(src), '减少动态时水滴不动');
+}
+
 console.log('月白・雪明かりは人に被らない（月白、雪光不叠在人物和前景松上）');
 {
   const fs = require('node:fs'), path = require('node:path');
