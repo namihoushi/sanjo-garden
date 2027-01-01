@@ -698,6 +698,9 @@
         liveGesture={kind:'sleeve',helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (i===3 && A==='直義' && beat.who==='A' && beat.gesture==='show-study-book' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-reading' && c.scene==='study' && t.when?.activities)
         liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // A reader may explicitly accept the painter's request to see the open book.
+      if (i===2 && A==='尊氏' && beat.who==='B' && beat.gesture==='accept-and-show-study-book' && t.beats[0]?.who==='A' && t.beats[0]?.gesture==='request-study-book' && c.scene==='study' && t.when?.activities)
+        liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (i===3 && A==='尊氏' && beat.who==='A' && beat.gesture==='show-study-paint' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-paint' && c.scene==='study' && t.when?.activities)
         liveGesture={kind:'paint',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // The painter may also explicitly accept a reader's request and show his own sheet.
