@@ -1,5 +1,6 @@
 // 运行：node tests/hotaru.test.js
 // 蛍（Claude，2026-12-31）：初夏夜里廊下庭中、溪边水上的源氏蛍。季节、时刻、天气都是纯函数，按镰仓一带源氏蛍的物候检查；
+// 2027-01-01 懸樋の蛍：懸樋近景坡上和棚前草上也有几只，不碰水鉢。
 // 也检查飞的范围只在廊下檐柱以外的庭中和溪边水面（不进屋、不压兄弟和猫的座位、不压漱玉石），以及正式页和 SW 都载入了这个文件。
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
@@ -27,7 +28,9 @@ ok(H.sky(G('2027-06-07', -10, { w: 'cloudy' })) === 1 && H.sky(G('2027-06-07', -
 ok(H.sky(G('2027-06-07', -10, { w: 'cloudy', moonAlt: 30, illum: 1 })) === .6 && H.sky(G('2027-06-07', -10, { w: 'cloudy', moonAlt: 2, illum: 1 })) === 1, '满月高挂时少些，月未升起不受影响');
 console.log('数量与场景');
 const peak = G('2027-06-07', -10);
-ok(H.count('veranda', peak) === H.MAX.veranda && H.count('stream', peak) === H.MAX.stream, '盛期的阴天夜里，廊下 8 只、溪边 12 只');
+ok(H.count('veranda', peak) === H.MAX.veranda && H.count('stream', peak) === H.MAX.stream && H.count('kakei', peak) === H.MAX.kakei, '盛期的阴天夜里，廊下 8 只、溪边 12 只、懸樋 6 只');
+ok(H.MAX.kakei < H.MAX.veranda && H.MAX.kakei < H.MAX.stream, '懸樋（只有一缕泉水）比溪边、廊下少');
+ok(H.count('kakei', G('2027-06-07', -10, { w: 'rain' })) === 0 && H.count('kakei', G('2027-12-07', -10)) === 0 && H.count('kakei', G('2027-06-07', 50, { period: 'noon', minutes: 720 })) === 0, '懸樋：雨夜、冬夜、白天都没有');
 ok(['study', 'bedroom', 'robata', 'shrine', 'pines', ''].every(s => H.count(s, peak) === 0), '屋里（书斋、寝所、炉端、小佛堂）和松径都没有');
 ok(H.count('veranda', G('2027-06-07', -10, { w: 'rain' })) === 0 && H.count('veranda', G('2027-12-07', -10)) === 0, '雨夜、冬夜都没有');
 ok(H.count('stream', G('2027-06-07', -5)) < H.count('stream', peak), '暮色里比入夜后少');
@@ -35,24 +38,28 @@ console.log('位置');
 const same = JSON.stringify(H.flies('veranda', '2027-06-07')) === JSON.stringify(H.flies('veranda', '2027-06-07'));
 ok(same && JSON.stringify(H.flies('veranda', '2027-06-07')) !== JSON.stringify(H.flies('veranda', '2027-06-08')), '同一晚位置不变，换一晚换一组');
 const inZone = (s, f) => H.ZONES[s].some(([x, y, w, h]) => f.x >= x && f.x <= x + w && f.y >= y && f.y <= y + h);
-let all = true, far = true, stone = true;
+let all = true, far = true, stone = true, basin = true;
 for (let t = Date.parse('2027-05-20'); t < Date.parse('2027-07-06'); t += 864e5) {
   const d = new Date(t).toISOString().slice(0, 10);
-  for (const s of ['veranda', 'stream']) {
+  for (const s of ['veranda', 'stream', 'kakei']) {
     const fs_ = H.flies(s, d); if (fs_.length !== H.MAX[s] || !fs_.every(f => inZone(s, f))) all = false;
     // 漂移最多 ±14、±8，再加光晕半径 12
     for (const f of fs_) {
       if (s === 'veranda' && f.x - 26 < 450) far = false;                          // 檐柱（x 431–449）以外
       if (s === 'veranda' && f.y > 312 && f.x - 26 < 562) far = false;              // 廊下地板斜边（472,312)→(562,450) 以外
       if (s === 'stream' && f.y < 418 && f.x - 26 < 544) stone = false;             // 漱玉石 x 396–544 以右
+      if (s === 'kakei' && f.x + 26 > 350 && f.x - 26 < 510 && f.y + 20 > 290 && f.y - 20 < 385) basin = false;   // 水鉢和滴水口（x 360–500, y 300–378）
+      if (s === 'kakei' && (f.y + 20 > 423 || f.y - 20 < 225)) basin = false;          // 不进下缘的金霞，也不飞上天
     }
   }
 }
 ok(all, '整个季节每一晚，每只萤都落在本场景的飞行范围里');
 ok(far, '廊下：都在檐柱以外的庭中，不进廊下地板（兄弟座位 x 291 / 440、猫 x 366 都在地板上）');
 ok(stone, '溪边：水上的萤都在漱玉石右边；只有贴着画面下缘水边的几只在左边（兄弟和猫站在 y 369–402 的岸上）');
+ok(basin, '懸樋：都在水鉢和滴水口以外（坡上和棚前的草上），连漂移和光晕也不碰水鉢，不进下缘金霞');
 const sm = fs.readFileSync(path.join(__dirname, '..', 'stage-model.js'), 'utf8');
 ok(/stream:\{name:'溪边',bro:\[266,369,[^\]]*\],tada:\[147,374,/.test(sm) && /stream:\{sougyoku:\[396,318,148,72\]\}/.test(sm), '溪边的人物锚点和漱玉石位置还是这里假定的（改了请一起看 ZONES）');
+ok(/kakei:\{name:'懸樋',bro:\[566,384,[^\]]*\],tada:\[330,388,[^\]]*\],cat:\[470,414,/.test(sm), '懸樋的人物锚点还是这里假定的（改了请一起看 ZONES.kakei）');
 console.log('山居图（远景）');
 ok(H.mapCount(peak) === H.MAP_MAX && H.mapCount(G('2027-06-07', -10, { w: 'rain' })) === 0 && H.mapCount(G('2027-12-07', -10)) === 0 &&
   H.mapCount(G('2027-06-07', 50, { period: 'noon', minutes: 720 })) === 0 && H.mapCount(G('2027-06-07', -5)) < H.MAP_MAX, '远景同样的季节、时刻、天气：盛期阴夜 7 只，雨夜、冬夜、白天没有，暮色里少');

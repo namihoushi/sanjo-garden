@@ -6,8 +6,10 @@
 //   · from about half an hour after sunset (sun 3° down) they come out, most between sun −7° and −15° (roughly 19:30–21:00
 //     in early June), and a few stay on later; after midnight only one or two, none from dawn;
 //   · not in rain or snow; humid overcast nights are the best, clear ones a little fewer, a high bright moon fewer still;
-//   · only in the two close-ups that look out on open ground at night: the veranda (the garden past the eave post) and
-//     the streamside (over the water, away from where the brothers stand or sit and from the 漱玉 stone).
+//   · only in the close-ups that look out on open ground at night: the veranda (the garden past the eave post), the
+//     streamside (over the water, away from where the brothers stand or sit and from the 漱玉 stone) and, since
+//     2027-01-01 (懸樋の蛍), the 懸樋: a few over the wet slope the bamboo pipe runs down and over the grass in front,
+//     kept off the 水鉢 and its drip (the spring water is what draws them; fewer than by the stream).
 // The flash keeps the 東日本型 rhythm (about one flash every four seconds); each one drifts slowly on its own path.
 // Reduced motion stops both, leaving soft steady points. The layer sits above the night shade (so they glow) but each
 // firefly that would fall on one of the brothers or the cat is hidden, so nothing glows on a face or a sleeve.
@@ -48,9 +50,12 @@
     // past the eave post (art x 431–449) and right of where the brothers sit; the strip below the deck edge on the right
     veranda: [[580, 168, 210, 120], [640, 330, 150, 90]],
     // over the water and its near bank, right of the 漱玉 stone (stage-model objectSites stream.sougyoku x 396–544)
-    stream: [[566, 250, 224, 160], [250, 420, 280, 18]]
+    stream: [[566, 250, 224, 160], [250, 420, 280, 18]],
+    // 懸樋 (assets/kakei.svg): the grassy slope under the pipe, right of where 尊氏 stands (stage-model kakei bro x 566),
+    // and the low grass in front of the 棚, below its legs; both clear of the 水鉢 (x ≈ 360–460, y ≈ 300–375)
+    kakei: [[650, 250, 130, 100], [40, 366, 180, 34]]
   };
-  const MAX = { veranda: 8, stream: 12 };
+  const MAX = { veranda: 8, stream: 12, kakei: 6 };
   function count(scene, g) {
     if (!MAX[scene] || !g || !g.date) return 0;
     return Math.round(MAX[scene] * season(g.date) * evening(g) * sky(g));
