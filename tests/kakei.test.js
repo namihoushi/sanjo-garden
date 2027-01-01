@@ -57,6 +57,15 @@ for (const [d, want] of Object.entries(season)) {
 }
 ok(/#b9452c/.test(R.paint('kakei', { date: '2027-11-03', period: 'noon', weather: { kind: 'clear' } })), 'autumn has 紅葉 with the 菊');
 ok(/scene==='kakei'\?\(SanjoRooms\.akadana/.test(read('presentation.js')), 'repaints when the season changes');
+// 棚の閼伽桶 (Claude, 2027-01-01): one pail. It is a stage layer (room-scroll.js AKA_OKE), not part of the art, and it
+// leaves the shelf while someone holds it (p.akaBucket); the hand-held pail is the same 手桶 ×1.5 about its grip.
+const kk = R.paint('kakei', { date: '2027-04-12', period: 'noon', weather: { kind: 'clear' } });
+ok((kk.match(/data-akadana-oke/g) || []).length === 1 && kk.includes('M174 246L177 222H205L208 246Z'), 'the pail stands on the shelf (stage layer)');
+ok(!read('assets/kakei.svg').includes('M174 246L177 222H205L208 246Z'), 'and is no longer painted into the art');
+ok(R.paint('veranda', { date: '2027-04-12', period: 'noon', weather: { kind: 'clear' } }).indexOf('data-akadana-oke') < 0, 'only at the 懸樋');
+const pres = read('presentation.js');
+ok(/querySelector\('\[data-akadana-oke\]'\)[\s\S]{0,200}scene==='kakei'&&cast\.people\.some\(p=>p\.visible&&p\.akaBucket\)\?'none':''/.test(pres), 'hidden while a visible figure holds the pail');
+ok(/M-17 40L-14 16H14L17 40Z/.test(pres) && /K=1\.5/.test(pres), 'the hand-held pail is the shelf pail ×1.5 about the grip');
 
 // 4. the drip
 const A = require('../ambient.js');

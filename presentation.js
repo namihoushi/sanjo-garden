@@ -630,13 +630,24 @@
       r.added.innerHTML='<g class="sleeve-motion">'+arm((sx-p.x)/p.scale*flip,(sy-p.y)/p.scale)+'</g>';
     }
     else if(p.akaBucket){
-      const x=near*1.65,y=p.akaBucket==='raised'?-53:-29;
-      r.added.innerHTML='<g data-aka-bucket="'+p.akaBucket+'">'+arm(x,y)+
-        '<g transform="translate('+x+' '+y+')" stroke="#66513c" stroke-width="1.4" stroke-linejoin="round">'+
-        '<path d="M-14 18Q-15 0 0 0Q15 0 14 18" fill="none"/>'+
-        '<path d="M-15 17L-11 39Q0 44 11 39L15 17Z" fill="#b39a72"/>'+
-        '<ellipse cy="17" rx="15" ry="4" fill="#d8c5a1"/><path d="M-13 26Q0 30 13 26M-12 34Q0 38 12 34M-5 21L-4 40M5 21L4 40" fill="none"/>'+
-        '</g>'+hand(x,y)+'</g>';
+      // 閼伽桶 (Claude, 2027-01-01): the same 手桶 as on the 閼伽棚 (room-scroll.js AKA_OKE, which hides meanwhile), at the
+      // size it has there: the shelf's lines ×1.5 about the grip, and the figure's .64–.66 scale brings them back to the
+      // shelf's size on the stage. 'low': carried by the crossbar, the arm down at the side, the pail hanging clear of the
+      // hem. 'raised': lifted in both hands before the chest, as one brings the water up to the shelf.
+      const d=near>0?1:-1,K=1.5;
+      const oke=(x,y)=>'<g transform="translate('+n1(x)+' '+n1(y)+') scale('+K+')" stroke-linejoin="round">'+
+        '<path d="M-17 40L-14 16H14L17 40Z" fill="#d2b27e" stroke="#3b2e24" stroke-width="1.6"/>'+
+        '<path d="M-15.5 34H15.5M-14.4 22H14.4" stroke="#4f5b34" stroke-width="2.6"/>'+
+        '<path d="M-7 16V-2M7 16V-2M-9 0H9" stroke="#3b2e24" stroke-width="3.4" stroke-linecap="round"/>'+
+        '<path d="M-7 16V-2M7 16V-2M-9 0H9" stroke="#c5a372" stroke-width="1.6" stroke-linecap="round"/>'+
+        '<ellipse cy="16.5" rx="14" ry="2.6" fill="#33617a" stroke="#3b2e24" stroke-width="1.1"/></g>';
+      if(p.akaBucket==='raised'){
+        const bx=near*1.75,hy=-36,by=hy-28*K;            // hands at the pail's sides, a little below its upper hoop
+        r.added.innerHTML='<g data-aka-bucket="raised">'+oke(bx,by)+arm(bx-d*15.6*K,hy)+hand(bx+d*15.6*K,hy,-d,0)+'</g>';
+      }else{
+        const x=near*1.9,y=-2;                           // the wrist's 袖口 and the hand come over the crossbar
+        r.added.innerHTML='<g data-aka-bucket="low">'+oke(x,y)+arm(x,y)+'</g>';
+      }
     }
     else if(p.hearthWarm){
       // Warm one hand above the lap; the other remains at rest.
@@ -1500,6 +1511,9 @@
         rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')p.amused=true;
       move(rigs[p.id],p,scene);
     }
+    // One 閼伽桶: while it is in someone's hands it is not on the shelf (room-scroll.js AKA_OKE).
+    const shelfOke=panels.querySelector('[data-akadana-oke]');
+    if(shelfOke)shelfOke.style.display=scene==='kakei'&&cast.people.some(p=>p.visible&&p.akaBucket)?'none':'';
     const seenCat=catPawBeat?{...cat,action:'paw'}:cat;
     cast.people.forEach((p,i)=>express(p,cast.people[1-i],seenCat,scene,voice));
     const selfCatCuriosity=calm&&!voice&&!reduced.matches&&!document.hidden&&!daily&&!water&&!winterReading&&

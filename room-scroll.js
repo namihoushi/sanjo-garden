@@ -309,6 +309,11 @@
     // drawn a little larger than life about the middle of the gap, so the season reads at the close-up's distance
     return '<g data-akadana="'+k+'" transform="translate(238 244) scale(1.35) translate(-238 -244)">'+a+'</g>';
   }
+  // 棚の閼伽桶 (Claude, 2027-01-01): the pail on the 閼伽棚 (left end of the shelf top, art x 174–208, y 204–246) was part of
+  // assets/kakei.svg. It is drawn here instead, with the same lines, so presentation.js can hide it while 尊氏 or 直義 holds
+  // the pail (p.akaBucket): there is one 閼伽桶, not one on the shelf and one in hand.
+  const AKA_OKE='<g data-akadana-oke="">'+
+    '<path d="M174 246L177 222H205L208 246Z" fill="#d2b27e" stroke="#3b2e24" stroke-width="1.6" stroke-linejoin="round"/><path d="M175.5 240H206.5M176.6 228H205.4" stroke="#4f5b34" stroke-width="2.6"/><path d="M184 222V204M198 222V204M182 206H200" stroke="#3b2e24" stroke-width="3.4" stroke-linecap="round"/><path d="M184 222V204M198 222V204M182 206H200" stroke="#c5a372" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="191" cy="222.5" rx="14" ry="2.6" fill="#33617a" stroke="#3b2e24" stroke-width="1.1"/>'+'</g>';
   function paint(scene,g){
     const rest=g.period==='night',rain=['rain','snow'].includes(g.weather.kind);
     let art='';
@@ -333,7 +338,7 @@
           tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date))+kayariArt(kayari(g.date,g.period));
         break;
       case 'kakei':
-        art=akadanaArt(akadana(g.date));
+        art=AKA_OKE+akadanaArt(akadana(g.date));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
