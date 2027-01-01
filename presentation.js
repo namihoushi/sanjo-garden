@@ -1436,7 +1436,14 @@
         !Object.keys(s.away||{}).length&&SanjoLife.visible(s)&&!window.SanjoMetaPlaying?.()&&
         !window.SanjoFestivalPlaying?.()&&!window.SanjoHistoricalPlaying?.()&&
         !['body','expression'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])){
-        const teaLook=M.teaBowlLook(scene,story,light,simMs(),p);
+        // Keep the tea prop and actual cat activity intact. Only a settled,
+        // unobstructed rig may borrow the existing two-style cat gaze.
+        const catLook=!talker()&&!catPawBeat&&rigs[p.id]?.last?.scene===scene&&
+          rigs[p.id].last.visible&&rigs[p.id].last.pose==='tea'&&
+          rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&
+          rigs[p.id].animation?.playState!=='running'?
+            M.teaCatGlance(scene,story,light,simMs(),p,cat):null;
+        const teaLook=catLook||M.teaBowlLook(scene,story,light,simMs(),p);
         if(teaLook)Object.assign(p,teaLook);
         else if(!talker()){
           const peer=cast.people.find(q=>q.id!==p.id);
