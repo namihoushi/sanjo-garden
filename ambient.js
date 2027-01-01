@@ -151,12 +151,16 @@
   //   千鳥 (冬)  川千鳥, a few thin notes from the stream on winter nights
   //   笹鳴 (冬)  the 鶯 before it sings: in winter it only gives a dry チャッ チャッ from the bushes by day
   //              (地鳴き, the winter word 笹鳴). Its season ends the day before the 鶯's 初音, so one bird hands over to itself.
+  //   梟   (冬)  (Claude, 2027-01-02) the owl of the wooded hills, ホーッ ホー … ゴロッ ホー ホー, low and soft, only
+  //              in the dark of night (not at dusk), November to February, when owls call most. A mountain-hut sound:
+  //              山ふかみけぢかき鳥のおとはせでもの恐ろしきふくろふの声 （西行『山家集』）
   const VOICES = {
     uguisu: { from: 301, to: 630, periods: ['dawn', 'morning', 'noon', 'afternoon'], vol: 0.05 },
     hototogisu: { from: 515, to: 710, periods: ['night', 'dawn', 'morning'], vol: 0.05 },
     shika: { from: 920, to: 1130, periods: ['dusk', 'night'], vol: 0.06 },
     chidori: { from: 1201, to: 229, periods: ['dusk', 'night'], vol: 0.035 },
     sasanaki: { from: 1201, to: 229, periods: ['morning', 'noon', 'afternoon'], vol: 0.03 },
+    fukurou: { from: 1101, to: 229, periods: ['night'], vol: 0.05 },
   };
   const FAR_GAP = 8 * 60e3, FAR_P = 5 / (20 * 60);   // 5 s ticks: about one call in 20 min, never two within 8
   function farVoices(date, period, weather) {
@@ -476,6 +480,10 @@
       for (const d of [0, .34, .68]) note(out, t + d, 2900, 2200, .16, .8);
     } else if (name === 'sasanaki') {              // チャッ … チャッ チャッ, short dry ticks, unevenly spaced
       for (const d of [0, .55, .9, 1.6]) if (d < 1.5 || Math.random() < .5) note(out, t + d, 3300, 2500, .045, .9);
+    } else if (name === 'fukurou') {               // ホーッ  ホー … ゴロッ ホー ホー: round low hoots, the pure tone is the point
+      note(out, t, 431, 405, .32, .9); note(out, t + .75, 455, 415, .55, .8);
+      note(out, t + 2.1, 370, 355, .1, .6); note(out, t + 2.24, 395, 380, .12, .7);
+      note(out, t + 2.45, 450, 410, .5, .9); note(out, t + 3.25, 440, 400, .45, .75);
     }
     setTimeout(() => out.disconnect(), 8000);
   }
