@@ -3,7 +3,8 @@
 #   1. 严寒晴朝：水鉢结薄氷（koori），有的早晨竹樋口上挂冰柱（tsurara）；正午化开；地面有霜（cs-shimo-kakei）；
 #   2. 晴夜月高：水鉢里映着月亮（closeSuigetsu，suigetsu），地面有月白（closeMoonPool 用 csTsukiNiwa-kakei）；
 #   3. 雪天、雪后晴朝地面积雪（cs-yuki-kakei），小佛堂的檐上也积雪（cs-yane-kakei，2027-01-01），雪后晴天近午檐下滴水（cs-noki-kakei，軒の雫），雪夜有雪光；雨天水鉢上有雨的水轮（cs-mizuwa-kakei）；
-#   4. 冬至黄昏远山染暮色（cs-tooyama-kakei），15:45 地面入り日色（cs-akane-kakei）。
+#   4. 冬至黄昏远山染暮色（cs-tooyama-kakei），15:45 地面入り日色（cs-akane-kakei）；
+#   5. 朝の湯気（2027-01-01）：严寒晴朝泉水比空气暖，水鉢和落水上升起薄薄的水汽（cs-yuge-kakei），结薄氷时主要留在滴水口；太阳升高就散，雪天、夏天没有。
 # 日期在页面里按条件找（天气或历法算法改了也不会贴错）。给了输出目录就存截图并拼一张 kakei-fuyu.jpg。不写存档。
 import asyncio, base64, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -30,6 +31,7 @@ FIND = '''([from, kind, h]) => {
     const k = Env.at(t).date, ms = J(k, h), g = Env.at(ms), p = prevOf(ms), dark = Math.max(0, Math.min(1, (-g.sun.alt - 2) / 8));
     const ok = kind === 'tsurara' ? L.tsurara(g, p) > .8
       : kind === 'koori' ? L.koori(g, p) > .8 && !L.tsurara(g, p)
+      : kind === 'yuge' ? L.yuge(g, p) > .15 && !L.koori(g, p)
       : kind === 'tsuki' ? L.suigetsu(g, p, dark).op > .6
       : kind === 'snow' ? g.weather.kind === 'snow'
       : kind === 'yukiake' ? g.weather.kind === 'clear' && p === 'snow'
@@ -44,7 +46,7 @@ STATE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.que
   const top = id => +(document.getElementById(id)?.getAttribute('opacity') || 0);
   return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'), weather: g.weather.kind,
     scene: st.dataset.scene, sunAlt: +g.sun.alt.toFixed(1), moonAlt: +g.moon.alt.toFixed(1),
-    koori: op('.cs-koori-kakei'), tsurara: op('.cs-tsurara-kakei'), shimo: op('.cs-shimo-kakei'), yuki: op('.cs-yuki-kakei'), yane: op('.cs-yane-kakei'), noki: op('.cs-noki-kakei'),
+    koori: op('.cs-koori-kakei'), tsurara: op('.cs-tsurara-kakei'), shimo: op('.cs-shimo-kakei'), yuki: op('.cs-yuki-kakei'), yane: op('.cs-yane-kakei'), noki: op('.cs-noki-kakei'), yuge: op('.cs-yuge-kakei'), yugeBasin: +(cs.querySelector('.cs-yuge-basin')?.getAttribute('opacity') ?? -1),
     mizuwa: op('.cs-mizuwa-kakei'), tooyama: op('.cs-tooyama-kakei'), akane: op('.cs-akane-kakei'), dull: op('.cs-dull-kakei'),
     suigetsu: top('closeSuigetsu'), tsukiWash: top('closeMoonPool'), moonMask: document.getElementById('closeMoonPool')?.getAttribute('mask'),
     yglow: top('closeYukiPool'), yglowMask: document.getElementById('closeYukiPool')?.getAttribute('mask'),
@@ -79,12 +81,17 @@ async def main():
             r, ms = x
             check(r['scene'] == 'kakei' and r['koori'] > .7 and r['tsurara'] > .7, f'水鉢结薄氷、竹樋口挂冰柱（{r["koori"]}，{r["tsurara"]}）')
             check(r['shimo'] > .5 and r['streamLayers'] == 0, f'地面有霜，溪边的层不出现（{r["shimo"]}）')
+            check(r['yuge'] > .7 and r['yugeBasin'] < .5, f'朝の湯気：水鉢上升起水汽，结薄氷时水鉢那两缕淡、滴水口的浓（{r["yuge"]}，水鉢 {r["yugeBasin"]}）')
+            anim = await pg.evaluate('''() => [...document.querySelectorAll('#closeSun .cs-yuge-wisp')].map(e => getComputedStyle(e).animationName)''')
+            check(len(anim) == 8 and all(a == 'csYuge' for a in anim), f'八缕水汽在动（{len(anim)}）')
             n = await pg.evaluate(STATE, ms + 5.5 * 3600e3)
-            check(n['koori'] == 0 and n['tsurara'] == 0 and n['shimo'] == 0, f'12:30 冰和霜都化了（{n["koori"]}，{n["tsurara"]}，{n["shimo"]}）')
+            check(n['koori'] == 0 and n['tsurara'] == 0 and n['shimo'] == 0 and n['yuge'] == 0, f'12:30 冰和霜都化了，水汽也散了（{n["koori"]}，{n["tsurara"]}，{n["shimo"]}，{n["yuge"]}）')
             m = await pg.evaluate(STATE, ms + 3 * 3600e3)
             check(0 < m['koori'] < r['koori'] and m['shimo'] < r['shimo'], f'10:00 冰化了一部分（{m["koori"]}），比霜留得久（霜 {m["shimo"]}）')
         x = await at('只结冰的晴朝 07:30', 'koori', '2026-12-01', 7.5)
         if x: check(x[0]['koori'] > .8 and x[0]['tsurara'] == 0, f'这天只有薄氷没有冰柱（{x[0]["koori"]}，{x[0]["tsurara"]}）')
+        x = await at('初冬晴朝 07:00（还不结冰）', 'yuge', '2026-11-15', 7)
+        if x: check(x[0]['yuge'] > .15 and x[0]['koori'] == 0 and x[0]['yugeBasin'] == 1, f'还不结冰的冷晴朝：水汽淡淡的，水鉢整面都有（{x[0]["yuge"]}，水鉢 {x[0]["yugeBasin"]}）')
         for h in (19, 21, 23):
             x = await at(f'晴夜月高 {h}:00', 'tsuki', '2027-01-10', h)
             if x:
@@ -94,6 +101,7 @@ async def main():
         x = await at('雪天 14:00', 'snow', '2027-01-01', 14)
         if x: check(x[0]['yuki'] > .3 and x[0]['mizuwa'] == 0 and x[0]['noki'] == 0, f'雪天地面积雪，没有雨的水轮，正下雪时檐不滴水（{x[0]["yuki"]}）')
         if x: check(x[0]['yane'] > .5, f'雪天小佛堂的檐上也积雪（{x[0]["yane"]}）')
+        if x: check(x[0]['yuge'] == 0, f'雪天没有朝の湯気（{x[0]["yuge"]}）')
         x = await at('雪夜 21:00', 'snow', '2027-01-01', 21)
         if x: check(x[0]['yuki'] > .3 and x[0]['yglow'] > .05 and x[0]['yglowMask'] == 'url(#csYukiNiwa-kakei)', f'雪夜积雪上有雪光（{x[0]["yglow"]}）')
         x = await at('雪后晴朝 08:00', 'yukiake', '2027-01-01', 8)
@@ -110,7 +118,7 @@ async def main():
         x = await at('冬至前后晴天 15:45', 'clear', '2026-12-18', 15.75)
         if x: check(x[0]['akane'] > .07, f'冬至 15:45 地面入り日色（{x[0]["akane"]}）')
         x = await at('初夏晴天 12:00', 'clear', '2027-05-10', 12)
-        if x: check(all(x[0][k] == 0 for k in ('koori', 'tsurara', 'shimo', 'yuki', 'yane', 'noki', 'mizuwa', 'suigetsu')), '初夏正午：冰、霜、雪、檐雪、軒の雫、水轮、水中月都没有')
+        if x: check(all(x[0][k] == 0 for k in ('koori', 'tsurara', 'shimo', 'yuki', 'yane', 'noki', 'mizuwa', 'suigetsu', 'yuge')), '初夏正午：冰、霜、雪、檐雪、軒の雫、水轮、水中月、水汽都没有')
         check(not errs, f'无页面报错 {errs[:2]}')
         if OUT and shots:
             sheet = await ctx.new_page(); await sheet.set_viewport_size({'width': 1640, 'height': 800})

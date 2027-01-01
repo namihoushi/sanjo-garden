@@ -29,7 +29,8 @@ for(const [i,t] of pair.entries()){
  assert.equal(t.opener,'尊氏');
  assert.equal(t.when.needs,'cat-watching');
  assert.deepEqual(t.when.activities,{'尊氏':'look','直义':'tea'});
- assert.deepEqual(t.cooldownWith,[other.id]);
+ // #585 added the reverse-seat pair to the same cooldown group; the partner must still be in it.
+ assert.ok(t.cooldownWith.includes(other.id)&&!t.cooldownWith.includes(t.id));
  assert.equal(t.cooldownDays,2);
  assert.deepEqual(t.beats[0],other.beats[0]);
  assert.ok(t.beats.every(b=>b.ja&&b.zh&&!b.gesture));
