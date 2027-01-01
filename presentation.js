@@ -1562,10 +1562,17 @@
         furniture.innerHTML=SanjoQuiet.covers(covers);
         lastFurniture=mark;
       }
-    }else if(scene!==lastFurniture){
-      lastFurniture=scene;
-      furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
-        '<g transform="translate(346 403)">'+symbols.bowl+'</g><g transform="translate(389 405)">'+symbols.bowl+'</g>':'';
+    }else{
+      // 茶盆の碗 (Claude, 2027-01-01): a bowl someone is really holding (visible tea pose on the 廊下) leaves the
+      // tray, so two drinkers never read as four bowls. Left bowl = 直义 (x 291), right bowl = 尊氏 (x 440).
+      const holding=id=>scene==='veranda'&&cast.people.some(p=>p.id===id&&p.visible&&!p.outdoor&&p.pose==='tea');
+      const mark=scene==='veranda'?scene+(holding('tada')?'T':'')+(holding('bro')?'B':''):scene;
+      if(mark!==lastFurniture){
+        lastFurniture=mark;
+        furniture.innerHTML=scene==='veranda'?'<path d="M325 407h86l-6 12h-73Z" fill="#847053" stroke="#52483a"/>'+
+          (holding('tada')?'':'<g data-tray-bowl="tada" transform="translate(346 403)">'+symbols.bowl+'</g>')+
+          (holding('bro')?'':'<g data-tray-bowl="bro" transform="translate(389 405)">'+symbols.bowl+'</g>'):'';
+      }
       // 炉端の第三の円座 (#309) is painted in assets/robata.svg (Claude, 2026-12-24), not drawn here.
     }
     companyArt(company,scene,inBed);

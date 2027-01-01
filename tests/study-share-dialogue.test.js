@@ -23,7 +23,8 @@ const ids=['gpt-study-read-aloud','gpt-study-read-later'];
 const pair=ids.map(id=>corpus.find(t=>t.id===id));
 for(const [i,t] of pair.entries()){
  const other=pair[1-i]; assert.ok(t&&other); assert.equal(t.opener,'直義'); assert.equal(t.cooldownDays,2);
- assert.deepEqual(t.cooldownWith,[other.id]); assert.ok(t.beats.every(b=>b.ja&&b.zh));
+ // #603 added gpt-study-read-together to the shared cooldown (its own test covers the three-way set).
+ assert.deepEqual(t.cooldownWith.filter(id=>id!=='gpt-study-read-together'),[other.id]); assert.ok(t.beats.every(b=>b.ja&&b.zh));
  assert.deepEqual(t.beats.filter(b=>b.gesture).map(b=>b.gesture),i===0?['accept-study-reading','show-study-book']:[]);
  const f=fixture(t), before=JSON.stringify(f.s.livingHistory);
  assert.ok(f.api.fits(t,f.api.ctx())); assert.ok(f.api.fits(other,f.api.ctx()));
