@@ -234,7 +234,7 @@
     const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = ctx.createGain(); g.gain.value = 0;
     src.connect(f).connect(g).connect(master); src.start();
-    return { gain: g, filter: f };
+    return { gain: g, filter: f, buffer: src.buffer };
   }
   // 虫の音: short pulsed tones (鈴虫-like), scheduled while audible
   function insectLayer() {
@@ -270,9 +270,10 @@
     return { gain: g };
   }
   // 蝉時雨: band-limited noise around 4–5 kHz with two slow swells out of step, so the chorus rises and ebbs like
-  // a passing shower (時雨) instead of standing still
-  function semiLayer() {
-    const src = ctx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true;
+  // a passing shower (時雨) instead of standing still. It reuses the rain layer's noise (a different band of it, offset in
+  // time) rather than drawing another 4 s of Math.random, so the seeded far-voice tests hear the same nights as before.
+  function semiLayer(buffer) {
+    const src = ctx.createBufferSource(); src.buffer = buffer || noiseBuffer(); src.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4600; f.Q.value = 3;
     const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.Q.value = 6; f2.gain.value = 6;
     const swell = ctx.createGain(); swell.gain.value = 0.7;
@@ -281,7 +282,7 @@
       l.connect(lg).connect(swell.gain); l.start();
     }
     const g = ctx.createGain(); g.gain.value = 0;
-    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start();
+    src.connect(f).connect(f2).connect(swell).connect(g).connect(master); src.start(0, 1.7);
     return { gain: g };
   }
   // ひぐらし: カナカナカナ… — a run of short bright pulses, quick at first and slowing and fading, from here or there
@@ -518,9 +519,9 @@
         insects: insectLayer(),
         kajika: kajikaLayer(),
         kama: noiseLayer('bandpass', 620, 1.6),
-        semi: semiLayer(),
-        higurashi: higurashiLayer(),
       };
+      layers.semi = semiLayer(layers.rain.buffer);
+      layers.higurashi = higurashiLayer();
       lastFar = lastShizuri = started = Date.now();   // not on the tap that starts the sound
       timer = setInterval(update, 5000);
       // follow zoom, pan and room changes without waiting for the 5 s tick
