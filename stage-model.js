@@ -341,6 +341,28 @@
     return {pathLook:bro?10:14};
   }
 
+  // A tea drinker notices a genuinely awake cat without putting down the bowl.
+  // Each observer has a separate brief window; no cat or actor state is changed.
+  function teaCatGlance(scene,h,g,ms,p,cat){
+    if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
+       !['morning','noon','afternoon'].includes(g?.period)||
+       !['bro','tada'].includes(p?.id))return null;
+    const bro=p.id==='bro',slot=Math.floor(ms/900000),age=ms-slot*900000;
+    const start=bro?300000:330000;
+    if(h?.cursor!==slot||h.invitation||age<start||age>=start+7000)return null;
+    const a=h.actors?.[bro?'尊氏':'直义'],live=h.garden?.cat;
+    if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
+       a.since!==slot||!Number.isSafeInteger(a.until)||a.until<=slot||
+       live?.scene!==scene||live.action!=='watch'||!cat?.visible||cat.action!=='watch'||
+       !p.visible||p.outdoor||p.pose!=='tea'||p.token!==a.since||p.toward!==(bro?-1:1)||
+       ![p.x,p.y,cat.x,cat.y].every(Number.isFinite)||
+       [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
+        p.gardenNod,p.sleeveCare,p.sketchView,p.shootWatch].some(Boolean))return null;
+    const distance=(cat.x-p.x)*p.toward;
+    if(distance<30||distance>110||Math.abs(cat.y-p.y)>35)return null;
+    return {catWatch:true};
+  }
+
   // Independent tea gestures: Tadayoshi studies his bowl; Takauji lifts his
   // gaze briefly at a different time. Pure projection, no saved event.
   function teaBowlLook(scene,h,g,ms,p){
@@ -596,7 +618,7 @@
   // hand: Jizo's left hand, palm up and fingers lightly curled, holding the 宝珠 (wish-granting jewel).
   const studySheets={hand:'M1 -13Q6 -8 6 -4Q6 1 1 1Q-4 1 -4 -4Q-4 -8 1 -13ZM-1 -7q2 -2 3 1M-9 -2Q-12 -5 -8 -7M-9 -2Q-6 2 1 2Q8 2 12 -2M12 -2Q15 -5 12 -7M12 1Q16 -1 15 -4M11 4Q15 3 15 0M-9 -2Q-10 4 -4 7Q4 9 11 4M-3 7L-5 15M7 6L9 15M-12 16Q2 12 15 16'};
   root.SanjoStudySheets=studySheets;
-  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,akaBucket,akaWaterLook,teaBowlLook,teaClosingLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
+  const api={studySheets,hearthOuterSeat,hearthSideSeats,hearthSeatCrossing,catInspectionNote,spaces,objectSites,labels,poses,layout,pathGreeting,pathFarewell,pathPause,flowerLook,quietRainTilt,quietBirdTilt,streamSecondLook,streamStoneCompare,sharedStreamGlance,akaBucket,akaWaterLook,teaCatGlance,teaBowlLook,teaClosingLook,soloVerandaCuff,soloRestTilt,sharedRestTilt,crop,shootCue,roundStoneGlance,hatSketchCue,sketchCue,sketchSubject,sketchInk};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.SanjoStageModel=api;
 })(globalThis);
