@@ -342,6 +342,7 @@
   }
 
   // A tea drinker notices a genuinely awake cat without putting down the bowl.
+  // A fresh stretch can also draw a brief glance, then an unforced smile.
   // Each observer has a separate brief window; no cat or actor state is changed.
   function teaCatGlance(scene,h,g,ms,p,cat){
     if(scene!=='veranda'||!Number.isSafeInteger(ms)||ms<0||
@@ -351,16 +352,20 @@
     const start=bro?300000:330000;
     if(h?.cursor!==slot||h.invitation||age<start||age>=start+7000)return null;
     const a=h.actors?.[bro?'尊氏':'直义'],live=h.garden?.cat;
+    const stretching=live?.action==='stretch'&&live.changed===slot;
     if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
        a.since!==slot||!Number.isSafeInteger(a.until)||a.until<=slot||
-       live?.scene!==scene||live.action!=='watch'||!cat?.visible||cat.action!=='watch'||
+       live?.scene!==scene||!cat?.visible||cat.action!==live.action||
+       !(live.action==='watch'||stretching)||
        !p.visible||p.outdoor||p.pose!=='tea'||p.token!==a.since||p.toward!==(bro?-1:1)||
        ![p.x,p.y,cat.x,cat.y].every(Number.isFinite)||
        [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
         p.gardenNod,p.sleeveCare,p.sketchView,p.shootWatch].some(Boolean))return null;
     const distance=(cat.x-p.x)*p.toward;
     if(distance<30||distance>110||Math.abs(cat.y-p.y)>35)return null;
-    return {catWatch:true};
+    // The last three seconds of the fresh stretch cue soften into a smile.
+    // The tea pose, actual cat action and both actors' activities remain intact.
+    return stretching&&age>=start+4000?{amused:true}:{catWatch:true};
   }
 
   // Independent tea gestures: Tadayoshi studies his bowl; Takauji lifts his
