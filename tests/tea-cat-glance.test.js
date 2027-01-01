@@ -31,6 +31,17 @@ for(const id of ['bro','tada']){
  eq(run(start+4000,p,sh,{...sc,action:'watch'}),null);
  eq(run(start+4000,p,{...sh,invitation:{}},sc),null);
  eq(run(start+4000,{...p,peerLook:true},sh,sc),null);
+ // A fresh autonomous pounce draws attention, without touching or redirecting the cat.
+ const ph={...h,garden:{cat:{...live,action:'pounce'}}};
+ const pc=M.layout('veranda',{livingHistory:ph}).cat;
+ const playSnap=JSON.stringify({ph,pc,p});
+ for(const [dt,v] of [[-1,null],[0,expected],[3999,expected],[4000,expected],[6999,expected],[7000,null]])eq(run(start+dt,p,ph,pc),v);
+ for(const changed of [undefined,slot-1,slot+1])eq(run(start,p,{...ph,garden:{cat:{...ph.garden.cat,changed}}},pc),null);
+ for(const patch of [{visible:false},{x:p.x-p.toward*60},{x:p.x+p.toward*111},{y:p.y+36},{action:'watch'}])eq(run(start,p,ph,{...pc,...patch}),null);
+ eq(run(start,p,{...ph,invitation:{}},pc),null);
+ eq(run(start,{...p,peerLook:true},ph,pc),null);
+ eq(run(start,p,{...ph,garden:{cat:{...ph.garden.cat,scene:'study'}}},pc),null);
+ eq(JSON.stringify({ph,pc,p}),playSnap);
  const snap=JSON.stringify({sh,sc,p});
  run(start+4000,p,sh,sc);
  eq(JSON.stringify({sh,sc,p}),snap);

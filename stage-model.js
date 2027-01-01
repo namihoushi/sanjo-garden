@@ -378,10 +378,12 @@
     if(h?.cursor!==slot||h.invitation||age<start||age>=start+7000)return null;
     const a=h.actors?.[bro?'尊氏':'直义'],live=h.garden?.cat;
     const stretching=live?.action==='stretch'&&live.changed===slot;
+    // A cat may play for its own pleasure; only a fresh pounce draws this gaze.
+    const playing=live?.action==='pounce'&&live.changed===slot;
     if(a?.id!=='tea'||a.scene!==scene||a.status!=='active'||a.intent!=='rest'||
        a.since!==slot||!Number.isSafeInteger(a.until)||a.until<=slot||
        live?.scene!==scene||!cat?.visible||cat.action!==live.action||
-       !(live.action==='watch'||stretching)||
+       !(live.action==='watch'||stretching||playing)||
        !p.visible||p.outdoor||p.pose!=='tea'||p.token!==a.since||p.toward!==(bro?-1:1)||
        ![p.x,p.y,cat.x,cat.y].every(Number.isFinite)||
        [p.company,p.amused,p.catWatch,p.peerLook,p.pathLook,p.peek,p.bow,p.gassho,
