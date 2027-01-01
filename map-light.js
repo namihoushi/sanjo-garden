@@ -1386,7 +1386,9 @@
       // 朝の湯気: steam off the spring water on a hard winter dawn (yuge); thin ice keeps most of it to the drip
       const yg = room === 'kakei' ? yuge(g, prev) : 0;
       if (room === 'kakei') { closeSun.querySelector('.cs-koori-kakei').setAttribute('opacity', ko); closeSun.querySelector('.cs-tsurara-kakei').setAttribute('opacity', tr); closeSun.querySelector('.cs-noki-kakei').setAttribute('opacity', ns);
-        const yu = closeSun.querySelector('.cs-yuge-kakei'); yu.setAttribute('opacity', yg); yu.querySelector('.cs-yuge-basin').setAttribute('opacity', (1 - .75 * clamp(ko)).toFixed(3)); }
+        const yu = closeSun.querySelector('.cs-yuge-kakei'); yu.setAttribute('opacity', yg); yu.querySelector('.cs-yuge-basin').setAttribute('opacity', (1 - .75 * clamp(ko)).toFixed(3));
+        // 木の葉 (room-scroll.js konoha) lie on the ground in the stage print, above this layer: lying snow covers them
+        stage.querySelector('#roomPrint [data-konoha-ground]')?.setAttribute('opacity', (1 - clamp(yuki(g, prev).lying * 1.6)).toFixed(3)); }
       closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts || ko || tr || ns || yg ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)

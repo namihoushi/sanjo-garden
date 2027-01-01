@@ -4,6 +4,8 @@
 #   2. 晴夜月高：水鉢里映着月亮（closeSuigetsu，suigetsu），地面有月白（closeMoonPool 用 csTsukiNiwa-kakei）；
 #   3. 雪天、雪后晴朝地面积雪（cs-yuki-kakei），小佛堂的檐上也积雪（cs-yane-kakei，2027-01-01），雪后晴天近午檐下滴水（cs-noki-kakei，軒の雫），雪夜有雪光；雨天水鉢上有雨的水轮（cs-mizuwa-kakei）；
 #   4. 冬至黄昏远山染暮色（cs-tooyama-kakei），15:45 地面入り日色（cs-akane-kakei）；
+#   6. 水鉢の花びら・木の葉（2027-01-01，room-scroll.js konoha）：春天水鉢上漂着山桜花瓣，晚秋漂着红叶、竹樋和水鉢脚下积着落叶，
+#      入冬变成朽叶色、一直留到二月底；地上的落叶被积雪盖住（map-light.js 把 [data-konoha-ground] 调淡）。初夏没有。
 #   5. 朝の湯気（2027-01-01）：严寒晴朝泉水比空气暖，水鉢和落水上升起薄薄的水汽（cs-yuge-kakei），结薄氷时主要留在滴水口；太阳升高就散，雪天、夏天没有。
 # 日期在页面里按条件找（天气或历法算法改了也不会贴错）。给了输出目录就存截图并拼一张 kakei-fuyu.jpg。不写存档。
 import asyncio, base64, functools, http.server, os, sys, threading
@@ -50,7 +52,9 @@ STATE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.que
     mizuwa: op('.cs-mizuwa-kakei'), tooyama: op('.cs-tooyama-kakei'), akane: op('.cs-akane-kakei'), dull: op('.cs-dull-kakei'),
     suigetsu: top('closeSuigetsu'), tsukiWash: top('closeMoonPool'), moonMask: document.getElementById('closeMoonPool')?.getAttribute('mask'),
     yglow: top('closeYukiPool'), yglowMask: document.getElementById('closeYukiPool')?.getAttribute('mask'),
-    streamLayers: [...cs.querySelectorAll('.cs-stream')].filter(e => e.style.display !== 'none').length }; }'''
+    streamLayers: [...cs.querySelectorAll('.cs-stream')].filter(e => e.style.display !== 'none').length,
+    konoha: document.querySelector('#roomPrint [data-konoha]')?.dataset.konoha || '', kGround: +(document.querySelector('#roomPrint [data-konoha-ground]')?.getAttribute('opacity') ?? -1),
+    kFloat: document.querySelectorAll('#roomPrint [data-konoha-float] .rs-uki').length }; }'''
 
 async def main():
     async with async_playwright() as p:
@@ -119,6 +123,17 @@ async def main():
         if x: check(x[0]['akane'] > .07, f'冬至 15:45 地面入り日色（{x[0]["akane"]}）')
         x = await at('初夏晴天 12:00', 'clear', '2027-05-10', 12)
         if x: check(all(x[0][k] == 0 for k in ('koori', 'tsurara', 'shimo', 'yuki', 'yane', 'noki', 'mizuwa', 'suigetsu', 'yuge')), '初夏正午：冰、霜、雪、檐雪、軒の雫、水轮、水中月、水汽都没有')
+        if x: check(x[0]['konoha'] == '', f'初夏水鉢上没有花瓣和落叶（{x[0]["konoha"]}）')
+        x = await at('山桜の頃 晴天 10:00', 'clear', '2027-03-28', 10)
+        if x:
+            check(x[0]['konoha'] == 'hana' and x[0]['kFloat'] == 8 and x[0]['kGround'] == 1, f'春：水鉢上漂着 8 片花瓣，地上的也看得见（{x[0]["konoha"]}，{x[0]["kFloat"]}，{x[0]["kGround"]}）')
+            anim = await pg.evaluate('''() => [...document.querySelectorAll('#roomPrint .rs-uki')].map(e => getComputedStyle(e).animationName)''')
+            check(len(anim) == 8 and all(a == 'rsUki' for a in anim), f'漂着的花瓣在轻轻晃（{set(anim)}）')
+        x = await at('晩秋 晴天 14:00', 'clear', '2027-11-15', 14)
+        if x: check(x[0]['konoha'] == 'momiji' and x[0]['kFloat'] == 5 and x[0]['kGround'] == 1, f'晚秋：红叶漂在水鉢上、积在地上（{x[0]["konoha"]}，{x[0]["kFloat"]}，{x[0]["kGround"]}）')
+        x = await at('冬天雪天 14:00', 'snow', '2026-12-06', 14)
+        if x and x[0]['konoha']: check(x[0]['konoha'] == 'kuchiba' and x[0]['yuki'] > .3 and x[0]['kGround'] < .3, f'冬天雪天：朽叶被积雪盖住（积雪 {x[0]["yuki"]}，落叶 {x[0]["kGround"]}）')
+        elif x: print(f'  -- 雪天落在 {x[0]["date"]}，已过朽叶期，跳过')
         check(not errs, f'无页面报错 {errs[:2]}')
         if OUT and shots:
             sheet = await ctx.new_page(); await sheet.set_viewport_size({'width': 1640, 'height': 800})
