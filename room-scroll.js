@@ -309,6 +309,66 @@
     // drawn a little larger than life about the middle of the gap, so the season reads at the close-up's distance
     return '<g data-akadana="'+k+'" transform="translate(238 244) scale(1.35) translate(-238 -244)">'+a+'</g>';
   }
+  // 水鉢の花びら・木の葉 (Claude, 2027-01-01): the 懸樋's spring and autumn. The passage the close-up was drawn from opens
+  // with the leaves — 木の葉に埋もるる懸樋の雫ならでは、つゆおとなふものなし (『徒然草』第十一段, in 神無月).
+  //   hana    3/25–4/24  山桜 petals from up the slope (map-scenery.js sakura: hana, hazakura) float on the 水鉢 and
+  //                      lie by its foot;
+  //   momiji  11/5–12/5  red 楓 and yellow-brown 楢 leaves on the water, caught on the bamboo, heaped at the basin's
+  //                      foot and under the shelf (Kamakura's maples turn late: map-scenery.js momiji);
+  //   kuchiba 12/6–2/28  the same places, the leaves gone brown (朽葉) and lying through the winter, fewer on the water.
+  // A pure function of the date. The water of the 水鉢 is the ellipse cx 430 cy 329 rx 44 ry 7.6 (art coords, like the
+  // shelf); the drip falls at x 435, so nothing floats there. What floats drifts a little (rs-uki), and stops for
+  // reduced motion. What lies on the ground is [data-konoha-ground], which map-light.js fades under lying snow.
+  function konoha(date){
+    const t=md(date);
+    if(!t)return '';
+    if(t>=325&&t<425)return 'hana';
+    if(t>=1105&&t<1206)return 'momiji';
+    if(t>=1206||t<301)return 'kuchiba';
+    return '';
+  }
+  const KONOHA={
+    hana:{float:[[404,327,20],[414,331,-30],[422,325.5,80],[452,326,60],[461,331,10],[447,333,-50],[396,331,40],[426,333.5,-10]],
+      ground:[[352,381,10],[378,389,-40],[396,394,70],[470,393,-20],[508,385,40],[250,372,-60],[288,378,20]],pipe:[]},
+    momiji:{float:[[404,328,-20,'m',0],[452,326.5,30,'n',1],[417,332,70,'m',2],[463,331,-40,'n',2],[444,332.5,10,'m',1]],
+      ground:[[368,384,-30,'m',0],[380,391,40,'n',1],[396,395,10,'m',2],[414,397,-50,'n',0],[446,396,60,'m',1],[462,393,-60,'n',0],
+        [478,388,20,'m',0],[490,381,-10,'n',2],[500,374,50,'m',1],[486,371,-20,'n',3],[510,366,-40,'n',1],[520,372,30,'m',2],
+        [498,362,10,'m',0],[356,378,70,'n',2],[172,371,20,'m',0],[196,376,-70,'n',3],[224,379,-50,'n',1],[262,375,30,'m',2],[300,381,-20,'n',0],
+        [330,392,40,'m',1],[548,392,-30,'n',2]],
+      pipe:[[520,255,-10,'m',0],[536,251,40,'n',1],[612,227,20,'n',1],[704,198,-30,'m',2]]},
+    kuchiba:{float:[[408,328,-20,'n',3],[456,331,40,'m',4],[422,332,60,'n',5]],
+      ground:[[368,384,-30,'m',4],[380,391,40,'n',3],[396,395,10,'n',5],[414,397,-50,'n',3],[446,396,60,'m',5],[462,393,-60,'n',4],
+        [478,388,20,'n',3],[490,381,-10,'n',5],[500,374,50,'m',4],[486,371,-20,'n',3],[510,366,-40,'n',5],[520,372,30,'n',4],
+        [498,362,10,'n',3],[356,378,70,'n',4],[172,371,20,'m',3],[196,376,-70,'n',5],[224,379,-50,'n',4],[262,375,30,'n',3],[300,381,-20,'n',5],
+        [330,392,40,'n',4],[548,392,-30,'n',3]],
+      pipe:[[520,255,-10,'n',4],[536,251,40,'n',3],[612,227,20,'m',3]]}};
+  // 紅・黄・朱 of the turning leaves, then the 朽葉 browns
+  const KONOHA_IRO=[['#b9452c','#6e2a1c'],['#c98a3a','#7a5424'],['#a8532a','#5e2e18'],['#8a5a34','#4e3420'],['#9a5a36','#573120'],['#a0703c','#5a4024']];
+  function konohaArt(k){
+    const p=KONOHA[k];
+    if(!p)return '';
+    // laid flat: the water and the ground are seen from a little above, so everything is squashed to .6 in height
+    const leaf=(x,y,r,s,kind,c)=>{
+      const [fill,line]=KONOHA_IRO[c];
+      const shape=kind==='m'?'<path d="M0 4L-1-1L-6 1L-3-2L-7-6L-2-5L0-10L2-5L7-6L3-2L6 1L1-1Z" fill="'+fill+'" stroke="'+line+'" stroke-width=".9" stroke-linejoin="round"/>'
+        :'<path d="M-7 0Q-3-4.8 7 0Q-3 4.8-7 0Z" fill="'+fill+'" stroke="'+line+'" stroke-width=".9"/><path d="M-6 0H6" stroke="'+line+'" stroke-width=".6"/>';
+      return `<g transform="translate(${x} ${y}) scale(${s} ${(s*.6).toFixed(2)}) rotate(${r})">${shape}</g>`;
+    };
+    const petal=(x,y,r,s)=>`<g transform="translate(${x} ${y}) scale(${s} ${(s*.6).toFixed(2)}) rotate(${r})">`+
+      '<path d="M0 2.6Q-2.2 2.2-2.2 0Q-2-2.5-.5-2.6L0-1.8L.5-2.6Q2-2.5 2.2 0Q2.2 2.2 0 2.6Z" fill="#f6e4e2" stroke="#b98a88" stroke-width=".45"/></g>';
+    const one=(a,s)=>k==='hana'?petal(a[0],a[1],a[2],s):leaf(a[0],a[1],a[2],s,a[3],a[4]);
+    // floating: position on the outside, the drift on the inside (a CSS transform would replace the attribute)
+    const float=p.float.map((a,i)=>`<g transform="translate(${a[0]} ${a[1]})"><g class="rs-uki" style="animation-delay:-${(i*4.3).toFixed(1)}s">`+
+      one([0,0,a[2],a[3],a[4]],k==='hana'?1.3:.85)+'</g></g>').join('');
+    return '<g data-konoha="'+k+'">'+
+      '<style>.rs-uki{transform-box:fill-box;transform-origin:center;animation:rsUki 19s ease-in-out infinite alternate}'+
+      '@keyframes rsUki{0%{transform:translate(-1.6px,0) rotate(-7deg)}100%{transform:translate(1.8px,.5px) rotate(8deg)}}'+
+      '@media (prefers-reduced-motion:reduce){.rs-uki{animation:none}}</style>'+
+      '<g data-konoha-ground="">'+p.ground.map(a=>one(a,k==='hana'?1.4:1.15)).join('')+'</g>'+
+      // caught on the top of the bamboo (pipe top edge y ≈ 283 - .318 (x - 438))
+      p.pipe.map(a=>one(a,1)).join('')+
+      '<g data-konoha-float="">'+float+'</g></g>';
+  }
   // 棚の閼伽桶 (Claude, 2027-01-01): the pail on the 閼伽棚 (left end of the shelf top, art x 174–208, y 204–246) was part of
   // assets/kakei.svg. It is drawn here instead, with the same lines, so presentation.js can hide it while 尊氏 or 直義 holds
   // the pail (p.akaBucket): there is one 閼伽桶, not one on the shelf and one in hand.
@@ -338,7 +398,7 @@
           tsurushi(hoshigaki(g.date))+makiArt(maki(g.date))+uchiwaArt(uchiwa(g.date))+kayariArt(kayari(g.date,g.period));
         break;
       case 'kakei':
-        art=AKA_OKE+akadanaArt(akadana(g.date));
+        art=konohaArt(konoha(g.date))+AKA_OKE+akadanaArt(akadana(g.date));
         break;
       case 'veranda':
         art=blind(40,65,149,rain?95:32)+blind(197,65,230,rain?65:23)+use('pine',672,289,.85);
@@ -349,5 +409,5 @@
   }
     // The study shelf's vase takes a kuge key (not a date); unknown keys keep the old 菊.
   const shelf=k=>screen(583,143,174,78,false)+use(KUGE.some(([x])=>x===k)?'vase-'+k:'vase',722,102,.74);
-  root.SanjoRooms={paint,hoshigaki,kuge,akadana,shelf,koromo,byobu,maki,uchiwa,kayari,kagami};
+  root.SanjoRooms={paint,hoshigaki,kuge,akadana,konoha,shelf,koromo,byobu,maki,uchiwa,kayari,kagami};
 })(globalThis);

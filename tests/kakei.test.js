@@ -3,6 +3,8 @@
 //   2. 山居图：sites.kakei 和路线接得上（从小佛堂再走一小段），mountain.js 有热点、能「到懸樋近看」；
 //   3. 閼伽棚の花：按日期四季（椿、山吹、桔梗，秋天是『徒然草』的菊・紅葉），paint('kakei') 画出来；
 //   4. 懸樋の雫：只在这个近景、开了声音、5 秒以后才有；间隔大致均匀，雨天更密；户外、无檐（没有雨垂れ）；
+//   3b. 水鉢の花びら・木の葉（2027-01-01）：konoha 按日期（山桜花瓣 3/25–4/24，红叶 11/5–12/5，朽叶 12/6–2/28），漂的都在水面椭圆里、
+//       不压滴水点，减少动态时不动；地上的 [data-konoha-ground] 由 map-light.js 在积雪下调淡；换季会重画；
 //   5. 画（assets/kakei.svg）存在，800 × 450，樋口和水钵的锚点与说明一致；离线清单和天空地平线都有它。
 // 作息接入（兄弟俩自己去汲閼伽水）由 GPT 做，这里不测。
 'use strict';
@@ -66,6 +68,28 @@ ok(R.paint('veranda', { date: '2027-04-12', period: 'noon', weather: { kind: 'cl
 const pres = read('presentation.js');
 ok(/querySelector\('\[data-akadana-oke\]'\)[\s\S]{0,200}scene==='kakei'&&cast\.people\.some\(p=>p\.visible&&p\.akaBucket\)\?'none':''/.test(pres), 'hidden while a visible figure holds the pail');
 ok(/M-17 40L-14 16H14L17 40Z/.test(pres) && /K=1\.5/.test(pres), 'the hand-held pail is the shelf pail ×1.5 about the grip');
+
+// 3b. 水鉢の花びら・木の葉 (Claude, 2027-01-01): 山桜 petals in spring, 紅葉 then 朽葉 through the winter
+const kon = { '2027-03-24': '', '2027-03-25': 'hana', '2027-04-24': 'hana', '2027-04-25': '', '2027-07-20': '', '2027-11-04': '',
+  '2027-11-05': 'momiji', '2027-12-05': 'momiji', '2027-12-06': 'kuchiba', '2028-01-10': 'kuchiba', '2028-02-28': 'kuchiba', '2028-02-29': 'kuchiba', '2028-03-01': '' };
+for (const [d, want] of Object.entries(kon)) ok(R.konoha(d) === want, 'konoha ' + d + ' → ' + (want || 'none') + ' (' + R.konoha(d) + ')');
+ok(R.konoha('') === '' && R.konoha(undefined) === '', 'no date, no leaves');
+for (const [d, k, nf] of [['2027-04-02', 'hana', 8], ['2027-11-20', 'momiji', 5], ['2027-12-20', 'kuchiba', 3]]) {
+  const art = R.paint('kakei', { date: d, period: 'noon', weather: { kind: 'clear' } });
+  ok(art.includes('data-konoha="' + k + '"') && art.includes('data-konoha-ground=""'), 'painted ' + k);
+  const fl = art.slice(art.indexOf('data-konoha-float'));
+  const at = [...fl.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\)"><g class="rs-uki"/g)].map(m => [+m[1], +m[2]]);
+  ok(at.length === nf, k + ': ' + nf + ' afloat (' + at.length + ')');
+  ok(at.every(([x, y]) => ((x - 430) / 40) ** 2 + ((y - 329) / 6.5) ** 2 <= 1), k + ': all within the water of the 水鉢');
+  ok(at.every(([x]) => Math.abs(x - 435) >= 6), k + ': none where the drip falls (x 435)');
+  ok(art.indexOf('data-konoha=') < art.indexOf('data-akadana-oke'), k + ': under the shelf pail and flowers');
+}
+ok(R.paint('kakei', { date: '2027-07-20', period: 'noon', weather: { kind: 'clear' } }).indexOf('data-konoha') < 0, 'nothing in summer');
+ok(R.paint('veranda', { date: '2027-11-20', period: 'noon', weather: { kind: 'clear' } }).indexOf('data-konoha') < 0, 'only at the 懸樋');
+ok(/#f6e4e2/.test(R.paint('kakei', { date: '2027-04-02', period: 'noon', weather: { kind: 'clear' } })), 'spring: pale 山桜 petals');
+ok(/@media \(prefers-reduced-motion:reduce\)\{\.rs-uki\{animation:none\}\}/.test(read('room-scroll.js')), 'the drift stops for reduced motion');
+ok(/scene==='kakei'\?\(SanjoRooms\.akadana\?\.\(light\.date\)\|\|''\)\+'-'\+\(SanjoRooms\.konoha\?\.\(light\.date\)\|\|''\)/.test(read('presentation.js')), 'repaints when the leaves change');
+ok(/#roomPrint \[data-konoha-ground\]'\)\?\.setAttribute\('opacity', \(1 - clamp\(yuki\(g, prev\)\.lying/.test(read('map-light.js')), 'lying snow covers the leaves on the ground');
 
 // 4. the drip
 const A = require('../ambient.js');
