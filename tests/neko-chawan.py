@@ -4,7 +4,8 @@
 # 绘卷、团子两种画风各跑一遍，逐 250 ms 记录：
 #   1. 字幕依次是该话题的三句（日文 / 中文），没有串到别的话题；
 #   2. 第三句开始后 SanjoChat.spokenSmile() 指向说话的人，约 2.2 s 后结束；
-#   3. 画面上这段时间里说话的人露出已有的笑脸（绘卷 = 笑口 path 显示；团子 = 笑眼弧），另一人不笑；
+#   3. 画面上说话的人露出已有的笑脸（绘卷 = 笑口 path 显示；团子 = 笑眼弧），至少 0.75 s，
+#      只在 cue 期间或结束后 1.25 s 以内（画面约每秒刷新一次）；另一人始终不笑；
 #   4. 喝茶的人一直是 tea 姿势（茶碗不离手），茶盆上只剩歇息那人的碗（#604）；
 #   5. 全程无页面报错。
 # 只看显示，不存档（每次全新浏览器上下文）。随机数用固定种子。
@@ -81,7 +82,7 @@ async def run(b, dango, drinker):
         q = await pg.evaluate(LOOK, bool(dango))
         if q['line'] and (not seen or seen[-1] != q['line']): seen.append(q['line'])
         smiles.append(q)
-        if OUT and not shot and q['smile'] and q[drinker + 'Smile' if q['smile'] == drinker else rester + 'Smile']:
+        if OUT and not shot and q['smile'] and q[q['smile'] + 'Smile']:
             os.makedirs(OUT, exist_ok=True)
             await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'neko-chawan-{"dango" if dango else "emaki"}-{drinker}.png'))
             shot = True
@@ -92,8 +93,12 @@ async def run(b, dango, drinker):
     check(sp and all(q['smile'] == speaker for q in sp) and all(q['line'] == lines[2] for q in sp),
           f'{tag} spokenSmile 只在第三句、指向说话的人（{speaker}），{len(sp)} 格')
     check(1500 <= len(sp) * 250 <= 2500, f'{tag} spokenSmile 持续约 2.2 s（{len(sp) * 250} ms）')
-    shown = [q for q in sp if q[speaker + 'Smile']]
-    check(len(shown) >= len(sp) - 2 and len(shown) > 0, f'{tag} 画面上说话的人露出笑脸 {len(shown)}/{len(sp)} 格')
+    # 画面按自己的节拍（约 1 s）刷新，所以笑脸比 cue 晚一点出现、晚一点收起：
+    # 要求画面上至少有 3 格（0.75 s）笑脸，且都落在 cue 开始之后、结束后 1.25 s 以内。
+    idx = [i for i, q in enumerate(smiles) if q['smile']]
+    shown = [i for i, q in enumerate(smiles) if q[speaker + 'Smile']]
+    inside = bool(idx) and all(idx[0] <= i <= idx[-1] + 5 for i in shown)
+    check(len(shown) >= 3 and inside, f'{tag} 画面上说话的人露出笑脸 {len(shown)} 格，都在 cue 期间或刚结束后')
     other = rester if speaker == drinker else drinker
     check(not any(q[other + 'Smile'] for q in smiles), f'{tag} 另一人不跟着笑')
     check(all(q[drinker + 'Pose'] == 'tea' for q in smiles), f'{tag} 喝茶的人茶碗不离手（tea 姿势）')
