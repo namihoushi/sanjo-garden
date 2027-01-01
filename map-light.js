@@ -336,7 +336,9 @@
     // two shapes (the 黄土 bank kkGround and the 緑青 slope kkSlope); water is only the 水鉢. No pines (its trees are
     // 点叶樹), so nothing is cut out for them. keep: black in the snow and frost mask, so the legs of the 閼伽棚 and the
     // stone of the 水鉢 do not whiten (only its rim does); snowy: what else holds snow and rime above the ground — the
-    // shelf's board. (The eave of the 小佛堂 lies above these layers' y 150, so it keeps no snow here.)
+    // shelf's board. yane (小佛堂の軒の雪, Claude, 2027-01-01): the eave of the 小佛堂 (kkDo, top edge 0,92 → 118,132) lies
+    // above those layers' y 150, so it gets its own cap, a soft 胡粉 ridge along the top edge with a small lip at the corner,
+    // as white as the map's roofs (yane()): on a cold roof before the ground, gone from the boards a little sooner in sun.
     kakei: { far: 'M0 182Q150 86 330 150T800 112V450H0Z',
       ground: 'M0 318Q190 284 372 312Q450 324 520 360Q600 404 800 396V450H0Z M286 450Q332 318 470 262Q600 206 800 150V450Z',
       water: 'M386 329a44 7.6 0 1 0 88 0a44 7.6 0 1 0 -88 0Z',
@@ -344,7 +346,8 @@
       matsu: [],
       keep: '<path d="M162 252V366M288 252V366M154 252V362M296 252V362M152 318H298" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>' +
         '<path fill="#000" d="M364 338Q360 318 392 314Q430 308 470 314Q500 320 496 340Q496 366 476 378Q430 390 388 380Q366 370 364 338Z"/><ellipse cx="430" cy="327" rx="54" ry="11.5" fill="#fff"/>',
-      snowy: '<path fill="#fff" d="M142 249L308 249L299 238L151 238Z"/>' }
+      snowy: '<path fill="#fff" d="M142 249L308 249L299 238L151 238Z"/>',
+      yane: 'M-3 86.5C22 93 54 102.5 84 113.5Q104 121 117.5 127Q123.5 130.5 121.5 135Q119 138.5 114.5 134.5L112 133.5L0 94Z' }
   };
   // 入り日の水辺・松径 (Claude): the ground of the two outdoor close-ups (their ground path, the pines standing on it and
   // the stones) takes the same low-sun wash as the map and the veranda garden (irihi). The stream itself only a third:
@@ -1171,6 +1174,10 @@
       // the path, in the art's own transforms; drawn in the art's units, so the near, big pines get the heavier load
       Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-matsuyuki-${room}" opacity="0" fill="none" stroke="#ece8de" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -10)">` +
         a.matsu.map(t => `<path transform="${t} translate(0 -2.2)" d="${PINE_TOP}"/>`).join('') + '</g>').join('') +
+      // 軒の雪: a roof in the close-up that the ground masks (y ≥ 150) cannot reach — only the 懸樋's 小佛堂 so far
+      Object.entries(YAMA_ART).filter(([, a]) => a.yane).map(([room, a]) => `<g class="cs-${room} cs-yane-${room}" opacity="0" transform="translate(0 -10)">` +
+        `<path d="${a.yane}" fill="#f1f2ef" stroke="#a9b5bf" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<path d="M2 90.5C26 96.5 56 105.5 86 116.5Q104 123 115 128" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></g>`).join('') +
       // 松の露: drops under the needle pads, the clear morning after rain
       Object.entries(YAMA_ART).map(([room, a]) => `<g class="cs-${room} cs-tsuyu-${room}" opacity="0" fill="#f3f8f6" stroke="#9fb7b0" stroke-width=".35" transform="translate(0 -10)">` +
         a.matsu.map(t => `<g transform="${t}">` + TSUYU.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx=".85" ry="1.05"/>`).join('') + '</g>').join('') + '</g>').join('') +
@@ -1295,6 +1302,8 @@
       closeSun.querySelector('.cs-shimokage-' + room).setAttribute('opacity', smk > sm ? +(1 - (1 - smk) / (1 - sm)).toFixed(3) : 0);
       const mk = +(MATSU_YUKI * matsu(g, prev)).toFixed(3);
       closeSun.querySelector('.cs-matsuyuki-' + room).setAttribute('opacity', mk);
+      const yn = closeSun.querySelector('.cs-yane-' + room);
+      if (yn) yn.setAttribute('opacity', yane(g, prev));
       const dk = kumoriNiwa(g, yuki(g, prev));
       closeSun.querySelector('.cs-dull-' + room).setAttribute('opacity', dk);
       // 雨の水輪・濡れ道: rain only, never over lying snow (the rings and puddles would sit on white)

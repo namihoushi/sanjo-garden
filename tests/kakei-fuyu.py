@@ -2,7 +2,7 @@
 # 懸樋の光・懸樋の冬（Claude，2026-12-31）：懸樋近景加入户外近景的光影（YAMA_ART.kakei），再加它自己的冬天和夜：
 #   1. 严寒晴朝：水鉢结薄氷（koori），有的早晨竹樋口上挂冰柱（tsurara）；正午化开；地面有霜（cs-shimo-kakei）；
 #   2. 晴夜月高：水鉢里映着月亮（closeSuigetsu，suigetsu），地面有月白（closeMoonPool 用 csTsukiNiwa-kakei）；
-#   3. 雪天、雪后晴朝地面积雪（cs-yuki-kakei），雪夜有雪光；雨天水鉢上有雨的水轮（cs-mizuwa-kakei）；
+#   3. 雪天、雪后晴朝地面积雪（cs-yuki-kakei），小佛堂的檐上也积雪（cs-yane-kakei，2027-01-01），雪夜有雪光；雨天水鉢上有雨的水轮（cs-mizuwa-kakei）；
 #   4. 冬至黄昏远山染暮色（cs-tooyama-kakei），15:45 地面入り日色（cs-akane-kakei）。
 # 日期在页面里按条件找（天气或历法算法改了也不会贴错）。给了输出目录就存截图并拼一张 kakei-fuyu.jpg。不写存档。
 import asyncio, base64, functools, http.server, os, sys, threading
@@ -44,7 +44,7 @@ STATE = '''(ms) => { garden = () => Env.at(ms); paint(); const st = document.que
   const top = id => +(document.getElementById(id)?.getAttribute('opacity') || 0);
   return { date: g.date, hm: String(Math.floor(g.minutes / 60)).padStart(2, '0') + ':' + String(g.minutes % 60).padStart(2, '0'), weather: g.weather.kind,
     scene: st.dataset.scene, sunAlt: +g.sun.alt.toFixed(1), moonAlt: +g.moon.alt.toFixed(1),
-    koori: op('.cs-koori-kakei'), tsurara: op('.cs-tsurara-kakei'), shimo: op('.cs-shimo-kakei'), yuki: op('.cs-yuki-kakei'),
+    koori: op('.cs-koori-kakei'), tsurara: op('.cs-tsurara-kakei'), shimo: op('.cs-shimo-kakei'), yuki: op('.cs-yuki-kakei'), yane: op('.cs-yane-kakei'),
     mizuwa: op('.cs-mizuwa-kakei'), tooyama: op('.cs-tooyama-kakei'), akane: op('.cs-akane-kakei'), dull: op('.cs-dull-kakei'),
     suigetsu: top('closeSuigetsu'), tsukiWash: top('closeMoonPool'), moonMask: document.getElementById('closeMoonPool')?.getAttribute('mask'),
     yglow: top('closeYukiPool'), yglowMask: document.getElementById('closeYukiPool')?.getAttribute('mask'),
@@ -93,6 +93,7 @@ async def main():
                 break
         x = await at('雪天 14:00', 'snow', '2027-01-01', 14)
         if x: check(x[0]['yuki'] > .3 and x[0]['mizuwa'] == 0, f'雪天地面积雪，没有雨的水轮（{x[0]["yuki"]}）')
+        if x: check(x[0]['yane'] > .5, f'雪天小佛堂的檐上也积雪（{x[0]["yane"]}）')
         x = await at('雪夜 21:00', 'snow', '2027-01-01', 21)
         if x: check(x[0]['yuki'] > .3 and x[0]['yglow'] > .05 and x[0]['yglowMask'] == 'url(#csYukiNiwa-kakei)', f'雪夜积雪上有雪光（{x[0]["yglow"]}）')
         x = await at('雪后晴朝 08:00', 'yukiake', '2027-01-01', 8)
@@ -104,7 +105,7 @@ async def main():
         x = await at('冬至前后晴天 15:45', 'clear', '2026-12-18', 15.75)
         if x: check(x[0]['akane'] > .07, f'冬至 15:45 地面入り日色（{x[0]["akane"]}）')
         x = await at('初夏晴天 12:00', 'clear', '2027-05-10', 12)
-        if x: check(all(x[0][k] == 0 for k in ('koori', 'tsurara', 'shimo', 'yuki', 'mizuwa', 'suigetsu')), '初夏正午：冰、霜、雪、水轮、水中月都没有')
+        if x: check(all(x[0][k] == 0 for k in ('koori', 'tsurara', 'shimo', 'yuki', 'yane', 'mizuwa', 'suigetsu')), '初夏正午：冰、霜、雪、檐雪、水轮、水中月都没有')
         check(not errs, f'无页面报错 {errs[:2]}')
         if OUT and shots:
             sheet = await ctx.new_page(); await sheet.set_viewport_size({'width': 1640, 'height': 800})

@@ -665,6 +665,20 @@ console.log('近景の松の雪（溪边、松径前景的松和山居图的松�
   }
 }
 
+console.log('小佛堂の軒の雪（懸樋近景：地面雪层够不到的屋檐，跟山居图屋顶一样白）');
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'map-light.js'), 'utf8');
+  const svg = fs.readFileSync(path.join(__dirname, '..', 'assets', 'kakei.svg'), 'utf8');
+  ok(svg.includes('<path d="M0 92L118 132L106 146L0 116Z"'), 'kakei.svg 小佛堂的檐还是 0,92 → 118,132（雪盖在它的上沿）');
+  const d = YAMA_ART.kakei.yane, nums = d.match(/-?\d+(\.\d+)?/g).map(Number), ys = nums.filter((_, i) => i % 2), xs = nums.filter((_, i) => !(i % 2));
+  ok(Math.max(...ys) < 140 && Math.min(...ys) > 80 && Math.min(...xs) <= 0 && Math.max(...xs) <= 124, '檐雪在檐上沿附近（y 80–140，x 不超过檐角 ' + Math.max(...xs) + '）');
+  ok(Math.max(...ys) - 10 < 150, '檐雪（已上移 10）高于地面雪层的 y 150，所以需要自己这一层');
+  ok(Object.keys(YAMA_ART).filter(r => YAMA_ART[r].yane).join() === 'kakei', '只有懸樋近景有檐雪层');
+  ok(/cs-yane-\$\{room\}" opacity="0" transform="translate\(0 -10\)"/.test(src), '檐雪和松雪一样按素材坐标画（translate 0 -10）');
+  ok(/yn\.setAttribute\('opacity', yane\(g, prev\)\)/.test(src), '檐雪用山居图屋顶同一个 yane()');
+}
+
 console.log('月白・雪明かりは人に被らない（月白、雪光不叠在人物和前景松上）');
 {
   const fs = require('node:fs'), path = require('node:path');
