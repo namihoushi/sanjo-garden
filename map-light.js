@@ -236,6 +236,18 @@
     const sunny = g.weather.kind === 'clear' && g.sun.alt > 2;
     return +clamp(sunny ? y.lying * 1.15 - .15 : Math.min(1, y.lying * 1.1)).toFixed(3);
   }
+  // 軒の雫 (Claude, 2027-01-01): the day after snow, once the sun is high enough to warm the roof, the snow on the 小佛堂's
+  // eave in the 懸樋 close-up melts and drips from the eave's lower edge — the same spell in which ambient.js plays the
+  // 雪の玉水 under the eaves of the other rooms (shizukuRate: roof snow, clear, sun above 8°, fuller as it climbs to 25°).
+  // The 懸樋 has no eave over the listener, so this is seen, not heard. Stops as the roof clears or the sun drops, never
+  // while it snows or at night. NOKI: drip points on the eave's lower edge (0,116 → 106,146), the ground under each (the
+  // 黄土 bank kkGround) and the seconds between drops, uneven (たえだえ).
+  const NOKI = [[30, 124.5, 313, 3.3], [68, 135.2, 307.5, 2.6], [103, 144.6, 304, 4.1]];
+  function nokiShizuku(g, prev) {
+    if (!g || g.weather.kind !== 'clear' || g.sun.alt <= 2) return 0;
+    const yn = yane(g, prev), warm = clamp((g.sun.alt - 8) / 17);
+    return yn && warm ? +clamp(.35 + .65 * warm * clamp(yn * 2)).toFixed(3) : 0;
+  }
   // 松の雪: snow on the pines of the mountain print. Needles catch snow only once it is falling in earnest, so on the
   // day it snows they whiten a little after the ground; once the sun is out the boughs warm, sway and drop their load,
   // so they clear sooner than the roofs; under cloud or at night the snow stays on them as long as on the ground.
@@ -651,7 +663,7 @@
   }
   const OBORO = { rooms: ['study', 'bedroom'], id: 'shojiOboro', blur: 7 };
   const oboro = scene => OBORO.rooms.includes(scene) ? `url(#${OBORO.id})` : null;
-  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, AKEBONO, akebono, akebonoBand, frost, frostSeason, KAKEI, koori, tsurara, suigetsu, SHIMO, SHIMO_KAGE, yuki, yane, matsu, MATSU_YUKI, PINES, PINE_TOP };
+  const calc = { MIZUWA, NIGORI, TSUYU, amaato, TSUKI, tsukiakari, YUKI_AKARI, yukiakari, OBORO, oboro, YAMA_NO_HA, RIDGE, yamaNoHa, MADO, madoX, madoY, madoNoYama, madoSky, MADO_YAMA, madoKure, NIWA_WATER, jibutsu, rohi, rohiPool, roKurasa, roSeason, hiIro, irihi, hidamariIro, soraIro, yamagiwa, tooyama, YAMA_ART, moonlight, lampPlan, starAlpha, roomLamp, shojiSun, SHOJI, MADO_HI, MADO_HI_ROBATA, madoHi, SUKIMA, sukima, engawaSun, ENGAWA, teriKaeshi, kumori, AMAOCHI, amaochi, madoKumori, kumoriNiwa, KUMORI_WATER, kumoriShoji, tsukishiro, AKEBONO, akebono, akebonoBand, frost, frostSeason, KAKEI, koori, tsurara, suigetsu, SHIMO, SHIMO_KAGE, yuki, yane, NOKI, nokiShizuku, matsu, MATSU_YUKI, PINES, PINE_TOP };
   if (typeof module !== 'undefined' && module.exports) { module.exports = calc; return; }
 
   const map = document.getElementById('mountainView');
@@ -1165,6 +1177,12 @@
       '<g class="cs-kakei cs-tsurara-kakei" opacity="0" transform="translate(0 -10)" fill="#eef6f8" stroke="#86a9b4" stroke-width=".6" stroke-linejoin="round">' +
         [[447, 9], [452.5, 6.5], [458, 8], [464, 4.5]].map(([x, l]) => { const y = 287.3 - (x - 441) / 3;
           return `<path d="M${x - 1.7} ${y.toFixed(1)}L${x + 1.7} ${(y - 1.1).toFixed(1)}L${(x + .3).toFixed(1)} ${(y + l).toFixed(1)}Z"/>`; }).join('') + '</g>' +
+      // 軒の雫: at each drip point a bead that swells, lets go and falls to the bank, where the drip has already melted a
+      // small grey pit in the snow and each drop throws a tiny splash (csNoki0–2, one per fall height)
+      '<g class="cs-kakei cs-noki-kakei" opacity="0" transform="translate(0 -10)">' +
+        NOKI.map(([x, y, gy, dt], i) => `<ellipse cx="${x}" cy="${gy}" rx="6" ry="1.7" fill="#7f8d94" opacity=".42"/>` +
+          `<ellipse class="cs-noki-drop" cx="${x}" cy="${y + 2.2}" rx="1.9" ry="2.6" fill="#f2f7f8" stroke="#6f95a2" stroke-width=".7" style="animation:csNoki${i} ${dt}s cubic-bezier(.55,0,1,1) ${(-i * 1.1).toFixed(1)}s infinite"/>` +
+          `<ellipse class="cs-noki-splash" cx="${x}" cy="${gy - .6}" rx="4.2" ry="1.2" fill="none" stroke="#f4f8f8" stroke-width="1" style="animation:csNokiHane ${dt}s linear ${(-i * 1.1).toFixed(1)}s infinite"/>`).join('') + '</g>' +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimo-${room}" mask="url(#csYukiNiwa-${room})" opacity="0">` +
         '<rect x="0" y="150" width="800" height="300" fill="#dfe7eb" opacity=".34"/><rect x="0" y="150" width="800" height="300" fill="url(#csShimoTen)" opacity=".75"/></g>').join('') +
       Object.keys(YAMA_ART).map(room => `<g class="cs-${room} cs-shimokage-${room}" mask="url(#csYukiNiwa-${room})" opacity="0"><g mask="url(#csShimoKage-${room})">` +
@@ -1205,6 +1223,12 @@
     document.head.insertAdjacentHTML('beforeend', '<style>.cs-mizuwa-ring{transform-box:fill-box;transform-origin:center;' +
       'animation:csMizuwa 1.9s ease-out infinite}@keyframes csMizuwa{0%{transform:scale(.15);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}' +
       '@media (prefers-reduced-motion:reduce){.cs-mizuwa-ring{animation:none;transform:scale(.6);opacity:.7}}</style>');
+    // 軒の雫: hang and swell (0–55%), fall (55–80%, to the bank), gone; the splash as the drop lands. Still for reduced motion.
+    document.head.insertAdjacentHTML('beforeend', '<style>' + NOKI.map(([, y, gy], i) => `@keyframes csNoki${i}{0%{transform:translateY(0) scale(.5);opacity:0}` +
+      `15%{opacity:.95}55%{transform:translateY(0) scale(1.1);opacity:.95}80%{transform:translateY(${(gy - y - 4).toFixed(1)}px) scale(.85,1.5);opacity:.95}81%,100%{transform:translateY(${(gy - y - 4).toFixed(1)}px);opacity:0}}`).join('') +
+      '@keyframes csNokiHane{0%,79%{transform:scale(.2);opacity:0}82%{opacity:.9}100%{transform:scale(1.3);opacity:0}}' +
+      '.cs-noki-drop,.cs-noki-splash{transform-box:fill-box;transform-origin:center top}.cs-noki-splash{transform-origin:center}' +
+      '@media (prefers-reduced-motion:reduce){.cs-noki-drop,.cs-noki-splash{animation:none!important}.cs-noki-splash{opacity:0}}</style>');
   }
   // 曇り・雨の障子: the room's own dimming sits right under the people (above the furniture, the hanging scroll and the
   // study bay, which are drawn over closeSun), so the whole room darkens together and nothing is left a lighter patch
@@ -1327,8 +1351,10 @@
       closeSun.querySelector('.cs-tsuyu-' + room).setAttribute('opacity', ts);
       // 懸樋の冬: thin ice on the 水鉢 and, some mornings, icicles (koori, tsurara); none in the other two
       const ko = room === 'kakei' ? koori(g, prev) : 0, tr = room === 'kakei' ? tsurara(g, prev) : 0;
-      if (room === 'kakei') { closeSun.querySelector('.cs-koori-kakei').setAttribute('opacity', ko); closeSun.querySelector('.cs-tsurara-kakei').setAttribute('opacity', tr); }
-      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts || ko || tr ? 1 : 0); return;
+      // 軒の雫: melt-water off the 小佛堂's eave, the sunny day after snow (nokiShizuku)
+      const ns = room === 'kakei' ? nokiShizuku(g, prev) : 0;
+      if (room === 'kakei') { closeSun.querySelector('.cs-koori-kakei').setAttribute('opacity', ko); closeSun.querySelector('.cs-tsurara-kakei').setAttribute('opacity', tr); closeSun.querySelector('.cs-noki-kakei').setAttribute('opacity', ns); }
+      closeSun.setAttribute('opacity', ty.op || ir.op || yk || sm || smk || mk || dk || nure || mizu || nigori || ts || ko || tr || ns ? 1 : 0); return;
     }
     // 曇り・雨の障子: a grey day dims the room a little and greys the paper; the sun layers stay off (shojiSun gives 0)
     // (the 炉端 and 小佛堂 dim the same way, without paper: see KUMORI_ROOMS)
