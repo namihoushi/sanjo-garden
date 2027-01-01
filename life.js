@@ -909,6 +909,19 @@
     return {id:'tea-garden-transition',scene:'veranda',participants:[who],text:who+' · '+line};
   }
 
+  // Describe the next real independent activity without inventing delivery of the water.
+  function akaCompletionText(h,g,slot,who){
+    const base=who+'到懸樋汲了一些水，留作佛前供水。';
+    const a=h?.actors?.[who];
+    if(h?.invitation||!a||a.status!=='active'||a.intent!=='rest'||
+       a.since!==slot||a.until!==slot+1)return base;
+    if(a.scene==='shrine'&&a.id==='incense')return base+'随后去了小佛堂焚香。';
+    if(a.scene==='veranda'&&a.id==='tea')return base+'随后到廊下沏茶。';
+    if(a.scene==='veranda'&&a.id==='rest')return base+'随后到廊下歇息。';
+    if(a.scene==='veranda'&&a.id==='look')return base+'随后到廊下看庭院。';
+    return base;
+  }
+
   function advance(state, from, to, env, blocked = () => false) {
     if (to < from) return;
     const h = history(state,from);
@@ -933,7 +946,7 @@
       tick(h,g,slot,busy,!!state.away?.cat);
       if(!busy&&['morning','noon','afternoon'].includes(g.period)&&['clear','cloudy'].includes(g.weather.kind)){
         for(const who of people)if(priorAka[who]&&!h.recent.some(e=>e.id==='aka'&&e.date===g.date&&e.participants?.includes(who)))
-          entry(h,g,slot,{id:'aka',scene:'kakei',participants:[who],text:who+'到懸樋汲了一些水，留作佛前供水。'});
+          entry(h,g,slot,{id:'aka',scene:'kakei',participants:[who],text:akaCompletionText(h,g,slot,who)});
       }
       for(const who of people){
         if(!priorTea[who])continue;
@@ -980,7 +993,7 @@
       people.every(who => state.livingHistory?.actors?.[who]?.status === 'active');
   }
 
-  const api = {advance,visible,pathEncounter,streamParallel,teaGardenTransition,akaChoice,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
+  const api = {advance,visible,pathEncounter,streamParallel,teaGardenTransition,akaChoice,akaCompletionText,moment,observance,rites,projects,people,ordinary,SLOT,depth:Depth,culture:Culture};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SanjoLife = api;
 })(globalThis);
