@@ -70,7 +70,9 @@ async def main():
         far = info['vols']
         calls, errs, info = await run(p, '2027-02-02T08:00:00+09:00', 3, room='veranda')
         check(info['entered'] and info['room'] == 'veranda', f'进入廊下近景（{info["room"]!r}）')
-        near = [v for v in info['vols'] if v >= 0.03]
+        # 廊下是屋外（不算 indoor），冬日上午的笹鳴き远声也用 out.gain.value = 0.03 起音，会落进 INIT 的 0.025–0.08 记录；
+        # しずり在廊下近景是 0.06 上下，所以这里只数 0.03 以上的（等于 0.03 的是笹鳴き，不是落雪）。
+        near = [v for v in info['vols'] if v > 0.031]
         print(f'  廊下近景：落雪声 {len(near)} 次，音量 ' + ', '.join(f'{v:.4f}' for v in near) + f'（全景 {max(far) if far else "-"}）')
         check(2 <= len(near) <= 20, f'廊下近景 3 小时里落雪声 {len(near)} 次（低频）')
         check(near and far and min(near) > max(far) and max(near) <= 0.07, '廊下近景的落雪声比山居图全景近一点，最大不超过 0.07')
