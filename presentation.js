@@ -1500,7 +1500,14 @@
          !['body','expression','sleeve','hands','prop'].some(layer=>artwork[p.id]?.[p.pose]?.[layer])&&
          rigs[p.id]?.last?.scene===scene&&rigs[p.id].last.visible&&rigs[p.id].last.pose==='stand'&&
          rigs[p.id].last.x===p.x&&rigs[p.id].last.y===p.y&&rigs[p.id].animation?.playState!=='running')
-        p.akaBucket=M.akaBucket(scene,story,light,simMs(),p);
+      {
+        const now=simMs();
+        p.akaBucket=M.akaBucket(scene,story,light,now,p);
+        if(!p.akaBucket){
+          const look=M.akaWaterLook(scene,story,light,now,p,cast.people.find(q=>q.id!==p.id));
+          if(look)Object.assign(p,look);
+        }
+      }
       if(stoneGlance)p.pathLook=18;
       // Explicit authored smiles may accompany speech (talk); silent smiles still yield to dialogue.
       // Reuse both styles' existing smile, without moving a hand, bowl or body.
