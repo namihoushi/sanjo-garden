@@ -21,6 +21,19 @@ for(const id of ['bro','tada']){
  eq(run(start,p,{...h,invitation:{}}),null);eq(run(start,p,{...h,cursor:slot-1}),null);
  eq(run(start,p,{...h,garden:{cat:{...live,scene:'study'}}}),null);eq(run(start,p,h,cat,g,'study'),null);eq(run(NaN),null);
  eq(M.teaBowlLook('veranda',h,g,start,p),null);
+ // Fresh stretches use the same real tea window; no invented wake-up.
+ const sh={...h,garden:{cat:{...live,action:'stretch'}}};
+ const sc={...cat,action:'stretch'};
+ for(const [dt,v] of [[-1,null],[0,expected],[3999,expected],[4000,{amused:true}],[6999,{amused:true}],[7000,null]])eq(run(start+dt,p,sh,sc),v);
+ for(const changed of [undefined,slot-1,slot+1])eq(run(start,p,{...sh,garden:{cat:{...sh.garden.cat,changed}}},sc),null);
+ eq(run(start,p,sh,{...sc,visible:false}),null);
+ eq(run(start,p,sh,{...sc,x:p.x-p.toward*60}),null);
+ eq(run(start+4000,p,sh,{...sc,action:'watch'}),null);
+ eq(run(start+4000,p,{...sh,invitation:{}},sc),null);
+ eq(run(start+4000,{...p,peerLook:true},sh,sc),null);
+ const snap=JSON.stringify({sh,sc,p});
+ run(start+4000,p,sh,sc);
+ eq(JSON.stringify({sh,sc,p}),snap);
  eq(JSON.stringify({h,p,cat}),snapshot);
 }
 console.log('tea cat glance: '+n+' assertions passed');
