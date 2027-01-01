@@ -1,6 +1,6 @@
 # 运行：python3 tests/hotaru.py [输出目录]   （需要 playwright 和 chromium）
 # 蛍（Claude，2026-12-31）：hotaru.js 在真实页面里的检查，绘卷、团子两种画风都测。
-#   1. 2027-06-07 20:15（阴天、新月前后，盛期）廊下、溪边：#hotaru 在夜色（#shade）之上、雨层之下，亮着的只数等于 count()
+#   1. 2027-06-07 20:15（阴天、新月前后，盛期）廊下、溪边、懸樋（2027-01-01 懸樋の蛍）：#hotaru 在夜色（#shade）之上、雨层之下，亮着的只数等于 count()
 #      减去被人物挡住的；每只亮着的萤（连漂移和光晕）都不碰兄弟和猫；
 #   2. 同一天正午、雨夜（2027-06-15 20:15）、冬夜（2027-12-07 20:15）、书斋里：没有萤（图层不在页面上）；
 #   3. 负对照：把廊下尊氏的锚点挪到一只萤的位置，那只必须藏起来；
@@ -63,7 +63,7 @@ async def main():
         errors = []
         for dango in (False, True):
             style = '团子' if dango else '绘卷'
-            for scene in ('veranda', 'stream'):
+            for scene in ('veranda', 'stream', 'kakei'):
                 ctx, pg, errs = await open_at(b, '2027-06-07T20:15:00+09:00', scene, dango)
                 st = await pg.evaluate(STATE)
                 print(f'{style} {scene} {st["date"]} {st["period"]} {st["w"]}：count {st["n"]}，亮 {len(st["shown"])}，被挡 {st["hidden"]}，人物 {[x["id"] for x in st["people"]]}')
@@ -78,7 +78,7 @@ async def main():
                     await pg.locator('main > svg').screenshot(path=os.path.join(OUT, f'hotaru-{scene}-{"dango" if dango else "emaki"}.png'))
                 errors += errs; await ctx.close()
             for at, scene, why in (('2027-06-07T12:00:00+09:00', 'veranda', '正午'), ('2027-06-15T20:15:00+09:00', 'veranda', '雨夜'),
-                                   ('2027-12-07T20:15:00+09:00', 'stream', '冬夜'), ('2027-06-07T20:15:00+09:00', 'study', '书斋里')):
+                                   ('2027-12-07T20:15:00+09:00', 'stream', '冬夜'), ('2027-06-15T20:15:00+09:00', 'kakei', '懸樋 雨夜'), ('2027-06-07T12:00:00+09:00', 'kakei', '懸樋 正午'), ('2027-06-07T20:15:00+09:00', 'study', '书斋里')):
                 ctx, pg, errs = await open_at(b, at, scene, dango)
                 st = await pg.evaluate(STATE)
                 check(st['n'] == 0 and not st['connected'], f'{style} {why}（{st["date"]} {st["period"]} {st["w"]} {st["scene"]}）：没有萤')
