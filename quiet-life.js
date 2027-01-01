@@ -403,7 +403,7 @@
     if(!Number.isSafeInteger(second)||second<0||p?.id!=='tada'||!p.visible||
        p.pose!=='read'||p.company||p.amused||p.outdoor||p.catWatch||p.peerLook||
        p.sleeveCare||p.sketchView||p.studyBookShow||p.studyPaintShow||
-       !Number.isSafeInteger(p.token)||p.token<=0||p.token%5!==1||
+       !Number.isSafeInteger(p.token)||p.token<=0||(p.token%5!==1&&p.token%10!==2)||
        ![p.x,p.y].every(Number.isFinite))return false;
     const slot=Math.floor(second/900),actor=h?.actors?.['直义'];
     if(h?.cursor!==slot||h.invitation||actor?.status!=='active'||actor.scene!=='study'||
@@ -412,7 +412,9 @@
     const phase=(second+p.token%31)%127;
     // In some sessions he lets the adjusted book settle before lifting it again.
     // The extra three seconds are neutral: no additional gaze or page turn.
-    return phase>=84&&phase<(p.token%25===21?93:90);
+    // Another independent, even-session pause includes a neutral settled tail.
+    // This is the reader's own habit, whether or not the painter is present.
+    return phase>=84&&phase<(p.token%25===21||p.token%10===2?93:90);
   }
 
   // Adjust the open book during his own reading rest. Some sessions settle it
@@ -453,9 +455,13 @@
     const settled=p.token%50===21&&!peer.catWatch&&!peer.peerLook&&!peer.studyPaintShow&&
       !peer.sketchView&&!peer.sleeveCare&&!peer.studyWindowLook;
     // In a few even reading sessions, a real, visible brush rest can catch
-    // his attention before he adjusts the book. The open-window look still
+    // his attention before or after he adjusts the book. The open-window look still
     // takes precedence in presentation; no response or shared event is implied.
-    const brushPause=p.token%50===1&&phase>=85&&phase<87&&
+    // A second, naturally compatible token class looks after adjusting the book.
+    // Both rests still have their own clocks; matching start slots are legal.
+    const brushBeat=(p.token%50===1&&phase>=85&&phase<87)||
+      (p.token%10===2&&phase>=90&&phase<92);
+    const brushPause=brushBeat&&
       peer.studyBrushRest===true&&!peer.studyWindowLook&&!peer.peerLook&&
       !peer.studyPaintShow&&!peer.studyBookShow&&!peer.sketchView&&!peer.sleeveCare&&
       studyBrushRest(h,peer,second);

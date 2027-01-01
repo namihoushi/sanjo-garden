@@ -33,3 +33,45 @@ for(let n=h.cursor*900;n<(h.cursor+1)*900;n++){
 }
 assert.equal(JSON.stringify(hit),before);
 console.log('Study brush pause: a reader notices an actual independent brush rest');
+
+
+// Natural scheduler regression: same-start projects must not have mutually
+// exclusive pause gates, even though synthetic offset projects could work.
+const Life=require('../life.js'),Env=require('../env.js'),Bay=require('../study-bay.js'),Stage=require('../stage-model.js');
+const start=Date.parse('2027-01-01T00:00:00+09:00'),state={};
+const seenDates=new Set();let naturalSlots=0,seconds=0;
+const anchor=Stage.spaces.study;
+for(let ms=start;ms<start+365*86400000;ms+=Life.SLOT){
+  Life.advance(state,ms,ms+Life.SLOT,Env.at);
+  const world=state.livingHistory,b=world.actors['尊氏'],d=world.actors['直义'];
+  if(b?.status!=='active'||d?.status!=='active'||b.scene!=='study'||d.scene!=='study'||
+     b.id!=='jizo'||d.id!=='reading'||b.since!==d.since||d.since%10!==2)continue;
+  const reader={id:'tada',zone:'study',pose:'read',visible:true,token:d.since,x:anchor.tada[0],y:anchor.tada[1],toward:1};
+  const painter={id:'bro',zone:'study',pose:'paint',visible:true,token:b.since,x:anchor.bro[0],y:anchor.bro[1],toward:-1};
+  const g=Env.at(world.cursor*Life.SLOT+300000),bay=Bay.arrange([reader,painter],g);
+  let hits=0;
+  for(let second=world.cursor*900;second<(world.cursor+1)*900;second++){
+    if(!Q.studyReadingRest(world,reader,second)||Q.studyReadingAdjust(world,reader,second))continue;
+    painter.studyBrushRest=Q.studyBrushRest(world,painter,second);
+    painter.studyWindowLook=Q.studyWindowLook(world,painter,second,bay);
+    painter.peerLook=painter.studyWindowLook?0:Q.studyPeerGlance(world,painter,reader,second);
+    reader.studyWindowLook=Q.studyReadingWindowLook(world,reader,second,bay);
+    if(Q.studyReadingPeerGlance(world,reader,painter,second)){
+      const phase=(second+reader.token%31)%127;
+      assert.ok(phase>=90&&phase<92);
+      assert.ok(painter.studyBrushRest&&!painter.studyWindowLook&&!painter.peerLook);
+      assert.equal(Q.studyReadingPeerGlance(world,reader,{...painter,studyBrushRest:false},second),0);
+      assert.equal(Q.studyReadingPeerGlance(world,reader,{...painter,catWatch:true},second),0);
+      assert.equal(Q.studyReadingPeerGlance(world,{...reader,studyWindowLook:-1},painter,second),0);
+      // The extra reading pause is independent of the painter's presence.
+      const solo={...world,actors:{'直义':d}};
+      assert.ok(Q.studyReadingRest(solo,reader,second));
+      assert.equal(Q.studyReadingPeerGlance(solo,reader,painter,second),0);
+      hits++;
+    }
+    painter.studyWindowLook=0;painter.peerLook=0;reader.studyWindowLook=0;
+  }
+  if(hits){naturalSlots++;seconds+=hits;seenDates.add(g.date);}
+}
+assert.ok(naturalSlots>0&&seenDates.size>0,'same-start natural encounters must be reachable');
+console.log('Natural same-start brush pause', {naturalSlots,seconds,dates:[...seenDates]});
