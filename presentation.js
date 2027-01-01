@@ -1469,7 +1469,13 @@
         if(streamLook)Object.assign(p,streamLook);
         // Both visible rigs must be uncustomized for a shared glance.
         if(!streamLook&&cast.people.every(q=>!['body','expression','sleeve','hands','prop'].some(layer=>artwork[q.id]?.[q.pose]?.[layer]))){
-          const glance=M.sharedStreamGlance(scene,story,light,simMs(),p,cast.people.find(q=>q.id!==p.id));
+          const peer=cast.people.find(q=>q.id!==p.id);
+          const settled=[p,peer].every(q=>q&&rigs[q.id]?.last?.scene===scene&&
+            rigs[q.id].last.visible&&rigs[q.id].last.pose==='watch'&&
+            rigs[q.id].last.x===q.x&&rigs[q.id].last.y===q.y&&
+            rigs[q.id].animation?.playState!=='running');
+          const glance=M.sharedStreamGlance(scene,story,light,simMs(),p,peer)||
+            (settled?M.independentStreamGlance(scene,story,light,simMs(),p,peer):null);
           if(glance)Object.assign(p,glance);
         }
       }
