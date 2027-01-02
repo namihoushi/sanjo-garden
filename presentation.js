@@ -694,7 +694,13 @@
         // Left hand keeps the book open; the other is offered low, not touching the cat.
         r.added.innerHTML='<g data-study-cat-offer="">'+arm(48,-9)+prop('book',-12,-36)+hand(-14,-31)+'</g>';
       }
-      else if(p.studyBookShow)r.added.innerHTML='<g data-study-book-show="">'+r.added.innerHTML+'</g>';
+      else if(p.studyBookShow){
+        // 書を見せる (Claude, 2027-01-02): held out toward the listener with the open pages turned to him, not kept flat
+        // before one's own chest. The book turns about its holding hand so its spine stays in that hand.
+        const bx=near*1.9,by=-61,turn=near>0?26:-26;
+        r.added.innerHTML='<g data-study-book-show="" data-study-book-turn="'+turn+'">'+arm(bx,by)+
+          '<g transform="rotate('+turn+' '+bx+' '+by+')">'+prop('book',bx,by-5)+hand(bx-13*(near>0?1:-1),by)+'</g></g>';
+      }
       else if(p.studyReadingPause){
         if(p.studyReadingAdjust){
           // Rotate the book and supporting hand around the other hand, not the torso.

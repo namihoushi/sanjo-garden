@@ -6,7 +6,8 @@
 #      举书（直义，[data-study-book-show]），至少 1 s，只出现在第二句及其后 1.25 s 以内（画面约每秒刷新一次）；
 #      举起的是正确的人，另一人不举；
 #   3. 「暂缓」分支（-later）：全程不举画、不举书；
-#   4. 全程无页面报错。
+#   4. 绘卷「接受」举书时，书伸出去、转向尊氏（书心离直义身体中心 ≥34，转角 20–32°；负对照：本次改动前书平举在胸前，29.9 / 无转角，不通过）；
+#   5. 全程无页面报错。
 # 只看显示，不存档（每次全新浏览器上下文）。随机数用固定种子。
 import asyncio, functools, http.server, os, sys, threading
 from playwright.async_api import async_playwright
@@ -36,11 +37,20 @@ PUT = '''()=>{const h=s.livingHistory,now=Math.floor(Date.now()/SanjoLife.SLOT);
   h.actors['直义']={id:'reading',name:'读书',scene:'study',status:'active',since:now,until:now+99,intent:'project'};
   h.garden.cat={action:'sleep',scene:'veranda',changed:now};delete h.quiet?.cat;
   SanjoPresentation.openScene('study',{follow:true});paint();}'''
-LOOK = '''()=>{const d=document.getElementById('dialog'),box=d?.nextElementSibling;
+# 举书的朝向（Claude，2027-01-02）：书伸向尊氏、书页转向他。量书（不含手臂）的中心相对直义身体中心往尊氏那边的距离（舞台坐标），
+# 和绘卷里书的转角（data-study-book-turn，正 = 顺时针，书页转向右边的人）。
+BOOK_FN = '''const book=()=>{const g=document.querySelector('#tada [data-study-book-show]'),t=document.getElementById('tada'),b=document.getElementById('bro');
+  if(!g||!t||!b)return null;const m=document.querySelector('main > svg').getScreenCTM().inverse();
+  const cx=n=>{const r=n.getBoundingClientRect();return new DOMPoint(r.x+r.width/2,r.y+r.height/2).matrixTransform(m)};
+  const books=[...g.querySelectorAll('path')].filter(p=>(p.getAttribute('d')||'').startsWith('M-27 -8'));
+  const body=t.querySelector('.figure-ground')||t,bro=b.querySelector('.figure-ground')||b;
+  const dir=Math.sign(cx(bro).x-cx(body).x),bk=books[0]?cx(books[0]):null;
+  return {toward:bk?+((bk.x-cx(body).x)*dir).toFixed(1):null,turn:g.hasAttribute('data-study-book-turn')?+g.getAttribute('data-study-book-turn')*dir:null}};'''
+LOOK = '''()=>{'''+BOOK_FN+'''const d=document.getElementById('dialog'),box=d?.nextElementSibling;
   const has=(id,sel)=>!!document.getElementById(id)?.querySelector(sel);
   return {line:box?.textContent||'',
     broPaint:has('bro','[data-study-paint-show]'),tadaPaint:has('tada','[data-study-paint-show]'),
-    broBook:has('bro','[data-study-book-show]'),tadaBook:has('tada','[data-study-book-show]')}}'''
+    broBook:has('bro','[data-study-book-show]'),tadaBook:has('tada','[data-study-book-show]'),book:book()}}'''
 
 CASES = [
     ('gpt-study-paint-request-now', '直義', 'broPaint'),
@@ -90,6 +100,12 @@ async def run(b, dango, topic_id, opener, show):
         inside = bool(second) and all(second[0] <= i <= second[-1] + 5 for i in shown)
         check(len(shown) >= 4 and inside, f'{tag} {show} 出现 {len(shown)} 格，都在第二句期间或刚结束后')
         check(not any(q[k] for q in rows for k in SHOWS if k != show), f'{tag} 只有该举的人举起，另一人不举')
+        if show == 'tadaBook':
+            books = [q['book'] for q in rows if q[show] and q['book']]
+            print('    书的位置', books[:1])
+            if not dango:
+                check(books and all(x["toward"] >= 34 and x['turn'] is not None and 20 <= x['turn'] <= 32 for x in books),
+                      f'{tag} 绘卷：书伸向尊氏（书心离直义身体中心 ≥34，往尊氏一侧）并转向他（转角 20–32°）')
     else:
         check(not any(q[k] for q in rows for k in SHOWS), f'{tag} 暂缓：全程不举画、不举书')
     check(not errs, f'{tag} 无页面报错 {errs[:2]}')
