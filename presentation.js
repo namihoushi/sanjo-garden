@@ -1144,6 +1144,10 @@
       const friend=s.livingHistory?.quiet?.cat;
       const person=cast.people.find(p=>p.visible&&friend?.scene===scene&&p.id===friend.id)||cast.people.find(p=>p.visible);
       if(person){cat.x=person.x+56;cat.y=person.y+14;}
+      // 縁の内 (Claude, 2027-01-02): the veranda boards end on a diagonal edge (≈(484,307)→(549,433)) and the
+      // seated cat's tail reaches ~39 right of its anchor. Beside the right-hand seat the usual spot put the tail
+      // out over the edge beam, into the rain; sit a little forward and inward instead, still on the boards. Display only.
+      if(person&&scene==='veranda'&&cat.x+39>484+(cat.y-307)*.516-4){cat.x=person.x+44;cat.y=person.y+24;}
       if((company?.kind==='page' && company.room===scene&&!friend) || (winterReading && calm && cast.people.length===2 && cast.people.every(p=>p.visible&&p.pose==='read'))){
         const reader=cast.people.find(p=>p.visible&&p.pose==='read');
         if(reader){cat.x=reader.x+36;cat.y=reader.y+14;}
