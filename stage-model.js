@@ -37,7 +37,13 @@
   const labels={cat:'猫',tea:'茶具',scroll:'书卷',flowers:'庭前花木',shoji:'明障子',lamp:'灯火',hanging:'地藏挂轴',gift:'廊下的赠物',irori:'地炉',pot:'吊锅',lattice:'连子窗',zushi:'厨子与地藏',tomyo:'常灯明',koro:'香炉',kyozukue:'经案',sougyoku:'漱玉'};
   const poses=['eat','doze','air','stand','walk','sit','recline','read','write','paint','tea','flowers','watch','gather','turn','talk','offer','pet'];
 
-  function layout(scene,state,{browse=false,speaker=null,cue=null}={}){
+  // 軒の内 (Claude, 2027-01-02): in rain or snow, looking at the garden (look / flowers) is done from one's own 円座
+  // under the eaves, facing out like 'rain-listen', not standing down in the wet garden. Display only; activities unchanged.
+  function wetVeranda(scene,g){return scene==='veranda'&&['rain','snow'].includes(g?.weather?.kind);}
+  function activityPose(id,scene,g){const pose=activities[id];return pose==='flowers'&&wetVeranda(scene,g)?'watch':pose;}
+  function layout(scene,state,opts={}){
+    const {browse=false,speaker=null,cue=null}=opts;
+    const g=opts.g!==undefined?opts.g:(typeof root.garden==='function'?root.garden():null);
     const space=spaces[scene] || spaces.veranda;
     const h=state.livingHistory;
     const actors=h?.actors;
@@ -49,7 +55,8 @@
     const people=cast.map(([who,id],i)=>{
       const actor=actors?.[who];
       const visible=autonomous?actor.scene===scene:!browse&&!state.away?.[id];
-      let pose=autonomous?(activities[actor.id]||'sit'):(poseMap[state.pose]||'sit');
+      let pose=autonomous?(activityPose(actor.id,scene,g)||'sit'):(poseMap[state.pose]||'sit');
+      const eaves=autonomous&&pose==='watch'&&activities[actor.id]==='flowers';
       let [x,y,scale]=space[id];
       if (!autonomous && scene==='bedroom') pose='recline';
       const free=!autonomous || ['sit','watch'].includes(pose);
@@ -72,7 +79,7 @@
       if(scene==='stream'&&visible&&autonomous&&!shared&&actor.stoneVisit!=null&&actor.id==='listen'&&actor.stoneVisit===h.cursor){
         x=space.stone[0]-130;y=space.stone[1]+44;toward=1;pose='talk';
       }
-      if (pose==='flowers'||(autonomous&&actor.id==='rain-listen'&&pose==='watch')) toward=1;
+      if (pose==='flowers'||(eaves&&pose==='watch')||(autonomous&&actor.id==='rain-listen'&&pose==='watch')) toward=1;
       if (outdoor && pose==='walk') {
         toward=1;
         x+=actor ? (actor.since%3)*15 : 0;
@@ -193,7 +200,7 @@
     // Permit only a genuine, independent neighbouring rest, tea or garden look.
     if(other.scene===scene){
       if(peer.visible!==true||other.intent!=='rest'||!['rest','tea','look'].includes(other.id)||
-         peer.pose!==activities[other.id]||peer.token!==other.since||
+         peer.pose!==activityPose(other.id,scene,g)||peer.token!==other.since||
          ![peer.x,peer.y].every(Number.isFinite)||
          [peer.company,peer.amused,peer.catWatch,peer.peerLook,peer.pathLook,peer.peek,
           peer.bow,peer.gassho,peer.gardenNod,peer.sleeveCare,peer.sketchView,peer.shootWatch].some(Boolean))return null;

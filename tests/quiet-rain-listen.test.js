@@ -22,7 +22,9 @@ for(const id of ['bro','tada']){
  for(const kind of ['clear','cloudy','rain','snow'])eq(run(ms,p,peer,h,{...g,weather:{kind}}),kind==='rain'?expected:null);
  for(const activity of ['rest','tea','look']){
    const hh={...h,actors:{...h.actors,[other]:{...b,id:activity,scene:'veranda',intent:'rest',since:slot}}};
-   const pp=M.layout('veranda',{livingHistory:hh}).people;
+   // 軒の内 (Claude, 2027-01-02): the layout sees the same rain, so a garden look stays seated under the eaves.
+   const pp=M.layout('veranda',{livingHistory:hh},{g}).people;
+   if(activity==='look'){const q=pp.find(q=>q.id!==id);eq([q.pose,q.outdoor,q.toward],['watch',false,1]);}
    const me=pp.find(q=>q.id===id),neighbor=pp.find(q=>q.id!==id);
    const snapshot=JSON.stringify({hh,pp});
    eq(run(ms,me,neighbor,hh),expected);
