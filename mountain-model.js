@@ -116,7 +116,12 @@
       else if(s.pose==='study'){zone='study';[pose,action]=i?['read','读书']:['paint','作画'];}
       else if(s.pose==='walk'){zone='stream';pose='walk';action='沿溪散步';}
       const [x,y]=sites[zone].at;
-      let foot=zone==='veranda'&&pose==='flowers'?[652,513]:[x+(i? -19:17),y+(i?14:-7)];
+      // 軒の内 on the map too: in rain or snow a garden look stays seated under the eaves (as in the close-up).
+      // On dry days the two stand side by side at the veranda's edge, not on the same spot.
+      if(zone==='veranda'&&pose==='flowers'&&['rain','snow'].includes(g?.weather?.kind)){
+        pose='sit';action=actor?.id==='flowers'?'檐下看花':'檐下赏庭';
+      }
+      let foot=zone==='veranda'&&pose==='flowers'?(i?[620,522]:[652,513]):[x+(i? -19:17),y+(i?14:-7)];
       if(awake&&zone==='stream'&&actor?.stoneVisit!=null&&actor.stoneVisit===s.livingHistory?.cursor){
         foot=[1000,560];action='在漱玉旁说话';
       }
