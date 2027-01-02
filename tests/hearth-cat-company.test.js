@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const D=require('../life-depth.js');
 let checks=0;
 function eq(a,b){assert.deepEqual(a,b);checks++;}
-function trial({action='watch',age=1,draw=.24,warm=true,person='尊氏',wet=false,away=false,invite=false,expired=false,wrong=false,next=0,prior=false,preferHearth=false,arrival=.99,doze=.99,place='robata'}={}){
+function trial({action='watch',age=1,draw=.24,warm=true,person='尊氏',wet=false,away=false,invite=false,expired=false,boundary=false,future=false,inactive=false,wrong=false,next=0,prior=false,preferHearth=false,arrival=.99,doze=.99,place='robata'}={}){
  const slot=102,day=1;
- const actor={id:wrong?'rest':'hearth',scene:warm?'robata':'pines',status:'active',since:100,until:expired?102:104};
+ const actor={id:wrong?'rest':'hearth',scene:warm?'robata':'pines',status:inactive?'ended':'active',since:future?102:100,until:expired?101:boundary?102:104};
  const h={seed:'hearth',actors:{[person]:actor},garden:{cat:{scene:place,action,changed:slot-age}},household:{},depth:prior?{catRestDay:day,catNaps:[{day,scene:'study'}],catSpots:{study:1}}:{},quiet:{cat:{id:'bro',scene:'robata',changed:slot-age}}};
  if(invite)h.invitation={id:'test'};
  const actors=JSON.stringify(h.actors),quiet=JSON.stringify(h.quiet),entries=[];
@@ -45,4 +45,18 @@ for(const opts of [{doze:.30},{invite:true},{away:true},{expired:true},{wrong:tr
 }
 const earlyPrior=trial({action:'near',age:1,doze:0,prior:true});
 eq(earlyPrior.depth.catNaps,[{day:1,scene:'study'}]);eq(earlyPrior.depth.catSpots,{study:1});
+// Production daylight runs before actor settlement: the closing boundary is warm.
+for(const person of ['尊氏','直义'])for(const wet of [false,true]){
+ eq(trial({person,wet,boundary:true}).garden.cat.action,'near');
+ eq(trial({person,wet,boundary:true,place:'study',age:2,preferHearth:true,next:.6,arrival:.249}).garden.cat.action,'near');
+ eq(trial({person,wet,boundary:true,action:'near',age:1,doze:.299}).garden.cat.action,'sleep');
+ eq(trial({person,wet,boundary:true,action:'near',age:2}).garden.cat.scene,'robata');
+}
+for(const opt of [{future:true},{inactive:true},{expired:true},{boundary:true,invite:true},{boundary:true,away:true}]){
+ for(const situation of [{},{place:'study',age:2,preferHearth:true,next:.6},{action:'near',age:1},{action:'near',age:2}]){
+  const a=trial({...situation,...opt,draw:0,arrival:0,doze:0});
+  const b=trial({...situation,...opt,draw:.99,arrival:.99,doze:.99});
+  eq(a.garden.cat,b.garden.cat);
+ }
+}
 console.log('hearth-cat-company: '+checks+' assertions');

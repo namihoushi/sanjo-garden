@@ -79,16 +79,18 @@
       return;
     }
     // At a lit hearth, an awake cat may independently choose company.
-    // Require a current hearth activity, not merely an old room assignment.
+    // Life.tick calls daylight before ending/replacing actors. Accept the
+    // immediately preceding hearth interval, including its closing boundary;
+    // the floor may still be warm even when its occupant gets up.
     const hearthCompanion=Object.values(h.actors||{}).some(a=>
-      a?.scene==='robata'&&a.status==='active'&&a.id==='hearth'&&a.since<=slot&&a.until>slot);
+      a?.scene==='robata'&&a.status==='active'&&a.id==='hearth'&&a.since<slot&&a.until>=slot);
     if(!catAway&&!h.invitation&&hearthCompanion&&cat.scene==='robata'&&cat.action==='watch'&&
        Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
        r('cat-hearth-approach')<.25){
       Object.assign(cat,{action:'near',changed:slot});
       return;
     }
-    // A short hearth visit can become a floor nap before the fire-tender leaves.
+    // A short hearth visit can become a floor nap while residual warmth remains.
     const hearthDoze=!catAway&&!h.invitation&&hearthCompanion&&cat.scene==='robata'&&cat.action==='near'&&
       Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
       r('cat-hearth-early-doze')<.30;
@@ -212,7 +214,7 @@
         scene = cat.scene;
       }
       // A completed hearth visit may become an ordinary floor nap, but
-      // only while someone is still tending the hearth. No lap anchor.
+      // only while the outgoing hearth interval is current. No lap anchor.
       if(!catAway&&!h.invitation&&hearthCompanion&&choices.includes('robata')&&
          cat.scene==='robata'&&cat.action==='near'&&Number.isSafeInteger(cat.changed)&&
          cat.changed>=0&&slot-cat.changed===2&&action==='sleep'&&
