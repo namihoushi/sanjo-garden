@@ -78,6 +78,16 @@
       Object.assign(cat,{action:'near',changed:slot});
       return;
     }
+    // At a lit hearth, an awake cat may independently choose company.
+    // Require a current hearth activity, not merely an old room assignment.
+    const hearthCompanion=Object.values(h.actors||{}).some(a=>
+      a?.scene==='robata'&&a.status==='active'&&a.id==='hearth'&&a.since<=slot&&a.until>slot);
+    if(!catAway&&!h.invitation&&hearthCompanion&&cat.scene==='robata'&&cat.action==='watch'&&
+       Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
+       r('cat-hearth-approach')<.25){
+      Object.assign(cat,{action:'near',changed:slot});
+      return;
+    }
     // A watching cat may choose the company of a solitary worker in the study.
     // This is an independent visit, not a summons or a change to the project.
     const studyVisit=!catAway&&!h.invitation&&cat.scene==='study'&&cat.action==='watch'&&
@@ -191,6 +201,14 @@
           (cat.scene === 'study' || (!wet && cat.scene === 'veranda')) &&
           choices.includes(cat.scene) && r('cat-nap-after-visit') < .50) {
         scene = cat.scene;
+      }
+      // A completed hearth visit may become an ordinary floor nap, but
+      // only while someone is still tending the hearth. No lap anchor.
+      if(!catAway&&!h.invitation&&hearthCompanion&&choices.includes('robata')&&
+         cat.scene==='robata'&&cat.action==='near'&&Number.isSafeInteger(cat.changed)&&
+         cat.changed>=0&&slot-cat.changed===2&&action==='sleep'&&
+         r('cat-hearth-nap-after-visit')<.50){
+        scene='robata';
       }
       // An independent stretch after play can happen without changing rooms.
       // Keep the next action and normal timing; neither person is required.
