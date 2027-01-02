@@ -146,6 +146,16 @@
             row.paired===true && ['尊氏','直义'].includes(row.who) &&
             Number.isSafeInteger(row.slot) && row.slot>=0 && row.slot<slot)) return false;
     }
+    // Remember an actual shared garden session, without claiming either saw a bird.
+    if (w.needs === 'garden-parallel-recalled') {
+      const h=c.life, slot=h?.cursor;
+      if (!Number.isSafeInteger(slot) || !SanjoLife.visible(s) || s.story || s.storyCaption ||
+          ![...(Array.isArray(h?.recent)?h.recent:[]), ...(Array.isArray(h?.milestones)?h.milestones:[])].some(row=>
+            row?.id==='garden-parallel' && row.fact==='garden-parallel' && row.source==='simulation' &&
+            row.scene==='veranda' && row.date===c.g.date &&
+            Number.isSafeInteger(row.slot) && row.slot>=0 && row.slot<slot &&
+            Array.isArray(row.participants) && row.participants.includes('尊氏') && row.participants.includes('直义'))) return false;
+    }
     // Match the actual summer-night layer and both awake characters, never a calendar guess.
     if (w.needs === 'hotaru-present') {
       const H=window.SanjoHotaru, M=window.SanjoMountainModel, shown=H?.now?.();
