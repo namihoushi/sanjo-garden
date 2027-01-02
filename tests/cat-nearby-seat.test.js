@@ -3,11 +3,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const corpus={};new Function('window',read('content/chat-topics.js'))(corpus);
 const all=corpus.SanjoChatTopics;
-const ids=["gpt-cat-nearby-seat-bro","gpt-cat-nearby-seat-tada"];
+const ids=["gpt-cat-nearby-seat-bro","gpt-cat-nearby-seat-tada","gpt-cat-nearby-tea-path"];
 const pair=ids.map(id=>all.find(t=>t.id===id));
-function setup(t,scene){
+function setup(t,scene,bro='tea',tada='tea'){
  const g={date:'2026-12-31',period:'morning',season:{name:'冬'},weather:{kind:'clear'},moon:{alt:0}};
- const s={away:{},chatSeen:{},livingHistory:{cursor:101,actors:{'尊氏':{id:scene==='study'?'jizo':'rest',scene,status:'active'},'直义':{id:scene==='study'?'sutra':'rest',scene,status:'active'}},garden:{cat:{scene,action:'near'}}}};
+ const s={away:{},chatSeen:{},livingHistory:{cursor:101,actors:{'尊氏':{id:scene==='study'?'jizo':bro,scene,status:'active'},'直义':{id:scene==='study'?'sutra':tada,scene,status:'active'}},garden:{cat:{scene,action:'near'}}}};
  const box={textContent:'',querySelector:()=>null},view={dataset:{scene}},window={SanjoChatTopics:[t],SanjoStageModel:{layout:()=>({cat:{visible:true,action:s.livingHistory.garden.cat.action}})}};
  const document={getElementById:()=>({nextElementSibling:box,remove(){}}),querySelector:()=>view,createElement:()=>({style:{},setAttribute(){},remove(){}}),body:{append(){}}};
  const timers=new Map();let next=0;
@@ -41,6 +41,12 @@ for(const t of pair){
  ]){
   const a=setup(t,'veranda');assert.equal(a.C.poke(t.opener),true);change(a);
   assert.equal(a.C.fits(t,a.C.ctx(),true),false);const first=a.box.textContent;a.advance();assert.equal(a.box.textContent,first);
+ }
+ for(const bro of ['rest','tea','look'])for(const tada of ['rest','tea','look']){
+  const a=setup(t,'veranda',bro,tada);
+  const expected=t.id===ids[2]?bro==='tea'&&tada==='tea':bro!=='look'&&tada!=='look';
+  assert.equal(a.C.fits(t,a.C.ctx()),expected,`${t.id}: ${bro}/${tada}`);
+  if(expected){assert.equal(a.C.poke(t.opener),true);a.s.livingHistory.actors['直义'].id='look';assert.equal(a.C.fits(t,a.C.ctx(),true),false);const first=a.box.textContent;a.advance();assert.equal(a.box.textContent,first);}
  }
  const b=setup(t,'study');assert.equal(b.C.fits(t,b.C.ctx()),false);
 }
