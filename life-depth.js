@@ -88,6 +88,10 @@
       Object.assign(cat,{action:'near',changed:slot});
       return;
     }
+    // A short hearth visit can become a floor nap before the fire-tender leaves.
+    const hearthDoze=!catAway&&!h.invitation&&hearthCompanion&&cat.scene==='robata'&&cat.action==='near'&&
+      Number.isSafeInteger(cat.changed)&&cat.changed>=0&&slot-cat.changed===1&&
+      r('cat-hearth-early-doze')<.30;
     // A watching cat may choose the company of a solitary worker in the study.
     // This is an independent visit, not a summons or a change to the project.
     const studyVisit=!catAway&&!h.invitation&&cat.scene==='study'&&cat.action==='watch'&&
@@ -104,7 +108,7 @@
       return;
     }
     // The cat ranges around the dwelling. It never appears on a distant trail.
-    if (studyNap || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
+    if (studyNap || hearthDoze || cat.changed == null || slot - cat.changed >= (cat.action === 'stretch' ? 1 : 2)) {
       const sunlight = g.period === 'morning' && !wet;
       const choices = wet ? ['study','veranda'] : ['veranda','study'];
       // 炉端 (Claude): when someone has the hearth going, the cat may come in to the warm ash as well
@@ -116,8 +120,13 @@
       const nearby = Object.values(h.actors).some(a=>a.scene===scene && a.status==='active');
       const actions = wet || scene === 'robata' ? ['sleep','stretch','watch'] : ['sleep','stretch','pounce','watch'];
       if (nearby) actions.push('near');
-      const action = studyNap?'sleep':actions[Math.floor(r('cat-act')*actions.length)];
+      let action = (studyNap||hearthDoze)?'sleep':actions[Math.floor(r('cat-act')*actions.length)];
       if(studyNap)scene='study';
+      if(hearthDoze)scene='robata';
+      // A cat already choosing to watch at a lit hearth may instead sit by
+      // the person immediately, without needing another overlapping slot.
+      if(!catAway&&!h.invitation&&hearthCompanion&&scene==='robata'&&action==='watch'&&
+         r('cat-hearth-arrival-company')<.25)action='near';
       // A cat that has actually napped here can stretch in place before
       // moving on. Do not invent a wake-up from an undated/overnight sleep,
       // prolong a nap the cat would rather continue, or keep a cold hearth.
