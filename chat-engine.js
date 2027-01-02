@@ -696,6 +696,11 @@
       if (i===2 && beat.who==='B' && beat.gesture==='accept-sleeve-help' &&
           t.beats[0]?.gesture==='offer-sleeve-help' && t.when?.activities)
         liveGesture={kind:'sleeve',helper:A==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
+      // The wearer may also ask for help; the responding brother must assent.
+      if (i===2 && beat.who==='B' && beat.gesture==='accept-request-sleeve-help' &&
+          t.beats[0]?.who==='A' && t.beats[0]?.gesture==='request-sleeve-help' && c.scene==='veranda' &&
+          t.when?.activities?.['尊氏']==='rest' && t.when?.activities?.['直义']==='rest')
+        liveGesture={kind:'sleeve',helper:who==='尊氏'?'bro':'tada',topic:t,scene:c.scene,line:mine,started:Date.now()};
       if (i===3 && A==='直義' && beat.who==='A' && beat.gesture==='show-study-book' && t.beats[1]?.who==='B' && t.beats[1]?.gesture==='accept-study-reading' && c.scene==='study' && t.when?.activities)
         liveGesture={kind:'book',topic:t,scene:c.scene,line:mine,started:Date.now()};
       // A reader may explicitly accept the painter's request to see the open book.
