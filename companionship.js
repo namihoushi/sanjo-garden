@@ -63,6 +63,21 @@
       if(roll(quietKey+'sleeping-cat-answer-'+other)<.55)
         return {room,kind:'lean',by:other,cat:false};
     }
+    // After ordinary shoulder company has ended, the other brother may
+    // choose a brief lean of his own after a quiet minute. Same slot, no
+    // new invitation, no activity or memory mutation.
+    const restSlot=s.livingHistory?.cursor;
+    if(room==='veranda' && quietMinute===7 &&
+       ['morning','noon','afternoon'].includes(g.period) &&
+       !s.livingHistory?.invitation && Number.isSafeInteger(restSlot) &&
+       [bro,tada].every(a=>a.id==='rest'&&Number.isSafeInteger(a.since)&&
+         Number.isSafeInteger(a.until)&&a.since<=restSlot&&a.until>restSlot) &&
+       roll(quietKey+'bro')<=.24&&roll(quietKey+'tada')<=.34 &&
+       Math.floor(roll(quietKey+'kind')*3)===0 &&
+       roll(quietKey+'lean-return')<.40){
+      const first=roll(quietKey+'who')<.5?'bro':'tada';
+      return {room,kind:'lean',by:first==='bro'?'tada':'bro',cat:joins};
+    }
     if(room!=='veranda'||!leisure.has(bro.id)||!leisure.has(tada.id)||minutes%15>=6)
       return joins?{room,kind:'nearby',cat:true}:null;
     const key=seed+g.date+':'+bucket;
