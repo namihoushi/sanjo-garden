@@ -69,6 +69,16 @@
     if(roll(key+'bro')>.24 || roll(key+'tada')>.34)return joins?{room,kind:'nearby',cat:true}:null;
     const kind=['lean','sleeve','play'][Math.floor(roll(key+'kind')*3)];
     const by=roll(key+'who')<.5?'bro':'tada';
+    // A resting recipient may answer a brief sleeve touch with a shoulder lean,
+    // after a minute of space. This is the same encounter, not a new draw per frame.
+    // Require two still-current rest activities; never interrupt a pending invitation.
+    const h=s.livingHistory,slot=h?.cursor;
+    if(kind==='sleeve' && minutes%15===2 && ['morning','noon','afternoon'].includes(g.period) &&
+       !h.invitation && Number.isSafeInteger(slot) &&
+       [bro,tada].every(a=>a.id==='rest'&&Number.isSafeInteger(a.since)&&
+          Number.isSafeInteger(a.until)&&a.since<=slot&&a.until>slot) &&
+       roll(key+'sleeve-lean-answer')<.45)
+      return {room,kind:'lean',by:by==='bro'?'tada':'bro',cat:joins};
     // A sleeve touch is a brief gesture, not a six-minute hold.
     // End without requiring a reply, and yield to a pending invitation.
     if(kind==='sleeve'&&(minutes%15>=1||s.livingHistory?.invitation))
