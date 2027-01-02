@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const ids=["gpt-rest-sleeve-help-tada","gpt-rest-sleeve-help-bro","gpt-rest-sleeve-help-decline","gpt-rest-sleeve-help-tada-decline"];
+const ids=["gpt-rest-sleeve-help-tada","gpt-rest-sleeve-help-bro","gpt-rest-sleeve-help-decline","gpt-rest-sleeve-help-tada-decline","gpt-rest-sleeve-request-tada","gpt-rest-sleeve-request-bro","gpt-rest-sleeve-request-tada-later","gpt-rest-sleeve-request-bro-later"];
 const corpus={};new Function('window',read('content/chat-topics.js'))(corpus);
 const all=corpus.SanjoChatTopics;
 assert.equal(new Set(all.map(t=>t.id)).size,all.length);
@@ -23,7 +23,7 @@ for(const [i,t] of pair.entries()){
   assert.equal(a.C.fits(t,a.C.ctx()),true);assert.equal(a.C.poke(t.opener),true);
   assert.equal(a.C.acceptedSleeveHelp(),null);
   a.advance();
-  assert.equal(a.C.acceptedSleeveHelp(),i===0?'tada':i===1?'bro':null);
+  assert.equal(a.C.acceptedSleeveHelp(),i===0||i===5?'tada':i===1||i===4?'bro':null);
   assert.equal(a.box.textContent,(t.opener==='直義'?'尊氏':'直義')+' · '+t.beats[1].ja+' / '+t.beats[1].zh);
   a.advance();assert.equal(a.C.acceptedSleeveHelp(),null);
   assert.equal(JSON.stringify(a.s.livingHistory),before);
@@ -37,3 +37,9 @@ for(const [i,t] of pair.entries()){
  const b=setup(t);assert.equal(b.C.poke(t.opener),true);b.advance();b.s.away.bro=true;assert.equal(b.C.acceptedSleeveHelp(),null);
 }
 console.log('Sleeve help: reciprocal refusal, accepted cues, shared cooldown and interruption');
+
+// An acceptance without a real request must never animate the helper.
+for(const t of pair.slice(4,6)){
+ const forged=JSON.parse(JSON.stringify(t));delete forged.beats[0].gesture;
+ const a=setup(forged);assert.equal(a.C.poke(forged.opener),true);a.advance();assert.equal(a.C.acceptedSleeveHelp(),null);
+}
