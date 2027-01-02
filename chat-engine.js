@@ -138,6 +138,14 @@
     if (w.seasons && !w.seasons.includes(c.g.season.name)) return false;
     if (w.needs === 'yearAgo' && !c.lastYear) return false;
     if (w.needs === 'moonUp' && !c.moonUp) return false;
+    // A remembered shared visit, not conversation during the rite. Old saves without a record stay silent.
+    if (w.needs === 'incense-recalled') {
+      const h=c.life, slot=h?.cursor;
+      if (!Number.isSafeInteger(slot) || !SanjoLife.visible(s) || s.story || s.storyCaption ||
+          !Array.isArray(h.hallLeaves) || !h.hallLeaves.some(row=>row?.date===c.g.date &&
+            row.paired===true && ['尊氏','直义'].includes(row.who) &&
+            Number.isSafeInteger(row.slot) && row.slot>=0 && row.slot<slot)) return false;
+    }
     // Match the actual summer-night layer and both awake characters, never a calendar guess.
     if (w.needs === 'hotaru-present') {
       const H=window.SanjoHotaru, M=window.SanjoMountainModel, shown=H?.now?.();
