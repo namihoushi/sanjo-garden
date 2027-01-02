@@ -156,7 +156,7 @@
     return roll(key+'quiet-sleeve-smile-'+recipient)<.42?recipient:null;
   }
   // The cat has its own choice: only a real nearby cat may bat at the air
-  // after a playful encounter. This is a visual beat, not a new activity.
+  // after a playful encounter or a finished sleeve touch. This is a visual beat, not a new activity.
   function catPaw(s,g){
     if(!Number.isFinite(g.minutes)||g.minutes%15!==3||
        !['morning','noon','afternoon'].includes(g.period)||
@@ -165,9 +165,21 @@
     if(cat?.scene!=='veranda'||cat.action!=='near')return false;
     const first=current(s,{...g,minutes:g.minutes-3});
     const now=current(s,g);
-    if(first?.kind!=='play'||now?.kind!=='nearby')return false;
+    if(now?.kind!=='nearby')return false;
     const key=(s.livingHistory?.seed||'')+g.date+':'+Math.floor(g.minutes/15);
-    return roll(key+'cat-paw')<.55;
+    if(first?.kind==='play')return roll(key+'cat-paw')<.55;
+    // A nearby cat can also make its own small paw gesture after a sleeve
+    // touch has finished. Only two still-current resting brothers qualify;
+    // this is independent of whether the recipient chose a shoulder reply.
+    const h=s.livingHistory,slot=h?.cursor;
+    if(first?.kind!=='sleeve'||!Number.isSafeInteger(slot)||
+       !Number.isSafeInteger(cat.changed)||cat.changed>slot||
+       !['尊氏','直义'].every(w=>{
+         const a=h.actors?.[w];
+         return a?.status==='active'&&a.scene==='veranda'&&a.id==='rest'&&
+           Number.isSafeInteger(a.since)&&Number.isSafeInteger(a.until)&&a.since<=slot&&a.until>slot;
+       }))return false;
+    return roll(key+'sleeve-cat-paw')<.35;
   }
   // One brother notices a real watching or nearby cat; the other may follow his
   // attention, or carry on resting. Pure presentation, no invitation state.
