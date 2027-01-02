@@ -127,7 +127,7 @@
     });
   }
   // Present-tense animal talk must not outlive the animal's presence.
-  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-study-floor','cat-study-visitor']);
+  const catNeeds=new Set(['cat-here','cat-asleep','cat-stretching','cat-pouncing','cat-watching','cat-nearby','cat-study-floor','cat-study-visitor']);
   function fits(t, c, ignoreCooldown) {
     const w = t.when || {};
     if (shrineQuiet(c)) return false;
@@ -185,8 +185,8 @@
       if (!present || (w.needs === 'cat-asleep' && cat?.action !== 'sleep')) return false;
     }
     // Only speak about a visible, current movement, not an inferred earlier nap.
-    if (['cat-stretching','cat-pouncing','cat-watching'].includes(w.needs)) {
-      const action = { 'cat-stretching':'stretch', 'cat-pouncing':'pounce', 'cat-watching':'watch' }[w.needs];
+    if (['cat-stretching','cat-pouncing','cat-watching','cat-nearby'].includes(w.needs)) {
+      const action = { 'cat-stretching':'stretch', 'cat-pouncing':'pounce', 'cat-watching':'watch', 'cat-nearby':'near' }[w.needs];
       const cat = c.life?.garden?.cat;
       if (s.away?.cat || cat?.scene !== c.scene || cat.action !== action) return false;
       if (!['尊氏','直义'].every(who => {
